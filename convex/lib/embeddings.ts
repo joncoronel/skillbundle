@@ -1,27 +1,34 @@
 /**
  * Voyage AI embeddings wrapper.
  *
- * Uses voyage-code-3 at 512 dimensions — purpose-built for code and
+ * Uses voyage-code-4 at 512 dimensions — purpose-built for code and
  * programming documentation, with retrieval-optimized input_type support.
  * Read the docs at https://docs.voyageai.com/docs/embeddings.
+ *
+ * Changing the model invalidates every stored vector: voyage-code-4 does not
+ * share an embedding space with voyage-code-3 (only the voyage-4 family shares
+ * one), so a query embedded by one model can't be compared against documents
+ * embedded by the other. Switching models means re-embedding the whole
+ * catalog. The code-3 → code-4 switch (Oct 2026) did it with a one-shot
+ * `convex/embeddingV4Repair.ts`, since deleted; git history has it.
  *
  * Reads VOYAGE_API_KEY from the Convex environment. Set via:
  *   npx convex env set VOYAGE_API_KEY pa-...
  */
 
-const VOYAGE_EMBEDDING_MODEL = "voyage-code-3";
+const VOYAGE_EMBEDDING_MODEL = "voyage-code-4";
 const VOYAGE_EMBEDDING_DIMENSIONS = 512;
 const VOYAGE_EMBEDDINGS_URL = "https://api.voyageai.com/v1/embeddings";
 
 /**
- * Per-input character cap. Voyage 4 Lite has a 32K token context, so this is
+ * Per-input character cap. voyage-code-4 has a 32K token context, so this is
  * far more generous than the old 6,000 cap (which was constrained by OpenAI's
  * 8K limit). At 2-4 chars/token, 16,000 chars ≈ 4-8K tokens — well within the
  * 32K limit even for pathological content.
  */
 const MAX_INPUT_CHARS = 16_000;
 
-export const EMBEDDING_VERSION = 3;
+export const EMBEDDING_VERSION = 4;
 export const EMBEDDING_DIMENSIONS = VOYAGE_EMBEDDING_DIMENSIONS;
 
 function getApiKey(): string {

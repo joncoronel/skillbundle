@@ -39,6 +39,7 @@ async function seedSkill(
   t: ReturnType<typeof makeTest>,
   skillId: string,
   needsTagging: boolean,
+  installs = 1000,
 ): Promise<Id<"skills">> {
   return await t.run(async (ctx) => {
     const id = await ctx.db.insert("skills", {
@@ -47,7 +48,7 @@ async function seedSkill(
       name: skillId,
       description: `Description of ${skillId}`,
       content: `Body of ${skillId}`,
-      installs: 100,
+      installs,
       leaderboard: "all-time",
       lastSynced: Date.now(),
       isDelisted: false,
@@ -57,7 +58,7 @@ async function seedSkill(
       source: "example.com",
       skillId,
       name: skillId,
-      installs: 100,
+      installs,
       skillDocId: id,
       isDelisted: false,
       lastSeenInApi: Date.now(),
@@ -223,6 +224,31 @@ test("a rejected skill whose content changed mid-request stays flagged", async (
     const row = await ctx.db.get(id);
     expect(row!.tagSkipReason).toBe("input_rejected");
     expect(row!.needsTagging).toBe(true);
+  });
+});
+
+test("a skill below the install floor is unflagged without a Jev call", async () => {
+  const t = makeTest();
+  const tail = await seedSkill(t, "long-tail", true, 499);
+  await t.run((ctx) => ctx.db.patch(tail, { tags: ["docs"] }));
+  const popular = await seedSkill(t, "popular", true);
+  vi.mocked(categorizeSkill).mockResolvedValue({
+    scores: scores({ security: 0.9 }),
+    primary: "security",
+    primaryConfidence: 0.9,
+    model: "jev-1.13.0",
+  });
+
+  await t.action(internal.tags.tagSkillsBatch, {});
+  await t.finishInProgressScheduledFunctions();
+
+  expect(categorizeSkill).toHaveBeenCalledTimes(1);
+  expect(await summaryTags(t, popular)).toEqual(["security"]);
+  await t.run(async (ctx) => {
+    const row = await ctx.db.get(tail);
+    expect(row!.needsTagging).toBe(false);
+    // Tags it already had are kept.
+    expect(row!.tags).toEqual(["docs"]);
   });
 });
 

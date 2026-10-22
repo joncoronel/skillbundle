@@ -587,8 +587,9 @@ main category when its confidence is 0.5+, plus any category at 0.6+).
 - **Work-set.** `needsTagging` on the `skills` row only, with the
   `by_needsTagging` index. Set everywhere `needsEmbedding` is: insert, relist,
   and a real description/body change (`hasActualChange`, so a frontmatter-only
-  `version:` bump doesn't re-tag). Cleared on success, on delist, and when Jev
-  rejects the input (`tagSkipReason`).
+  `version:` bump doesn't re-tag). Cleared on success, on delist, when Jev
+  rejects the input (`tagSkipReason`), and without a call for skills under the
+  install floor (see "Embedding & tagging install floor" below).
 - **Scheduling.** Started next to `embedSkillsBatch` at the end of both content
   chains. 25 skills per batch in parallel, 1.5s between batches, which stays
   under Jev's 1,200 requests/minute. A skill that errors (after the SDK's own
@@ -611,6 +612,32 @@ main category when its confidence is 0.5+, plus any category at 0.6+).
   `npx convex run tags:markAllForTagging [--prod]` (flags every live skill and
   starts the chain). `'{"limit": 200}'` flags a sample first. The first run on
   a deployment is also its backfill.
+
+## Embedding & tagging install floor (`lib/aiFloor.ts`)
+
+Only skills with **500+ installs** get the two paid enrichment steps: a Voyage
+embedding (repo matching) and Jev category tags. GitHub-only and curated
+"Official" rows are exempt. Everything is still synced, listed and
+keyword-searchable; the floor only decides who gets a vector and fresh tags.
+
+Why: the all-time leaderboard grew from ~16k to ~93k rows between Sep and Oct
+2026, nearly all of it long tail (measured Oct 2026: ~650 installs at rank
+16,000, ~100 at rank 50,000, ~47 at rank 80,000). The app runs at a loss, and
+embedding plus tagging every row cost money for skills that almost never make
+a useful repo match. 500 keeps roughly the top 19k.
+
+- **Enforced by the workers, not at flag time.** `needsEmbedding` /
+  `needsTagging` are still set everywhere they were. `embedSkillsBatch` and
+  `tagSkillsBatch` clear the flag on a below-floor row without calling out,
+  and chain without the rate-limit delay when a batch made no calls.
+- **A below-floor skill loses its vector.** `dropEmbeddingsBelowFloor` deletes
+  the `skillEmbeddings` row and clears `hasEmbedding` / `skillEmbeddingId` on
+  the summary. Keeping it would risk leaving a vector from an older model in
+  the index. Tags are kept: they cost nothing and the category filter still
+  uses them.
+- **Climbing past the floor re-queues.** `upsertSkillsBatch` sets both flags
+  when a sync moves `installs` from under 500 to 500+. Falling below does
+  nothing until the next content change sends the skill through a worker.
 
 ## Typesense search mirror (`syncCatalog`)
 
@@ -796,17 +823,18 @@ the websocket). Both feed `lib/install-commands.ts`, where an absent entry means
 
 ## Tuning constants
 
-| Constant                 | Value                                                                                     | Where                                     |
-| ------------------------ | ----------------------------------------------------------------------------------------- | ----------------------------------------- |
-| install floor            | **removed** (was `MIN_INSTALLS = 50`)                                                     | `syncSkills` ingests the full leaderboard |
-| `RECONCILE_FRESHNESS_MS` | 23h (must be < 24h cron interval)                                                         | `reconcile.ts`                            |
-| `MAX_RECONCILE`          | 3000 (bail = likely broken sync)                                                          | `reconcile.ts`                            |
-| `RECONCILE_BATCH`        | 150                                                                                       | `reconcile.ts`                            |
-| `DELIST_THRESHOLD_MS`    | 30 days                                                                                   | `skills.ts`                               |
-| `MAX_DISCOVERY_FAILURES` | 3                                                                                         | `devStats.ts`                             |
-| `RERESOLVE_TTL_MS`       | 14 days (re-check a resolved repo's identity at most this often)                          | `duplicates.ts`                           |
-| `RESTAMP_CAP`            | 200 (max summaries re-stamped per repo)                                                   | `duplicates.ts`                           |
-| `FULL_SCAN_MAX_ROWS`     | 60000 (catalog headroom; sizes the computeCopyCounts continuation cap; warns if exceeded) | `duplicates.ts`                           |
+| Constant                 | Value                                                                                   | Where                                     |
+| ------------------------ | --------------------------------------------------------------------------------------- | ----------------------------------------- |
+| install floor            | **removed** (was `MIN_INSTALLS = 50`)                                                   | `syncSkills` ingests the full leaderboard |
+| `AI_MIN_INSTALLS`        | 500 (embedding + Jev tagging only; sync is unaffected)                                  | `lib/aiFloor.ts`                          |
+| `RECONCILE_FRESHNESS_MS` | 23h (must be < 24h cron interval)                                                       | `reconcile.ts`                            |
+| `MAX_RECONCILE`          | 3000 (bail = likely broken sync)                                                        | `reconcile.ts`                            |
+| `RECONCILE_BATCH`        | 150                                                                                     | `reconcile.ts`                            |
+| `DELIST_THRESHOLD_MS`    | 30 days                                                                                 | `skills.ts`                               |
+| `MAX_DISCOVERY_FAILURES` | 3                                                                                       | `devStats.ts`                             |
+| `RERESOLVE_TTL_MS`       | 14 days (re-check a resolved repo's identity at most this often)                        | `duplicates.ts`                           |
+| `RESTAMP_CAP`            | 200 (max summaries re-stamped per repo)                                                 | `duplicates.ts`                           |
+| `CATALOG_MAX_ROWS`       | 150000 (catalog headroom; sizes every full-catalog continuation cap; warns if exceeded) | `lib/pagination.ts`                       |
 
 ## Migration notes
 
@@ -841,3 +869,8 @@ it barely filtered anything (~99% of leaderboard rows are 500+), and (b) it
 stranded existing rows that dropped below it (e.g. a renamed repo collapsing to
 ~12 installs would freeze at its old inflated count). The sync now ingests the
 full leaderboard.
+
+Reason (a) stopped being true in Oct 2026, when the leaderboard grew to ~93k
+rows and most of the new ones sit well under 500. The sync floor was not
+brought back (reason (b) still holds); the cost was cut at the enrichment
+step instead, by `AI_MIN_INSTALLS`. See "Embedding & tagging install floor".

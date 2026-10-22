@@ -56,7 +56,7 @@ test("embedSkillsBatch writes embeddings + flips needsEmbedding=false", async ()
         name: `Skill ${i}`,
         description: `Description ${i}`,
         content: `Body content for skill ${i}`,
-        installs: 100,
+        installs: 1000,
         leaderboard: "all-time",
         lastSynced: Date.now(),
         needsEmbedding: true,
@@ -65,7 +65,7 @@ test("embedSkillsBatch writes embeddings + flips needsEmbedding=false", async ()
         source: "example.com",
         skillId,
         name: `Skill ${i}`,
-        installs: 100,
+        installs: 1000,
         skillDocId: id,
         isDelisted: false,
         lastSeenInApi: Date.now(),
@@ -112,6 +112,134 @@ test("embedSkillsBatch writes embeddings + flips needsEmbedding=false", async ()
   expect(embedTexts).toHaveBeenCalledTimes(1);
 });
 
+test("a below-floor skill loses its old vector instead of being embedded", async () => {
+  const t = makeTest();
+
+  const { tail, curated } = await t.run(async (ctx) => {
+    const seed = async (skillId: string, curatedOwner?: string) => {
+      const id = await ctx.db.insert("skills", {
+        source: "example.com",
+        skillId,
+        name: skillId,
+        installs: 499,
+        leaderboard: "all-time",
+        lastSynced: Date.now(),
+        needsEmbedding: true,
+        ...(curatedOwner && { curatedOwner }),
+      });
+      // A vector from the previous model, still in the index.
+      const embeddingId = await ctx.db.insert("skillEmbeddings", {
+        skillId: id,
+        embedding: fakeVector(9),
+        isDelisted: false,
+        embeddingMode: "full",
+      });
+      await ctx.db.insert("skillSummaries", {
+        source: "example.com",
+        skillId,
+        name: skillId,
+        installs: 499,
+        skillDocId: id,
+        isDelisted: false,
+        lastSeenInApi: Date.now(),
+        needsEmbedding: true,
+        hasEmbedding: true,
+        embeddingMode: "full",
+        skillEmbeddingId: embeddingId,
+      });
+      return id;
+    };
+    return {
+      tail: await seed("long-tail"),
+      // Curated rows are exempt from the floor.
+      curated: await seed("official", "vercel-labs"),
+    };
+  });
+
+  vi.mocked(embedTexts).mockImplementation(async (inputs) =>
+    inputs.map((_, i) => fakeVector(i)),
+  );
+
+  await t.action(internal.skills.embedSkillsBatch, {});
+  await t.finishInProgressScheduledFunctions();
+
+  expect(embedTexts).toHaveBeenCalledTimes(1);
+  expect(vi.mocked(embedTexts).mock.calls[0][0]).toHaveLength(1);
+  await t.run(async (ctx) => {
+    const tailVector = await ctx.db
+      .query("skillEmbeddings")
+      .withIndex("by_skillId", (q) => q.eq("skillId", tail))
+      .unique();
+    expect(tailVector).toBeNull();
+    expect((await ctx.db.get(tail))!.needsEmbedding).toBe(false);
+    const tailSummary = await ctx.db
+      .query("skillSummaries")
+      .withIndex("by_skillDocId", (q) => q.eq("skillDocId", tail))
+      .unique();
+    expect(tailSummary!.needsEmbedding).toBe(false);
+    expect(tailSummary!.hasEmbedding).toBe(false);
+    expect(tailSummary!.skillEmbeddingId).toBeUndefined();
+
+    const curatedSummary = await ctx.db
+      .query("skillSummaries")
+      .withIndex("by_skillDocId", (q) => q.eq("skillDocId", curated))
+      .unique();
+    expect(curatedSummary!.hasEmbedding).toBe(true);
+    expect(curatedSummary!.needsEmbedding).toBe(false);
+  });
+});
+
+test("a skill whose installs cross the floor is queued again", async () => {
+  const t = makeTest();
+  const sync = (installs: number) =>
+    t.mutation(internal.skills.upsertSkillsBatch, {
+      skills: [
+        {
+          source: "example.com",
+          skillId: "climber",
+          name: "climber",
+          installs,
+          isDuplicate: false,
+        },
+      ],
+      leaderboard: "all-time",
+    });
+  const flags = () =>
+    t.run(async (ctx) => {
+      const skill = await ctx.db
+        .query("skills")
+        .withIndex("by_source_skillId", (q) =>
+          q.eq("source", "example.com").eq("skillId", "climber"),
+        )
+        .unique();
+      return {
+        needsEmbedding: skill!.needsEmbedding,
+        needsTagging: skill!.needsTagging,
+      };
+    });
+
+  await sync(300);
+  // The workers would clear these on a below-floor row.
+  await t.run(async (ctx) => {
+    const skill = await ctx.db
+      .query("skills")
+      .withIndex("by_source_skillId", (q) =>
+        q.eq("source", "example.com").eq("skillId", "climber"),
+      )
+      .unique();
+    await ctx.db.patch(skill!._id, {
+      needsEmbedding: false,
+      needsTagging: false,
+    });
+  });
+
+  await sync(450);
+  expect(await flags()).toEqual({ needsEmbedding: false, needsTagging: false });
+
+  await sync(520);
+  expect(await flags()).toEqual({ needsEmbedding: true, needsTagging: true });
+});
+
 test("embedSkillsBatch is a no-op when no skills are flagged", async () => {
   const t = makeTest();
 
@@ -121,7 +249,7 @@ test("embedSkillsBatch is a no-op when no skills are flagged", async () => {
       source: "example.com",
       skillId: "already-embedded",
       name: "Already Embedded",
-      installs: 100,
+      installs: 1000,
       leaderboard: "all-time",
       lastSynced: Date.now(),
       needsEmbedding: false,
@@ -130,7 +258,7 @@ test("embedSkillsBatch is a no-op when no skills are flagged", async () => {
       source: "example.com",
       skillId: "already-embedded",
       name: "Already Embedded",
-      installs: 100,
+      installs: 1000,
       skillDocId: id,
       isDelisted: false,
       lastSeenInApi: Date.now(),

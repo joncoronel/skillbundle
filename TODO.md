@@ -4,6 +4,35 @@ A running list of things to build, ideas, and parked decisions — so they don't
 lost in chat. Not a committed roadmap; a scratchpad. Move items to a "Done" note or
 delete them when shipped. Newest thinking near the top.
 
+## Follow-ups from the voyage-code-4 switch (Oct 2026)
+
+The switch is done on prod: every skill at or above the 500-install floor
+(`convex/lib/aiFloor.ts`) has a voyage-code-4 vector (24,246 on Oct 21), the
+long tail's vectors were dropped, and the one-shot `embeddingV4Repair.ts` that
+drove it has been deleted. What it left open:
+
+- **Re-check numbers measured on code-3 vectors.** The cosine thresholds in the
+  `cosineSimilarityBetween` comment (`convex/skills.ts`, 0.97 near-verbatim /
+  0.90 same topic / …, also quoted in "Embedding-powered catalog features"
+  below) and how `computeScore` in `convex/recommendations.ts` weighs the raw
+  vector score. A new model spreads scores differently: spot-check a few known
+  pairs and a few repo matches.
+- **Dev still holds code-3 vectors.** Dev has no crons, so it was skipped. Local
+  repo matching returns nonsense until it is re-embedded; restore
+  `convex/embeddingV4Repair.ts` from git history and run it against dev.
+- **Does `syncSkills` finish?** The leaderboard lists ~93k skills but prod held
+  ~60k on Oct 21. `syncSkills` walks every page inside one action, and Convex
+  stops actions at 10 minutes; if it is being cut off, `markDelistedSkills` and
+  `markStaleContent` (scheduled on its last lines) never run either. Check the
+  06:00 UTC `syncSkills` logs for `Synced N skills`. If it is cut off, make it
+  reschedule itself per chunk like `typesense:syncCatalog`, and decide whether
+  the sync should stop at an installs floor (that needs `reconcileUnseenSkills`
+  to skip below-floor rows, or its 3,000-row safety gate trips).
+- **Cheaper daily writes.** Every sync inserts an install snapshot and rewrites
+  the summary (`lastSeenInApi`) for every skill, changed or not. Snapshot only on
+  an installs change (the charts would carry values forward), and stamp
+  `lastSeenInApi` only when the stored one is a day or more old.
+
 ## Launch checklist — Sep 2026
 
 What is left before a public launch. Shipped items are deleted from this list,

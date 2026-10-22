@@ -26,6 +26,7 @@ import type * as githubOnly from "../githubOnly.js";
 import type * as githubOnlyAudit from "../githubOnlyAudit.js";
 import type * as http from "../http.js";
 import type * as leaderboards from "../leaderboards.js";
+import type * as lib_aiFloor from "../lib/aiFloor.js";
 import type * as lib_appDay from "../lib/appDay.js";
 import type * as lib_categories from "../lib/categories.js";
 import type * as lib_categoryDefinitions from "../lib/categoryDefinitions.js";
@@ -92,6 +93,7 @@ declare const fullApi: ApiFromModules<{
   githubOnlyAudit: typeof githubOnlyAudit;
   http: typeof http;
   leaderboards: typeof leaderboards;
+  "lib/aiFloor": typeof lib_aiFloor;
   "lib/appDay": typeof lib_appDay;
   "lib/categories": typeof lib_categories;
   "lib/categoryDefinitions": typeof lib_categoryDefinitions;

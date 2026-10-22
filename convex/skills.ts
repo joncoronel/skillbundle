@@ -33,6 +33,7 @@ import {
 } from "./lib/github";
 import { revalidateSiteTag } from "./lib/revalidate";
 import { appDay } from "./lib/appDay";
+import { AI_MIN_INSTALLS, meetsAiFloor } from "./lib/aiFloor";
 import { isGitHubSource } from "./lib/source";
 import { extractFrontmatterVersion } from "./skillVersions";
 import {
@@ -567,6 +568,13 @@ export const upsertSkillsBatch = internalMutation({
         // triggers a snapshot below.
         const installsChanged =
           ownsInstalls && summary.installs !== skill.installs;
+        // Climbed past the embedding/tagging floor (lib/aiFloor.ts). The
+        // workers cleared its flags while it was below, and nothing else
+        // re-flags a skill whose content didn't change, so queue it here.
+        const crossedAiFloor =
+          installsChanged &&
+          summary.installs < AI_MIN_INSTALLS &&
+          skill.installs >= AI_MIN_INSTALLS;
         const nameChanged = summary.name !== skill.name;
         const duplicateChanged =
           (summary.isDuplicate ?? false) !== skill.isDuplicate;
@@ -690,6 +698,7 @@ export const upsertSkillsBatch = internalMutation({
           isDuplicate: skill.isDuplicate,
           ...(installsChanged && { discoveryFailCount: 0 }),
           ...gitHubOnlyMarkerPatch(summary.isGitHubOnly, isGitHubOnly),
+          ...(crossedAiFloor && { needsEmbedding: true, needsTagging: true }),
           ...relistPatchSkill,
         });
         await ctx.db.patch(summary._id, {
@@ -700,6 +709,7 @@ export const upsertSkillsBatch = internalMutation({
           isDuplicate: skill.isDuplicate,
           ...(installsChanged && { discoveryFailCount: 0 }),
           ...gitHubOnlyMarkerPatch(summary.isGitHubOnly, isGitHubOnly),
+          ...(crossedAiFloor && { needsEmbedding: true }),
           ...relistPatchSummary,
         });
         if (ownsInstalls) {
@@ -2718,10 +2728,47 @@ export const listSkillsNeedingEmbedding = internalQuery({
         name: s.name,
         description: s.description,
         content: s.content,
+        meetsFloor: meetsAiFloor(s),
       })),
       nextCursor: result.continueCursor,
       isDone: result.isDone,
     };
+  },
+});
+
+/**
+ * Take below-floor skills (lib/aiFloor.ts) out of the embedding work-set
+ * without embedding them. Their existing vector is deleted rather than kept:
+ * it may be from an older model, and a vector from a different model in the
+ * same index matches nonsense.
+ */
+export const dropEmbeddingsBelowFloor = internalMutation({
+  args: { skillIds: v.array(v.id("skills")) },
+  handler: async (ctx, { skillIds }) => {
+    for (const skillId of skillIds) {
+      const skill = await ctx.db.get(skillId);
+      if (!skill) continue;
+      await ctx.db.patch(skillId, { needsEmbedding: false });
+      const embedding = await ctx.db
+        .query("skillEmbeddings")
+        .withIndex("by_skillId", (q) => q.eq("skillId", skillId))
+        .unique();
+      if (embedding) await ctx.db.delete(embedding._id);
+      const summary = await ctx.db
+        .query("skillSummaries")
+        .withIndex("by_source_skillId", (q) =>
+          q.eq("source", skill.source).eq("skillId", skill.skillId),
+        )
+        .unique();
+      if (summary) {
+        await ctx.db.patch(summary._id, {
+          needsEmbedding: false,
+          hasEmbedding: false,
+          embeddingMode: undefined,
+          skillEmbeddingId: undefined,
+        });
+      }
+    }
   },
 });
 
@@ -3060,9 +3107,12 @@ export const embeddingCoverageStatsBatch = internalQuery({
         else counts.modeUnknown++;
       } else if (summary.embeddingSkipReason) {
         counts.skipped++;
-      } else if (summary.needsEmbedding) {
-        counts.pending++;
       }
+      // Counted on its own, not as an `else`: a skill queued for RE-embedding
+      // (content changed, or a model switch) still has its old vector, so it
+      // is in `withEmbedding` too. Nesting this under `!hasEmbedding` hid every
+      // re-embed and read 0 for the whole voyage-code-4 backfill.
+      if (summary.needsEmbedding) counts.pending++;
     }
 
     return {
@@ -3153,6 +3203,7 @@ export const embedSkillsBatch = internalAction({
         name: string;
         description?: string;
         content?: string;
+        meetsFloor: boolean;
       }>;
       nextCursor: string;
       isDone: boolean;
@@ -3161,14 +3212,23 @@ export const embedSkillsBatch = internalAction({
       limit: EMBED_BATCH_SIZE,
     });
 
-    if (result.skills.length > 0) {
-      const inputs = result.skills.map((s) =>
+    // Below the install floor (lib/aiFloor.ts): clear the flag, spend nothing.
+    const belowFloor = result.skills.filter((s) => !s.meetsFloor);
+    if (belowFloor.length > 0) {
+      await ctx.runMutation(internal.skills.dropEmbeddingsBelowFloor, {
+        skillIds: belowFloor.map((s) => s.id),
+      });
+    }
+    const toEmbed = result.skills.filter((s) => s.meetsFloor);
+
+    if (toEmbed.length > 0) {
+      const inputs = toEmbed.map((s) =>
         buildEmbeddingInput(s.name, s.description, s.content),
       );
 
       try {
         const vectors = await embedTexts(inputs, "document");
-        const entries = result.skills.map((s, i) => ({
+        const entries = toEmbed.map((s, i) => ({
           skillId: s.id,
           embedding: vectors[i],
           mode: "full" as const,
@@ -3200,7 +3260,7 @@ export const embedSkillsBatch = internalAction({
           let recovered = 0;
           let unembeddable = 0;
 
-          for (const skill of result.skills) {
+          for (const skill of toEmbed) {
             // First try: full name + description + content
             const fullInput = buildEmbeddingInput(
               skill.name,
@@ -3267,7 +3327,7 @@ export const embedSkillsBatch = internalAction({
             });
           }
           console.log(
-            `Embedded ${entries.length}/${result.skills.length} skills via fallback (${recovered} name+desc only, ${unembeddable} unembeddable)`,
+            `Embedded ${entries.length}/${toEmbed.length} skills via fallback (${recovered} name+desc only, ${unembeddable} unembeddable)`,
           );
         } else {
           console.error("Embedding batch failed:", e);
@@ -3278,8 +3338,9 @@ export const embedSkillsBatch = internalAction({
     }
 
     if (!result.isDone) {
+      // The delay paces Voyage calls; a batch that made none can chain at once.
       await ctx.scheduler.runAfter(
-        EMBED_CHAIN_DELAY_MS,
+        toEmbed.length > 0 ? EMBED_CHAIN_DELAY_MS : 0,
         internal.skills.embedSkillsBatch,
         { cursor: result.nextCursor },
       );
