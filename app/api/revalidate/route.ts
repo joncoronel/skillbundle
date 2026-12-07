@@ -1,22 +1,24 @@
 import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { secretsMatch } from "@/lib/shared-secret";
-import { SITE_TAGS } from "@/lib/cache-tags";
+import { isSkillPageTag, SITE_TAGS } from "@/lib/cache-tags";
 
-// On-demand cache invalidation for the home-page leaderboards and skill detail
-// pages. The Convex crons POST here right after they write new data, so the next
-// request rebuilds the `'use cache'` entry from fresh data instead of serving
-// a stale (or empty) one. Gated by a shared secret, and only a fixed allowlist
-// of tags can be revalidated. Not a Clerk-private route, so the secret is the
-// only gate (see proxy.ts).
+// On-demand cache invalidation for the home page, listing pages and skill
+// pages. Convex POSTs here after it writes new data, so the next request
+// rebuilds the `'use cache'` entry from fresh data instead of serving a stale
+// (or empty) one. Gated by a shared secret, and only allowlisted tags (the
+// shared ones, or well-formed skill page tags) can be revalidated. Not a
+// Clerk-private route, so the secret is the only gate (see proxy.ts).
 //
 // Derived from lib/cache-tags.ts rather than restated, so the allowlist and the
-// `cacheTag(...)` call sites cannot drift apart. What each tag means, and why the
-// two skill tags are split by cadence rather than by skill, is documented once in
-// lib/skill-cache.ts; convex/lib/revalidate.ts takes its `SiteTag` union from
-// the same module by `import type`, so the caller side cannot drift either.
-// tests/revalidate-route.test.ts covers the runtime half.
+// `cacheTag(...)` call sites cannot drift apart. What each tag means is
+// documented there and in lib/skill-cache.ts. tests/revalidate-route.test.ts
+// covers the runtime half.
 const ALLOWED_TAGS = new Set<string>(SITE_TAGS);
+
+// Skill page tags arrive in batches from the Convex queue
+// (convex/pageRevalidation.ts), which sends 200 at a time.
+const MAX_SKILL_TAGS = 500;
 
 export async function POST(request: Request) {
   const expected = process.env.REVALIDATE_SECRET;
@@ -26,10 +28,30 @@ export async function POST(request: Request) {
   }
 
   let tag: unknown;
+  let tags: unknown;
   try {
-    ({ tag } = await request.json());
+    ({ tag, tags } = await request.json());
   } catch {
     return NextResponse.json({ error: "invalid_body" }, { status: 400 });
+  }
+
+  // `{ tags: [...] }`: one skill page per tag (`skillPageTag`). Validated as a
+  // whole before any is cleared, so a bad batch changes nothing and the queue
+  // keeps it.
+  if (tags !== undefined) {
+    if (
+      !Array.isArray(tags) ||
+      tags.length === 0 ||
+      tags.length > MAX_SKILL_TAGS ||
+      !tags.every((t) => typeof t === "string" && isSkillPageTag(t))
+    ) {
+      return NextResponse.json({ error: "invalid_tags" }, { status: 400 });
+    }
+    // `{ expire: 0 }` for the same reason as below, and one more: a page
+    // visited before its skill existed cached a 404, and "max" would serve
+    // that 404 once more after the skill was added.
+    for (const t of tags as string[]) revalidateTag(t, { expire: 0 });
+    return NextResponse.json({ revalidated: true, count: tags.length });
   }
 
   if (typeof tag !== "string" || !ALLOWED_TAGS.has(tag)) {

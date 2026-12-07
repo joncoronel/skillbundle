@@ -895,4 +895,12 @@ export default defineSchema({
     /** Lowercased `owner/repo` keys; at most FREE_MONTHLY_REPOS entries. */
     repos: v.array(v.string()),
   }).index("by_subject", ["subject"]),
+
+  // Skill pages owed a cache clear on the site (convex/lib/pageRevalidation.ts).
+  // One row per page tag: a writer that changes something a skill page shows
+  // queues it in the same transaction, and pageRevalidation:drain sends them
+  // to /api/revalidate in batches, deleting rows only after the site accepts.
+  pendingRevalidations: defineTable({
+    tag: v.string(),
+  }).index("by_tag", ["tag"]),
 });

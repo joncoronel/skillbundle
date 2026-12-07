@@ -41,7 +41,7 @@ export async function SkillCopiesTab({
   ]);
   if (!skill) notFound();
 
-  const { copies, insights } = syncData;
+  const { copies } = syncData;
   // The TAB is conditional but the ROUTE was not, so every skill without
   // copies still served this page: one row ranking the skill against itself,
   // under a strip where no tab was marked current. Same predicate the strip
@@ -49,7 +49,9 @@ export async function SkillCopiesTab({
   if (!hasSkillCopies(copies)) notFound();
 
   const entries: CopyEntry[] = [
-    { source, skillId, installs: insights.installs ?? 0, kind: "self" },
+    // The cached row's count, like the copies' own counts below: all from
+    // the same weekly-cached entry, so the ranking compares like with like.
+    { source, skillId, installs: skill.installs, kind: "self" },
     ...copies.aliases.map((a) => ({
       source: a.source,
       skillId: a.skillId,

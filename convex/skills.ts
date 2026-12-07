@@ -33,6 +33,7 @@ import {
   RATE_LIMITED,
 } from "./lib/github";
 import { revalidateSiteTag } from "./lib/revalidate";
+import { queueSkillPage } from "./lib/pageRevalidation";
 import { appDay } from "./lib/appDay";
 import { AI_MIN_INSTALLS, meetsAiFloor } from "./lib/aiFloor";
 import { isGitHubSource } from "./lib/source";
@@ -108,8 +109,8 @@ export const syncSkills = internalAction({
     day: v.optional(v.string()),
     totalSynced: v.optional(v.number()),
     // Counts rows where a `loadSkill`-visible field moved — today `name` or an
-    // isGitHubOnly adoption. Gates the "skill-content" ping at the terminal;
-    // see there, and see upsertSkillsBatch for what qualifies.
+    // isGitHubOnly adoption. Logged at the terminal; the pages themselves were
+    // queued inside upsertSkillsBatch.
     totalContentFieldChanges: v.optional(v.number()),
     // Delayed retries already spent on `page`.
     pageFailures: v.optional(v.number()),
@@ -236,32 +237,18 @@ async function finishSyncWalk(
   // (see revalidateSiteTag); trending/hot ping their own tags from their crons.
   if (totalSynced > 0) await revalidateSiteTag("home-popular");
 
-  // Same idea for skill detail pages: their install count, rank and snapshot
-  // series all live in `loadSkillSyncData` (lib/skill-cache.ts documents the
-  // split), tagged "skill-sync". Ping it so every visited skill page refreshes
-  // in lockstep with this sync rather than drifting up to a day behind.
-  //
-  // Deliberately NOT "skill-content". This walk rewrites the whole leaderboard
-  // daily, and the skill row it would invalidate (SKILL.md content,
-  // description) has not changed just because an install number moved — that
-  // coupling is exactly what the tag split removed. The fields this path DOES
-  // move that `loadSkill` renders are handled separately below.
+  // The listing pages (org, repo, site, official) show install counts, so
+  // refresh them with the sync. Skill pages are NOT on this tag any more: they
+  // load install numbers live in the browser, and upsertSkillsBatch queued the
+  // few whose name, GitHub-only or delisted state changed (lib/skill-cache.ts).
   if (totalSynced > 0) await revalidateSiteTag("skill-sync");
 
-  // upsertSkillsBatch patches two `loadSkill`-visible fields on the skill row:
-  // `name` (page <title>, bundle toggle label) and the isGitHubOnly marker
-  // (the "only on GitHub" banner). Both read off the "skill-content" entry,
-  // which now lives for weeks, and neither sets
-  // needsContentFetch/needsDiscovery — so nothing else publishes them. Both
-  // are rare, so gate the ping on an actual count rather than firing
-  // unconditionally and undoing the split. Genuinely new rows don't need
-  // covering here: they ARE inserted with needsContentFetch/needsDiscovery,
-  // so they publish via the content chain's own publishSkillUpdate.
+  // Skill rows whose name or GitHub-only marker changed were queued for a page
+  // clear inside upsertSkillsBatch (convex/lib/pageRevalidation.ts).
   if (totalContentFieldChanges > 0) {
     console.log(
-      `${totalContentFieldChanges} skill row field(s) changed — publishing`,
+      `${totalContentFieldChanges} skill row field(s) changed; their pages are queued`,
     );
-    await revalidateSiteTag("skill-content");
   }
 
   // Delist skills not seen for 30+ days. Still run after an incomplete walk:
@@ -669,15 +656,13 @@ export const upsertSkillsBatch = internalMutation({
         // and with it reconcile's skip, permanently.
         const adopting = (summary.isGitHubOnly ?? false) && !isGitHubOnly;
         // Both `name` and `isGitHubOnly` are rendered off `loadSkill` (page
-        // <title> / bundle label; the "only on GitHub" banner), which sits on
-        // the long-lived "skill-content" entry. Neither sets
-        // needsContentFetch/needsDiscovery, so neither reaches the content
-        // chain's publish — this path is their only publisher. Counted here and
-        // returned so the calling action pings once per run, not once per row.
+        // <title> / bundle label; the "only on GitHub" banner), which lives for
+        // weeks. Neither reaches the content chain, so this path is their only
+        // publisher: it queues the page below. Counted and returned for the
+        // terminal's log.
         //
-        // Anything added to this count must be a field `loadSkill` actually
-        // renders. Anything that only moves install data belongs on
-        // "skill-sync", which syncSkills already pings unconditionally.
+        // Anything added here must be a field the skill page actually renders.
+        // Install data must not queue a page: the page loads it live.
         //
         // Known imprecision: syncCurated also calls this with a `name` from the
         // curated snapshot, which its own comment notes lags ~weeks. A recently
@@ -685,6 +670,12 @@ export const upsertSkillsBatch = internalMutation({
         // change each day. Harmless (the ping is idempotent) and pre-existing,
         // but it makes this an upper bound rather than an exact count.
         if (nameChanged || adopting) contentFieldChanges++;
+        // Name, the GitHub-only banner and the delisted banner all render on
+        // the skill page, so each clears it. Installs do not: the page loads
+        // them live (lib/pageRevalidation.ts says why that matters).
+        if (nameChanged || adopting || wasRelisted) {
+          await queueSkillPage(ctx, skill.source, skill.skillId);
+        }
         const nothingChanged =
           !wasRelisted &&
           !installsChanged &&
@@ -817,6 +808,10 @@ export const upsertSkillsBatch = internalMutation({
           q.eq("source", skill.source).eq("skillId", skill.skillId),
         )
         .unique();
+
+      // New or recreated: a visit before this row existed cached a 404 under
+      // this skill's tag, for weeks.
+      await queueSkillPage(ctx, skill.source, skill.skillId);
 
       let skillDocId: Id<"skills">;
 
@@ -1654,55 +1649,25 @@ export const fetchSkillContent = internalAction({
 });
 
 /**
- * Schedulable publish step, fired at the terminal of each content chain — i.e.
- * the first moment the content this chain wrote is actually readable.
+ * Schedulable publish step, fired at the terminal of each content chain, the
+ * first moment the content it wrote is readable.
  *
- * Pings BOTH skill tags because a content chain moves both kinds of data:
- * "skill-content" for the skill row it just rewrote (content, description), and
- * "skill-sync" for the `skillVersions` rows it archived alongside them.
+ * Pings only "skill-sync" now, for the listing pages: their rows show each
+ * skill's description. Skill pages are cleared one by one instead: every
+ * content writer queues its own skill in the same transaction
+ * (convex/lib/pageRevalidation.ts), and the queue is drained every 10 minutes.
  *
- * It is the main, but no longer the only, publisher of "skill-content" on the
- * daily path: syncSkills also pings it when a `loadSkill`-visible field moved
- * (gated on a count — see its terminal), and the audit chain pings it when a
- * verdict moved. What none of them do is ping it merely because install numbers
- * moved; that is the coupling the split removed. See lib/skill-cache.ts.
- *
- * Every *other* caller pings before the content it means to publish exists:
- * `syncSkills` pings at its own terminal and only then schedules
- * `markStaleContent` (+8s), which is what *starts* discovery → fetch; and
- * `addSkillManually` pings immediately after scheduling its backfill. Since
- * `loadSkill` reads through `'use cache'` on `cacheLife("weeks")`, a page
- * rendered in that gap caches a row whose `content` is still empty — and now
- * holds it for up to 7 days rather than 1, which is precisely why this step
- * exists and why it must stay at the terminal.
- *
- * This used to be masked on the daily path: `reconcileUnseenSkills` pinged the
- * same single tag at 07:00 (reconcile.ts), after the 06:00 content pipeline had
- * settled, so the day's content got published as a side effect. That crutch is
- * GONE now that reconcile only pings "skill-sync" — it was always incidental
- * (semantically "install counts changed", gated on `refreshed > 0`, landing at
- * a fixed hour rather than when content is ready), and it silently failed when
- * reconcile refreshed nothing or the content pipeline ran past 07:00. This step
- * is the publisher for content the chain itself wrote — syncSkills and the
- * audit terminal cover the fields they write, but neither covers this — so do
- * not drop it.
+ * Until Dec 2026 this also pinged the catalog-wide "skill-content" tag, ~4x
+ * every morning whether or not any SKILL.md moved, which cleared all ~103k
+ * skill pages each time. plans/010-skill-page-cache.md has the measurements.
  *
  * Best-effort and idempotent: `revalidateSiteTag` swallows errors, and it
  * no-ops entirely outside prod (the env vars are only set there).
- *
- * In prod these pings are NOT free, and nothing here gates them on whether the
- * chain actually wrote anything. Each one expires every skill's content entry
- * catalog-wide, and the chain runs end to end every morning regardless — so
- * "skill-content" is currently invalidated ~4x a day even when no SKILL.md
- * moved. That is a known, deliberate gap, not an oversight: gating it only pays
- * once the tag is per-skill, because a catalog-wide tag plus a catalog-wide
- * "did anything change" check is still catalog-wide. TODO.md sequences the two.
  */
 export const publishSkillUpdate = internalAction({
   args: {},
   returns: v.null(),
   handler: async () => {
-    await revalidateSiteTag("skill-content");
     await revalidateSiteTag("skill-sync");
     return null;
   },
@@ -1857,6 +1822,9 @@ async function publishFirstUserAddedContent(
 ): Promise<void> {
   if (skill.syncHash !== undefined) return; // not the first content
   if (!isUserAddedRow(skill)) return;
+  // The caller queued this page; drain now rather than on the 10-minute cron,
+  // so the person who added it sees the real content within seconds.
+  await ctx.scheduler.runAfter(0, internal.pageRevalidation.drain, {});
   await ctx.scheduler.runAfter(0, internal.skills.publishSkillUpdate, {});
 }
 
@@ -1909,6 +1877,10 @@ export const updateDescription = internalMutation({
     const hashUnchanged = skill.syncHash === syncHash;
 
     if (hashUnchanged) {
+      // Clearing a fetch error removes the page's warning banner.
+      if (skill.hasContentFetchError) {
+        await queueSkillPage(ctx, skill.source, skill.skillId);
+      }
       // Content didn't change since last fetch. Touch contentFetchedAt and
       // skip parse/embed work.
       await ctx.db.patch(skillId, {
@@ -1947,6 +1919,9 @@ export const updateDescription = internalMutation({
       effectiveDescription !== skill.description;
     const contentChanged = content !== undefined && content !== skill.content;
     const hasActualChange = descriptionChanged || contentChanged;
+
+    // New content, description or "Updated" date: the page shows all three.
+    await queueSkillPage(ctx, skill.source, skill.skillId);
 
     await ctx.db.patch(skillId, {
       ...(effectiveDescription !== undefined && {
@@ -2122,6 +2097,12 @@ export const markContentFetchFailed = internalMutation({
         q.eq("source", skill.source).eq("skillId", skill.skillId),
       )
       .unique();
+
+    // The page shows a warning while hasContentFetchError is set, so queue
+    // whenever this flips it (on in the else branch, off in this one).
+    if (failCount < 2 !== (skill.hasContentFetchError ?? false)) {
+      await queueSkillPage(ctx, skill.source, skill.skillId);
+    }
 
     if (failCount >= 2) {
       // After 2 consecutive failures, clear the URL and re-discover. Maybe
@@ -2363,6 +2344,10 @@ export const updateSkillFromDetail = internalMutation({
     const hashUnchanged = skill.syncHash === syncHash;
 
     if (hashUnchanged) {
+      // Clearing a fetch error removes the page's warning banner.
+      if (skill.hasContentFetchError) {
+        await queueSkillPage(ctx, skill.source, skill.skillId);
+      }
       await ctx.db.patch(skillId, {
         contentFetchedAt: now,
         needsContentFetch: false,
@@ -2388,6 +2373,9 @@ export const updateSkillFromDetail = internalMutation({
       description !== undefined && description !== skill.description;
     const contentChanged = content !== undefined && content !== skill.content;
     const hasActualChange = descriptionChanged || contentChanged;
+
+    // New content, description or "Updated" date: the page shows all three.
+    await queueSkillPage(ctx, skill.source, skill.skillId);
 
     await ctx.db.patch(skillId, {
       ...(description !== undefined && { description }),
@@ -2446,6 +2434,9 @@ export const markDetailFetchFailed = internalMutation({
     const skill = await ctx.db.get(skillId);
     if (!skill) return;
     const now = Date.now();
+    if (!skill.hasContentFetchError) {
+      await queueSkillPage(ctx, skill.source, skill.skillId);
+    }
     await ctx.db.patch(skillId, {
       contentFetchedAt: now,
       needsContentFetch: false,
@@ -2659,6 +2650,8 @@ export const delistSkillsBatch = internalMutation({
       // upsertSkillsBatch. Clear pipeline flags so background workers skip
       // the row, and mirror the embedding deletion below.
       const summary = await ctx.db.get(summaryId);
+      // The page shows a "no longer listed" banner.
+      await queueSkillPage(ctx, source, skillId);
       if (summary) {
         await ctx.db.patch(summaryId, {
           isDelisted: true,
@@ -2762,21 +2755,11 @@ export const markDelistedSkills = internalAction({
       console.log(
         `Delisted ${totalDelisted} skills not seen in API for 30+ days`,
       );
-      // Delisting moves data behind BOTH tags, so ping both. `isDelisted` sits
-      // on the skill row ("skill-content": the "no longer listed" banner, the
-      // OG 404 card), but the directory and org loaders filter on it too
-      // (`lib/source-skills.ts`, `app/(main)/[org]/page.tsx`) and those are
-      // "skill-sync". This job used to publish by accident — it runs 5s after
-      // syncSkills, whose single ping covered everything. Now that the tags are
-      // split it has to announce itself, and "which fields moved" is what picks
-      // the tags, not "which job am I".
-      //
-      // Gated on the count so a no-op sweep (the overwhelmingly common case)
-      // costs nothing.
-      await Promise.all([
-        revalidateSiteTag("skill-content"),
-        revalidateSiteTag("skill-sync"),
-      ]);
+      // Listing pages (`lib/source-skills.ts`, `app/(main)/[org]/page.tsx`)
+      // filter on `isDelisted`, so refresh them. Each skill page (its "no
+      // longer listed" banner) was queued in delistSkillsBatch. Gated on the
+      // count so a no-op sweep, the common case, costs nothing.
+      await revalidateSiteTag("skill-sync");
     }
   },
 });
@@ -4393,6 +4376,7 @@ export const seedAddedSkillContent = internalMutation({
       ...(seedDescription !== undefined && { description: seedDescription }),
       ...(seedContent !== undefined && { content: seedContent }),
     });
+    await queueSkillPage(ctx, source, skillId);
 
     // Mirror the description to the summary — that is what cards, search
     // results and the catalog lists read. `content` is deliberately not

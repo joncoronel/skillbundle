@@ -1,82 +1,36 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { SKILL_CONTENT_TAG, SKILL_SYNC_TAG } from "./cache-tags";
+import { skillPageTag } from "./cache-tags";
 import { fetchQuery } from "convex/nextjs";
 import { api } from "@/convex/_generated/api";
 
 /**
- * Cache tags for skill data, and the one loader shared across every surface
- * that renders a skill row.
+ * The cached loaders behind every skill page (Overview and tabs).
  *
- * ── The tag split ─────────────────────────────────────────────────────────
+ * ── How these stay fresh (Dec 2026, plans/010-skill-page-cache.md) ────────
  *
- * Two tags, divided by CADENCE rather than by skill. This is the canonical
- * description; convex/lib/revalidate.ts lists the callers.
+ * All three loaders below carry ONE tag, the skill's own (`skillPageTag` in
+ * lib/cache-tags.ts), and live for weeks. Convex queues that tag whenever
+ * something the page shows changes (convex/lib/pageRevalidation.ts lists what
+ * counts), and a cron clears queued pages within ~10 minutes. So a page is
+ * rebuilt when it changed and someone opens it, not every day.
  *
- *   "skill-sync"    — install count, rank, snapshots, version history, copies.
- *                     syncSkills rewrites the ENTIRE leaderboard (~16k rows)
- *                     every morning, so this tag genuinely churns daily.
- *   "skill-content" — the skill row itself: SKILL.md content, description,
- *                     name, isDelisted, curatedOwner, isGitHubOnly. (Not the
- *                     denormalized audit verdict: nothing cached under this
- *                     tag reads it since Sep 2026.) Changes per-skill rarely — most
- *                     SKILL.md files sit still for weeks. Note that DETECTION
- *                     is daily, not weekly: freshness.sweepRepoFreshness asks
- *                     GitHub's Tree API at 04:00 UTC which blob SHAs moved and
- *                     flags only those, and well-known sources are on a 24h
- *                     timer. markStaleContent's 30-day window is a backstop for
- *                     repos the sweep can't read, not the mechanism.
- *                     Every writer of one of those fields pings this
- *                     tag: the content chain's publishSkillUpdate, syncSkills
- *                     (gated on a changed-field count), markDelistedSkills,
- *                     syncCurated, kickPostAddChain.
- *                     Add a field to this list and you owe it a publisher.
+ * Install counts, the week's gain, the sparkline and rank are NOT in here.
+ * They move daily for most skills, so keeping them in the cached page meant a
+ * daily rebuild of every visited page: the daily `skill-sync` ping cleared all
+ * ~103k at once, and crawlers revisit a page every few days. The page now
+ * loads them live in the browser (hooks/use-live-insights.ts). The server HTML
+ * shows the install count off the cached skill row, which can be days old.
  *
- * Both used to be one tag, which meant the daily install-count refresh
- * invalidated every skill's ~25 KB content entry too. (That is the RENDERED ISR
- * entry, not a database row — do not reconcile it with the ~10 KB `skills` row
- * size in convex/schema.ts. Different things that happen to be adjacent
- * numbers.) Since ISR writes are
- * billed per entry, that made a routine number update cost 4 writes per visited
- * page instead of 1. Keep install-count-only jobs (syncSkills, reconcile,
- * curatedRefresh — all of them go through drainRefreshBatch) pinging ONLY
- * "skill-sync"; anything that mutates the skill row must ping "skill-content".
+ * The weekly timer (`cacheLife("weeks")`: revalidate 7d, expire 30d) is the
+ * fallback for a writer that forgot to queue, and the only refresh for copies
+ * (aliases and forks), whose source chain is weekly anyway.
  *
- * ── What this does NOT yet buy ────────────────────────────────────────────
- *
- * Be accurate about the current ceiling, because two things still invalidate
- * the content entry daily and it is easy to assume otherwise:
- *
- *   1. The content chain fires end to end every morning whether or not any
- *      SKILL.md changed (`markStaleContent` chains into `backfillDiscoverUrls`
- *      unconditionally, and both terminals schedule `publishSkillUpdate` with
- *      no "did we write anything" gate). Detecting the change is easy — the
- *      `skillVersions.by_changedAt` index answers it in one lookup — but a
- *      global gate on a catalog-wide tag only suppresses the ping on days when
- *      NOT ONE of ~16k skills changed, which for a catalog of live community
- *      repos is close to never. Per-skill tags are what makes the check pay;
- *      see TODO.md.
- *   2. `cacheLife` is orthogonal to `cacheTag`: an entry's own `revalidate`
- *      timer fires regardless of tags. That is why `loadSkill` sits on "weeks"
- *      below rather than "days" — on "days" it would rewrite itself every 24h
- *      no matter how clean the tag routing got.
- *
- * Be precise about what that means for (2): because (1) expires this entry
- * catalog-wide ~4x every morning, and `/api/revalidate` uses `{ expire: 0 }`,
- * the "weeks" profile below contributes nothing TODAY. It is not dead weight —
- * it is what makes the saving land the moment (1) is gated, and without it that
- * gate would buy nothing either (the 24h timer would just re-expire everything).
- * The two only pay together.
- *
- * So the saving actually banked by this branch is the loader consolidation in
- * components/skill-detail-page.tsx (3 entries -> 1) and the OG de-duplication,
- * not the tag split.
+ * History: until Dec 2026 these used two catalog-wide tags split by cadence,
+ * "skill-sync" (cleared daily by the sync) and "skill-content" (cleared ~4x
+ * every morning by the content chain, changed or not). TODO.md "Per-skill
+ * cache tags" has the reasoning that led here.
  */
-// Re-exported so the loaders below and their callers have one import site;
-// the literals themselves live in lib/cache-tags.ts, which /api/revalidate
-// also derives its allowlist from.
-export { SKILL_SYNC_TAG, SKILL_CONTENT_TAG } from "./cache-tags";
-
 /**
  * The skill row. Lives here rather than beside the detail page's other loaders
  * because TWO separate passes need it, and `'use cache'` keys on function
@@ -93,22 +47,14 @@ export { SKILL_SYNC_TAG, SKILL_CONTENT_TAG } from "./cache-tags";
  * `'use cache'` also isolates `fetchQuery`'s forced `no-store` behind a cache
  * boundary, which is what lets these routes prerender a static shell at all.
  *
- * "weeks" (revalidate 7d / expire 30d), not "days" (revalidate 24h): the whole
- * point of putting this entry on its own tag is that on-demand pings keep it
- * fresh, so it does not need a 24h timer as well. The full publisher list is
- * with the tag definition above; do not maintain a second copy here.
- *
- * The 7d is a FALLBACK, not a match to anything upstream. Real freshness comes
- * from the daily sweep publishing when a file actually moves; this timer only
- * matters if every publisher for a row failed. It is deliberately tighter than
- * markStaleContent's 30-day content backstop, so it is not the weakest link in
- * that chain. Leaving it on "days" would have made the tag work pointless: the
- * entry would rewrite itself every 24h regardless of how clean the tags got.
+ * Lifetime and tag: see the header. The row's `installs` is what the server
+ * HTML and the meta description show before the live count loads, so it can
+ * be as old as this entry.
  */
 export async function loadSkill(source: string, skillId: string) {
   "use cache";
   cacheLife("weeks");
-  cacheTag(SKILL_CONTENT_TAG);
+  cacheTag(skillPageTag(source, skillId));
   return fetchQuery(api.skills.getBySourceAndSkillId, { source, skillId });
 }
 
@@ -150,20 +96,17 @@ export function copyCount(copies: {
 // (source, skillId), so every route prerenders a static shell and the
 // `generateMetadata` pass, the page body, and each tab share one entry.
 //
-// loadAudits deliberately stays on "days" and untagged. A weekly life plus a
-// dedicated "skill-audit" tag was tried and reverted: that tag's publish gate is
-// a catalog-wide OR over the whole day's audit drain (~1.3k skills), and
-// `auditsChanged` counts a provider re-stamping `auditedAt` under an identical
-// verdict — so the gate fires most days and the entry gets expired daily anyway,
-// exactly as this timer does. It bought no writes while replacing a guaranteed
-// 24h self-heal with a best-effort ping whose only signal lived in scheduler
-// args, and moving `expire` from 7 days to 30 on a security surface. Revisit
-// only alongside per-skill tags (TODO.md), which is what would make such a gate
-// selective enough to pay.
+// loadAudits: per-skill tag and weekly life, like the others. Its writer
+// (`upsertSkillAudits` in convex/audits.ts) queues the page only when what the
+// Security tab shows changed, ignoring a provider re-stamping `auditedAt` under
+// an identical verdict. That re-stamp is what sank the Aug 2026 attempt at a
+// shared "skill-audit" tag: it fired nearly every day. Per skill it doesn't
+// matter, because only that skill's page is cleared.
 
 export async function loadAudits(source: string, skillId: string) {
   "use cache";
-  cacheLife("days");
+  cacheLife("weeks");
+  cacheTag(skillPageTag(source, skillId));
   const row = await fetchQuery(api.audits.getBySourceAndSkillId, {
     source,
     skillId,
@@ -171,36 +114,28 @@ export async function loadAudits(source: string, skillId: string) {
   return row?.audits ?? null;
 }
 
-// Everything on the "skill-sync" cadence, in ONE cache entry:
+// The rest of a skill page's data, in ONE cache entry:
 //
-//   insights — install count, installRank, snapshots (daily syncSkills). The
-//              faster-moving momentum fields (trending/hot) deliberately stay
-//              off this page; they live on the home rails, kept fresh by their
-//              own crons.
 //   copies   — duplicate/rename relationships: the live skill a renamed alias
 //              points to, plus aliases (same repo, other names) and forks
 //              (different repos, same content). Populated by
-//              resolveRepoIdentities on the weekly duplicate chain.
+//              resolveRepoIdentities on the weekly duplicate chain, so it
+//              refreshes on the weekly timer. The Copies tab's per-copy install
+//              counts can be up to a week old as a result.
 //   versions — version history for the History tab, written on the
-//              content-refresh path.
+//              content-refresh path (which queues the page).
 //
-// These were three separate `'use cache'` functions. They bought nothing:
-// SkillDetailBody awaits all of them in a single Promise.all inside a single
-// Suspense boundary, so there was never any independent streaming to gain, and
-// they share one tag so they were always invalidated together anyway. Three
-// entries meant three ISR writes per post-sync visit for one boundary's worth
-// of data. The History tab reading `versions` through the same loader is the
-// point, not a leak: the tab routes share this one cache entry with the
-// Overview instead of adding entries of their own. Only split them again if
-// one of them moves onto a different tag.
+// It used to hold `insights` (install count, rank, snapshots) as well. Those
+// now load live in the browser; see the header. The name is kept so the
+// callers didn't all change.
 //
-// The 24h cacheLife is the fallback if a revalidate ping is missed.
+// One entry rather than one per field: they share a tag, so they would always
+// be cleared together, and each entry is its own ISR write.
 export async function loadSkillSyncData(source: string, skillId: string) {
   "use cache";
-  cacheLife("days");
-  cacheTag(SKILL_SYNC_TAG);
-  const [insights, copies, versions] = await Promise.all([
-    fetchQuery(api.skills.getInsights, { source, skillId }),
+  cacheLife("weeks");
+  cacheTag(skillPageTag(source, skillId));
+  const [copies, versions] = await Promise.all([
     fetchQuery(api.duplicates.getSkillCopies, { source, skillId }),
     fetchQuery(api.skillVersions.listForSkill, {
       source,
@@ -208,5 +143,5 @@ export async function loadSkillSyncData(source: string, skillId: string) {
       limit: SKILL_VERSION_LIMIT,
     }),
   ]);
-  return { insights, copies, versions };
+  return { copies, versions };
 }

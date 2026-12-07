@@ -245,7 +245,7 @@ async function SkillDetailBody({
     notFound();
   }
 
-  const { insights, copies } = syncData;
+  const { copies } = syncData;
 
   const preHighlighted = skill.content
     ? await highlightSkillContent(skill.content)
@@ -318,7 +318,10 @@ async function SkillDetailBody({
           skillId,
           name: skill.name,
           description: skill.description,
-          installs: insights?.installs ?? undefined,
+          // The cached row's count, which can be days old: live counts load
+          // in the browser (hooks/use-live-insights.ts) and never reach this
+          // server render.
+          installs: skill.installs,
           updatedAt: skill.contentUpdatedAt,
           externalUrl,
         })}
@@ -436,7 +439,9 @@ async function SkillDetailBody({
         curatedOwner={skill.curatedOwner}
         copiesCount={copyCount(copies)}
         isRenamed={copies.renamedTo !== null}
-        insights={insights}
+        source={source}
+        skillId={skillId}
+        fallbackInstalls={skill.installs}
         updatedKind={updatedKind}
         updatedDate={updatedDate}
         audits={audits}

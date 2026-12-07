@@ -1,6 +1,8 @@
 # 010 — Skill pages that rebuild only when they change
 
-Status: PLANNED (Dec 2026). Not started.
+Status: Parts A, B, D and the build-skip half of F built on
+`voyage-code-4-and-ai-floor` (Dec 7 2026), not deployed. C is not started.
+E has a first "before" sample; the "after" comparison waits for a deploy.
 
 ## Goal
 
@@ -60,6 +62,14 @@ then.
 
 ### Part A — Take the daily numbers out of the cached page
 
+**Built (Dec 7 2026).** `hooks/use-live-insights.ts` loads `getInsights`
+through the app's TanStack + Convex client. The record card
+(`components/skill-record.tsx`) and the Stats tab
+(`components/skill-stats-live.tsx`) use it. Until it answers they show the
+cached skill row's count, with skeletons for the week gain, sparkline and
+chart. The JSON-LD, meta description and Copies tab use the cached row's count.
+`loadSkillSyncData` no longer holds `insights`.
+
 - The skill page's install count, week gain and sparkline (`SkillRecord`, a
   client component already) and the Stats tab chart read `skills.getInsights`
   with Convex `useQuery` in the browser. The Convex client is already mounted
@@ -75,6 +85,36 @@ then.
   either moves to the long-lived value or accepts being stale.
 
 ### Part B — Per-skill tags, long lifetimes, and a publish queue
+
+**Built (Dec 7 2026).** Differences from the design below:
+
+- The tag is `skill:<source>/<skillId>`, hashed past 256 characters
+  (`lib/cache-tags.ts`). The catalog-wide `skill-content` tag is gone.
+  `skill-sync` stays, for listing pages only.
+- Queue writers (`queueSkillPage` calls): `upsertSkillsBatch` (name,
+  GitHub-only adoption, relisting, new or recreated rows), `updateDescription`
+  and `updateSkillFromDetail` (new content, or a cleared fetch error),
+  `markContentFetchFailed` and `markDetailFetchFailed` (error flag flips),
+  `seedAddedSkillContent`, `delistSkillsBatch`, the curated stamp and clear,
+  the version archive, and `writeAuditResult` (verdict changes only, ignoring
+  `auditedAt`).
+- Copies (aliases and forks) are not queued: they refresh on the weekly timer,
+  like their weekly source chain. Their install counts on the Copies tab can be
+  a week old.
+- `/api/revalidate` uses `{ expire: 0 }` for skill pages, not `"max"`, so a
+  newly added skill doesn't serve its cached 404 once more. The add paths
+  drain the queue straight away rather than waiting for the cron.
+- Tests: `tests/page-revalidation.test.ts`, `tests/cache-tags.test.ts`,
+  `tests/revalidate-route.test.ts`.
+- Vercel's docs list no per-tag charge for clearing tags. Not confirmed on
+  the bill yet.
+
+Deploy order: `npx convex deploy` first, then the site. In between, the old
+site rejects the new `{ tags }` batches, so the queue keeps them and retries
+every 10 minutes until the new site is live. Meanwhile the old site's skill
+pages are still on the daily `skill-sync` tag, so nothing goes stale. The
+other order would leave the new site's skill pages uncleared until Convex
+caught up.
 
 - Tag: `skill:<source>/<skillId>`. Next allows 256 characters per tag and 128
   tags per `cacheTag` call (`docs/app/api-reference/functions/cacheTag.md`).
@@ -156,6 +196,20 @@ doesn't help here, because it keeps function results, not saved pages.
   batching production deploys on a schedule.
 
 ### Part E — Measure before and after
+
+**First "before" sample, Dec 7 2026, 08:07-09:08 UTC** (the first hour after
+unpausing, so treat it as rough): 1,360 requests, 940 of them pages, 242 page
+rebuilds (~5.8k/day if the hour is typical).
+
+- **By route:** skill Overviews were 192 of 242 (79%). Skill tabs were 13 and
+  OG images 5. Repo and org pages were 3, so Part C is low priority.
+- **Why they rebuilt:** 197 were REVALIDATED: the morning sync at 06:00 UTC
+  had just cleared every skill page. That is exactly what Parts A and B
+  remove.
+- **By agent:** Claude-SearchBot was 60 (25%) despite robots.txt's one-a-minute
+  crawl delay (102 requests in the hour). The rest is a spread of desktop
+  Chrome user agents (versions 101-158), US 161 and CN 59. That looks like
+  scrapers, not people. The firewall challenged 139 requests and denied 32.
 
 - Before: pull `vercel logs requests -p skillbundle -e production --since 6h
 --limit 10000 --json` (CLI 68+) on a normal day. Count rebuilds

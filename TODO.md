@@ -260,8 +260,9 @@ Options, roughly by impact:
    split into files, with an index at `/sitemap.xml`. It lists only 500+ install
    and curated skills (`SITEMAP_MIN_INSTALLS`) until plan 010 lands. Nothing is
    noindexed. See plan 010 Part D.
-2. **Per-skill cache tags** ("Per-skill cache tags" below), so the daily sync
-   only invalidates skills whose installs actually changed.
+2. ~~**Per-skill cache tags.**~~ **Built Dec 7 2026, not yet deployed** (plan
+   010 Parts A and B). Install counts load live in the browser, so the daily
+   sync no longer rebuilds skill pages at all.
 3. **Firewall / robots** for whichever bots the log sample shows.
 4. Raise the spend limit, or accept the cost, if the traffic turns out to be
    real search crawl worth paying for.
@@ -1522,6 +1523,12 @@ binds the wrong file and the content pipeline serves that body. Repairable
 worth doing, no longer urgent-shaped. Don't read the demotion as "harmless".
 
 ### Per-skill cache tags, then gate the content-chain ping
+
+**Built Dec 7 2026, not yet deployed** (plans/010-skill-page-cache.md Parts A
+and B). Install counts now load live in the browser, each skill page has its
+own tag, and a Convex queue clears only changed pages. That resolves the
+"install counts up to a week stale" objection below, and replaces the
+"publish owed" retry. Kept as history.
 
 **Sequence, decided Aug 2026 — read this before the argument below.**
 

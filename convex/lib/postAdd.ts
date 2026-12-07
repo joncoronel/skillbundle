@@ -24,14 +24,12 @@
  *      seconds. Idempotent — if the row already exists, the workers find
  *      nothing flagged and exit. The seed above is a stopgap for the page, not
  *      a replacement for this.
- *   3. Bust the skill-page cache immediately. The detail page is ISR'd and a
- *      path visited BEFORE the add has a cached notFound() render that would
- *      otherwise persist for up to 24h. Needs BOTH skill tags: the cached
- *      notFound comes from loadSkill ("skill-content"), while the sidebar's
- *      install/version data comes from loadSkillSyncData ("skill-sync"). A
- *      brand-new row moves both, so unlike the daily jobs this path is not a
- *      candidate for pinging just one. Best-effort — revalidateSiteTag
- *      swallows errors and no-ops in dev.
+ *   3. Clear the skill page now. A path visited BEFORE the add has a cached
+ *      notFound() render that would otherwise persist for weeks. The insert
+ *      (or the seed above) queued the page (convex/lib/pageRevalidation.ts);
+ *      draining right away instead of waiting for the 10-minute cron is what
+ *      makes the new page show up within seconds. "skill-sync" covers the
+ *      repo and org listing pages. Best-effort: both no-op in dev.
  *
  *      When step 2 later writes this row's first real content, it publishes
  *      again from inside that write's own transaction
@@ -72,10 +70,8 @@ export async function kickPostAddChain(
   // waiting on, and each ping carries its own 5s timeout (see revalidateSiteTag),
   // so serial awaits would put a 10s worst-case block in front of the response.
   // Both calls swallow their own errors, so Promise.all cannot reject.
-  await Promise.all([
-    revalidateSiteTag("skill-content"),
-    revalidateSiteTag("skill-sync"),
-  ]);
+  await ctx.scheduler.runAfter(0, internal.pageRevalidation.drain, {});
+  await revalidateSiteTag("skill-sync");
   await ctx.scheduler.runAfter(0, internal.typesense.indexSkill, {
     source: args.source,
     skillId: args.skillId,

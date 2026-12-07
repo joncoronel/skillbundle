@@ -51,6 +51,16 @@ if (process.env.CRONS_ENABLED === "true") {
   //
   // A failure here is not an outage: the calls fall back to the legacy
   // SKILLS_SH_API_KEY, and /dev surfaces that we're running on it.
+  // Every 10 minutes: send the skill pages owed a cache clear
+  // (pendingRevalidations) to the site. Usually an empty read. A change shows
+  // on its page within ~10 minutes of the write. See convex/pageRevalidation.ts.
+  crons.interval(
+    "clear changed skill pages",
+    { minutes: 10 },
+    internal.pageRevalidation.drain,
+    {},
+  );
+
   crons.hourly(
     "refresh skills.sh OIDC token",
     { minuteUTC: 20 },

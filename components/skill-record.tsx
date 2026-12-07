@@ -24,10 +24,11 @@ import {
   intFmt,
   weekGain,
   weekWindow,
-  type SkillInsights,
   type SparklineHoverState,
 } from "@/components/skill-chart-shared";
 import { cn, formatInstalls } from "@/lib/utils";
+import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
+import { useLiveInsights } from "@/hooks/use-live-insights";
 import { CATEGORY_LABELS, type CategoryKey } from "@/convex/lib/categories";
 import { categoryHref } from "@/lib/skill-urls";
 
@@ -120,7 +121,9 @@ export function SkillRecord({
   curatedOwner,
   copiesCount,
   isRenamed,
-  insights,
+  source,
+  skillId,
+  fallbackInstalls,
   updatedKind,
   updatedDate,
   audits,
@@ -145,7 +148,14 @@ export function SkillRecord({
   copiesCount: number;
   /** This source is an older name for a repo that now lives elsewhere. */
   isRenamed: boolean;
-  insights: SkillInsights;
+  /** Which skill's install numbers to load live (hooks/use-live-insights.ts). */
+  source: string;
+  skillId: string;
+  /**
+   * The install count on the cached skill row, shown until the live numbers
+   * arrive, and in the server HTML. Can be days old.
+   */
+  fallbackInstalls: number | null;
   updatedKind: string;
   updatedDate: string;
   audits: SkillAuditEntry[] | null;
@@ -163,6 +173,11 @@ export function SkillRecord({
   collapsed?: boolean;
   className?: string;
 }) {
+  const { insights, isLive } = useLiveInsights(
+    source,
+    skillId,
+    fallbackInstalls,
+  );
   const { snapshots, installs } = insights;
   const hasChart = snapshots.length >= MIN_POINTS;
   const gain = weekGain(snapshots);
@@ -259,7 +274,11 @@ export function SkillRecord({
             fixed trailing-window stat, not a value for the hovered day. */}
               <dl className="mt-2">
                 <FactRow label="Past 7 days">
-                  {gain != null ? (
+                  {!isLive ? (
+                    // The cached count has no history behind it, so neither
+                    // "+N" nor "No change" would be true yet.
+                    <Skeleton className="h-4 w-10" />
+                  ) : gain != null ? (
                     <Value className="text-success-foreground">
                       +{intFmt(gain)}
                     </Value>
@@ -269,7 +288,15 @@ export function SkillRecord({
                 </FactRow>
               </dl>
 
-              {hasChart ? (
+              {!isLive ? (
+                // Same footprint as the sparkline and its link below, so
+                // nothing moves when the live numbers land. Not the ghost:
+                // that one means "no history recorded yet", which isn't known.
+                <div className="mt-3" aria-hidden>
+                  <Skeleton className="aspect-7 w-full" />
+                  <Skeleton className="mt-1.5 h-4 w-20" />
+                </div>
+              ) : hasChart ? (
                 <>
                   <div className="mt-3">
                     <InstallSparkline points={sparkPoints} onHover={setHover} />

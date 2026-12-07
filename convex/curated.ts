@@ -18,6 +18,7 @@ import { v } from "convex/values";
 import { getCurated } from "./lib/skillsApi";
 import { loadSkillsAuth } from "./lib/skillsAuth";
 import { revalidateSiteTag } from "./lib/revalidate";
+import { queueSkillPage } from "./lib/pageRevalidation";
 
 const APPLY_BATCH_SIZE = 200;
 const CLEANUP_PAGE_SIZE = 200;
@@ -183,23 +184,13 @@ export const syncCurated = internalAction({
     );
 
     // `curatedOwner` is patched onto the skill row itself (Passes 1 and 2), and
-    // Pass 3 rebuilds the owner rollup that /official reads. That spans BOTH
-    // tags: the Official badge on the detail page + OG card comes off loadSkill
-    // ("skill-content"), while `/official` (app/(main)/official/page.tsx) reads
-    // `listCuratedOwners` under "skill-sync". Like markDelistedSkills this used
-    // to publish by accident off a broader ping; that ping is now
-    // install-counts-only, so the stamp has to announce itself — and it is the
-    // fields that moved, not the identity of this job, that picks the tags.
-    //
-    // Gated on an actual change: after the first run of the day both counts are
-    // normally 0, and a curated set that didn't move shouldn't invalidate
-    // anything. Issued in parallel — both calls swallow their own errors, so
-    // Promise.all cannot reject.
+    // Pass 3 rebuilds the owner rollup that /official reads under "skill-sync".
+    // The skill pages that gained or lost their Official badge were queued in
+    // the stamping mutations (convex/lib/pageRevalidation.ts); this ping covers
+    // /official. Gated on an actual change: after the first run of the day
+    // both counts are normally 0.
     if (totalStamped > 0 || totalCleared > 0) {
-      await Promise.all([
-        revalidateSiteTag("skill-content"),
-        revalidateSiteTag("skill-sync"),
-      ]);
+      await revalidateSiteTag("skill-sync");
     }
 
     // Drain the discovery / content-fetch / audit chain for any rows Pass 0
@@ -236,6 +227,7 @@ export const applyCuratedSetBatch = internalMutation({
       if (summary.curatedOwner !== entry.owner) {
         await ctx.db.patch(summary._id, { curatedOwner: entry.owner });
         await ctx.db.patch(summary.skillDocId, { curatedOwner: entry.owner });
+        await queueSkillPage(ctx, entry.source, entry.skillId);
         stamped++;
       }
     }
@@ -311,6 +303,7 @@ export const clearStaleCuratedOwnersBatch = internalMutation({
       if (!wantedSet.has(key)) {
         await ctx.db.patch(summary._id, { curatedOwner: undefined });
         await ctx.db.patch(summary.skillDocId, { curatedOwner: undefined });
+        await queueSkillPage(ctx, summary.source, summary.skillId);
         cleared++;
       }
     }
