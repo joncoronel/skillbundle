@@ -43,8 +43,9 @@ import { maxIterForRows } from "./lib/pagination";
 // cron interval: the reconcile both refreshes its skills AND runs daily, so a
 // skill it stamped yesterday (24h ago) has to read as stale today, or it'd only
 // refresh every other day and its chart would skip days. 23h leaves a buffer
-// for cron jitter while staying under 24h (a skill the 06:00 sync just stamped,
-// ~1h old at 07:00, is still well within the window and correctly skipped).
+// for jitter while staying under 24h (a skill the sync stamped at 06:00 is
+// about an hour old when the walk ends and chains this job, so it is well
+// within the window and correctly skipped).
 const RECONCILE_FRESHNESS_MS = 23 * 60 * 60 * 1000;
 // If more than this many rows look stale, syncSkills itself almost certainly
 // failed/was incomplete — bail rather than hammer the detail endpoint.

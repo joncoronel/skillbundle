@@ -808,6 +808,11 @@ async function runAnalysis(
     // ------------------------------------------------------------------
     const embeddingInput = fingerprintToEmbeddingInput(fingerprint);
     try {
+      // "query" is right for voyage-4-lite (10-11 of the top 12 on-stack in
+      // the Oct 2026 bake-off, about the same as "document"). It was NOT for
+      // voyage-code-4, whose query prompt sent a dependency list nowhere near
+      // the skills it describes (a Next.js repo matched Aspire and Consul).
+      // Re-check this if the model changes again.
       queryEmbedding = await embedText(embeddingInput, "query");
     } catch (e) {
       console.error("Failed to embed repo fingerprint:", e);

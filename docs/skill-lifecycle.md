@@ -70,9 +70,9 @@ stale set is existing summaries), and the tag is set-on-insert only — so
 
 | Job                            | Cadence (UTC)                                | What it does                                                                                                                                                                                              |
 | ------------------------------ | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `syncSkills`                   | daily 06:00                                  | Walk the full leaderboard; upsert installs + rank + daily snapshot; stamp `lastSeenInApi`. Owns leaderboard installs.                                                                                     |
+| `syncSkills`                   | daily 06:00 (~1h walk)                       | Walk the full leaderboard; upsert installs + rank + daily snapshot; stamp `lastSeenInApi`. Owns leaderboard installs. Reschedules itself every 10 pages; retries a failed page. See "The sync walk".      |
 | `syncCurated`                  | daily 06:30                                  | Ensure curated skills exist; stamp `curatedOwner`; clear stale `curatedOwner`. **Does not write installs** (`ownsInstalls:false`).                                                                        |
-| `reconcileUnseenSkills`        | daily 07:00                                  | Keep alive + refresh **healthy off-board** skills via the detail endpoint (installs + snapshot + stamp). Skips broke + dead aliases. **Chains `typesense.syncCatalog` on its terminal exit** (see below). |
+| `reconcileUnseenSkills`        | chained off syncSkills' end (~07:00)         | Keep alive + refresh **healthy off-board** skills via the detail endpoint (installs + snapshot + stamp). Skips broke + dead aliases. **Chains `typesense.syncCatalog` on its terminal exit** (see below). |
 | `syncCatalog` (Typesense)      | chained off reconcile + daily 09:00 backstop | Mirror the non-delisted catalog into the Typesense search index (mark-and-sweep). See below.                                                                                                              |
 | `markDelistedSkills`           | (chained off syncSkills)                     | Delist skills unseen for 30 days.                                                                                                                                                                         |
 | `markStaleContent`             | (chained off syncSkills)                     | Re-flag content >7 days old for re-fetch; drives the discovery/content/audit pipeline.                                                                                                                    |
@@ -80,6 +80,34 @@ stale set is existing summaries), and the tag is set-on-insert only — so
 | `refreshCuratedSkills`         | weekly Sun 09:00                             | Detail-refresh **curated-only** skills (never on the leaderboard) so their count + chart aren't frozen.                                                                                                   |
 | `reresolveStaleRepoIdentities` | weekly Sun 10:00                             | Re-check **already-resolved** repos past their TTL against GitHub; re-stamp summaries when a repo renamed after it was first stamped.                                                                     |
 | `refreshWellKnownIndexes`      | weekly Sun 11:00                             | Re-probe every well-known domain's skills index, at the root and under `BASE_PATHS`; record which skills it advertises. Decides whether the site pages can print an install command at all. See below.    |
+
+### The sync walk
+
+`syncSkills` walks the all-time listing 500 rows a page, ~187 pages for the
+~93k-row leaderboard (Oct 2026), at roughly 1,400 rows a minute, so a full
+walk takes about an hour. One action can't do that inside Convex's 10-minute
+limit, so each invocation walks 10 pages and reschedules itself with its
+position, the pinned snapshot `day` and its running totals.
+
+A listing page that fails goes through `withTransientRetry` first (three quick
+attempts), then up to 5 delayed retries a minute apart. Only after those does
+the walk give up, logging `GAVE UP at page N`; it still runs its terminal
+(cache pings, `markDelistedSkills`, `markStaleContent`, reconcile), because the
+30-day delist window is what absorbs a bad day. An auth failure or 404 skips
+the delayed retries, since it fails the same way every time.
+
+The terminal chains `reconcileUnseenSkills`, passing the walk's `day`. It used
+to be a fixed 07:00 cron, which breaks once the walk runs past 07:00: a
+reconcile that starts mid-walk counts every not-yet-stamped row as stale and
+bails on `MAX_RECONCILE`.
+
+**History, so the old symptom is recognisable.** Until Oct 2026 the walk was one
+action that `break`-ed on any non-429 listing error and then finished as if it
+had walked everything. skills.sh's listing returns intermittent 500s, so most
+days' syncs silently stopped partway: on Oct 22 the walk stamped ~5.5k rows in
+its first four minutes and stopped, leaving 48,048 of 58,971 live skills
+(13,116 of them with 500+ installs) unstamped that day. Reconcile then tripped
+its gate every day, and installs went days without updating.
 
 ## "Seen" and delisting
 
@@ -548,13 +576,14 @@ It only delists if it _also_ goes 30 days unseen. Active installs reset
 One `skillSnapshots` row per `(skillDocId, day)`, where `day` is the LA-timezone
 calendar day. Written by whoever owns installs (`syncSkills`, `reconcile`,
 `refreshCuratedSkills`) when `ownsInstalls` is true. **Day pinning:** jobs pin the
-day once up front to the LA day of ~06:00 UTC (`appDay(now - 1h)` for the 07:00
-jobs), so a run that crosses LA midnight, or a rate-limit reschedule, still files
-into one consistent bucket.
+day once up front to the LA day of ~06:00 UTC, so a run that crosses LA
+midnight, or a rate-limit reschedule, still files into one consistent bucket.
+`syncSkills` pins it at its start and hands it to the reconcile it chains;
+`reconcileUnseenSkills` falls back to `appDay(now - 1h)` when started by hand.
 
 ## Reconcile = keep-alive for off-board skills
 
-`reconcileUnseenSkills` (daily 07:00):
+`reconcileUnseenSkills` (chained off the end of the daily sync walk, ~07:00):
 
 1. Scan stale rows via the `by_isDelisted_lastSeenInApi` index range
    (`eq("isDelisted", false).lt("lastSeenInApi", cutoff)`, cutoff =

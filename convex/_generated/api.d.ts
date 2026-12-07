@@ -18,6 +18,7 @@ import type * as devSeed from "../devSeed.js";
 import type * as devSeedFeed from "../devSeedFeed.js";
 import type * as devStats from "../devStats.js";
 import type * as duplicates from "../duplicates.js";
+import type * as embeddingModelRepair from "../embeddingModelRepair.js";
 import type * as freshness from "../freshness.js";
 import type * as github from "../github.js";
 import type * as githubAccount from "../githubAccount.js";
@@ -85,6 +86,7 @@ declare const fullApi: ApiFromModules<{
   devSeedFeed: typeof devSeedFeed;
   devStats: typeof devStats;
   duplicates: typeof duplicates;
+  embeddingModelRepair: typeof embeddingModelRepair;
   freshness: typeof freshness;
   github: typeof github;
   githubAccount: typeof githubAccount;

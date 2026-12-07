@@ -154,7 +154,7 @@ NAMES should exist. It has twice pointed at files that had been deleted.
 
 ### Crons (`crons.ts`)
 
-Daily sync chain (`syncSkills` 06:00 UTC → curated 06:30 → snapshot prune 06:45 → `reconcileUnseenSkills` 07:00, with the discovery/content/audit/embedding pipeline chained off the sync), hourly + 30-min leaderboard refreshes (trending / hot), daily cache cleanups, and a weekly Sunday chain (resolve repo identities 08:00 → curated refresh 09:00 → re-resolve stale identities 10:00 → well-known index probe 11:00). Production-only (gated by `CRONS_ENABLED`).
+Daily sync chain (`syncSkills` 06:00 UTC, a ~1h self-rescheduling walk → `reconcileUnseenSkills` chained off its end → Typesense sync; curated 06:30 and snapshot prune 06:45 run alongside, with the discovery/content/audit/embedding pipeline chained off the sync), hourly + 30-min leaderboard refreshes (trending / hot), daily cache cleanups, and a weekly Sunday chain (resolve repo identities 08:00 → curated refresh 09:00 → re-resolve stale identities 10:00 → well-known index probe 11:00). Production-only (gated by `CRONS_ENABLED`).
 
 ### Charts
 

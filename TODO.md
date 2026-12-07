@@ -4,30 +4,38 @@ A running list of things to build, ideas, and parked decisions — so they don't
 lost in chat. Not a committed roadmap; a scratchpad. Move items to a "Done" note or
 delete them when shipped. Newest thinking near the top.
 
-## Follow-ups from the voyage-code-4 switch (Oct 2026)
+## Embedding model: voyage-4-lite (Oct 2026)
 
-The switch is done on prod: every skill at or above the 500-install floor
-(`convex/lib/aiFloor.ts`) has a voyage-code-4 vector (24,246 on Oct 21), the
-long tail's vectors were dropped, and the one-shot `embeddingV4Repair.ts` that
-drove it has been deleted. What it left open:
+Prod was moved to voyage-code-4 on Oct 21 (code-3's free tokens had run out),
+and it made repo matching much worse. A bake-off on 1,600 prod skills chose
+voyage-4-lite instead; the numbers are in the header of
+`convex/lib/embeddings.ts`.
 
-- **Re-check numbers measured on code-3 vectors.** The cosine thresholds in the
-  `cosineSimilarityBetween` comment (`convex/skills.ts`, 0.97 near-verbatim /
-  0.90 same topic / …, also quoted in "Embedding-powered catalog features"
-  below) and how `computeScore` in `convex/recommendations.ts` weighs the raw
-  vector score. A new model spreads scores differently: spot-check a few known
-  pairs and a few repo matches.
-- **Dev still holds code-3 vectors.** Dev has no crons, so it was skipped. Local
-  repo matching returns nonsense until it is re-embedded; restore
-  `convex/embeddingV4Repair.ts` from git history and run it against dev.
-- **Does `syncSkills` finish?** The leaderboard lists ~93k skills but prod held
-  ~60k on Oct 21. `syncSkills` walks every page inside one action, and Convex
-  stops actions at 10 minutes; if it is being cut off, `markDelistedSkills` and
-  `markStaleContent` (scheduled on its last lines) never run either. Check the
-  06:00 UTC `syncSkills` logs for `Synced N skills`. If it is cut off, make it
-  reschedule itself per chunk like `typesense:syncCatalog`, and decide whether
-  the sync should stop at an installs floor (that needs `reconcileUnseenSkills`
-  to skip below-floor rows, or its 3,000-row safety gate trips).
+### Delete convex/embeddingModelRepair.ts
+
+Re-embeds the floored catalog (~24k skills, ~50M of voyage-4-lite's 200M free
+tokens) and clears `repoFingerprintCache`. Run order: `npx convex deploy`, then
+`npx convex run --prod embeddingModelRepair:run`. Done when
+`npx convex run --prod skills:embeddingCoverageStats` reports `pending: 0`
+(about four hours). Then delete the file and this entry.
+
+Dev is skipped on purpose (no crons; it still holds code-3 vectors from July),
+so local repo matching returns nonsense. Run the repair against dev too, before
+deleting it, if you want local matching to work.
+
+### Still open
+
+- **Spot-check real repo matches after the re-embed.** The bake-off used three
+  hand-written fingerprints. Real ones also carry topics and a README excerpt.
+  Run a few real repos through the matcher once the re-embed is done.
+- **Watch the catalog grow to the full leaderboard.** `syncSkills` was quietly
+  stopping partway most days (see docs/skill-lifecycle.md "The sync walk"),
+  which is why prod held ~60k of the leaderboard's ~93k rows. Now that the walk
+  finishes, the ~33k missing long-tail skills (47–78 installs) will be inserted.
+  The AI floor keeps them out of Voyage and Jev, but they add sync writes,
+  snapshots, content fetches and Typesense documents. If that cost matters,
+  decide whether the sync should stop at an installs floor (that needs
+  `reconcileUnseenSkills` to skip below-floor rows, or its 3,000-row gate trips).
 - **Cheaper daily writes.** Every sync inserts an install snapshot and rewrites
   the summary (`lastSeenInApi`) for every skill, changed or not. Snapshot only on
   an installs change (the charts would carry values forward), and stamp
@@ -1099,13 +1107,15 @@ semantic search on multi-word queries, so "we have embeddings and they don't" is
 false. What is still true is that **their embeddings only answer query → skill.
 Nobody uses embeddings for structure**: skill ↔ skill relationships, clustering,
 overlap, mapping. Every idea below lives in that gap, and all of them run over
-the 512-dim `voyage-code-3` vectors already sitting in `skillEmbeddings`.
+the 512-dim `voyage-4-lite` vectors already sitting in `skillEmbeddings` (500+
+install skills only since Oct 2026; see `convex/lib/aiFloor.ts`).
 
-The pairwise math is already written and calibrated: `cosineSimilarity`
-(`convex/skills.ts:3283`) and the `cosineSimilarityBetween` internalQuery
-(`:3301`), with an empirical threshold table at `:3276-3281` — 0.97+ near-verbatim
-duplicate, 0.90 same topic, 0.70 same category, <0.5 unrelated. Those thresholds
-are the tuning input for everything here.
+The pairwise math is already written: `cosineSimilarity` and the
+`cosineSimilarityBetween` internalQuery in `convex/skills.ts`, with a threshold
+table in the comment above them, measured for voyage-4-lite in Oct 2026: ~1.00
+verbatim copies, ~0.90 sibling skills from one publisher, ~0.80 same task area,
+~0.70 loosely related, under 0.55 unrelated. Those thresholds are the tuning
+input for everything here, and they are model-specific.
 
 Deliberately **not** in this list: semantic dedup at catalog scale, and set-aware
 search ("find me an X that doesn't overlap what I have"). Both were considered and
