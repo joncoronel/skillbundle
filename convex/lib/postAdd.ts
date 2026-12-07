@@ -27,8 +27,9 @@
  *   3. Clear the skill page now. A path visited BEFORE the add has a cached
  *      notFound() render that would otherwise persist for weeks. The insert
  *      (or the seed above) queued the page (convex/lib/pageRevalidation.ts);
- *      draining right away instead of waiting for the 10-minute cron is what
- *      makes the new page show up within seconds. "skill-sync" covers the
+ *      clearing this one page right away (pageRevalidation:clearNow) instead
+ *      of waiting for the 10-minute cron is what makes it show up within
+ *      seconds. "skill-sync" covers the
  *      repo and org listing pages. Best-effort: both no-op in dev.
  *
  *      When step 2 later writes this row's first real content, it publishes
@@ -66,11 +67,14 @@ export async function kickPostAddChain(
     });
   }
   await ctx.scheduler.runAfter(0, internal.skills.backfillDiscoverUrls, {});
-  // In parallel, not sequentially: this runs inside the add request the user is
-  // waiting on, and each ping carries its own 5s timeout (see revalidateSiteTag),
-  // so serial awaits would put a 10s worst-case block in front of the response.
-  // Both calls swallow their own errors, so Promise.all cannot reject.
-  await ctx.scheduler.runAfter(0, internal.pageRevalidation.drain, {});
+  // Clear this skill's page in a scheduled action, so the add request doesn't
+  // wait on it, and send its own tag rather than draining the queue, which
+  // starts from the oldest rows. Then one awaited `skill-sync` ping for the
+  // repo and org pages; it carries a 5s timeout and swallows its own errors.
+  await ctx.scheduler.runAfter(0, internal.pageRevalidation.clearNow, {
+    source: args.source,
+    skillId: args.skillId,
+  });
   await revalidateSiteTag("skill-sync");
   await ctx.scheduler.runAfter(0, internal.typesense.indexSkill, {
     source: args.source,

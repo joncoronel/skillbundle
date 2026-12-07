@@ -128,13 +128,13 @@ export async function loadAudits(source: string, skillId: string) {
 //   versions — version history for the History tab, written on the
 //              content-refresh path (which queues the page).
 //
-// It used to hold `insights` (install count, rank, snapshots) as well. Those
-// now load live in the browser; see the header. The name is kept so the
-// callers didn't all change.
+// Named loadSkillSyncData until Dec 2026, when it also held `insights`
+// (install count, rank, snapshots) under the daily "skill-sync" tag. Those now
+// load live in the browser; see the header.
 //
 // One entry rather than one per field: they share a tag, so they would always
 // be cleared together, and each entry is its own ISR write.
-export async function loadSkillSyncData(source: string, skillId: string) {
+export async function loadSkillRelations(source: string, skillId: string) {
   "use cache";
   cacheLife("weeks");
   cacheTag(skillPageTag(source, skillId));

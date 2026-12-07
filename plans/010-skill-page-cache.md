@@ -74,7 +74,7 @@ that window shows the numbers at once with no new query (Convex data is never
 stale, so `staleTime` doesn't apply); a hard reload fetches again. The
 JSON-LD and meta description use the cached row's count. The Copies tab
 loads its whole ranked list in the browser too.
-`loadSkillSyncData` no longer holds `insights`.
+`loadSkillRelations` no longer holds `insights`.
 
 How it got here, the same day:
 
@@ -109,7 +109,7 @@ Original design notes:
   it with the live value after it loads. Crawlers index the HTML count. Reserve
   the sparkline's space so nothing shifts on the swap. Follow the "derived
   loading state, no timers" rule.
-- `loadSkillSyncData` drops `insights`. It keeps `copies` and `versions`, which
+- `loadSkillRelations` drops `insights`. It keeps `copies` and `versions`, which
   only change when the content or duplicate chains write.
 - Check `generateMetadata` and the OG image for install counts. Anything there
   either moves to the long-lived value or accepts being stale.
@@ -150,7 +150,7 @@ caught up.
 - Tag: `skill:<source>/<skillId>`. Next allows 256 characters per tag and 128
   tags per `cacheTag` call (`docs/app/api-reference/functions/cacheTag.md`).
   Check the longest real source + skillId against that.
-- `loadSkill`, `loadSkillSyncData` and `loadAudits` all get the per-skill tag
+- `loadSkill`, `loadSkillRelations` and `loadAudits` all get the per-skill tag
   and `cacheLife("weeks")`. The weekly timer is only the fallback if a ping was
   missed.
 - Audits: change detection must compare verdicts, not the provider's

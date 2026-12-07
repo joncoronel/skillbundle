@@ -5,6 +5,7 @@ import {
   SkillStatsLive,
   StatsFiguresSkeleton,
 } from "@/components/skill-stats-live";
+import { SkillTabEmpty } from "@/components/skill-tab-empty";
 import { loadSkill } from "@/lib/skill-cache";
 
 /**
@@ -42,13 +43,21 @@ export async function SkillStatsTab({
       description="Cumulative total and daily installs, recorded once a day from skills.sh."
       className="mt-8"
     >
-      {/* The numbers load in the browser (hooks/use-live-insights.ts), so
-          this cached page isn't rebuilt every day they move. */}
-      <SkillStatsLive
-        source={source}
-        skillId={skillId}
-        isGitHubOnly={skill.isGitHubOnly ?? false}
-      />
+      {skill.isGitHubOnly ? (
+        // Decided here, from the cached row: a GitHub-only skill has no
+        // install counts, so there is nothing to load and no skeleton to show.
+        <SkillTabEmpty title="No install counts for this skill.">
+          <p>
+            It is available only on GitHub, not through the skills.sh API, and
+            skills.sh is where install counts come from. There is nothing to
+            record until it is listed there.
+          </p>
+        </SkillTabEmpty>
+      ) : (
+        // The numbers load in the browser (hooks/use-live-insights.ts), so
+        // this cached page isn't rebuilt every day they move.
+        <SkillStatsLive source={source} skillId={skillId} />
+      )}
     </SkillSection>
   );
 }

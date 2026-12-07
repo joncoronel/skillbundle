@@ -17,23 +17,27 @@ import { useLiveInsights } from "@/hooks/use-live-insights";
 export function SkillStatsLive({
   source,
   skillId,
-  isGitHubOnly,
 }: {
   source: string;
   skillId: string;
-  isGitHubOnly: boolean;
 }) {
-  const insights = useLiveInsights(source, skillId);
+  const { data: insights, failed } = useLiveInsights(source, skillId);
+  if (failed) {
+    return (
+      <SkillTabEmpty title="Install numbers didn't load.">
+        <p>Reload the page to try again.</p>
+      </SkillTabEmpty>
+    );
+  }
   if (!insights) return <StatsFiguresSkeleton />;
   const { installs, installRank, snapshots } = insights;
   const hasChart = snapshots.length >= MIN_POINTS;
   const gain = weekGain(snapshots);
-  // GitHub-only rows carry `installs: 0` (convex/githubOnly.ts), a placeholder
-  // rather than a count, so the figures are gated on the flag as well as on
-  // null. An orphaned row (a `skills` row with no `skillSummaries` mirror)
-  // reports null and is NOT GitHub-only; it gets neutral copy, not the
-  // "only on GitHub" explanation.
-  const hasCount = installs != null && !isGitHubOnly;
+  // GitHub-only skills never get here: the tab renders their empty state on
+  // the server (skill-stats-tab.tsx), since their `installs: 0` is a
+  // placeholder. An orphaned row (a `skills` row with no `skillSummaries`
+  // mirror) reports null and gets neutral copy below.
+  const hasCount = installs != null;
 
   return (
     <>
@@ -57,15 +61,7 @@ export function SkillStatsLive({
       )}
 
       <div className={hasCount ? "mt-8" : undefined}>
-        {isGitHubOnly ? (
-          <SkillTabEmpty title="No install counts for this skill.">
-            <p>
-              It is available only on GitHub, not through the skills.sh API, and
-              skills.sh is where install counts come from. There is nothing to
-              record until it is listed there.
-            </p>
-          </SkillTabEmpty>
-        ) : hasChart ? (
+        {hasChart ? (
           <InstallChart insights={insights} />
         ) : installs == null ? (
           <SkillTabEmpty title="No install count recorded yet.">
@@ -117,17 +113,21 @@ function StatFigure({
  * so the two are the same element.
  */
 export function StatsFiguresSkeleton() {
+  // Label slots match the real `text-xs` label (16px line) and its `mt-1.5`,
+  // so the figures don't shift when the numbers land.
   return (
-    <>
-      <div className="flex flex-wrap gap-x-10 gap-y-4">
-        {[0, 1].map((figure) => (
-          <div key={figure}>
-            <Skeleton className="h-3 w-14" />
-            <Skeleton className="mt-2 h-6 w-20" />
-          </div>
-        ))}
+    <div aria-busy="true">
+      <div aria-hidden>
+        <div className="flex flex-wrap gap-x-10 gap-y-4">
+          {[0, 1].map((figure) => (
+            <div key={figure}>
+              <Skeleton className="h-4 w-14" />
+              <Skeleton className="mt-1.5 h-6 w-20" />
+            </div>
+          ))}
+        </div>
+        <Skeleton className="mt-8 h-72 w-full" />
       </div>
-      <Skeleton className="mt-8 h-72 w-full" />
-    </>
+    </div>
   );
 }

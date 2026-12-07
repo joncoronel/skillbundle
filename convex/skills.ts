@@ -108,9 +108,10 @@ export const syncSkills = internalAction({
     // after the 06:00 UTC cron). See the `day` arg on upsertSkillsBatch.
     day: v.optional(v.string()),
     totalSynced: v.optional(v.number()),
-    // Counts rows where a `loadSkill`-visible field moved — today `name` or an
-    // isGitHubOnly adoption. Logged at the terminal; the pages themselves were
-    // queued inside upsertSkillsBatch.
+    // Skill pages upsertSkillsBatch queued for a clear (renames, adoptions,
+    // relists, new rows), for the terminal's log. The name predates that
+    // meaning; it stays because an in-flight walk's scheduled continuation
+    // carries it across a deploy.
     totalContentFieldChanges: v.optional(v.number()),
     // Delayed retries already spent on `page`.
     pageFailures: v.optional(v.number()),
@@ -198,7 +199,7 @@ export const syncSkills = internalAction({
 
       for (let j = 0; j < normalized.length; j += BATCH_SIZE) {
         const batch = normalized.slice(j, j + BATCH_SIZE);
-        const { contentFieldChanges } = await ctx.runMutation(
+        const { pagesQueued } = await ctx.runMutation(
           internal.skills.upsertSkillsBatch,
           {
             skills: batch,
@@ -206,7 +207,7 @@ export const syncSkills = internalAction({
             day,
           },
         );
-        totalContentFieldChanges += contentFieldChanges;
+        totalContentFieldChanges += pagesQueued;
       }
 
       totalSynced += normalized.length;
@@ -243,12 +244,10 @@ async function finishSyncWalk(
   // few whose name, GitHub-only or delisted state changed (lib/skill-cache.ts).
   if (totalSynced > 0) await revalidateSiteTag("skill-sync");
 
-  // Skill rows whose name or GitHub-only marker changed were queued for a page
-  // clear inside upsertSkillsBatch (convex/lib/pageRevalidation.ts).
+  // Skill pages queued for a clear inside upsertSkillsBatch
+  // (convex/lib/pageRevalidation.ts); the cron sends them.
   if (totalContentFieldChanges > 0) {
-    console.log(
-      `${totalContentFieldChanges} skill row field(s) changed; their pages are queued`,
-    );
+    console.log(`${totalContentFieldChanges} skill page(s) queued for a clear`);
   }
 
   // Delist skills not seen for 30+ days. Still run after an incomplete walk:
@@ -577,7 +576,7 @@ export const upsertSkillsBatch = internalMutation({
       v.object({ userId: v.id("users"), limit: v.number() }),
     ),
   },
-  returns: v.object({ contentFieldChanges: v.number() }),
+  returns: v.object({ pagesQueued: v.number() }),
   /**
    * Listing-call upsert. Two paths:
    *
@@ -609,12 +608,12 @@ export const upsertSkillsBatch = internalMutation({
       addedBy,
       enforceGitHubQuotaFor,
     },
-  ): Promise<{ contentFieldChanges: number }> => {
+  ): Promise<{ pagesQueued: number }> => {
     const now = Date.now();
     // Prefer the caller's pinned day (see the `day` arg doc); fall back to the
     // current app-timezone day for callers that don't pin.
     const day = pinnedDay ?? appDay(now);
-    let contentFieldChanges = 0;
+    let pagesQueued = 0;
 
     for (const skill of skills) {
       const isGitHub = isGitHubSource(skill.source);
@@ -666,15 +665,15 @@ export const upsertSkillsBatch = internalMutation({
         //
         // Known imprecision: syncCurated also calls this with a `name` from the
         // curated snapshot, which its own comment notes lags ~weeks. A recently
-        // renamed row can flip stale at 06:30 and back at 06:00, counting a
-        // change each day. Harmless (the ping is idempotent) and pre-existing,
-        // but it makes this an upper bound rather than an exact count.
-        if (nameChanged || adopting) contentFieldChanges++;
+        // renamed row can flip stale at 06:30 and back at 06:00, queueing its
+        // page each day. Harmless (one extra rebuild if visited), and it makes
+        // `pagesQueued` an upper bound on real changes.
         // Name, the GitHub-only banner and the delisted banner all render on
         // the skill page, so each clears it. Installs do not: the page loads
         // them live (lib/pageRevalidation.ts says why that matters).
         if (nameChanged || adopting || wasRelisted) {
           await queueSkillPage(ctx, skill.source, skill.skillId);
+          pagesQueued++;
         }
         const nothingChanged =
           !wasRelisted &&
@@ -812,6 +811,7 @@ export const upsertSkillsBatch = internalMutation({
       // New or recreated: a visit before this row existed cached a 404 under
       // this skill's tag, for weeks.
       await queueSkillPage(ctx, skill.source, skill.skillId);
+      pagesQueued++;
 
       let skillDocId: Id<"skills">;
 
@@ -946,10 +946,10 @@ export const upsertSkillsBatch = internalMutation({
       }
     }
 
-    // Only the fast path can observe these (the slow path is an insert or an
-    // orphan adoption, both of which route through the content chain and get
-    // published by its own terminal). Callers that don't care may ignore this.
-    return { contentFieldChanges };
+    // Skill pages queued for a clear by this batch, from both paths: renames,
+    // adoptions and relists above, new or recreated rows in the slow path.
+    // syncSkills logs the total; other callers ignore it.
+    return { pagesQueued };
   },
 });
 
@@ -1822,9 +1822,12 @@ async function publishFirstUserAddedContent(
 ): Promise<void> {
   if (skill.syncHash !== undefined) return; // not the first content
   if (!isUserAddedRow(skill)) return;
-  // The caller queued this page; drain now rather than on the 10-minute cron,
-  // so the person who added it sees the real content within seconds.
-  await ctx.scheduler.runAfter(0, internal.pageRevalidation.drain, {});
+  // The caller queued this page; clear it now rather than on the 10-minute
+  // cron, so the person who added it sees the real content within seconds.
+  await ctx.scheduler.runAfter(0, internal.pageRevalidation.clearNow, {
+    source: skill.source,
+    skillId: skill.skillId,
+  });
   await ctx.scheduler.runAfter(0, internal.skills.publishSkillUpdate, {});
 }
 
@@ -3711,7 +3714,7 @@ export const listPopularSkills = query({
  * back short). Both still RENDER if visited directly; they just aren't
  * submitted.
  *
- * **`by_isDelisted`, not `by_isDelisted_installs`, and that is load-bearing.**
+ * **An immutable index key, not `by_isDelisted_installs`, and that is load-bearing.**
  * The caller drains this across up to 60 SEPARATE `fetchQuery` calls, so every
  * page is its own transaction at its own snapshot, and a Convex cursor is a
  * position in the index key. Paging on a mutable sort key means a row whose
@@ -3722,19 +3725,21 @@ export const listPopularSkills = query({
  * morning and by the reconcile/curated drains, so this is a live hazard, not a
  * theoretical one — docs/skill-lifecycle.md records the same rule for the
  * Typesense mirror walk, which is where the mistake was made once already.
- * `by_isDelisted`'s remaining key components (`_creationTime`, `_id`) are
- * immutable. Cost is losing install-descending order, which the sitemap never
- * promised anyone.
+ * `by_source_skillId` (below) qualifies: nothing rewrites a summary's `source`
+ * or `skillId`. Cost is losing install-descending order, which the sitemap
+ * never promised anyone.
  *
  * **`fromSource` / `toSource`: one slice of the catalog per sitemap file.**
  * The catalog outgrew a single sitemap (103,498 skills, ~123k URLs on Dec 7
  * 2026, against a 50,000-URL limit per file), so lib/sitemap-files.ts splits it by
- * source name. With either bound set, this pages `by_source_skillId` over
- * `[fromSource, toSource)` instead, so each file reads only its own rows and a
- * day's revalidations still add up to one catalog walk. Delisted rows are
- * filtered after the page here (~5% of rows), since that index can't range on
- * `isDelisted`. Paging on it is safe for the reason above: nothing rewrites a
- * summary's `source` or `skillId`.
+ * source name. This pages `by_source_skillId` over `[fromSource, toSource)`,
+ * so each file reads only its own rows and a day's revalidations still add up
+ * to one catalog walk. A missing bound is an open end, so a call with neither
+ * walks the whole catalog (what the pre-split site sends). Delisted rows are
+ * filtered after the page (~5% of rows), since that index can't range on
+ * `isDelisted`. Until Dec 2026 the unbounded call used `by_isDelisted`; a
+ * cursor from that index is not valid here, so a sitemap refresh in flight
+ * across this deploy fails once and the next one succeeds.
  */
 export const listSitemapEntries = query({
   args: {
@@ -3750,21 +3755,14 @@ export const listSitemapEntries = query({
     ctx,
     { paginationOpts, fromSource, toSource, minInstalls = 0 },
   ) => {
-    const ranged = fromSource !== undefined || toSource !== undefined;
-    const summaries = ctx.db.query("skillSummaries");
-    const result = !ranged
-      ? await summaries
-          .withIndex("by_isDelisted", (q) => q.eq("isDelisted", false))
-          .paginate(paginationOpts)
-      : await summaries
-          .withIndex("by_source_skillId", (q) =>
-            fromSource !== undefined && toSource !== undefined
-              ? q.gte("source", fromSource).lt("source", toSource)
-              : fromSource !== undefined
-                ? q.gte("source", fromSource)
-                : q.lt("source", toSource!),
-          )
-          .paginate(paginationOpts);
+    const result = await ctx.db
+      .query("skillSummaries")
+      .withIndex("by_source_skillId", (q) => {
+        // "" sorts before every source, so a missing lower bound is the start.
+        const from = q.gte("source", fromSource ?? "");
+        return toSource === undefined ? from : from.lt("source", toSource);
+      })
+      .paginate(paginationOpts);
     return {
       ...result,
       page: result.page

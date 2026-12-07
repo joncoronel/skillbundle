@@ -11,7 +11,7 @@ import {
   type CopyEntry,
   type CopyKind,
 } from "@/components/skill-copies";
-import { useLiveInsights } from "@/hooks/use-live-insights";
+import { LIVE_GC_TIME, useLiveInsights } from "@/hooks/use-live-insights";
 
 /**
  * The Copies tab's ranked list, loaded in the browser.
@@ -39,12 +39,26 @@ export function SkillCopiesLive({
   /** Rows to sketch while loading: this skill plus its cached copies. */
   rows: number;
 }) {
-  const { data: copies } = useQuery({
+  const copiesQuery = useQuery({
     ...convexQuery(api.duplicates.getSkillCopies, { source, skillId }),
-    gcTime: 30 * 60_000,
+    gcTime: LIVE_GC_TIME,
   });
-  const self = useLiveInsights(source, skillId, 1);
+  const copies = copiesQuery.data;
+  const { data: self, failed: selfFailed } = useLiveInsights(
+    source,
+    skillId,
+    1,
+  );
 
+  if (copiesQuery.isError || selfFailed) {
+    return (
+      <SkillSection {...COPIES_SECTION} className="mt-8">
+        <p className="text-sm text-muted-foreground">
+          The list of copies didn&apos;t load. Reload the page to try again.
+        </p>
+      </SkillSection>
+    );
+  }
   if (!copies || !self) return <SkillCopiesSkeleton rows={rows} />;
 
   const entries: CopyEntry[] = [
@@ -82,29 +96,33 @@ function aliasKind(isLive: boolean): CopyKind {
  * the tab's `loading.tsx` body (3, before the count is known).
  */
 export function SkillCopiesSkeleton({ rows = 3 }: { rows?: number }) {
+  // Busy on the wrapper, not the hidden rows (aria-busy on an aria-hidden
+  // node is ignored), so the section title is read along with its state.
   return (
-    <SkillSection
-      {...COPIES_SECTION}
-      summary={<Skeleton className="h-4 w-52" />}
-      className="mt-8"
-    >
-      <div aria-hidden>
-        {/* The same grid the real row uses, so the placeholder is one line
+    <div aria-busy="true">
+      <SkillSection
+        {...COPIES_SECTION}
+        summary={<Skeleton className="h-4 w-52" />}
+        className="mt-8"
+      >
+        <div aria-hidden>
+          {/* The same grid the real row uses, so the placeholder is one line
             above `sm` rather than two. Stacked, each row stood ~14px taller
             than what it stands in for and the page shifted when the pane
             landed. */}
-        {Array.from({ length: rows }, (_, row) => (
-          <div
-            key={row}
-            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-2.5 py-3.5 sm:grid-cols-[minmax(0,17rem)_8.5rem_minmax(0,1fr)_auto]"
-          >
-            <Skeleton className="h-5 w-48" />
-            <Skeleton className="hidden h-3 w-20 sm:block" />
-            <Skeleton className="order-last col-span-2 h-1.5 w-full rounded-full sm:order-none sm:col-span-1" />
-            <Skeleton className="h-3 w-20 justify-self-end" />
-          </div>
-        ))}
-      </div>
-    </SkillSection>
+          {Array.from({ length: rows }, (_, row) => (
+            <div
+              key={row}
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-2.5 py-3.5 sm:grid-cols-[minmax(0,17rem)_8.5rem_minmax(0,1fr)_auto]"
+            >
+              <Skeleton className="h-5 w-48" />
+              <Skeleton className="hidden h-3 w-20 sm:block" />
+              <Skeleton className="order-last col-span-2 h-1.5 w-full rounded-full sm:order-none sm:col-span-1" />
+              <Skeleton className="h-3 w-20 justify-self-end" />
+            </div>
+          ))}
+        </div>
+      </SkillSection>
+    </div>
   );
 }

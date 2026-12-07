@@ -174,7 +174,11 @@ export function SkillRecord({
   const categoriesLabelId = useId();
   // Loaded in the browser, not part of the cached page: the number changes
   // daily, and keeping it in the page rebuilt every page every day.
-  const insights = useLiveInsights(source, skillId, RECORD_CARD_SNAPSHOTS);
+  const { data: insights, failed: insightsFailed } = useLiveInsights(
+    source,
+    skillId,
+    RECORD_CARD_SNAPSHOTS,
+  );
 
   return (
     <div className={cn(RECORD_SURFACE, className)}>
@@ -215,6 +219,16 @@ export function SkillRecord({
                   cached page has no number here at all. */}
               {insights ? (
                 <RecordInstalls insights={insights} detailBase={detailBase} />
+              ) : insightsFailed ? (
+                <>
+                  <p className="text-xs font-medium text-muted-foreground">
+                    Installs
+                  </p>
+                  <p className="mt-1.5 text-sm text-muted-foreground">
+                    Install numbers didn&apos;t load. Reload the page to try
+                    again.
+                  </p>
+                </>
               ) : (
                 <RecordInstallsSkeleton />
               )}
@@ -561,23 +575,31 @@ function RecordInstalls({
  * loading skeleton. The real label is kept so the card doesn't relabel itself, and
  * each placeholder matches its block's height (min-h-9 number row, the fact
  * row, the 7:1 sparkline and its link), so nothing moves when the numbers
- * stream in. Not the ghost sparkline: that one means "no history yet".
+ * load for a skill with a trend line, which is most of them. A skill too new
+ * for one shows the ghost and a two-line note instead, ~24px taller, so its
+ * card grows once; padding every chart to fit that rarer case was the worse
+ * trade. Not the ghost sparkline here: that one means "no history yet".
  */
 export function RecordInstallsSkeleton() {
+  // The label stays readable and the block reports itself busy, so a screen
+  // reader hears "Installs" and that it is loading; only the placeholders
+  // are hidden.
   return (
-    <div aria-hidden>
+    <div aria-busy="true">
       <p className="text-xs font-medium text-muted-foreground">Installs</p>
-      <div className="mt-1.5 flex min-h-9 items-center">
-        <Skeleton className="h-6 w-16" />
-      </div>
-      <dl className="mt-2">
-        <FactRow label="Past 7 days">
-          <Skeleton className="h-4 w-10" />
-        </FactRow>
-      </dl>
-      <div className="mt-3">
-        <Skeleton className="aspect-7 w-full" />
-        <Skeleton className="mt-1.5 h-4 w-20" />
+      <div aria-hidden>
+        <div className="mt-1.5 flex min-h-9 items-center">
+          <Skeleton className="h-6 w-16" />
+        </div>
+        <dl className="mt-2">
+          <FactRow label="Past 7 days">
+            <Skeleton className="h-4 w-10" />
+          </FactRow>
+        </dl>
+        <div className="mt-3">
+          <Skeleton className="aspect-7 w-full" />
+          <Skeleton className="mt-1.5 h-4 w-20" />
+        </div>
       </div>
     </div>
   );

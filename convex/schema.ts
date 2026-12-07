@@ -902,5 +902,9 @@ export default defineSchema({
   // to /api/revalidate in batches, deleting rows only after the site accepts.
   pendingRevalidations: defineTable({
     tag: v.string(),
+    // Refreshed when the page is queued again. The drain deletes a row only
+    // if this still equals what it sent, so a change that lands mid-send
+    // stays queued. Optional for rows written before Dec 7 2026.
+    queuedAt: v.optional(v.number()),
   }).index("by_tag", ["tag"]),
 });

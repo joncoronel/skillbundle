@@ -33,9 +33,14 @@ export async function queueSkillPage(
   skillId: string,
 ): Promise<void> {
   const tag = skillPageTag(source, skillId);
+  const queuedAt = Date.now();
   const queued = await ctx.db
     .query("pendingRevalidations")
     .withIndex("by_tag", (q) => q.eq("tag", tag))
     .first();
-  if (!queued) await ctx.db.insert("pendingRevalidations", { tag });
+  // Already queued: stamp it again rather than adding a row. If a drain is
+  // sending this tag right now, the new stamp keeps it from deleting the
+  // row, so this change gets its own clear on the next run.
+  if (queued) await ctx.db.patch(queued._id, { queuedAt });
+  else await ctx.db.insert("pendingRevalidations", { tag, queuedAt });
 }

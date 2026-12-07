@@ -13,9 +13,9 @@ import { HistoryRow, type VersionEntry } from "@/components/skill-history-row";
  * highest-traffic route for a region most readers never scroll to — a real
  * problem, but deferring only moved it.
  *
- * The data is now loaded by `loadSkillSyncData` in lib/skill-cache.ts, in the
- * same `Promise.all` as the rest of the page and behind the same `'use cache'` +
- * `cacheTag("skill-sync")` treatment. That solves the original concern more
+ * The data is now loaded by `loadSkillRelations` in lib/skill-cache.ts, in the
+ * same `Promise.all` as the rest of the page and behind the same `'use cache'`
+ * entry, tagged per skill and cleared when a new version is archived. That solves the original concern more
  * completely — there is no subscription at all now, deferred or otherwise — and
  * removes the two consequences of the old approach: a second spinner after the
  * page had already loaded, and the layout shift as this section went from an

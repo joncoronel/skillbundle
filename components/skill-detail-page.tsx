@@ -41,10 +41,10 @@ import {
   copyCount,
   loadAudits,
   loadSkill,
-  loadSkillSyncData,
+  loadSkillRelations,
 } from "@/lib/skill-cache";
 
-// The skill loaders (`loadSkill`, `loadAudits`, `loadSkillSyncData`) live in
+// The skill loaders (`loadSkill`, `loadAudits`, `loadSkillRelations`) live in
 // lib/skill-cache.ts, shared by this Overview and the tab routes. Only
 // `loadStars` stays here: the Overview is its one caller.
 //
@@ -139,7 +139,7 @@ export async function loadStars(source: string): Promise<number | null> {
 // ceiling here is deploy cadence, not cacheLife.
 //
 // The content-keying also means aliases and forks (which this app explicitly
-// tracks, see loadSkillSyncData) share a single entry rather than one each.
+// tracks, see loadSkillRelations) share a single entry rather than one each.
 async function highlightSkillContent(content: string) {
   "use cache";
   cacheLife("max");
@@ -235,10 +235,10 @@ async function SkillDetailBody({
   externalIcon: IconSvgElement;
   externalLabel: string;
 }) {
-  const [skill, audits, syncData, stars] = await Promise.all([
+  const [skill, audits, relations, stars] = await Promise.all([
     loadSkill(source, skillId),
     loadAudits(source, skillId),
-    loadSkillSyncData(source, skillId),
+    loadSkillRelations(source, skillId),
     loadStars(source),
   ]);
 
@@ -246,7 +246,7 @@ async function SkillDetailBody({
     notFound();
   }
 
-  const { copies } = syncData;
+  const { copies } = relations;
 
   const preHighlighted = skill.content
     ? await highlightSkillContent(skill.content)

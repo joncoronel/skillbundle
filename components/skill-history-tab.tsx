@@ -5,7 +5,7 @@ import { SkillSection } from "@/components/skill-section";
 import { SkillHistory } from "@/components/skill-history";
 import { SkillTabEmpty } from "@/components/skill-tab-empty";
 import { BundleToggleButton } from "@/components/bundle-toggle-button";
-import { loadSkill, loadSkillSyncData } from "@/lib/skill-cache";
+import { loadSkill, loadSkillRelations } from "@/lib/skill-cache";
 
 /**
  * The History tab's body. The timeline itself is unchanged from when it was a
@@ -25,15 +25,15 @@ export async function SkillHistoryTab({
   source: string;
   skillId: string;
 }) {
-  const [skill, syncData] = await Promise.all([
+  const [skill, relations] = await Promise.all([
     loadSkill(source, skillId),
-    loadSkillSyncData(source, skillId),
+    loadSkillRelations(source, skillId),
   ]);
   if (!skill) notFound();
 
   return (
     <SkillHistory
-      versions={syncData.versions}
+      versions={relations.versions}
       className="mt-8"
       empty={
         <SkillTabEmpty

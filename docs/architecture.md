@@ -122,7 +122,7 @@ depends on how much of the page is params-independent:
   shape-matching skeleton whose four always-present tab labels are real text — the strip must NOT
   read `usePathname()` to sidestep that: a Client Component reading URL data
   outside `<Suspense>` is a blocking route under instant validation). The
-  masthead also reads `loadSkillSyncData` there, because the Copies tab is
+  masthead also reads `loadSkillRelations` there, because the Copies tab is
   conditional on the skill having aliases or forks; that is the same cached
   entry the tabs read, so it costs no extra Convex call. Each tab segment — Overview, `/history`,
   `/stats`, `/security`, and `/copies` on skills that have any — keeps
@@ -201,8 +201,8 @@ loading phase after the page had already rendered, and layout shift as the
 section went from an empty placeholder, to a spinner, to a full list.
 
 The version rows now sit in the page's existing `Promise.all` behind `'use cache'`
-with `cacheTag("skill-sync")` (folded into `loadSkillSyncData` alongside insights
-and copies), and `SkillHistory` is a Server Component taking
+(folded into `loadSkillRelations` alongside copies, under the skill's own
+page tag, cleared when a version is archived), and `SkillHistory` is a Server Component taking
 the rows as a prop. That removes the subscription entirely rather than deferring
 it, collapses three render phases into one, and puts the timeline in the cached
 HTML, so it costs one Convex call per cache period instead of one per reader.
@@ -214,7 +214,7 @@ What legitimately stays lazy is genuinely per-interaction work — the diff
 renderer in `skill-history-row.tsx` pulls the full shiki bundle and only matters
 once a row is expanded.
 
-**Partial Prerender for the catalog routes.** Skill/org/repo pages are public, high-cardinality, and shared. `generateStaticParams` returns one representative param (`lib/representative-params.ts` picks the most popular skill of each source type at build — memoized at module scope so the scan runs once, not once per route — with a known-good fallback) so Next can prerender the route's App Shell. It only needs one real path because an unknown or even invalid param still extracts a working shell; the representative just gives Next one concrete page to fully prebuild. `dynamicParams: true` is the default: a visitor to an unknown path gets the App Shell instantly (the route's `loading.tsx` skeleton), the param-specific content streams in, and Next upgrades the path in the background so later visitors get the cached render. The data layer (`loadSkill`/`loadAudits`/`loadSkillSyncData` in `lib/skill-cache.ts`, shared by the Overview and the tab routes; `loadStars` in `components/skill-detail-page.tsx`, plus per-page `loadOrg`/`loadRepo`/`loadSource`) uses `'use cache'` keyed by args, so `generateMetadata` and the page body share one Convex call (the skill OG card reads no data). The `skill-sync`-tagged listing loaders bust on the daily sync; the skill-page loaders carry the skill's own tag and bust only when something that page shows changes (see §1 caching).
+**Partial Prerender for the catalog routes.** Skill/org/repo pages are public, high-cardinality, and shared. `generateStaticParams` returns one representative param (`lib/representative-params.ts` picks the most popular skill of each source type at build — memoized at module scope so the scan runs once, not once per route — with a known-good fallback) so Next can prerender the route's App Shell. It only needs one real path because an unknown or even invalid param still extracts a working shell; the representative just gives Next one concrete page to fully prebuild. `dynamicParams: true` is the default: a visitor to an unknown path gets the App Shell instantly (the route's `loading.tsx` skeleton), the param-specific content streams in, and Next upgrades the path in the background so later visitors get the cached render. The data layer (`loadSkill`/`loadAudits`/`loadSkillRelations` in `lib/skill-cache.ts`, shared by the Overview and the tab routes; `loadStars` in `components/skill-detail-page.tsx`, plus per-page `loadOrg`/`loadRepo`/`loadSource`) uses `'use cache'` keyed by args, so `generateMetadata` and the page body share one Convex call (the skill OG card reads no data). The `skill-sync`-tagged listing loaders bust on the daily sync; the skill-page loaders carry the skill's own tag and bust only when something that page shows changes (see §1 caching).
 
 > `fetchQuery` forces `cache: "no-store"` on its underlying fetch, which would block prerendering. Wrapping it in a `'use cache'` function isolates that behind a cache boundary and lets the route prerender. This is the standard pattern for any server-side Convex read.
 

@@ -34,13 +34,25 @@ export function useLiveInsights(
   source: string,
   skillId: string,
   limit?: number,
-): SkillInsights | undefined {
-  const { data } = useQuery({
+): LiveResult<SkillInsights> {
+  const { data, isError } = useQuery({
     ...convexQuery(api.skills.getInsights, { source, skillId, limit }),
-    gcTime: 30 * 60_000,
+    gcTime: LIVE_GC_TIME,
   });
-  return data;
+  return { data, failed: isError };
 }
+
+/**
+ * What the live hooks return. `failed` is a Convex function error (a dropped
+ * connection is not one: Convex reconnects and retries on its own). Callers
+ * show a short line instead of the skeleton, which would otherwise pulse
+ * forever, and keep it local rather than throwing to the page's error
+ * boundary, so one missing number doesn't blank the whole skill page.
+ */
+export type LiveResult<T> = { data: T | undefined; failed: boolean };
+
+/** How long a live query's data stays cached after its page unmounts. */
+export const LIVE_GC_TIME = 30 * 60_000;
 
 /**
  * Enough snapshots for the record card's week gain and sparkline: they need

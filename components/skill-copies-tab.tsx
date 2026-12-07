@@ -8,7 +8,7 @@ import {
   copyCount,
   hasSkillCopies,
   loadSkill,
-  loadSkillSyncData,
+  loadSkillRelations,
 } from "@/lib/skill-cache";
 
 /**
@@ -31,13 +31,13 @@ export async function SkillCopiesTab({
   source: string;
   skillId: string;
 }) {
-  const [skill, syncData] = await Promise.all([
+  const [skill, relations] = await Promise.all([
     loadSkill(source, skillId),
-    loadSkillSyncData(source, skillId),
+    loadSkillRelations(source, skillId),
   ]);
   if (!skill) notFound();
 
-  const { copies } = syncData;
+  const { copies } = relations;
   // The TAB is conditional but the ROUTE was not, so every skill without
   // copies still served this page: one row ranking the skill against itself,
   // under a strip where no tab was marked current. Same predicate the strip

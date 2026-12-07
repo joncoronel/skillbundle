@@ -13,7 +13,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/cubby-ui/breadcrumbs";
 import { skillHref } from "@/lib/skill-urls";
-import { hasSkillCopies, loadSkillSyncData } from "@/lib/skill-cache";
+import { hasSkillCopies, loadSkillRelations } from "@/lib/skill-cache";
 import { representativeWellKnownSkill } from "@/lib/representative-params";
 
 type Params = Promise<{ source: string; skillId: string }>;
@@ -55,7 +55,7 @@ async function WellKnownSkillMasthead({ params }: { params: Params }) {
   // inside the boundary that already awaits `params`, and through the SAME
   // `'use cache'` entry the Copies, History and Stats tabs read, so it costs
   // no extra Convex call on any path.
-  const { copies } = await loadSkillSyncData(source, skillId);
+  const { copies } = await loadSkillRelations(source, skillId);
 
   return (
     <SkillMasthead

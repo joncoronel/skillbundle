@@ -23,6 +23,7 @@ import {
 } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { revalidateSkillPages } from "./lib/revalidate";
+import { skillPageTag } from "../lib/cache-tags";
 
 // The route accepts up to 500 (app/api/revalidate/route.ts). 200 keeps one
 // request small and its revalidateTag loop short.
@@ -34,22 +35,50 @@ const MAX_BATCHES_PER_RUN = 25;
 export const nextBatch = internalQuery({
   args: { limit: v.number() },
   returns: v.array(
-    v.object({ _id: v.id("pendingRevalidations"), tag: v.string() }),
+    v.object({
+      _id: v.id("pendingRevalidations"),
+      tag: v.string(),
+      queuedAt: v.optional(v.number()),
+    }),
   ),
   handler: async (ctx, { limit }) => {
     const rows = await ctx.db.query("pendingRevalidations").take(limit);
-    return rows.map(({ _id, tag }) => ({ _id, tag }));
+    return rows.map(({ _id, tag, queuedAt }) => ({ _id, tag, queuedAt }));
   },
 });
 
 export const deleteBatch = internalMutation({
-  args: { ids: v.array(v.id("pendingRevalidations")) },
+  args: {
+    sent: v.array(
+      v.object({
+        _id: v.id("pendingRevalidations"),
+        queuedAt: v.optional(v.number()),
+      }),
+    ),
+  },
   returns: v.null(),
-  handler: async (ctx, { ids }) => {
-    for (const id of ids) {
-      // A row can already be gone if two drains overlapped.
-      if (await ctx.db.get(id)) await ctx.db.delete(id);
+  handler: async (ctx, { sent }) => {
+    for (const { _id, queuedAt } of sent) {
+      const row = await ctx.db.get(_id);
+      // Gone: two drains overlapped. Re-stamped: the page changed again
+      // while this batch was in flight, so it needs another clear.
+      if (row && row.queuedAt === queuedAt) await ctx.db.delete(_id);
     }
+    return null;
+  },
+});
+
+/**
+ * Clear specific skill pages now, outside the queue. For the add paths: the
+ * person who just added a skill is waiting on its page, and a drain would send
+ * the oldest queued rows first. The queued row for the same page stays and is
+ * cleared again by the cron, which is harmless.
+ */
+export const clearNow = internalAction({
+  args: { source: v.string(), skillId: v.string() },
+  returns: v.null(),
+  handler: async (_ctx, { source, skillId }) => {
+    await revalidateSkillPages([skillPageTag(source, skillId)]);
     return null;
   },
 });
@@ -67,7 +96,7 @@ export const drain = internalAction({
     if (outcome === "failed") return null; // keep the rows; the next tick retries
 
     await ctx.runMutation(internal.pageRevalidation.deleteBatch, {
-      ids: rows.map((r) => r._id),
+      sent: rows.map(({ _id, queuedAt }) => ({ _id, queuedAt })),
     });
     if (outcome === "sent") {
       console.log(`Cleared ${rows.length} skill page(s) on the site`);

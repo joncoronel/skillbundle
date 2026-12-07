@@ -182,3 +182,153 @@ test("a sync that only moves installs doesn't queue; a rename does", async () =>
   await batch("renamed", 12);
   expect(await queued(t)).toEqual([TAG]);
 });
+
+// The writers below are each the only publisher of something a skill page
+// shows. Without these, a writer that stopped queueing would leave its page
+// stale for up to a week and nothing would notice.
+
+test("a fetch-error flip queues the page; a repeat failure does not", async () => {
+  const t = makeTest();
+  const { skillDocId } = await seed(t);
+  await t.mutation(internal.skills.markContentFetchFailed, {
+    skillId: skillDocId,
+  });
+  expect(await queued(t)).toEqual([TAG]);
+
+  await clearQueue(t);
+  // The second failure clears the flag (re-discovery), which the page shows.
+  await t.mutation(internal.skills.markContentFetchFailed, {
+    skillId: skillDocId,
+  });
+  expect(await queued(t)).toEqual([TAG]);
+});
+
+test("a new skill row queues its page, so a cached 404 gets cleared", async () => {
+  const t = makeTest();
+  await t.mutation(internal.skills.upsertSkillsBatch, {
+    skills: [
+      {
+        source: "owner/repo",
+        skillId: "s",
+        name: "s",
+        installs: 1,
+        isDuplicate: false,
+      },
+    ],
+    leaderboard: "alltime",
+  });
+  expect(await queued(t)).toEqual([TAG]);
+});
+
+test("relisting a delisted skill queues its page", async () => {
+  const t = makeTest();
+  const { summaryId } = await seed(t);
+  await t.mutation(internal.skills.delistSkillsBatch, {
+    entries: [{ summaryId, source: "owner/repo", skillId: "s" }],
+  });
+  await clearQueue(t);
+  await t.mutation(internal.skills.upsertSkillsBatch, {
+    skills: [
+      {
+        source: "owner/repo",
+        skillId: "s",
+        name: "s",
+        installs: 10,
+        isDuplicate: false,
+      },
+    ],
+    leaderboard: "alltime",
+  });
+  expect(await queued(t)).toEqual([TAG]);
+});
+
+test("seeding an added skill's content queues its page", async () => {
+  const t = makeTest();
+  await t.run(async (ctx) => {
+    const skillDocId = await ctx.db.insert("skills", {
+      source: "owner/repo",
+      skillId: "s",
+      name: "s",
+      installs: 0,
+      leaderboard: "manual",
+      lastSynced: 0,
+    });
+    await ctx.db.insert("skillSummaries", {
+      source: "owner/repo",
+      skillId: "s",
+      name: "s",
+      installs: 0,
+      skillDocId,
+      isDelisted: false,
+      lastSeenInApi: 0,
+    });
+  });
+  await t.mutation(internal.skills.seedAddedSkillContent, {
+    source: "owner/repo",
+    skillId: "s",
+    description: "d",
+    content: "body",
+  });
+  expect(await queued(t)).toEqual([TAG]);
+});
+
+test("gaining the curated badge queues the page", async () => {
+  const t = makeTest();
+  await seed(t);
+  await t.mutation(internal.curated.applyCuratedSetBatch, {
+    entries: [{ source: "owner/repo", skillId: "s", owner: "owner" }],
+  });
+  expect(await queued(t)).toEqual([TAG]);
+});
+
+test("archiving a new version queues the page", async () => {
+  const t = makeTest();
+  const { skillDocId } = await seed(t);
+  const rawStorageId = await t.run((ctx) =>
+    ctx.storage.store(new Blob(["---\nname: s\n---\nbody"])),
+  );
+  await t.mutation(internal.skillVersions.recordSkillVersion, {
+    skillDocId,
+    rawStorageId,
+    rawBytes: 20,
+    syncHash: "new",
+    previousSyncHash: "old",
+    descriptionChanged: false,
+    contentChanged: true,
+  });
+  expect(await queued(t)).toEqual([TAG]);
+});
+
+test("a page re-queued while its batch is in flight stays queued", async () => {
+  const t = makeTest();
+  await t.run((ctx) => queueSkillPage(ctx, "owner/repo", "s"));
+  const [sent] = await t.query(internal.pageRevalidation.nextBatch, {
+    limit: 10,
+  });
+  // The page changes again after the drain read it but before it deletes.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(Date.now() + 1000);
+  await t.run((ctx) => queueSkillPage(ctx, "owner/repo", "s"));
+  vi.useRealTimers();
+  await t.mutation(internal.pageRevalidation.deleteBatch, {
+    sent: [{ _id: sent._id, queuedAt: sent.queuedAt }],
+  });
+  expect(await queued(t)).toEqual([TAG]);
+
+  // Deleting with the current stamp does remove it.
+  const [again] = await t.query(internal.pageRevalidation.nextBatch, {
+    limit: 10,
+  });
+  await t.mutation(internal.pageRevalidation.deleteBatch, {
+    sent: [{ _id: again._id, queuedAt: again.queuedAt }],
+  });
+  expect(await queued(t)).toEqual([]);
+});
+
+async function clearQueue(t: ReturnType<typeof makeTest>) {
+  await t.run(async (ctx) => {
+    for (const r of await ctx.db.query("pendingRevalidations").collect()) {
+      await ctx.db.delete(r._id);
+    }
+  });
+}

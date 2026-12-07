@@ -39,7 +39,7 @@ export type SiteTag = (typeof SITE_TAGS)[number];
 
 /**
  * One skill's page: everything its Overview and tabs read from `'use cache'`
- * (`loadSkill`, `loadAudits`, `loadSkillSyncData` in lib/skill-cache.ts).
+ * (`loadSkill`, `loadAudits`, `loadSkillRelations` in lib/skill-cache.ts).
  *
  * Cleared only when something that page shows actually changed: content,
  * description, name, the delisted / fetch-error / GitHub-only / curated flags,
@@ -64,7 +64,8 @@ export function isSkillPageTag(tag: string): boolean {
     tag.length <= MAX_TAG_LENGTH &&
     ((tag.startsWith(SKILL_PAGE_TAG_PREFIX) &&
       tag.length > SKILL_PAGE_TAG_PREFIX.length) ||
-      /^skill#[0-9a-f]{8}$/.test(tag))
+      (tag.startsWith(SKILL_PAGE_HASHED_PREFIX) &&
+        /^[0-9a-f]{8}$/.test(tag.slice(SKILL_PAGE_HASHED_PREFIX.length))))
   );
 }
 
