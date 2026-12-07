@@ -34,6 +34,7 @@ import {
   resolveCondition,
   type ChangeKind,
 } from "../lib/monitoring/conditions";
+import { queueSkillPage } from "./lib/pageRevalidation";
 
 /**
  * Timeline page size. Generous because entries are small and the common skill
@@ -986,6 +987,11 @@ export const recordSkillVersion = internalMutation({
     // genuine detected change (every well-known source — see the flag comment
     // below) has a `previousSyncHash`, so it keeps its description change.
     const isBaseline = latest === null && args.previousSyncHash === undefined;
+
+    // The History tab lists versions. Queued here as well as by the content
+    // write, because this runs in its own transaction after it: a drain in
+    // between would rebuild the page without this row.
+    await queueSkillPage(ctx, skill.source, skill.skillId);
 
     await ctx.db.insert("skillVersions", {
       skillDocId: args.skillDocId,

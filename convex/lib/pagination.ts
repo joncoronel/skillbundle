@@ -18,4 +18,10 @@ export function maxIterForRows(rows: number, page: number): number {
 // catalog or the tail silently misses a recompute; the other catalog-scale jobs
 // use it as a generous drain backstop. Bump it if the catalog ever approaches it
 // — the jobs warn when they hit their cap, so truncation is never silent.
-export const CATALOG_MAX_ROWS = 60_000;
+//
+// 150k since Oct 2026, when the live catalog reached ~59k against the old 60k.
+// The skills.sh all-time listing serves at most 100,000 rows ("serving window"
+// in their API docs), so leaderboard skills alone can't pass that; the headroom
+// above it covers GitHub-only adds. It is a backstop, so raising it costs
+// nothing until a job actually runs that long.
+export const CATALOG_MAX_ROWS = 150_000;

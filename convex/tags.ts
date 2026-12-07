@@ -12,6 +12,7 @@ import {
   internalMutation,
   internalQuery,
 } from "./_generated/server";
+import { meetsAiFloor } from "./lib/aiFloor";
 import { CATEGORIES_VERSION, deriveTags } from "./lib/categories";
 import {
   categorizeSkill,
@@ -42,10 +43,22 @@ export const listSkillsNeedingTagging = internalQuery({
         // Cut here so a batch doesn't ship 25 whole SKILL.md bodies.
         content: s.content?.slice(0, SKILL_CONTENT_CHARS),
         contentUpdatedAt: s.contentUpdatedAt,
+        meetsFloor: meetsAiFloor(s),
       })),
       nextCursor: result.continueCursor,
       isDone: result.isDone,
     };
+  },
+});
+
+/** Below the install floor (lib/aiFloor.ts): leave the work-set untagged.
+ *  Tags the skill already has are kept; they cost nothing to keep. */
+export const clearTaggingBelowFloor = internalMutation({
+  args: { skillIds: v.array(v.id("skills")) },
+  handler: async (ctx, { skillIds }) => {
+    for (const skillId of skillIds) {
+      await ctx.db.patch(skillId, { needsTagging: false });
+    }
   },
 });
 
@@ -127,6 +140,7 @@ export const tagSkillsBatch = internalAction({
         description?: string;
         content?: string;
         contentUpdatedAt?: number;
+        meetsFloor: boolean;
       }>;
       nextCursor: string;
       isDone: boolean;
@@ -135,8 +149,16 @@ export const tagSkillsBatch = internalAction({
       limit: TAG_BATCH_SIZE,
     });
 
+    const belowFloor = result.skills.filter((s) => !s.meetsFloor);
+    if (belowFloor.length > 0) {
+      await ctx.runMutation(internal.tags.clearTaggingBelowFloor, {
+        skillIds: belowFloor.map((s) => s.id),
+      });
+    }
+    const toTag = result.skills.filter((s) => s.meetsFloor);
+
     const settled = await Promise.allSettled(
-      result.skills.map((s) => categorizeSkill(s)),
+      toTag.map((s) => categorizeSkill(s)),
     );
 
     const entries: Array<{
@@ -148,7 +170,7 @@ export const tagSkillsBatch = internalAction({
     const failures: unknown[] = [];
     for (let i = 0; i < settled.length; i++) {
       const outcome = settled[i];
-      const skill = result.skills[i];
+      const skill = toTag[i];
       if (outcome.status === "fulfilled") {
         entries.push({
           skillId: skill.id,
@@ -172,7 +194,7 @@ export const tagSkillsBatch = internalAction({
     if (entries.length > 0) {
       await ctx.runMutation(internal.tags.writeTagsBatch, { entries });
       console.log(
-        `Tagged ${entries.length - rejected}/${result.skills.length} skills (${rejected} rejected)`,
+        `Tagged ${entries.length - rejected}/${toTag.length} skills (${rejected} rejected)`,
       );
     }
 
@@ -181,15 +203,16 @@ export const tagSkillsBatch = internalAction({
     // always-failing skill at the head of the index stall every run.
     if (failures.length > 0) {
       console.error(
-        `Tagging failed for ${failures.length}/${result.skills.length} skills:`,
+        `Tagging failed for ${failures.length}/${toTag.length} skills:`,
         failures[0],
       );
-      if (failures.length === result.skills.length) return;
+      if (failures.length === toTag.length) return;
     }
 
     if (!result.isDone) {
+      // The delay paces Jev calls; a batch that made none can chain at once.
       await ctx.scheduler.runAfter(
-        TAG_CHAIN_DELAY_MS,
+        toTag.length > 0 ? TAG_CHAIN_DELAY_MS : 0,
         internal.tags.tagSkillsBatch,
         { cursor: result.nextCursor },
       );

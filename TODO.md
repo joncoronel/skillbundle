@@ -4,6 +4,43 @@ A running list of things to build, ideas, and parked decisions — so they don't
 lost in chat. Not a committed roadmap; a scratchpad. Move items to a "Done" note or
 delete them when shipped. Newest thinking near the top.
 
+## Embedding model: voyage-4-lite (Oct 2026)
+
+Prod was moved to voyage-code-4 on Oct 21 (code-3's free tokens had run out),
+and it made repo matching much worse. A bake-off on 1,600 prod skills chose
+voyage-4-lite instead; the numbers are in the header of
+`convex/lib/embeddings.ts`.
+
+The prod re-embed is done (Dec 2026: 27,926 skills with vectors). The one-shot
+that ran it, `convex/embeddingModelRepair.ts`, was deleted after commit
+`f0a73cf`; restore it from there to re-embed again.
+
+Dev was skipped (no crons; it still holds code-3 vectors from July), so local
+repo matching returns nonsense. To fix it, restore the repair from `f0a73cf`
+and run `npx convex run embeddingModelRepair:run` against dev.
+
+**Watch voyage-4-lite's free tokens.** 130M of 200M were used by Dec 6, well
+past the ~50M the re-embed was estimated at. Check how fast the daily embedding
+chain is spending the rest before it starts costing money.
+
+### Still open
+
+- **Spot-check real repo matches after the re-embed.** The bake-off used three
+  hand-written fingerprints. Real ones also carry topics and a README excerpt.
+  Run a few real repos through the matcher once the re-embed is done.
+- **Watch the catalog grow to the full leaderboard.** `syncSkills` was quietly
+  stopping partway most days (see docs/skill-lifecycle.md "The sync walk"),
+  which is why prod held ~60k of the leaderboard's ~93k rows. Now that the walk
+  finishes, the ~33k missing long-tail skills (47–78 installs) will be inserted.
+  The AI floor keeps them out of Voyage and Jev, but they add sync writes,
+  snapshots, content fetches and Typesense documents. If that cost matters,
+  decide whether the sync should stop at an installs floor (that needs
+  `reconcileUnseenSkills` to skip below-floor rows, or its 3,000-row gate trips).
+- **Cheaper daily writes.** Every sync inserts an install snapshot and rewrites
+  the summary (`lastSeenInApi`) for every skill, changed or not. Snapshot only on
+  an installs change (the charts would carry values forward), and stamp
+  `lastSeenInApi` only when the stored one is a day or more old.
+
 ## Launch checklist — Sep 2026
 
 What is left before a public launch. Shipped items are deleted from this list,
@@ -180,6 +217,55 @@ Run against the live home page. Each was tested, not reasoned about.
   transferred, 58.7 KB unused, which is a vendor bundle we do not control. The
   rest is spread across app chunks. Not actioned; revisit only if a real user
   complains about load time.
+
+### Vercel spend cap hit, project paused — Dec 2026
+
+Vercel paused the project (`live: false`) on **Dec 6 04:52 UTC** after the
+team hit its spend limit. Team usage for the cycle from Nov 12 was $62.42 ($42.42
+due), and skillbundle was $40.71 of it. ISR Writes were $22.29, then Fast Origin
+Transfer $6.93 and Fluid Active CPU $6.91. The other 21 projects come to about
+$4 between them.
+
+ISR Writes per day, from `vercel usage --breakdown daily`:
+
+| Period       | ISR Writes/day | Total/day |
+| ------------ | -------------- | --------- |
+| Oct 15–27    | ~$0.20         | ~$1.15    |
+| Nov 2–26     | ~$0.45–1.00    | ~$1.4–2.5 |
+| Nov 27–Dec 5 | ~$1.1–2.8      | ~$2.2–5.4 |
+
+**Not deploys.** No production deploy of skillbundle happened between Oct 20
+and the pause, so a cache reset on deploy can't explain the growth. Next 16.3.4
+still drops `'use cache'` entries on every deploy (`use-cache.md`, "Cache keys").
+
+**Likely cause, not measured.** The daily sync was fixed on Oct 22 (see "The sync
+walk" in docs/skill-lifecycle.md), and the live catalog grew from ~59k to
+~103k skills. Each one is a page, and `skill-sync` invalidates all of them every
+morning. So each crawler hit on a skill page is an ISR write, and the count
+grows with the number of pages crawlers can reach. `listSitemapEntries` has no
+installs floor, so the sitemap probably lists over 100k URLs now, which is past
+the 50,000 per-file limit.
+
+Request logs only go back a day and the project was already paused, so no log
+sample was possible. The first thing to do after unpausing is to sample a day
+of logs (bot / path / `cache` mix), as in the Oct measurement below.
+
+**Plan written:** `plans/010-skill-page-cache.md` (live install counts in the
+browser, per-skill tags, a publish queue, and a sitemap split). Measured Dec 7
+2026: the sitemap lists 103,498 skills, past the 50k per-file limit.
+
+Options, roughly by impact:
+
+1. ~~**Sitemap floor.**~~ **Done Dec 7 2026, not yet deployed.** The sitemap is
+   split into files, with an index at `/sitemap.xml`. It lists only 500+ install
+   and curated skills (`SITEMAP_MIN_INSTALLS`) until plan 010 lands. Nothing is
+   noindexed. See plan 010 Part D.
+2. ~~**Per-skill cache tags.**~~ **Built Dec 7 2026, not yet deployed** (plan
+   010 Parts A and B). Install counts load live in the browser, so the daily
+   sync no longer rebuilds skill pages at all.
+3. **Firewall / robots** for whichever bots the log sample shows.
+4. Raise the spend limit, or accept the cost, if the traffic turns out to be
+   real search crawl worth paying for.
 
 ### Vercel cost spike: measured, mostly crawl — Sep 2026
 
@@ -1070,13 +1156,15 @@ semantic search on multi-word queries, so "we have embeddings and they don't" is
 false. What is still true is that **their embeddings only answer query → skill.
 Nobody uses embeddings for structure**: skill ↔ skill relationships, clustering,
 overlap, mapping. Every idea below lives in that gap, and all of them run over
-the 512-dim `voyage-code-3` vectors already sitting in `skillEmbeddings`.
+the 512-dim `voyage-4-lite` vectors already sitting in `skillEmbeddings` (500+
+install skills only since Oct 2026; see `convex/lib/aiFloor.ts`).
 
-The pairwise math is already written and calibrated: `cosineSimilarity`
-(`convex/skills.ts:3283`) and the `cosineSimilarityBetween` internalQuery
-(`:3301`), with an empirical threshold table at `:3276-3281` — 0.97+ near-verbatim
-duplicate, 0.90 same topic, 0.70 same category, <0.5 unrelated. Those thresholds
-are the tuning input for everything here.
+The pairwise math is already written: `cosineSimilarity` and the
+`cosineSimilarityBetween` internalQuery in `convex/skills.ts`, with a threshold
+table in the comment above them, measured for voyage-4-lite in Oct 2026: ~1.00
+verbatim copies, ~0.90 sibling skills from one publisher, ~0.80 same task area,
+~0.70 loosely related, under 0.55 unrelated. Those thresholds are the tuning
+input for everything here, and they are model-specific.
 
 Deliberately **not** in this list: semantic dedup at catalog scale, and set-aware
 search ("find me an X that doesn't overlap what I have"). Both were considered and
@@ -1435,6 +1523,12 @@ binds the wrong file and the content pipeline serves that body. Repairable
 worth doing, no longer urgent-shaped. Don't read the demotion as "harmless".
 
 ### Per-skill cache tags, then gate the content-chain ping
+
+**Built Dec 7 2026, not yet deployed** (plans/010-skill-page-cache.md Parts A
+and B). Install counts now load live in the browser, each skill page has its
+own tag, and a Convex queue clears only changed pages. That resolves the
+"install counts up to a week stale" objection below, and replaces the
+"publish owed" retry. Kept as history.
 
 **Sequence, decided Aug 2026 — read this before the argument below.**
 

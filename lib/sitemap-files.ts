@@ -1,3 +1,4 @@
+import "server-only";
 import type { MetadataRoute } from "next";
 import { cacheLife } from "next/cache";
 import { fetchQuery } from "convex/nextjs";
@@ -8,6 +9,8 @@ import { IS_PRODUCTION_DEPLOYMENT } from "@/lib/deployment-env";
 import { SITE_URL } from "@/lib/site-url";
 import {
   buildSitemapEntries,
+  SITEMAP_FILES,
+  SITEMAP_MIN_INSTALLS,
   type SitemapSkillRow,
 } from "@/lib/sitemap-entries";
 
@@ -126,12 +129,18 @@ import {
  * ~60% high, which then made both the crawl-time and headroom figures wrong.
  * Re-measure from a production `[sitemap] rows=` log rather than guessing again.
  *
- * At ~130 B/URL (2.4 MB / 18,701) both limits — 50k URLs and 50 MB — are far
- * off; the URL count is the nearer one at ~2.5x of headroom, which agrees with
- * TODO.md's reading that only the catalog PLUS public bundle pages could
- * approach it. `generateSitemaps` is the escape hatch if that day comes, or if
- * per-generation cost (not per request — that's already amortised) becomes the
- * problem.
+ * **That day came (Dec 2026).** Once the daily sync walk was fixed, the catalog
+ * grew to 103,498 sitemap skills and ~123k URLs (1.19x), measured on prod, Dec
+ * 7 2026. That is past the 50,000-URL limit for one file, and a file over it is
+ * rejected whole. So the sitemap is now split into files served at
+ * `/sitemap-<id>.xml` (see `sitemapFileResponse` below for why not
+ * `generateSitemaps`): file 0 holds the site's own pages, files 1+ one range of
+ * source names each, and `/sitemap.xml` is an index of them
+ * (app/sitemap.xml/route.ts). This file was `app/sitemap.ts` until then. The split
+ * points and their measured sizes live on SITEMAP_FILES in
+ * lib/sitemap-entries.ts. Each file walks only its own range, so a day's
+ * revalidations still cost one catalog walk in total. At ~1.3 KB per summary
+ * row that walk is now ~135 MB of Convex reads, not the ~21 MB above.
  */
 
 // 1000 rows/page holds the walk to ~16 round trips at today's catalog size.
@@ -218,7 +227,13 @@ type _RowShapeMatchesQuery = Assert<
   SameKeys<SitemapPage["page"][number], SitemapSkillRow>
 >;
 
-async function loadSitemapRows(): Promise<SitemapSkillRow[]> {
+// One cache entry per file: the range is the cache key. `fromSource` and
+// `toSource` are `undefined` at the open ends (see SITEMAP_FILES).
+async function loadSitemapRows(
+  fromSource: string | undefined,
+  toSource: string | undefined,
+  maxPages: number,
+): Promise<SitemapSkillRow[]> {
   "use cache";
   // No cacheTag — the header explains why the timer is the right invalidator
   // here and a tag is not.
@@ -226,15 +241,19 @@ async function loadSitemapRows(): Promise<SitemapSkillRow[]> {
 
   const rows: SitemapSkillRow[] = [];
   let cursor: string | null = null;
-  let drained = false;
+  let drained = maxPages === 0;
   let pages = 0;
-  const maxPages = IS_PRODUCTION_DEPLOYMENT ? MAX_PAGES : NON_PRODUCTION_PAGES;
 
   for (; pages < maxPages && !drained; pages++) {
     const page = pages;
     const result: SitemapPage = await fetchQuery(
       api.skills.listSitemapEntries,
-      { paginationOpts: { numItems: PAGE_SIZE, cursor } },
+      {
+        paginationOpts: { numItems: PAGE_SIZE, cursor },
+        fromSource,
+        toSource,
+        minInstalls: SITEMAP_MIN_INSTALLS,
+      },
     );
     rows.push(...result.page);
     // Convex ends a page against its own read limits rather than at `numItems`,
@@ -283,7 +302,7 @@ async function loadSitemapRows(): Promise<SitemapSkillRow[]> {
   // claim.
   if (!drained && IS_PRODUCTION_DEPLOYMENT) {
     throw new Error(
-      `[sitemap] stopped at the ${MAX_PAGES}-page cap with ${rows.length} rows; refusing to cache a truncated sitemap`,
+      `[sitemap] stopped at the ${MAX_PAGES}-page cap with ${rows.length} rows in [${fromSource ?? ""}, ${toSource ?? ""}); refusing to cache a truncated sitemap`,
     );
   }
 
@@ -293,12 +312,83 @@ async function loadSitemapRows(): Promise<SitemapSkillRow[]> {
   // preview path": expect `env=production pages=16` in a production build's log
   // and `env=preview pages=2` in a preview's.
   console.log(
-    `[sitemap] env=${process.env.VERCEL_ENV ?? "local"} pages=${pages} rows=${rows.length}`,
+    `[sitemap] env=${process.env.VERCEL_ENV ?? "local"} range=[${fromSource ?? ""},${toSource ?? ""}) pages=${pages} rows=${rows.length}`,
   );
   return rows;
 }
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const rows = await loadSitemapRows();
-  return buildSitemapEntries(rows, SITE_URL);
+/** The public URL of file `id`. The index and the tests both use it. */
+export function sitemapFileUrl(id: number): string {
+  return `${SITE_URL}/sitemap-${id}.xml`;
+}
+
+const XML_ESCAPES: Record<string, string> = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&apos;",
+};
+
+/**
+ * `<urlset>` for a list of entries. Escaped, unlike Next's own sitemap
+ * serializer (see lib/sitemap-entries.ts): the URLs are already
+ * percent-encoded, so this is a second layer, not the only one.
+ */
+export function toUrlsetXml(entries: MetadataRoute.Sitemap): string {
+  const escape = (s: string) => s.replace(/[&<>"']/g, (c) => XML_ESCAPES[c]);
+  const urls = entries.map(({ url, lastModified }) => {
+    const lastmod =
+      lastModified === undefined
+        ? ""
+        : `<lastmod>${new Date(lastModified).toISOString()}</lastmod>`;
+    return `<url><loc>${escape(url)}</loc>${lastmod}</url>`;
+  });
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.join("\n")}
+</urlset>
+`;
+}
+
+/**
+ * The response for `/sitemap-<id>.xml`. Each file has its own route handler
+ * (`app/sitemap-<id>.xml/route.ts`) that only calls this.
+ *
+ * Why route handlers and not `generateSitemaps`: that serves files at
+ * `/sitemap/<id>.xml` and still claims `/sitemap.xml`, so Next refuses a
+ * hand-written index there ("Conflicting route and metadata"), and Next has no
+ * index of its own. The index has to stay at `/sitemap.xml`, where robots.txt
+ * and Search Console point. A nested `/sitemap/` folder is also a poor home:
+ * the sitemaps protocol limits a file to URLs under its own folder. Root-level
+ * names avoid both. A GitHub org can't contain a `.`, so `sitemap-0.xml` can't
+ * shadow an `/[org]` page.
+ */
+export async function sitemapFileResponse(id: number): Promise<Response> {
+  const file = SITEMAP_FILES[id];
+  const entries = !file
+    ? []
+    : file.kind === "site"
+      ? buildSitemapEntries([], SITE_URL)
+      : await catalogEntries(file.fromSource, file.toSource);
+  return new Response(toUrlsetXml(entries), {
+    headers: { "Content-Type": "application/xml; charset=utf-8" },
+  });
+}
+
+async function catalogEntries(
+  fromSource: string | undefined,
+  toSource: string | undefined,
+): Promise<MetadataRoute.Sitemap> {
+  // Outside production only the first catalog file walks, and only
+  // NON_PRODUCTION_PAGES of it: enough to review the XML on a preview and run
+  // the cursor path, without previews paying for the other files' reads (they
+  // build against the prod Convex URL). The other files are empty there.
+  const maxPages = IS_PRODUCTION_DEPLOYMENT
+    ? MAX_PAGES
+    : fromSource === undefined
+      ? NON_PRODUCTION_PAGES
+      : 0;
+  const rows = await loadSitemapRows(fromSource, toSource, maxPages);
+  return buildSitemapEntries(rows, SITE_URL, { sitePages: false });
 }

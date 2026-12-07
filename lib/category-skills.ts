@@ -40,10 +40,10 @@ import { TYPESENSE_AVAILABLE } from "@/lib/typesense-required";
  * serving the last entry, and `DataErrorBoundary` on the page catches a cold
  * miss.
  *
- * ── Untagged, like app/sitemap.ts ─────────────────────────────────────────
+ * ── Untagged, like lib/sitemap-files.ts ─────────────────────────────────────────
  *
- * No `cacheTag`. The catalog-wide tags (`skill-sync`, `skill-content`) fire
- * several times every morning, and a landing page listing the top 60 skills in
+ * No `cacheTag`. The catalog-wide `skill-sync` tag fires every morning (and
+ * until Dec 2026 a `skill-content` tag fired several more times), and a landing page listing the top 60 skills in
  * a category by installs does not change meaningfully between one sync and the
  * next. `cacheLife("days")` revalidates in the background, so a reader is
  * never blocked and the page is at most a day behind a reshuffle that moved

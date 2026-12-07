@@ -36,14 +36,15 @@ import {
 import { DataErrorBoundary } from "@/components/data-error-boundary";
 import { JsonLd } from "@/components/json-ld";
 import { skillBreadcrumbLd, skillLd } from "@/lib/structured-data";
+import { RecordInstallsSkeleton } from "@/components/skill-record";
 import {
   copyCount,
   loadAudits,
   loadSkill,
-  loadSkillSyncData,
+  loadSkillRelations,
 } from "@/lib/skill-cache";
 
-// The skill loaders (`loadSkill`, `loadAudits`, `loadSkillSyncData`) live in
+// The skill loaders (`loadSkill`, `loadAudits`, `loadSkillRelations`) live in
 // lib/skill-cache.ts, shared by this Overview and the tab routes. Only
 // `loadStars` stays here: the Overview is its one caller.
 //
@@ -138,7 +139,7 @@ export async function loadStars(source: string): Promise<number | null> {
 // ceiling here is deploy cadence, not cacheLife.
 //
 // The content-keying also means aliases and forks (which this app explicitly
-// tracks, see loadSkillSyncData) share a single entry rather than one each.
+// tracks, see loadSkillRelations) share a single entry rather than one each.
 async function highlightSkillContent(content: string) {
   "use cache";
   cacheLife("max");
@@ -234,10 +235,10 @@ async function SkillDetailBody({
   externalIcon: IconSvgElement;
   externalLabel: string;
 }) {
-  const [skill, audits, syncData, stars] = await Promise.all([
+  const [skill, audits, relations, stars] = await Promise.all([
     loadSkill(source, skillId),
     loadAudits(source, skillId),
-    loadSkillSyncData(source, skillId),
+    loadSkillRelations(source, skillId),
     loadStars(source),
   ]);
 
@@ -245,7 +246,7 @@ async function SkillDetailBody({
     notFound();
   }
 
-  const { insights, copies } = syncData;
+  const { copies } = relations;
 
   const preHighlighted = skill.content
     ? await highlightSkillContent(skill.content)
@@ -318,7 +319,10 @@ async function SkillDetailBody({
           skillId,
           name: skill.name,
           description: skill.description,
-          installs: insights?.installs ?? undefined,
+          // The cached row's count, which can be days old. The current count
+          // loads in the browser (hooks/use-live-insights.ts); this cached
+          // render never sees it.
+          installs: skill.installs,
           updatedAt: skill.contentUpdatedAt,
           externalUrl,
         })}
@@ -436,7 +440,8 @@ async function SkillDetailBody({
         curatedOwner={skill.curatedOwner}
         copiesCount={copyCount(copies)}
         isRenamed={copies.renamedTo !== null}
-        insights={insights}
+        source={source}
+        skillId={skillId}
         updatedKind={updatedKind}
         updatedDate={updatedDate}
         audits={audits}
@@ -568,17 +573,11 @@ export function SkillDetailPageSkeleton({
             <Skeleton className="h-9 w-full rounded-lg sm:h-8" />
             <Skeleton className="h-9 w-full rounded-lg sm:h-8" />
           </div>
-          {/* Installs: label, total, its trailing-week delta, then the trend. */}
+          {/* Installs: the card's own skeleton for while its numbers load, so
+              this one and the one inside the loaded card are the same element
+              and nothing changes when the body arrives. */}
           <div className="px-4 py-4">
-            <Skeleton className="h-3 w-14" />
-            <div className="mt-1.5 flex min-h-9 items-center">
-              <Skeleton className="h-6 w-20" />
-            </div>
-            <div className="mt-2 flex items-center justify-between gap-3 py-1">
-              <Skeleton className="h-3 w-20" />
-              <Skeleton className="h-3.5 w-12" />
-            </div>
-            <Skeleton className="mt-3 h-10 w-full" />
+            <RecordInstallsSkeleton />
           </div>
           {/* Repository: label, the repo link, and its star meta line. */}
           <div className="px-4 py-3">

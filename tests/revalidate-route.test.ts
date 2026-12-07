@@ -13,7 +13,7 @@ const { revalidateTagMock } = vi.hoisted(() => ({
 vi.mock("next/cache", () => ({ revalidateTag: revalidateTagMock }));
 
 import { POST } from "../app/api/revalidate/route";
-import { SITE_TAGS } from "../lib/cache-tags";
+import { SITE_TAGS, skillPageTag } from "../lib/cache-tags";
 
 const SECRET = "test-secret-value";
 
@@ -108,7 +108,9 @@ describe("POST /api/revalidate", () => {
     // Worth keeping honest because the failure is silent: a tag Convex pings
     // that the route rejects returns 400, which revalidateSiteTag logs and
     // swallows, and the publish quietly degrades to the time-based fallback.
-    const ALLOWED = ["home-popular", "skill-sync", "skill-content"];
+    // "skill-content" was removed in Dec 2026: skill pages carry one tag per
+    // skill now, sent as a batch (see "skill page batches" below).
+    const ALLOWED = ["home-popular", "skill-sync"];
 
     it("accepts exactly these tags and no others", () => {
       expect([...SITE_TAGS].sort()).toEqual([...ALLOWED].sort());
@@ -129,5 +131,47 @@ describe("POST /api/revalidate", () => {
         });
       });
     }
+  });
+
+  describe("skill page batches", () => {
+    const a = skillPageTag("owner/repo", "a");
+    const b = skillPageTag("owner/repo", "b");
+
+    it("clears every tag in a valid batch, with immediate expiry", async () => {
+      const res = await POST(post({ tags: [a, b] }, SECRET));
+      expect(res.status).toBe(200);
+      await expect(res.json()).resolves.toEqual({
+        revalidated: true,
+        count: 2,
+      });
+      expect(revalidateTagMock.mock.calls).toEqual([
+        [a, { expire: 0 }],
+        [b, { expire: 0 }],
+      ]);
+    });
+
+    it("needs the secret like everything else", async () => {
+      const res = await POST(post({ tags: [a] }));
+      expect(res.status).toBe(401);
+      expect(revalidateTagMock).not.toHaveBeenCalled();
+    });
+
+    it("rejects the whole batch if one tag is not a skill page tag", async () => {
+      // All or nothing, so the Convex queue keeps the batch and retries it.
+      for (const bad of ["skill-sync", "home-popular", "skill:", "", 42]) {
+        const res = await POST(post({ tags: [a, bad] }, SECRET));
+        expect(res.status, String(bad)).toBe(400);
+      }
+      expect(revalidateTagMock).not.toHaveBeenCalled();
+    });
+
+    it("rejects an empty or oversized batch", async () => {
+      expect((await POST(post({ tags: [] }, SECRET))).status).toBe(400);
+      const big = Array.from({ length: 501 }, (_, i) =>
+        skillPageTag("owner/repo", `s${i}`),
+      );
+      expect((await POST(post({ tags: big }, SECRET))).status).toBe(400);
+      expect(revalidateTagMock).not.toHaveBeenCalled();
+    });
   });
 });

@@ -14,7 +14,7 @@ import {
 import { CATEGORY_KEYS } from "@/convex/lib/categories";
 
 /**
- * Turns the flat skill list into the full URL set for `app/sitemap.ts`.
+ * Turns the flat skill list into the full URL set for `lib/sitemap-files.ts`.
  *
  * Pure and separate from the route so it can be unit-tested without a Convex
  * deployment (`tests/sitemap-entries.test.ts`) — the route itself is then just
@@ -228,9 +228,74 @@ function lastChangedAt(row: SitemapSkillRow): number | undefined {
   return row.contentFetchedAt;
 }
 
+/**
+ * The sitemap is split into files, because one file allows 50,000 URLs and the
+ * catalog outgrew that: 103,498 skills and ~123k URLs on Dec 7 2026, once the
+ * sync walk was fixed (docs/skill-lifecycle.md "The sync walk").
+ *
+ * File 0 holds the site's own pages. Files 1+ each hold one range of source
+ * names, `[fromSource, toSource)`. Each file reads only its own slice from
+ * Convex (`listSitemapEntries` pages `by_source_skillId` over the range), so
+ * the files together cost one catalog walk, not one walk each.
+ *
+ * Splitting by source keeps a repo's page and an org's page in the same file as
+ * their skills, so the directory roll-ups stay correct. A split point holds no
+ * `/`, so every source of an org (`org/...`) sorts to the same side of it.
+ *
+ * Split points measured on prod, Dec 7 2026 (URLs per file, files 1-6): 12,217
+ * / 18,574 / 17,456 / 25,499 / 22,701 / 27,002. The largest is 54% of the limit.
+ * Re-measure and add a split point before any file nears 50,000. A file past
+ * the limit is rejected whole by Google. Sources are lowercase in the catalog,
+ * and the 629 that start with a digit sort into file 1.
+ */
+export const SITEMAP_SOURCE_SPLITS = ["b", "e", "j", "n", "s"] as const;
+
+/**
+ * Skills under this many installs are left out of the sitemap for now.
+ * Curated (official) skills are always listed. Their pages stay live, linked
+ * from their repo and org pages, and indexable: nothing is noindexed.
+ *
+ * Why (Dec 2026): Vercel paused the site at its spend cap, mostly on ISR
+ * writes, and every skill page a crawler opens is rebuilt about once a day
+ * (plans/010-skill-page-cache.md). Listing all ~103k skills would hand Google
+ * ~75k long-tail pages to crawl at that cost. Matches the AI floor
+ * (convex/lib/aiFloor.ts), ~28k skills on Dec 7 2026.
+ *
+ * Set it to 0 once plan 010 Parts A and B land and a crawl of an unchanged
+ * page no longer costs a rebuild. The split into files above is sized for the
+ * full catalog, so nothing else needs to change.
+ */
+export const SITEMAP_MIN_INSTALLS = 500;
+
+export type SitemapFile =
+  | { kind: "site" }
+  | { kind: "catalog"; fromSource?: string; toSource?: string };
+
+/** Every file, in id order. The id is the array index. */
+export const SITEMAP_FILES: readonly SitemapFile[] = [
+  { kind: "site" },
+  ...[undefined, ...SITEMAP_SOURCE_SPLITS].map(
+    (fromSource, i): SitemapFile => ({
+      kind: "catalog",
+      fromSource,
+      toSource: SITEMAP_SOURCE_SPLITS[i],
+    }),
+  ),
+];
+
+/**
+ * Builds the URL set for one file, or for the whole catalog when `sitePages`
+ * is true and `rows` covers everything (the unit tests' shape).
+ *
+ * With `sitePages: false` the site's own pages are left out: they belong to
+ * file 0. That file passes no rows, so its catalog pages carry no `lastmod`.
+ * The newest change across the catalog is not known to any one file, and
+ * a guessed `lastmod` is worse than none (see `lastModified` above).
+ */
 export function buildSitemapEntries(
   rows: readonly SitemapSkillRow[],
   baseUrl: string,
+  { sitePages = true }: { sitePages?: boolean } = {},
 ): MetadataRoute.Sitemap {
   // Keyed on the finished path, so the `/site/` decision is made once per row
   // by `lib/skill-urls.ts` and never re-derived. Insertion order is the
@@ -265,8 +330,12 @@ export function buildSitemapEntries(
   }
 
   return [
-    ...CATALOG_ROOT_PATHS.map((path) => entry(path, catalogLastModified)),
-    ...STATIC_PATHS.map((path) => entry(path, undefined)),
+    ...(sitePages
+      ? [
+          ...CATALOG_ROOT_PATHS.map((path) => entry(path, catalogLastModified)),
+          ...STATIC_PATHS.map((path) => entry(path, undefined)),
+        ]
+      : []),
     ...[...orgPaths].map(([path, lastModified]) => entry(path, lastModified)),
     ...[...sourcePaths].map(([path, lastModified]) =>
       entry(path, lastModified),

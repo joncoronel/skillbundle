@@ -5,31 +5,19 @@
  * vocabulary lives in lib/cache-tags.ts, which both this file and the route
  * derive from.
  *
- * Which tag to ping is decided by WHICH FIELDS MOVED, not by which job you are.
- * A job that moves both kinds of data pings both (markDelistedSkills and
- * syncCurated do exactly that). Getting this wrong is expensive, not just wrong:
- *
  *   "home-popular"
  *       The home page's popular rail. Pinged by the sync cron.
  *   "skill-sync"
- *       Install counts, ranks, snapshots, version history, copies — plus the
- *       list surfaces that filter on `isDelisted` / read the curated rollup
- *       (`lib/source-skills.ts`, `app/(main)/[org]`, `app/(main)/official`).
- *       syncSkills rewrites the full ~16k-row leaderboard daily, so this tag
- *       churns the whole catalog every morning by design.
- *   "skill-content"
- *       The skill row read by `loadSkill`: SKILL.md content, description, name,
- *       isDelisted, curatedOwner, and isGitHubOnly. Long-lived
- *       (`cacheLife("weeks")`), so it depends on these pings for freshness
- *       rather than on a timer — if you add a field to this list, find its
- *       writer and give it a ping.
+ *       The listing pages: org, repo, `/site/` and `/official` pages and the
+ *       well-known index, which show install counts and filter on
+ *       `isDelisted` and the curated rollup. syncSkills rewrites the whole
+ *       leaderboard daily, so this churns every morning by design.
  *
- * Do NOT add "skill-content" to a job that moved only install numbers
- * (reconcile, curatedRefresh, and the unconditional part of the syncSkills
- * terminal). Those run daily across the whole catalog, and pairing them with the
- * content tag is exactly the coupling that made one routine number update cost 4
- * ISR writes per visited skill page instead of 1. See lib/skill-cache.ts, which
- * is also honest about what this does not yet buy.
+ * Skill pages are NOT cleared from here. Each carries its own tag and is
+ * queued by whichever mutation changed it (convex/lib/pageRevalidation.ts),
+ * then sent in batches by convex/pageRevalidation.ts via
+ * `revalidateSkillPages` below. Until Dec 2026 a catalog-wide "skill-content"
+ * tag did that job, and clearing it rebuilt all ~103k skill pages at once.
  *
  * No-ops unless both env vars are set — they're configured on the PRODUCTION
  * Convex deployment only, so dev syncs never hit the live site. Set with:
@@ -37,10 +25,9 @@
  *   npx convex env set REVALIDATE_SECRET <secret> --prod
  * (REVALIDATE_SECRET must match the value set on Vercel.)
  *
- * Best-effort: a failed ping is logged, not thrown — the sync already
- * succeeded. Note the time-based safety net is a weak one for "skill-content":
- * `cacheLife("weeks")` means a dropped ping is up to 7 days of staleness, not
- * the 24h it used to be.
+ * `revalidateSiteTag` is best-effort: a failed ping is logged, not thrown,
+ * because the sync already succeeded. `revalidateSkillPages` reports the
+ * outcome instead, so the queue can keep a failed batch and retry it.
  */
 // The tag vocabulary is IMPORTED from the Next.js side, not mirrored by hand.
 // lib/cache-tags.ts is dependency-free precisely so this works: /api/revalidate
@@ -50,9 +37,28 @@
 import type { SiteTag } from "../../lib/cache-tags";
 
 export async function revalidateSiteTag(tag: SiteTag): Promise<void> {
+  await post({ tag }, tag);
+}
+
+/**
+ * Clear a batch of skill pages (`skillPageTag` values). Unlike
+ * `revalidateSiteTag` the caller needs the outcome: the queue in
+ * convex/pageRevalidation.ts deletes its rows only on "sent", so a failed
+ * batch is retried on the next drain instead of lost.
+ */
+export async function revalidateSkillPages(
+  tags: string[],
+): Promise<"sent" | "failed" | "disabled"> {
+  return post({ tags }, `${tags.length} skill page(s)`);
+}
+
+async function post(
+  body: { tag: string } | { tags: string[] },
+  label: string,
+): Promise<"sent" | "failed" | "disabled"> {
   const url = process.env.SITE_REVALIDATE_URL;
   const secret = process.env.REVALIDATE_SECRET;
-  if (!url || !secret) return;
+  if (!url || !secret) return "disabled";
 
   try {
     const res = await fetch(url, {
@@ -61,7 +67,7 @@ export async function revalidateSiteTag(tag: SiteTag): Promise<void> {
         "Content-Type": "application/json",
         "x-revalidate-secret": secret,
       },
-      body: JSON.stringify({ tag }),
+      body: JSON.stringify(body),
       // A redirect would carry `x-revalidate-secret` to the hop target: the
       // Fetch spec strips only Authorization / Cookie / Proxy-Authorization on
       // cross-origin redirects, not custom headers. Refuse the hop instead of
@@ -81,13 +87,18 @@ export async function revalidateSiteTag(tag: SiteTag): Promise<void> {
     });
     if (res.status === 0 || (res.status >= 300 && res.status < 400)) {
       console.error(
-        `revalidate ${tag}: SITE_REVALIDATE_URL (${url}) redirected (${res.status}); point it at the canonical host`,
+        `revalidate ${label}: SITE_REVALIDATE_URL (${url}) redirected (${res.status}); point it at the canonical host`,
       );
-    } else if (!res.ok) {
-      const body = await res.text().catch(() => "");
-      console.error(`revalidate ${tag}: ${res.status} ${body.slice(0, 200)}`);
+      return "failed";
     }
+    if (!res.ok) {
+      const text = await res.text().catch(() => "");
+      console.error(`revalidate ${label}: ${res.status} ${text.slice(0, 200)}`);
+      return "failed";
+    }
+    return "sent";
   } catch (e) {
-    console.error(`revalidate ${tag} failed:`, e);
+    console.error(`revalidate ${label} failed:`, e);
+    return "failed";
   }
 }

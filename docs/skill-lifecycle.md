@@ -70,9 +70,9 @@ stale set is existing summaries), and the tag is set-on-insert only — so
 
 | Job                            | Cadence (UTC)                                | What it does                                                                                                                                                                                              |
 | ------------------------------ | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `syncSkills`                   | daily 06:00                                  | Walk the full leaderboard; upsert installs + rank + daily snapshot; stamp `lastSeenInApi`. Owns leaderboard installs.                                                                                     |
+| `syncSkills`                   | daily 06:00 (~1h walk)                       | Walk the full leaderboard; upsert installs + rank + daily snapshot; stamp `lastSeenInApi`. Owns leaderboard installs. Reschedules itself every 10 pages; retries a failed page. See "The sync walk".      |
 | `syncCurated`                  | daily 06:30                                  | Ensure curated skills exist; stamp `curatedOwner`; clear stale `curatedOwner`. **Does not write installs** (`ownsInstalls:false`).                                                                        |
-| `reconcileUnseenSkills`        | daily 07:00                                  | Keep alive + refresh **healthy off-board** skills via the detail endpoint (installs + snapshot + stamp). Skips broke + dead aliases. **Chains `typesense.syncCatalog` on its terminal exit** (see below). |
+| `reconcileUnseenSkills`        | chained off syncSkills' end (~07:00)         | Keep alive + refresh **healthy off-board** skills via the detail endpoint (installs + snapshot + stamp). Skips broke + dead aliases. **Chains `typesense.syncCatalog` on its terminal exit** (see below). |
 | `syncCatalog` (Typesense)      | chained off reconcile + daily 09:00 backstop | Mirror the non-delisted catalog into the Typesense search index (mark-and-sweep). See below.                                                                                                              |
 | `markDelistedSkills`           | (chained off syncSkills)                     | Delist skills unseen for 30 days.                                                                                                                                                                         |
 | `markStaleContent`             | (chained off syncSkills)                     | Re-flag content >7 days old for re-fetch; drives the discovery/content/audit pipeline.                                                                                                                    |
@@ -80,6 +80,34 @@ stale set is existing summaries), and the tag is set-on-insert only — so
 | `refreshCuratedSkills`         | weekly Sun 09:00                             | Detail-refresh **curated-only** skills (never on the leaderboard) so their count + chart aren't frozen.                                                                                                   |
 | `reresolveStaleRepoIdentities` | weekly Sun 10:00                             | Re-check **already-resolved** repos past their TTL against GitHub; re-stamp summaries when a repo renamed after it was first stamped.                                                                     |
 | `refreshWellKnownIndexes`      | weekly Sun 11:00                             | Re-probe every well-known domain's skills index, at the root and under `BASE_PATHS`; record which skills it advertises. Decides whether the site pages can print an install command at all. See below.    |
+
+### The sync walk
+
+`syncSkills` walks the all-time listing 500 rows a page, ~187 pages for the
+~93k-row leaderboard (Oct 2026), at roughly 1,400 rows a minute, so a full
+walk takes about an hour. One action can't do that inside Convex's 10-minute
+limit, so each invocation walks 10 pages and reschedules itself with its
+position, the pinned snapshot `day` and its running totals.
+
+A listing page that fails goes through `withTransientRetry` first (three quick
+attempts), then up to 5 delayed retries a minute apart. Only after those does
+the walk give up, logging `GAVE UP at page N`; it still runs its terminal
+(cache pings, `markDelistedSkills`, `markStaleContent`, reconcile), because the
+30-day delist window is what absorbs a bad day. An auth failure or 404 skips
+the delayed retries, since it fails the same way every time.
+
+The terminal chains `reconcileUnseenSkills`, passing the walk's `day`. It used
+to be a fixed 07:00 cron, which breaks once the walk runs past 07:00: a
+reconcile that starts mid-walk counts every not-yet-stamped row as stale and
+bails on `MAX_RECONCILE`.
+
+**History, so the old symptom is recognisable.** Until Oct 2026 the walk was one
+action that `break`-ed on any non-429 listing error and then finished as if it
+had walked everything. skills.sh's listing returns intermittent 500s, so most
+days' syncs silently stopped partway: on Oct 22 the walk stamped ~5.5k rows in
+its first four minutes and stopped, leaving 48,048 of 58,971 live skills
+(13,116 of them with 500+ installs) unstamped that day. Reconcile then tripped
+its gate every day, and installs went days without updating.
 
 ## "Seen" and delisting
 
@@ -548,13 +576,14 @@ It only delists if it _also_ goes 30 days unseen. Active installs reset
 One `skillSnapshots` row per `(skillDocId, day)`, where `day` is the LA-timezone
 calendar day. Written by whoever owns installs (`syncSkills`, `reconcile`,
 `refreshCuratedSkills`) when `ownsInstalls` is true. **Day pinning:** jobs pin the
-day once up front to the LA day of ~06:00 UTC (`appDay(now - 1h)` for the 07:00
-jobs), so a run that crosses LA midnight, or a rate-limit reschedule, still files
-into one consistent bucket.
+day once up front to the LA day of ~06:00 UTC, so a run that crosses LA
+midnight, or a rate-limit reschedule, still files into one consistent bucket.
+`syncSkills` pins it at its start and hands it to the reconcile it chains;
+`reconcileUnseenSkills` falls back to `appDay(now - 1h)` when started by hand.
 
 ## Reconcile = keep-alive for off-board skills
 
-`reconcileUnseenSkills` (daily 07:00):
+`reconcileUnseenSkills` (chained off the end of the daily sync walk, ~07:00):
 
 1. Scan stale rows via the `by_isDelisted_lastSeenInApi` index range
    (`eq("isDelisted", false).lt("lastSeenInApi", cutoff)`, cutoff =
@@ -587,8 +616,9 @@ main category when its confidence is 0.5+, plus any category at 0.6+).
 - **Work-set.** `needsTagging` on the `skills` row only, with the
   `by_needsTagging` index. Set everywhere `needsEmbedding` is: insert, relist,
   and a real description/body change (`hasActualChange`, so a frontmatter-only
-  `version:` bump doesn't re-tag). Cleared on success, on delist, and when Jev
-  rejects the input (`tagSkipReason`).
+  `version:` bump doesn't re-tag). Cleared on success, on delist, when Jev
+  rejects the input (`tagSkipReason`), and without a call for skills under the
+  install floor (see "Embedding & tagging install floor" below).
 - **Scheduling.** Started next to `embedSkillsBatch` at the end of both content
   chains. 25 skills per batch in parallel, 1.5s between batches, which stays
   under Jev's 1,200 requests/minute. A skill that errors (after the SDK's own
@@ -611,6 +641,32 @@ main category when its confidence is 0.5+, plus any category at 0.6+).
   `npx convex run tags:markAllForTagging [--prod]` (flags every live skill and
   starts the chain). `'{"limit": 200}'` flags a sample first. The first run on
   a deployment is also its backfill.
+
+## Embedding & tagging install floor (`lib/aiFloor.ts`)
+
+Only skills with **500+ installs** get the two paid enrichment steps: a Voyage
+embedding (repo matching) and Jev category tags. GitHub-only and curated
+"Official" rows are exempt. Everything is still synced, listed and
+keyword-searchable; the floor only decides who gets a vector and fresh tags.
+
+Why: the all-time leaderboard grew from ~16k to ~93k rows between Sep and Oct
+2026, nearly all of it long tail (measured Oct 2026: ~650 installs at rank
+16,000, ~100 at rank 50,000, ~47 at rank 80,000). The app runs at a loss, and
+embedding plus tagging every row cost money for skills that almost never make
+a useful repo match. 500 keeps roughly the top 19k.
+
+- **Enforced by the workers, not at flag time.** `needsEmbedding` /
+  `needsTagging` are still set everywhere they were. `embedSkillsBatch` and
+  `tagSkillsBatch` clear the flag on a below-floor row without calling out,
+  and chain without the rate-limit delay when a batch made no calls.
+- **A below-floor skill loses its vector.** `dropEmbeddingsBelowFloor` deletes
+  the `skillEmbeddings` row and clears `hasEmbedding` / `skillEmbeddingId` on
+  the summary. Keeping it would risk leaving a vector from an older model in
+  the index. Tags are kept: they cost nothing and the category filter still
+  uses them.
+- **Climbing past the floor re-queues.** `upsertSkillsBatch` sets both flags
+  when a sync moves `installs` from under 500 to 500+. Falling below does
+  nothing until the next content change sends the skill through a worker.
 
 ## Typesense search mirror (`syncCatalog`)
 
@@ -796,17 +852,18 @@ the websocket). Both feed `lib/install-commands.ts`, where an absent entry means
 
 ## Tuning constants
 
-| Constant                 | Value                                                                                     | Where                                     |
-| ------------------------ | ----------------------------------------------------------------------------------------- | ----------------------------------------- |
-| install floor            | **removed** (was `MIN_INSTALLS = 50`)                                                     | `syncSkills` ingests the full leaderboard |
-| `RECONCILE_FRESHNESS_MS` | 23h (must be < 24h cron interval)                                                         | `reconcile.ts`                            |
-| `MAX_RECONCILE`          | 3000 (bail = likely broken sync)                                                          | `reconcile.ts`                            |
-| `RECONCILE_BATCH`        | 150                                                                                       | `reconcile.ts`                            |
-| `DELIST_THRESHOLD_MS`    | 30 days                                                                                   | `skills.ts`                               |
-| `MAX_DISCOVERY_FAILURES` | 3                                                                                         | `devStats.ts`                             |
-| `RERESOLVE_TTL_MS`       | 14 days (re-check a resolved repo's identity at most this often)                          | `duplicates.ts`                           |
-| `RESTAMP_CAP`            | 200 (max summaries re-stamped per repo)                                                   | `duplicates.ts`                           |
-| `FULL_SCAN_MAX_ROWS`     | 60000 (catalog headroom; sizes the computeCopyCounts continuation cap; warns if exceeded) | `duplicates.ts`                           |
+| Constant                 | Value                                                                                   | Where                                     |
+| ------------------------ | --------------------------------------------------------------------------------------- | ----------------------------------------- |
+| install floor            | **removed** (was `MIN_INSTALLS = 50`)                                                   | `syncSkills` ingests the full leaderboard |
+| `AI_MIN_INSTALLS`        | 500 (embedding + Jev tagging only; sync is unaffected)                                  | `lib/aiFloor.ts`                          |
+| `RECONCILE_FRESHNESS_MS` | 23h (must be < 24h cron interval)                                                       | `reconcile.ts`                            |
+| `MAX_RECONCILE`          | 3000 (bail = likely broken sync)                                                        | `reconcile.ts`                            |
+| `RECONCILE_BATCH`        | 150                                                                                     | `reconcile.ts`                            |
+| `DELIST_THRESHOLD_MS`    | 30 days                                                                                 | `skills.ts`                               |
+| `MAX_DISCOVERY_FAILURES` | 3                                                                                       | `devStats.ts`                             |
+| `RERESOLVE_TTL_MS`       | 14 days (re-check a resolved repo's identity at most this often)                        | `duplicates.ts`                           |
+| `RESTAMP_CAP`            | 200 (max summaries re-stamped per repo)                                                 | `duplicates.ts`                           |
+| `CATALOG_MAX_ROWS`       | 150000 (catalog headroom; sizes every full-catalog continuation cap; warns if exceeded) | `lib/pagination.ts`                       |
 
 ## Migration notes
 
@@ -841,3 +898,8 @@ it barely filtered anything (~99% of leaderboard rows are 500+), and (b) it
 stranded existing rows that dropped below it (e.g. a renamed repo collapsing to
 ~12 installs would freeze at its old inflated count). The sync now ingests the
 full leaderboard.
+
+Reason (a) stopped being true in Oct 2026, when the leaderboard grew to ~93k
+rows and most of the new ones sit well under 500. The sync floor was not
+brought back (reason (b) still holds); the cost was cut at the enrichment
+step instead, by `AI_MIN_INSTALLS`. See "Embedding & tagging install floor".

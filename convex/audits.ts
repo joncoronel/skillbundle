@@ -34,6 +34,7 @@ import {
 } from "./lib/skillsApi";
 import { loadSkillsAuth } from "./lib/skillsAuth";
 import type { Id } from "./_generated/dataModel";
+import { queueSkillPage } from "./lib/pageRevalidation";
 
 const AUDIT_BATCH_SIZE = 10;
 const AUDIT_CHAIN_DELAY_MS = 5_000;
@@ -164,6 +165,22 @@ export const writeAuditResult = internalMutation({
       !existing || existing.worstRiskLevel !== args.worstRiskLevel;
     const skillAuditsRowChanged =
       auditsChanged || worstStatusChanged || worstRiskChanged;
+
+    // Clear the skill page when what it shows changed: a verdict, a summary,
+    // a risk level, a provider added or dropped. NOT a provider re-stamping
+    // `auditedAt` under an identical verdict, which happens most days and is
+    // what made the Aug 2026 shared "skill-audit" tag fire daily. The page's
+    // own weekly expiry picks up a newer audit date.
+    const withoutDates = (audits: typeof args.audits) =>
+      audits.map((audit) => ({ ...audit, auditedAt: "" }));
+    if (
+      !existing ||
+      worstStatusChanged ||
+      worstRiskChanged ||
+      !dequal(withoutDates(existing.audits), withoutDates(args.audits))
+    ) {
+      await queueSkillPage(ctx, args.source, args.skillId);
+    }
 
     if (existing) {
       if (skillAuditsRowChanged) {

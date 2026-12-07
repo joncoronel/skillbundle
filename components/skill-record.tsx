@@ -28,6 +28,11 @@ import {
   type SparklineHoverState,
 } from "@/components/skill-chart-shared";
 import { cn, formatInstalls } from "@/lib/utils";
+import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
+import {
+  RECORD_CARD_SNAPSHOTS,
+  useLiveInsights,
+} from "@/hooks/use-live-insights";
 import { CATEGORY_LABELS, type CategoryKey } from "@/convex/lib/categories";
 import { categoryHref } from "@/lib/skill-urls";
 
@@ -120,7 +125,8 @@ export function SkillRecord({
   curatedOwner,
   copiesCount,
   isRenamed,
-  insights,
+  source,
+  skillId,
   updatedKind,
   updatedDate,
   audits,
@@ -145,7 +151,9 @@ export function SkillRecord({
   copiesCount: number;
   /** This source is an older name for a repo that now lives elsewhere. */
   isRenamed: boolean;
-  insights: SkillInsights;
+  /** Which skill's install numbers to load (hooks/use-live-insights.ts). */
+  source: string;
+  skillId: string;
   updatedKind: string;
   updatedDate: string;
   audits: SkillAuditEntry[] | null;
@@ -163,23 +171,14 @@ export function SkillRecord({
   collapsed?: boolean;
   className?: string;
 }) {
-  const { snapshots, installs } = insights;
-  const hasChart = snapshots.length >= MIN_POINTS;
-  const gain = weekGain(snapshots);
-  // Same trailing-week window the "Past 7 days" row counts from, so the line's
-  // leftmost point is exactly that row's baseline and the two cannot drift.
-  // Memoized because the sparkline reports the hovered day back to `setHover`
-  // below, and that re-renders this component. `weekWindow` returns a fresh
-  // slice each call, so without this the chart re-renders on every hover, which
-  // re-pushes its props to the chart host and cancels the focus dot's animation
-  // mid-flight — the dot then jumps instead of travelling.
-  const sparkPoints = useMemo(() => weekWindow(snapshots), [snapshots]);
-
-  // Hovering the sparkline scrubs the install total. The scrub stays inside the
-  // installs block — the value rolls and the label becomes the date — so no
-  // neighbouring row is left quietly describing a different day.
-  const [hover, setHover] = useState<SparklineHoverState>(null);
   const categoriesLabelId = useId();
+  // Loaded in the browser, not part of the cached page: the number changes
+  // daily, and keeping it in the page rebuilt every page every day.
+  const { data: insights, failed: insightsFailed } = useLiveInsights(
+    source,
+    skillId,
+    RECORD_CARD_SNAPSHOTS,
+  );
 
   return (
     <div className={cn(RECORD_SURFACE, className)}>
@@ -216,86 +215,22 @@ export function SkillRecord({
             )}
           >
             <div className="px-4 py-4">
-              <p
-                className={cn(
-                  "text-xs font-medium text-muted-foreground",
-                  hover && "tabular-nums",
-                )}
-              >
-                {hover ? formatDay(hover.day) : "Installs"}
-              </p>
-
-              {/* min-h reserves NumberFlow's animated height — the digit-roll mask
-            adds ~8px the first time it runs — so the sparkline never shifts. */}
-              <div className="mt-1.5 flex min-h-9 items-center">
-                {hover || installs != null ? (
-                  <NumberFlow
-                    value={hover ? hover.value : (installs as number)}
-                    format={{ notation: "compact", maximumFractionDigits: 1 }}
-                    className="text-2xl leading-none font-semibold text-foreground"
-                    aria-label={`${hover ? hover.value : installs} installs`}
-                  />
-                ) : (
-                  // `installs` is null only for an orphaned row. A dash, never a zero:
-                  // a wrong number reads as fact, in the accessible name as much as
-                  // on screen.
-                  <span
-                    // `role="img"` so the aria-label is allowed to stand in for
-                    // the dash. On a bare span the role is `generic`, which
-                    // prohibits aria-label, and AT read out the raw character.
-                    role="img"
-                    className="text-2xl leading-none font-semibold text-muted-foreground"
-                    aria-label="Install count unavailable"
-                  >
-                    —
-                  </span>
-                )}
-              </div>
-
-              {/* The delta belongs to the number above it, not to a list of loose
-            measurements. It sits between the total and the chart so the two
-            figures read together and the sparkline below illustrates them
-            both. It stays put during a sparkline scrub, correctly: it is a
-            fixed trailing-window stat, not a value for the hovered day. */}
-              <dl className="mt-2">
-                <FactRow label="Past 7 days">
-                  {gain != null ? (
-                    <Value className="text-success-foreground">
-                      +{intFmt(gain)}
-                    </Value>
-                  ) : (
-                    <Value muted>No change</Value>
-                  )}
-                </FactRow>
-              </dl>
-
-              {hasChart ? (
+              {/* Skeleton until the numbers load. Never a stale count: the
+                  cached page has no number here at all. */}
+              {insights ? (
+                <RecordInstalls insights={insights} detailBase={detailBase} />
+              ) : insightsFailed ? (
                 <>
-                  <div className="mt-3">
-                    <InstallSparkline points={sparkPoints} onHover={setHover} />
-                  </div>
-                  <Link
-                    href={`${detailBase}/stats`}
-                    className="mt-1.5 inline-flex items-center gap-0.5 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring/50"
-                  >
-                    View trend
-                    <HugeiconsIcon
-                      icon={ArrowRight01Icon}
-                      strokeWidth={2}
-                      className="size-3"
-                    />
-                  </Link>
+                  <p className="text-xs font-medium text-muted-foreground">
+                    Installs
+                  </p>
+                  <p className="mt-1.5 text-sm text-muted-foreground">
+                    Install numbers didn&apos;t load. Reload the page to try
+                    again.
+                  </p>
                 </>
               ) : (
-                // Pre-chart state: a ghost line fading into the history not yet
-                // recorded, so it reads as a placeholder rather than a flat trend.
-                <div className="mt-3">
-                  <InstallSparklineGhost />
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    Recording daily. The trend appears once there&apos;s enough
-                    history.
-                  </p>
-                </div>
+                <RecordInstallsSkeleton />
               )}
             </div>
 
@@ -518,4 +453,154 @@ function formatDay(day: string) {
     day: "numeric",
     year: "numeric",
   });
+}
+
+/**
+ * The installs block: total, week gain, sparkline. Rendered only once the
+ * real numbers have loaded; RecordInstallsSkeleton stands in until then. No
+ * stale number is ever on screen, so nothing rolls on arrival. NumberFlow only
+ * animates when the value changes after mount, which here means a sparkline
+ * scrub.
+ */
+function RecordInstalls({
+  insights,
+  detailBase,
+}: {
+  insights: SkillInsights;
+  detailBase: string;
+}) {
+  const { snapshots, installs } = insights;
+  const hasChart = snapshots.length >= MIN_POINTS;
+  const gain = weekGain(snapshots);
+  // Same trailing-week window the "Past 7 days" row counts from, so the line's
+  // leftmost point is exactly that row's baseline and the two cannot drift.
+  // Memoized because the sparkline reports the hovered day back to `setHover`
+  // below, and that re-renders this component. `weekWindow` returns a fresh
+  // slice each call, so without this the chart re-renders on every hover, which
+  // re-pushes its props to the chart host and cancels the focus dot's animation
+  // mid-flight — the dot then jumps instead of travelling.
+  const sparkPoints = useMemo(() => weekWindow(snapshots), [snapshots]);
+
+  // Hovering the sparkline scrubs the install total. The scrub stays inside the
+  // installs block — the value rolls and the label becomes the date — so no
+  // neighbouring row is left quietly describing a different day.
+  const [hover, setHover] = useState<SparklineHoverState>(null);
+
+  return (
+    <>
+      <p
+        className={cn(
+          "text-xs font-medium text-muted-foreground",
+          hover && "tabular-nums",
+        )}
+      >
+        {hover ? formatDay(hover.day) : "Installs"}
+      </p>
+
+      {/* min-h reserves NumberFlow's animated height — the digit-roll mask
+          adds ~8px the first time it runs — so the sparkline never shifts. */}
+      <div className="mt-1.5 flex min-h-9 items-center">
+        {hover || installs != null ? (
+          <NumberFlow
+            value={hover ? hover.value : (installs as number)}
+            format={{ notation: "compact", maximumFractionDigits: 1 }}
+            className="text-2xl leading-none font-semibold text-foreground"
+            aria-label={`${hover ? hover.value : installs} installs`}
+          />
+        ) : (
+          // `installs` is null only for an orphaned row. A dash, never a zero:
+          // a wrong number reads as fact, in the accessible name as much as
+          // on screen.
+          <span
+            // `role="img"` so the aria-label is allowed to stand in for
+            // the dash. On a bare span the role is `generic`, which
+            // prohibits aria-label, and AT read out the raw character.
+            role="img"
+            className="text-2xl leading-none font-semibold text-muted-foreground"
+            aria-label="Install count unavailable"
+          >
+            —
+          </span>
+        )}
+      </div>
+
+      {/* The delta belongs to the number above it, not to a list of loose
+          measurements. It sits between the total and the chart so the two
+          figures read together and the sparkline below illustrates them
+          both. It stays put during a sparkline scrub, correctly: it is a
+          fixed trailing-window stat, not a value for the hovered day. */}
+      <dl className="mt-2">
+        <FactRow label="Past 7 days">
+          {gain != null ? (
+            <Value className="text-success-foreground">+{intFmt(gain)}</Value>
+          ) : (
+            <Value muted>No change</Value>
+          )}
+        </FactRow>
+      </dl>
+
+      {hasChart ? (
+        <>
+          <div className="mt-3">
+            <InstallSparkline points={sparkPoints} onHover={setHover} />
+          </div>
+          <Link
+            href={`${detailBase}/stats`}
+            className="mt-1.5 inline-flex items-center gap-0.5 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring/50"
+          >
+            View trend
+            <HugeiconsIcon
+              icon={ArrowRight01Icon}
+              strokeWidth={2}
+              className="size-3"
+            />
+          </Link>
+        </>
+      ) : (
+        // Pre-chart state: a ghost line fading into the history not yet
+        // recorded, so it reads as a placeholder rather than a flat trend.
+        <div className="mt-3">
+          <InstallSparklineGhost />
+          <p className="mt-2 text-xs text-muted-foreground">
+            Recording daily. The trend appears once there&apos;s enough history.
+          </p>
+        </div>
+      )}
+    </>
+  );
+}
+
+/**
+ * The installs block's shape, while the numbers load and in the page's
+ * loading skeleton. The real label is kept so the card doesn't relabel itself, and
+ * each placeholder matches its block's height (min-h-9 number row, the fact
+ * row, the 7:1 sparkline and its link), so nothing moves when the numbers
+ * load for a skill with a trend line, which is most of them. A skill too new
+ * for one shows the ghost and a two-line note instead, ~24px taller, so its
+ * card grows once; padding every chart to fit that rarer case was the worse
+ * trade. Not the ghost sparkline here: that one means "no history yet".
+ */
+export function RecordInstallsSkeleton() {
+  // The label stays readable and the block reports itself busy, so a screen
+  // reader hears "Installs" and that it is loading; only the placeholders
+  // are hidden.
+  return (
+    <div aria-busy="true">
+      <p className="text-xs font-medium text-muted-foreground">Installs</p>
+      <div aria-hidden>
+        <div className="mt-1.5 flex min-h-9 items-center">
+          <Skeleton className="h-6 w-16" />
+        </div>
+        <dl className="mt-2">
+          <FactRow label="Past 7 days">
+            <Skeleton className="h-4 w-10" />
+          </FactRow>
+        </dl>
+        <div className="mt-3">
+          <Skeleton className="aspect-7 w-full" />
+          <Skeleton className="mt-1.5 h-4 w-20" />
+        </div>
+      </div>
+    </div>
+  );
 }

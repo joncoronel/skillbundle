@@ -2,7 +2,7 @@
  * The site's public origin, with no trailing slash.
  *
  * Three consumers need the same answer and two of them cannot get it from
- * `metadataBase`: `app/robots.ts` and `app/sitemap.ts` emit plain text and XML,
+ * `metadataBase`: `app/robots.ts` and `lib/sitemap-files.ts` emit plain text and XML,
  * not `<head>` tags, so nothing resolves relative URLs for them — the
  * `Sitemap:` line and every `<loc>` must be absolute or crawlers ignore them.
  * `app/layout.tsx` is the third, and it owns `metadataBase`.
@@ -52,7 +52,7 @@ export const SITE_URL = rawSiteUrl.replace(/\/+$/, "");
  *
  * Gated on production so local builds, `pnpm build`, and preview deployments are
  * untouched — the check only speaks up where the value is load-bearing. That
- * predicate is shared with `app/sitemap.ts` because both fail silently in the
+ * predicate is shared with `lib/sitemap-files.ts` because both fail silently in the
  * same way if it is wrong; `lib/deployment-env.ts` carries the hazard.
  */
 if (IS_PRODUCTION_DEPLOYMENT && !SITE_URL.startsWith("https://")) {

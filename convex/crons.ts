@@ -51,6 +51,16 @@ if (process.env.CRONS_ENABLED === "true") {
   //
   // A failure here is not an outage: the calls fall back to the legacy
   // SKILLS_SH_API_KEY, and /dev surfaces that we're running on it.
+  // Every 10 minutes: send the skill pages owed a cache clear
+  // (pendingRevalidations) to the site. Usually an empty read. A change shows
+  // on its page within ~10 minutes of the write. See convex/pageRevalidation.ts.
+  crons.interval(
+    "clear changed skill pages",
+    { minutes: 10 },
+    internal.pageRevalidation.drain,
+    {},
+  );
+
   crons.hourly(
     "refresh skills.sh OIDC token",
     { minuteUTC: 20 },
@@ -58,8 +68,9 @@ if (process.env.CRONS_ENABLED === "true") {
     {},
   );
 
-  // Daily at 06:00 UTC: full sync. syncSkills walks the v1 listing endpoint,
-  // upserts presence + installs, schedules markDelistedSkills, then chains
+  // Daily at 06:00 UTC: full sync. syncSkills walks the v1 listing endpoint
+  // (rescheduling itself every 10 pages; about an hour for ~93k rows), upserts
+  // presence + installs, schedules markDelistedSkills, then chains
   // markStaleContent which re-flags rows older than 7 days for re-fetch and
   // kicks off the discovery + content-fetch chain (raw fetch for GitHub,
   // v1 detail for well-known). Embeddings and stats run when the chain drains.
@@ -67,6 +78,7 @@ if (process.env.CRONS_ENABLED === "true") {
     "sync skills",
     { hourUTC: 6, minuteUTC: 0 },
     internal.skills.syncSkills,
+    {},
   );
 
   // Daily at 06:30 UTC: refresh the curated/official set. Small (~340 skills),
@@ -130,21 +142,11 @@ if (process.env.CRONS_ENABLED === "true") {
     internal.rateLimits.pruneStale,
   );
 
-  // Daily at 07:00 UTC (one hour after syncSkills at 06:00, after syncCurated at
-  // 06:30): reconcile skills the leaderboard sync doesn't maintain. Refreshes
-  // the install count of every HEALTHY skill no sync touched in ~23h (coverage-
-  // gap and manually-added skills) and stamps lastSeenInApi so they aren't
-  // wrongly delisted; leaves broke/dead skills to the 30-day delist. Self-
-  // schedules in batches until the stale set drains, and bails if the stale set
-  // is implausibly large (a sign syncSkills itself failed).
-  crons.daily(
-    "reconcile unseen skills",
-    { hourUTC: 7, minuteUTC: 0 },
-    internal.reconcile.reconcileUnseenSkills,
-    // `day`/`iteration` omitted on the first invocation — computed fresh and
-    // only threaded through the action's own reschedules.
-    {},
-  );
+  // No cron for reconcileUnseenSkills: syncSkills chains it when its walk ends
+  // (finishSyncWalk in skills.ts), around 07:00 UTC on a normal day. It used to
+  // be a fixed 07:00 cron, which stopped working once the walk grew to ~an hour:
+  // a reconcile that starts mid-walk sees every not-yet-stamped row as stale
+  // and bails on its MAX_RECONCILE gate.
 
   // The Typesense catalog sync is primarily chained off reconcileUnseenSkills'
   // completion (see reconcile.ts chainTypesenseSync) so it indexes settled
@@ -156,7 +158,8 @@ if (process.env.CRONS_ENABLED === "true") {
   // that day. Bounds worst-case staleness to ~24h instead of "until reconcile
   // succeeds again". syncCatalog's run lock makes any overlap with the chained
   // run a no-op, so this costs nothing on a normal day. Scheduled at 09:00 UTC
-  // — comfortably after the ~07:00 reconcile chain has run on a healthy day.
+  // — comfortably after the reconcile chain (started when the ~06:00–07:00 sync
+  // walk ends) has run on a healthy day.
   crons.daily(
     "typesense sync backstop",
     { hourUTC: 9, minuteUTC: 0 },

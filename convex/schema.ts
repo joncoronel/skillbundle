@@ -237,7 +237,7 @@ export default defineSchema({
   // ~21 MB-per-walk catalog read costed as a cheap one — 500 MB/day of Convex
   // database bandwidth before anyone noticed. Derived totals elsewhere
   // (embeddingCoverageStats, the bundle-page comparison below,
-  // app/sitemap.ts's PAGE_SIZE headroom) are computed FROM this number; if you
+  // lib/sitemap-files.ts's PAGE_SIZE headroom) are computed FROM this number; if you
   // re-measure it, grep for `1.3 KB` and recompute them rather than editing
   // this line alone.
   //
@@ -895,4 +895,16 @@ export default defineSchema({
     /** Lowercased `owner/repo` keys; at most FREE_MONTHLY_REPOS entries. */
     repos: v.array(v.string()),
   }).index("by_subject", ["subject"]),
+
+  // Skill pages owed a cache clear on the site (convex/lib/pageRevalidation.ts).
+  // One row per page tag: a writer that changes something a skill page shows
+  // queues it in the same transaction, and pageRevalidation:drain sends them
+  // to /api/revalidate in batches, deleting rows only after the site accepts.
+  pendingRevalidations: defineTable({
+    tag: v.string(),
+    // Refreshed when the page is queued again. The drain deletes a row only
+    // if this still equals what it sent, so a change that lands mid-send
+    // stays queued. Optional for rows written before Dec 7 2026.
+    queuedAt: v.optional(v.number()),
+  }).index("by_tag", ["tag"]),
 });

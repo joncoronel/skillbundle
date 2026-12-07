@@ -1,27 +1,42 @@
 /**
  * Voyage AI embeddings wrapper.
  *
- * Uses voyage-code-3 at 512 dimensions — purpose-built for code and
- * programming documentation, with retrieval-optimized input_type support.
- * Read the docs at https://docs.voyageai.com/docs/embeddings.
+ * Uses voyage-4-lite at 512 dimensions, with retrieval-optimized input_type
+ * support. Read the docs at https://docs.voyageai.com/docs/embeddings.
+ *
+ * Why this model (Oct 2026): a bake-off on 1,600 prod skills (500+ installs)
+ * ranked three test repos (Next.js/Convex/Clerk, Python FastAPI, Expo) with
+ * the app's own scoring. On-stack skills in the top 12: voyage-4-lite 10/10/11,
+ * voyage-4 10/10/10, voyage-code-4 7/5/6 (and 2/0/3 with fingerprints in query
+ * mode). The code models are tuned for code snippets; SKILL.md files are mostly
+ * prose, and a fingerprint is a dependency list. voyage-4-lite is also the
+ * cheapest and has its own 200M free tokens, which the floored catalog
+ * (lib/aiFloor.ts) stays far inside.
+ *
+ * Changing the model invalidates every stored vector: models outside one
+ * family (the voyage-4 models share a space; the code models don't share one
+ * with them or with each other) can't compare a query against documents
+ * embedded by the other. Switching models means re-embedding the catalog:
+ * the code-4 → 4-lite one-shot, `convex/embeddingModelRepair.ts`, is in git
+ * history at commit f0a73cf.
  *
  * Reads VOYAGE_API_KEY from the Convex environment. Set via:
  *   npx convex env set VOYAGE_API_KEY pa-...
  */
 
-const VOYAGE_EMBEDDING_MODEL = "voyage-code-3";
+const VOYAGE_EMBEDDING_MODEL = "voyage-4-lite";
 const VOYAGE_EMBEDDING_DIMENSIONS = 512;
 const VOYAGE_EMBEDDINGS_URL = "https://api.voyageai.com/v1/embeddings";
 
 /**
- * Per-input character cap. Voyage 4 Lite has a 32K token context, so this is
+ * Per-input character cap. voyage-4-lite has a 32K token context, so this is
  * far more generous than the old 6,000 cap (which was constrained by OpenAI's
  * 8K limit). At 2-4 chars/token, 16,000 chars ≈ 4-8K tokens — well within the
  * 32K limit even for pathological content.
  */
 const MAX_INPUT_CHARS = 16_000;
 
-export const EMBEDDING_VERSION = 3;
+export const EMBEDDING_VERSION = 5;
 export const EMBEDDING_DIMENSIONS = VOYAGE_EMBEDDING_DIMENSIONS;
 
 function getApiKey(): string {

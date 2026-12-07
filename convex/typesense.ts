@@ -327,7 +327,7 @@ const SYNC_MAX_PAGES_PER_RUN = 20; // ~5k docs/invocation before rescheduling
 // Continuation cap (in pages), derived from the shared catalog budget like the
 // other self-scheduling jobs — a backstop against a cursor that never advances.
 // The cap is only checked between SYNC_MAX_PAGES_PER_RUN-page chunks, so keep
-// it a multiple of that (240 % 20 === 0) or the backstop overshoots by up to
+// it a multiple of that (600 % 20 === 0) or the backstop overshoots by up to
 // one chunk — harmless for a backstop, but why be sloppy.
 const SYNC_MAX_PAGES = maxIterForRows(CATALOG_MAX_ROWS, SYNC_PAGE_SIZE);
 // The sweep protects docs that failed to import this run (they keep last run's
