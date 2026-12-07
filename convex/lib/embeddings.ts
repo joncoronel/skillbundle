@@ -16,8 +16,9 @@
  * Changing the model invalidates every stored vector: models outside one
  * family (the voyage-4 models share a space; the code models don't share one
  * with them or with each other) can't compare a query against documents
- * embedded by the other. Switching models means re-embedding the catalog,
- * which `convex/embeddingModelRepair.ts` does.
+ * embedded by the other. Switching models means re-embedding the catalog:
+ * the code-4 → 4-lite one-shot, `convex/embeddingModelRepair.ts`, is in git
+ * history at commit f0a73cf.
  *
  * Reads VOYAGE_API_KEY from the Convex environment. Set via:
  *   npx convex env set VOYAGE_API_KEY pa-...

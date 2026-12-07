@@ -11,17 +11,17 @@ and it made repo matching much worse. A bake-off on 1,600 prod skills chose
 voyage-4-lite instead; the numbers are in the header of
 `convex/lib/embeddings.ts`.
 
-### Delete convex/embeddingModelRepair.ts
+The prod re-embed is done (Dec 2026: 27,926 skills with vectors). The one-shot
+that ran it, `convex/embeddingModelRepair.ts`, was deleted after commit
+`f0a73cf`; restore it from there to re-embed again.
 
-Re-embeds the floored catalog (~24k skills, ~50M of voyage-4-lite's 200M free
-tokens) and clears `repoFingerprintCache`. Run order: `npx convex deploy`, then
-`npx convex run --prod embeddingModelRepair:run`. Done when
-`npx convex run --prod skills:embeddingCoverageStats` reports `pending: 0`
-(about four hours). Then delete the file and this entry.
+Dev was skipped (no crons; it still holds code-3 vectors from July), so local
+repo matching returns nonsense. To fix it, restore the repair from `f0a73cf`
+and run `npx convex run embeddingModelRepair:run` against dev.
 
-Dev is skipped on purpose (no crons; it still holds code-3 vectors from July),
-so local repo matching returns nonsense. Run the repair against dev too, before
-deleting it, if you want local matching to work.
+**Watch voyage-4-lite's free tokens.** 130M of 200M were used by Dec 6, well
+past the ~50M the re-embed was estimated at. Check how fast the daily embedding
+chain is spending the rest before it starts costing money.
 
 ### Still open
 
