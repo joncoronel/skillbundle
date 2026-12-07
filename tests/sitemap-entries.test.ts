@@ -1,7 +1,7 @@
 /**
  * Unit tests for lib/sitemap-entries.ts.
  *
- * Pure function — no Convex runtime needed. The route (app/sitemap.ts) is a
+ * Pure function — no Convex runtime needed. The route (lib/sitemap-files.ts) is a
  * thin wrapper around it, so this covers the parts a broken sitemap fails
  * silently on: URL shape per source type, the `lastmod` rollup onto directory
  * pages, and agreement with app/robots.ts about what may be listed.
@@ -10,6 +10,8 @@ import { test, expect, describe } from "vitest";
 import {
   buildSitemapEntries,
   RESERVED_ROOT_SEGMENTS,
+  SITEMAP_FILES,
+  SITEMAP_SOURCE_SPLITS,
   type SitemapSkillRow,
 } from "../lib/sitemap-entries";
 import robots from "../app/robots";
@@ -376,5 +378,85 @@ describe("empty catalog", () => {
       `${BASE}/terms`,
     ]);
     expect(result.every((e) => e.lastModified === undefined)).toBe(true);
+  });
+});
+
+describe("split into files", () => {
+  const inFile = (source: string) =>
+    SITEMAP_FILES.findIndex(
+      (f) =>
+        f.kind === "catalog" &&
+        (f.fromSource === undefined || source >= f.fromSource) &&
+        (f.toSource === undefined || source < f.toSource),
+    );
+
+  test("file 0 is the site's pages and the catalog files cover every source once", () => {
+    expect(SITEMAP_FILES[0]).toEqual({ kind: "site" });
+    const catalog = SITEMAP_FILES.slice(1);
+    expect(catalog.every((f) => f.kind === "catalog")).toBe(true);
+    // Open at both ends, and each file starts where the previous one stopped,
+    // so no source falls between two files or lands in both.
+    expect(catalog[0]).toMatchObject({ fromSource: undefined });
+    expect(catalog.at(-1)).toMatchObject({ toSource: undefined });
+    for (let i = 1; i < catalog.length; i++) {
+      const prev = catalog[i - 1];
+      const cur = catalog[i];
+      if (prev.kind !== "catalog" || cur.kind !== "catalog") throw new Error();
+      expect(cur.fromSource).toBe(prev.toSource);
+    }
+    expect([...SITEMAP_SOURCE_SPLITS]).toEqual(
+      [...SITEMAP_SOURCE_SPLITS].sort(),
+    );
+  });
+
+  test("an org's sources never straddle a split point", () => {
+    // A split point with no `/` can't fall between `org/a` and `org/z`.
+    for (const split of SITEMAP_SOURCE_SPLITS) {
+      expect(split).not.toContain("/");
+    }
+    for (const org of ["a", "az", "b", "bz", "e", "sz", "0day", "zzz"]) {
+      expect(inFile(`${org}/aaa`)).toBe(inFile(`${org}/zzz`));
+      expect(inFile(`${org}/aaa`)).toBeGreaterThan(0);
+    }
+  });
+
+  test("a catalog file leaves the site's pages to file 0", () => {
+    const result = buildSitemapEntries(
+      [{ source: "owner/repo", skillId: "a" }],
+      BASE,
+      { sitePages: false },
+    ).map((e) => e.url);
+    expect(result).toEqual([
+      `${BASE}/owner`,
+      `${BASE}/owner/repo`,
+      `${BASE}/owner/repo/a`,
+    ]);
+  });
+});
+
+describe("sitemap file routes", () => {
+  test("every file in SITEMAP_FILES has a route that serves it, and no extra ones exist", async () => {
+    const { readdirSync, readFileSync } = await import("node:fs");
+    const dirs = readdirSync("app").filter((d) => /^sitemap-\d+\.xml$/.test(d));
+    expect(dirs.sort()).toEqual(
+      SITEMAP_FILES.map((_, id) => `sitemap-${id}.xml`).sort(),
+    );
+    // Each route must serve its own id, not a copy-pasted neighbour's.
+    for (const dir of dirs) {
+      const id = dir.match(/\d+/)![0];
+      expect(readFileSync(`app/${dir}/route.ts`, "utf8")).toContain(
+        `sitemapFileResponse(${id})`,
+      );
+    }
+  });
+
+  test("the XML escapes what Next's serializer would not", async () => {
+    const { toUrlsetXml } = await import("../lib/sitemap-files");
+    const xml = toUrlsetXml([
+      { url: `${BASE}/a?b=1&c=<2>`, lastModified: new Date(JAN) },
+    ]);
+    expect(xml).toContain(
+      `<loc>${BASE}/a?b=1&amp;c=&lt;2&gt;</loc><lastmod>2026-01-01T00:00:00.000Z</lastmod>`,
+    );
   });
 });

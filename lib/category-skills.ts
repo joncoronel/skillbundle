@@ -40,7 +40,7 @@ import { TYPESENSE_AVAILABLE } from "@/lib/typesense-required";
  * serving the last entry, and `DataErrorBoundary` on the page catches a cold
  * miss.
  *
- * ── Untagged, like app/sitemap.ts ─────────────────────────────────────────
+ * ── Untagged, like lib/sitemap-files.ts ─────────────────────────────────────────
  *
  * No `cacheTag`. The catalog-wide tags (`skill-sync`, `skill-content`) fire
  * several times every morning, and a landing page listing the top 60 skills in

@@ -199,7 +199,7 @@ export default function robots(): MetadataRoute.Robots {
     // part of robots.txt that is not resolved against the host it was served
     // from, so a relative path here is simply ignored. The point of advertising
     // it is the one measured in the block rule above: Googlebot made ONE
-    // request to this site in 24h. app/sitemap.ts carries the full argument.
+    // request to this site in 24h. lib/sitemap-files.ts carries the full argument.
     sitemap: `${SITE_URL}/sitemap.xml`,
     // Note that the OG image routes (app/**/opengraph-image.tsx, ~16k of them, one per
     // skill) are deliberately NOT blocked: social preview fetchers need them,

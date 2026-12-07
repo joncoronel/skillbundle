@@ -237,7 +237,7 @@ export default defineSchema({
   // ~21 MB-per-walk catalog read costed as a cheap one — 500 MB/day of Convex
   // database bandwidth before anyone noticed. Derived totals elsewhere
   // (embeddingCoverageStats, the bundle-page comparison below,
-  // app/sitemap.ts's PAGE_SIZE headroom) are computed FROM this number; if you
+  // lib/sitemap-files.ts's PAGE_SIZE headroom) are computed FROM this number; if you
   // re-measure it, grep for `1.3 KB` and recompute them rather than editing
   // this line alone.
   //

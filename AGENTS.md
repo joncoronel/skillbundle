@@ -34,12 +34,13 @@ paths runs the `'use cache'` loaders. A fresh clone without `.env.local` cannot
 build. The hardcoded fallbacks in `representative-params.ts` harden _param
 selection_, not the render.
 
-**Markdown-only pushes do not deploy.** `vercel.json` runs
+**Docs-, test- and tooling-only pushes do not deploy.** `vercel.json` runs
 `scripts/vercel-ignore-build.mjs`, which skips the Vercel build when every file
-changed since the last successful deploy is `*.md`. Each deploy resets the ISR
-cache, so this saves real money. If the app ever reads a `.md` file at build or
-run time, narrow that script's match first, or edits to that file will never
-ship.
+changed since the last successful deploy is `*.md`, or is under `tests/`, `e2e/`,
+`plans/`, `reviews/` or `.github/`, or is a test-runner config. Each deploy
+resets the ISR cache, so this saves real money. If the app ever reads a `.md`
+file or imports from one of those folders, narrow that script's match first, or
+the change will never ship. `convex/` changes still build.
 
 **Two test suites, deliberately non-overlapping.** `pnpm test` is vitest over
 `tests/**/*.test.ts`; `pnpm e2e` is Playwright over `e2e/**/*.spec.ts`, against a
@@ -219,10 +220,18 @@ names in the SKILL.md, and Jev judges which ones the skill is actually about.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

@@ -3123,7 +3123,7 @@ export const listUnembeddable = internalQuery({
  * Reads from skillSummaries (~1.3 KB/row, ~21 MB total for 16k skills)
  * instead of skills (~10 KB/row, ~160 MB total). Still an ~8x saving, but note
  * the absolute is NOT small — this is the same full-catalog summary walk that
- * app/sitemap.ts documents at ~21 MB, so treat it as a diagnostic to run
+ * lib/sitemap-files.ts documents at ~21 MB, so treat it as a diagnostic to run
  * deliberately rather than something to wire into a cron. Embedding state is
  * mirrored to summaries by writeEmbeddingsBatch and markSkillUnembeddable
  * — if you ever bypass those, run backfillSummaryEmbeddingState to resync.
@@ -3676,10 +3676,10 @@ export const listPopularSkills = query({
  * `.paginate()` reads whole documents, so Convex bills the full ~1.3 KB row
  * (measured against prod, Aug 2026 — an earlier version of this comment said
  * ~200 B, which was wrong by 6x and is how a ~21 MB-per-walk query got costed
- * as a cheap one). At the walk rate this had before app/sitemap.ts gated it to
+ * as a cheap one). At the walk rate this had before lib/sitemap-files.ts gated it to
  * production, that was 500 MB/day of Convex database bandwidth on each
  * deployment — the single largest consumer in the app. Cutting it further means
- * making the ROW narrower, not the projection: see the note in app/sitemap.ts
+ * making the ROW narrower, not the projection: see the note in lib/sitemap-files.ts
  * about a slim projection table, deliberately not built yet.
  *
  * Four of the six are for `lastmod` alone: it needs both timestamps AND the two flags
@@ -3729,14 +3729,46 @@ export const listPopularSkills = query({
  * `by_isDelisted`'s remaining key components (`_creationTime`, `_id`) are
  * immutable. Cost is losing install-descending order, which the sitemap never
  * promised anyone.
+ *
+ * **`fromSource` / `toSource`: one slice of the catalog per sitemap file.**
+ * The catalog outgrew a single sitemap (103,498 skills, ~123k URLs on Dec 7
+ * 2026, against a 50,000-URL limit per file), so lib/sitemap-files.ts splits it by
+ * source name. With either bound set, this pages `by_source_skillId` over
+ * `[fromSource, toSource)` instead, so each file reads only its own rows and a
+ * day's revalidations still add up to one catalog walk. Delisted rows are
+ * filtered after the page here (~5% of rows), since that index can't range on
+ * `isDelisted`. Paging on it is safe for the reason above: nothing rewrites a
+ * summary's `source` or `skillId`.
  */
 export const listSitemapEntries = query({
-  args: { paginationOpts: paginationOptsValidator },
-  handler: async (ctx, { paginationOpts }) => {
-    const result = await ctx.db
-      .query("skillSummaries")
-      .withIndex("by_isDelisted", (q) => q.eq("isDelisted", false))
-      .paginate(paginationOpts);
+  args: {
+    paginationOpts: paginationOptsValidator,
+    fromSource: v.optional(v.string()),
+    toSource: v.optional(v.string()),
+    // Leave out skills under this many installs. Curated (official) skills are
+    // always kept. The site passes SITEMAP_MIN_INSTALLS (lib/sitemap-entries.ts),
+    // which says why.
+    minInstalls: v.optional(v.number()),
+  },
+  handler: async (
+    ctx,
+    { paginationOpts, fromSource, toSource, minInstalls = 0 },
+  ) => {
+    const ranged = fromSource !== undefined || toSource !== undefined;
+    const summaries = ctx.db.query("skillSummaries");
+    const result = !ranged
+      ? await summaries
+          .withIndex("by_isDelisted", (q) => q.eq("isDelisted", false))
+          .paginate(paginationOpts)
+      : await summaries
+          .withIndex("by_source_skillId", (q) =>
+            fromSource !== undefined && toSource !== undefined
+              ? q.gte("source", fromSource).lt("source", toSource)
+              : fromSource !== undefined
+                ? q.gte("source", fromSource)
+                : q.lt("source", toSource!),
+          )
+          .paginate(paginationOpts);
     return {
       ...result,
       page: result.page
@@ -3744,7 +3776,10 @@ export const listSitemapEntries = query({
         // user can add one, nobody reviews it (TODO.md, "moderation / report
         // queue"), and a sitemap entry is what would make a throwaway repo
         // worth publishing for search traffic. Adoption clears the flag.
-        .filter((s) => !s.isDuplicate && !s.isGitHubOnly)
+        .filter((s) => !s.isDelisted && !s.isDuplicate && !s.isGitHubOnly)
+        .filter(
+          (s) => s.installs >= minInstalls || s.curatedOwner !== undefined,
+        )
         .map((s) => ({
           source: s.source,
           skillId: s.skillId,

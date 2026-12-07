@@ -9,9 +9,17 @@
 // Sep 9-11 2026, three changed only TODO.md or comments; this catches the
 // Markdown ones.
 //
-// Kept to `*.md` and nothing cleverer, so a real change can never be skipped
-// by mistake. No Markdown file is read by the app at build or run time; if
-// one ever is, narrow the match below rather than widening it.
+// Also skipped since Dec 2026: changes only under folders that never ship to
+// visitors (tests, e2e, plans, reviews, CI config) and the two test-runner
+// configs. Deploys matter more once skill pages stay cached for weeks
+// (plans/010-skill-page-cache.md): each one rebuilds every page a visitor or
+// crawler opens again.
+//
+// Kept to explicit names and nothing cleverer, so a real change can never be
+// skipped by mistake. Nothing in the app imports from these folders, and no
+// Markdown file is read at build or run time; if either ever changes, narrow
+// the match below rather than widening it. `convex/` is deliberately NOT here:
+// the site can depend on a new Convex function, so those changes build.
 //
 // Every uncertain case BUILDS: no previous SHA (e.g. no earlier successful
 // deploy), a previous SHA outside Vercel's 10-commit shallow
@@ -25,6 +33,17 @@ import { execFileSync } from "node:child_process";
 
 const BUILD = 1;
 const SKIP = 0;
+
+const NON_SHIPPING_DIRS = ["tests/", "e2e/", "plans/", "reviews/", ".github/"];
+const NON_SHIPPING_FILES = ["vitest.config.ts", "playwright.config.ts"];
+
+export function cannotAffectSite(file) {
+  return (
+    file.toLowerCase().endsWith(".md") ||
+    NON_SHIPPING_DIRS.some((dir) => file.startsWith(dir)) ||
+    NON_SHIPPING_FILES.includes(file)
+  );
+}
 
 function decide() {
   const previous = process.env.VERCEL_GIT_PREVIOUS_SHA;
@@ -46,13 +65,16 @@ function decide() {
   }
 
   if (changed.length === 0) return BUILD;
-  const docsOnly = changed.every((file) => file.toLowerCase().endsWith(".md"));
+  const skip = changed.every(cannotAffectSite);
   console.log(
-    docsOnly
-      ? `Skipping build: only Markdown changed since ${previous.slice(0, 7)} (${changed.join(", ")})`
+    skip
+      ? `Skipping build: only docs, tests or tooling changed since ${previous.slice(0, 7)} (${changed.join(", ")})`
       : `Building: ${changed.length} file(s) changed since ${previous.slice(0, 7)}`,
   );
-  return docsOnly ? SKIP : BUILD;
+  return skip ? SKIP : BUILD;
 }
 
-process.exit(decide());
+// Only when run as the ignore step, so tests can import `cannotAffectSite`.
+if (process.argv[1]?.endsWith("vercel-ignore-build.mjs")) {
+  process.exit(decide());
+}

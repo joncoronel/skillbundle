@@ -218,6 +218,54 @@ Run against the live home page. Each was tested, not reasoned about.
   rest is spread across app chunks. Not actioned; revisit only if a real user
   complains about load time.
 
+### Vercel spend cap hit, project paused — Dec 2026
+
+Vercel paused the project (`live: false`) on **Dec 6 04:52 UTC** after the
+team hit its spend limit. Team usage for the cycle from Nov 12 was $62.42 ($42.42
+due), and skillbundle was $40.71 of it. ISR Writes were $22.29, then Fast Origin
+Transfer $6.93 and Fluid Active CPU $6.91. The other 21 projects come to about
+$4 between them.
+
+ISR Writes per day, from `vercel usage --breakdown daily`:
+
+| Period       | ISR Writes/day | Total/day |
+| ------------ | -------------- | --------- |
+| Oct 15–27    | ~$0.20         | ~$1.15    |
+| Nov 2–26     | ~$0.45–1.00    | ~$1.4–2.5 |
+| Nov 27–Dec 5 | ~$1.1–2.8      | ~$2.2–5.4 |
+
+**Not deploys.** No production deploy of skillbundle happened between Oct 20
+and the pause, so a cache reset on deploy can't explain the growth. Next 16.3.4
+still drops `'use cache'` entries on every deploy (`use-cache.md`, "Cache keys").
+
+**Likely cause, not measured.** The daily sync was fixed on Oct 22 (see "The sync
+walk" in docs/skill-lifecycle.md), and the live catalog grew from ~59k to
+~103k skills. Each one is a page, and `skill-sync` invalidates all of them every
+morning. So each crawler hit on a skill page is an ISR write, and the count
+grows with the number of pages crawlers can reach. `listSitemapEntries` has no
+installs floor, so the sitemap probably lists over 100k URLs now, which is past
+the 50,000 per-file limit.
+
+Request logs only go back a day and the project was already paused, so no log
+sample was possible. The first thing to do after unpausing is to sample a day
+of logs (bot / path / `cache` mix), as in the Oct measurement below.
+
+**Plan written:** `plans/010-skill-page-cache.md` (live install counts in the
+browser, per-skill tags, a publish queue, and a sitemap split). Measured Dec 7
+2026: the sitemap lists 103,498 skills, past the 50k per-file limit.
+
+Options, roughly by impact:
+
+1. ~~**Sitemap floor.**~~ **Done Dec 7 2026, not yet deployed.** The sitemap is
+   split into files, with an index at `/sitemap.xml`. It lists only 500+ install
+   and curated skills (`SITEMAP_MIN_INSTALLS`) until plan 010 lands. Nothing is
+   noindexed. See plan 010 Part D.
+2. **Per-skill cache tags** ("Per-skill cache tags" below), so the daily sync
+   only invalidates skills whose installs actually changed.
+3. **Firewall / robots** for whichever bots the log sample shows.
+4. Raise the spend limit, or accept the cost, if the traffic turns out to be
+   real search crawl worth paying for.
+
 ### Vercel cost spike: measured, mostly crawl — Sep 2026
 
 The bill went from ~$0.60/day to **$6.01 on Sep 10** and $3.61 on Sep 11. Not a
