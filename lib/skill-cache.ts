@@ -121,8 +121,10 @@ export async function loadAudits(source: string, skillId: string) {
 //              points to, plus aliases (same repo, other names) and forks
 //              (different repos, same content). Populated by
 //              resolveRepoIdentities on the weekly duplicate chain, so it
-//              refreshes on the weekly timer. The Copies tab's per-copy install
-//              counts can be up to a week old as a result.
+//              refreshes on the weekly timer. The page uses it for the copy
+//              count, the rename line and whether the Copies tab exists; the
+//              tab's ranked list and its install counts load in the browser
+//              (components/skill-copies-live.tsx).
 //   versions — version history for the History tab, written on the
 //              content-refresh path (which queues the page).
 //

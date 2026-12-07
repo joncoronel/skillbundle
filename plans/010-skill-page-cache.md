@@ -72,7 +72,8 @@ The page's loading skeleton reuses the card's installs skeleton, so the two
 are the same element. `gcTime` is 30 minutes, so going back to a skill within
 that window shows the numbers at once with no new query (Convex data is never
 stale, so `staleTime` doesn't apply); a hard reload fetches again. The
-JSON-LD, meta description and Copies tab use the cached row's count.
+JSON-LD and meta description use the cached row's count. The Copies tab
+loads its whole ranked list in the browser too.
 `loadSkillSyncData` no longer holds `insights`.
 
 How it got here, the same day:
@@ -128,8 +129,9 @@ Original design notes:
   the version archive, and `writeAuditResult` (verdict changes only, ignoring
   `auditedAt`).
 - Copies (aliases and forks) are not queued: they refresh on the weekly timer,
-  like their weekly source chain. Their install counts on the Copies tab can be
-  a week old.
+  like their weekly source chain. The Copies tab's ranked list loads in the
+  browser behind skeleton rows (`components/skill-copies-live.tsx`), because
+  its counts decide the order and a week-old ranking can name the wrong copy.
 - `/api/revalidate` uses `{ expire: 0 }` for skill pages, not `"max"`, so a
   newly added skill doesn't serve its cached 404 once more. The add paths
   drain the queue straight away rather than waiting for the cron.
