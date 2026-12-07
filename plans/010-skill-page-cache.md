@@ -62,13 +62,42 @@ then.
 
 ### Part A — Take the daily numbers out of the cached page
 
-**Built (Dec 7 2026).** `hooks/use-live-insights.ts` loads `getInsights`
-through the app's TanStack + Convex client. The record card
-(`components/skill-record.tsx`) and the Stats tab
-(`components/skill-stats-live.tsx`) use it. Until it answers they show the
-cached skill row's count, with skeletons for the week gain, sparkline and
-chart. The JSON-LD, meta description and Copies tab use the cached row's count.
+**Built (Dec 7 2026) as a browser fetch behind a skeleton.**
+`hooks/use-live-insights.ts` subscribes to `getInsights` through the app's
+TanStack Query + Convex client. The record card (`components/skill-record.tsx`)
+and the Stats tab (`components/skill-stats-live.tsx`) show a skeleton until
+it answers, never a guessed or stale count. The record card asks for only the
+latest 30 snapshots (`getInsights`'s `limit`); the Stats tab gets 90 days.
+The page's loading skeleton reuses the card's installs skeleton, so the two
+are the same element. `gcTime` is 30 minutes, so going back to a skill within
+that window shows the numbers at once with no new query (Convex data is never
+stale, so `staleTime` doesn't apply); a hard reload fetches again. The
+JSON-LD, meta description and Copies tab use the cached row's count.
 `loadSkillSyncData` no longer holds `insights`.
+
+How it got here, the same day:
+
+1. A browser fetch that showed the cached count first and then rolled to the
+   live one. Dropped: it showed a number that wasn't true for a moment.
+2. A Partial Prerendering request-time hole (`connection()` + `fetchQuery`,
+   the promise read with `use()` in `<Suspense>`). Built and verified on a
+   production build: shell in 5 ms, numbers streamed ~100 ms later in the same
+   response. Dropped on cost. It runs a Vercel function on every request,
+   crawlers included, and streams the page's ~70 KB tail from the function
+   each time. Next also renders the WHOLE page at request time for its
+   "HTML-limited" bots (Bingbot, Applebot, DuckDuckBot, facebookexternalhit,
+   Yandex, Baidu, the "-Google" crawlers; `HTML_LIMITED_BOT_UA_RE` in
+   next/dist/shared/lib/router/utils/html-bots.js), about 10% of page
+   requests in the Dec 7 sample. Estimated from the Nov-Dec bill's unit
+   prices: $5-9 per million ordinary requests and ~$25 per million for those
+   bots, so $4-13 a month at 0.5-1.2M skill page requests. That is a large
+   share of the ~$25-30 a month this plan saves.
+3. This version: no extra Vercel cost, and crawlers that don't run
+   JavaScript cost nothing. The price is a skeleton that stays up for roughly
+   0.5-1.5 s on a first landing (JS load, hydration, websocket, query), and
+   crawlers see no count except in the meta description.
+
+Original design notes:
 
 - The skill page's install count, week gain and sparkline (`SkillRecord`, a
   client component already) and the Stats tab chart read `skills.getInsights`

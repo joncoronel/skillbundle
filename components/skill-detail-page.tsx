@@ -36,6 +36,7 @@ import {
 import { DataErrorBoundary } from "@/components/data-error-boundary";
 import { JsonLd } from "@/components/json-ld";
 import { skillBreadcrumbLd, skillLd } from "@/lib/structured-data";
+import { RecordInstallsSkeleton } from "@/components/skill-record";
 import {
   copyCount,
   loadAudits,
@@ -318,9 +319,9 @@ async function SkillDetailBody({
           skillId,
           name: skill.name,
           description: skill.description,
-          // The cached row's count, which can be days old: live counts load
-          // in the browser (hooks/use-live-insights.ts) and never reach this
-          // server render.
+          // The cached row's count, which can be days old. The current count
+          // loads in the browser (hooks/use-live-insights.ts); this cached
+          // render never sees it.
           installs: skill.installs,
           updatedAt: skill.contentUpdatedAt,
           externalUrl,
@@ -441,7 +442,6 @@ async function SkillDetailBody({
         isRenamed={copies.renamedTo !== null}
         source={source}
         skillId={skillId}
-        fallbackInstalls={skill.installs}
         updatedKind={updatedKind}
         updatedDate={updatedDate}
         audits={audits}
@@ -573,17 +573,11 @@ export function SkillDetailPageSkeleton({
             <Skeleton className="h-9 w-full rounded-lg sm:h-8" />
             <Skeleton className="h-9 w-full rounded-lg sm:h-8" />
           </div>
-          {/* Installs: label, total, its trailing-week delta, then the trend. */}
+          {/* Installs: the card's own skeleton for while its numbers load, so
+              this one and the one inside the loaded card are the same element
+              and nothing changes when the body arrives. */}
           <div className="px-4 py-4">
-            <Skeleton className="h-3 w-14" />
-            <div className="mt-1.5 flex min-h-9 items-center">
-              <Skeleton className="h-6 w-20" />
-            </div>
-            <div className="mt-2 flex items-center justify-between gap-3 py-1">
-              <Skeleton className="h-3 w-20" />
-              <Skeleton className="h-3.5 w-12" />
-            </div>
-            <Skeleton className="mt-3 h-10 w-full" />
+            <RecordInstallsSkeleton />
           </div>
           {/* Repository: label, the repo link, and its star meta line. */}
           <div className="px-4 py-3">

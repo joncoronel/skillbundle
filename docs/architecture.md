@@ -285,9 +285,11 @@ The route accepts two shared tags, `home-popular` and `skill-sync` (the listing
 pages), and batches of per-skill tags (`skillPageTag` in `lib/cache-tags.ts`).
 Skill pages carry only their own tag and live for weeks. Convex queues a skill
 whenever something its page shows changes (`convex/lib/pageRevalidation.ts`),
-and a 10-minute cron sends the queue here. Install counts load live in the
-browser (`hooks/use-live-insights.ts`), so the daily sync no longer rebuilds
-every skill page. `lib/skill-cache.ts` has the reasoning and
+and a 10-minute cron sends the queue here. Install counts load in the browser
+(`hooks/use-live-insights.ts`) behind a skeleton, so the daily sync no longer
+rebuilds every skill page and no stale count is ever shown. A request-time
+Suspense hole was tried and rejected on cost; plans/010-skill-page-cache.md has
+the numbers. `lib/skill-cache.ts` has the reasoning and
 plans/010-skill-page-cache.md the measurements. `convex/lib/revalidate.ts`
 imports the tag vocabulary from the same module, so a typo on the Convex side
 is a compile error rather than a swallowed 400.

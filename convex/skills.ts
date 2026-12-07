@@ -3467,8 +3467,18 @@ const INSIGHTS_HISTORY_DAYS = 90;
  * gates the chart on having enough points.
  */
 export const getInsights = query({
-  args: { source: v.string(), skillId: v.string() },
-  handler: async (ctx, { source, skillId }) => {
+  args: {
+    source: v.string(),
+    skillId: v.string(),
+    // Only the most recent this-many snapshots. The skill page's record card
+    // passes 30: its week gain and sparkline need the snapshot at or before 7
+    // days before the latest one, and 30 leaves room for missed days. It runs
+    // on every page view (hooks/use-live-insights.ts), so it reads as little
+    // as it can. The Stats tab
+    // omits it and gets the full 90 days.
+    limit: v.optional(v.number()),
+  },
+  handler: async (ctx, { source, skillId, limit }) => {
     const summary = await ctx.db
       .query("skillSummaries")
       .withIndex("by_source_skillId", (q) =>
@@ -3487,12 +3497,15 @@ export const getInsights = query({
     }
 
     const cutoffDay = appDay(Date.now() - INSIGHTS_HISTORY_DAYS * 86_400_000);
-    const rows = await ctx.db
+    const range = ctx.db
       .query("skillSnapshots")
       .withIndex("by_skill_day", (q) =>
         q.eq("skillDocId", summary.skillDocId).gte("day", cutoffDay),
-      )
-      .collect();
+      );
+    const rows =
+      limit === undefined
+        ? await range.collect()
+        : (await range.order("desc").take(limit)).reverse();
     // Index order is (skillDocId, day) ascending, and "YYYY-MM-DD" sorts
     // lexicographically by date, so these are already chronological.
     const snapshots = rows.map((r) => ({ day: r.day, installs: r.installs }));

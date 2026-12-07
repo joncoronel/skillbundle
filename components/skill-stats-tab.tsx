@@ -1,8 +1,10 @@
 import "server-only";
 import { notFound } from "next/navigation";
-import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
 import { SkillSection } from "@/components/skill-section";
-import { SkillStatsLive } from "@/components/skill-stats-live";
+import {
+  SkillStatsLive,
+  StatsFiguresSkeleton,
+} from "@/components/skill-stats-live";
 import { loadSkill } from "@/lib/skill-cache";
 
 /**
@@ -40,12 +42,11 @@ export async function SkillStatsTab({
       description="Cumulative total and daily installs, recorded once a day from skills.sh."
       className="mt-8"
     >
-      {/* The numbers load live in the browser, so this cached page isn't
-          rebuilt every day they move (lib/skill-cache.ts). */}
+      {/* The numbers load in the browser (hooks/use-live-insights.ts), so
+          this cached page isn't rebuilt every day they move. */}
       <SkillStatsLive
         source={source}
         skillId={skillId}
-        fallbackInstalls={skill.installs}
         isGitHubOnly={skill.isGitHubOnly ?? false}
       />
     </SkillSection>
@@ -62,15 +63,7 @@ export function SkillStatsTabSkeleton() {
       description="Cumulative total and daily installs, recorded once a day from skills.sh."
       className="mt-8"
     >
-      <div className="flex flex-wrap gap-x-10 gap-y-4">
-        {[0, 1].map((figure) => (
-          <div key={figure}>
-            <Skeleton className="h-3 w-14" />
-            <Skeleton className="mt-2 h-6 w-20" />
-          </div>
-        ))}
-      </div>
-      <Skeleton className="mt-8 h-72 w-full" />
+      <StatsFiguresSkeleton />
     </SkillSection>
   );
 }

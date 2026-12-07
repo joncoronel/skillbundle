@@ -9,28 +9,22 @@ import { formatInstalls } from "@/lib/utils";
 import { useLiveInsights } from "@/hooks/use-live-insights";
 
 /**
- * The Stats tab's figures and chart. A client component so the numbers load
- * live (hooks/use-live-insights.ts) instead of sitting in the cached page,
- * which would rebuild it every day. The server shell around it is
- * components/skill-stats-tab.tsx.
+ * The Stats tab's figures and chart, loaded in the browser
+ * (hooks/use-live-insights.ts) instead of sitting in the cached page, which
+ * would rebuild it every day. A skeleton until they arrive. The server shell
+ * around it is components/skill-stats-tab.tsx.
  */
 export function SkillStatsLive({
   source,
   skillId,
-  fallbackInstalls,
   isGitHubOnly,
 }: {
   source: string;
   skillId: string;
-  /** The cached skill row's count, shown until the live one arrives. */
-  fallbackInstalls: number | null;
   isGitHubOnly: boolean;
 }) {
-  const { insights, isLive } = useLiveInsights(
-    source,
-    skillId,
-    fallbackInstalls,
-  );
+  const insights = useLiveInsights(source, skillId);
+  if (!insights) return <StatsFiguresSkeleton />;
   const { installs, installRank, snapshots } = insights;
   const hasChart = snapshots.length >= MIN_POINTS;
   const gain = weekGain(snapshots);
@@ -47,9 +41,7 @@ export function SkillStatsLive({
         <dl className="flex flex-wrap gap-x-10 gap-y-4">
           <StatFigure label="Total">{formatInstalls(installs)}</StatFigure>
           <StatFigure label="Past 7 days">
-            {!isLive ? (
-              <Skeleton className="mt-0.5 h-6 w-16" />
-            ) : gain != null ? (
+            {gain != null ? (
               <span className="text-success-foreground">+{intFmt(gain)}</span>
             ) : snapshots.length < MIN_POINTS ? (
               // Not measured yet, which is different from measured at zero.
@@ -73,10 +65,6 @@ export function SkillStatsLive({
               record until it is listed there.
             </p>
           </SkillTabEmpty>
-        ) : !isLive ? (
-          // The chart's own footprint (skill-stats-tab.tsx's skeleton uses
-          // the same), so the page doesn't jump when the numbers land.
-          <Skeleton className="h-72 w-full" />
         ) : hasChart ? (
           <InstallChart insights={insights} />
         ) : installs == null ? (
@@ -120,5 +108,26 @@ function StatFigure({
         {children}
       </dd>
     </div>
+  );
+}
+
+/**
+ * The figures row and chart, as placeholders. Shared by the tab's loading
+ * skeleton (components/skill-stats-tab.tsx) and the wait for the numbers above,
+ * so the two are the same element.
+ */
+export function StatsFiguresSkeleton() {
+  return (
+    <>
+      <div className="flex flex-wrap gap-x-10 gap-y-4">
+        {[0, 1].map((figure) => (
+          <div key={figure}>
+            <Skeleton className="h-3 w-14" />
+            <Skeleton className="mt-2 h-6 w-20" />
+          </div>
+        ))}
+      </div>
+      <Skeleton className="mt-8 h-72 w-full" />
+    </>
   );
 }

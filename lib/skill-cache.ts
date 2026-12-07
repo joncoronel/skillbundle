@@ -18,9 +18,10 @@ import { api } from "@/convex/_generated/api";
  * Install counts, the week's gain, the sparkline and rank are NOT in here.
  * They move daily for most skills, so keeping them in the cached page meant a
  * daily rebuild of every visited page: the daily `skill-sync` ping cleared all
- * ~103k at once, and crawlers revisit a page every few days. The page now
- * loads them live in the browser (hooks/use-live-insights.ts). The server HTML
- * shows the install count off the cached skill row, which can be days old.
+ * ~103k at once, and crawlers revisit a page every few days. They now load in
+ * the browser (hooks/use-live-insights.ts), so the cached page holds only a
+ * skeleton there. The JSON-LD and meta description still use the cached skill
+ * row's count, which can be days old.
  *
  * The weekly timer (`cacheLife("weeks")`: revalidate 7d, expire 30d) is the
  * fallback for a writer that forgot to queue, and the only refresh for copies

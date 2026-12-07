@@ -8,6 +8,12 @@
       "port": 3000
     },
     {
+      "name": "next-start",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["exec", "next", "start", "-p", "3100"],
+      "port": 3100
+    },
+    {
       "name": "convex",
       "runtimeExecutable": "npx",
       "runtimeArgs": ["convex", "dev"],

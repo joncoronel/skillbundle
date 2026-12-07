@@ -6,36 +6,45 @@ import { api } from "@/convex/_generated/api";
 import type { SkillInsights } from "@/components/skill-chart-shared";
 
 /**
- * A skill's install count, rank and daily snapshots, loaded live in the
- * browser rather than baked into the cached page.
+ * A skill's install count, rank and daily snapshots, loaded in the browser
+ * rather than baked into the cached page. `undefined` until it arrives; the
+ * caller shows a skeleton, never a guessed or stale number.
  *
- * Why (Dec 2026, plans/010-skill-page-cache.md): these numbers move daily for
- * most skills. While they sat inside the cached skill page, every visited page
- * was rebuilt every day, and those rebuilds were most of the Vercel bill. With
- * them here, the page is rebuilt only when something else on it changes.
+ * Why in the browser (Dec 2026, plans/010-skill-page-cache.md): these numbers
+ * move daily for most skills. Inside the cached skill page they forced a daily
+ * rebuild of every page anyone opened, and those rebuilds (ISR writes) were
+ * most of the Vercel bill. A request-time Suspense hole was built and measured
+ * too. It shows the number sooner on a first visit, but runs a Vercel function
+ * on every request, crawlers included, and some bots get a full page render;
+ * estimated at $4-13 a month more. Here, a crawler that doesn't run
+ * JavaScript costs nothing, and a visitor costs one small Convex query.
  *
- * Until the query answers (and in the server HTML), `insights` falls back to
- * `fallbackInstalls`, the install count on the cached skill row, which can be
- * days old, with no snapshots and no rank. `isLive` says which one this is, so
- * callers can show placeholders for the parts the fallback lacks instead of
- * "no history yet".
+ * Caching, per the Convex + TanStack Query docs: Convex data is never stale,
+ * so `staleTime` and the refetch options don't apply. After the page unmounts,
+ * the subscription and its data stay for `gcTime`, so going back to a skill
+ * within that window shows the numbers at once with no new query. 30 minutes
+ * rather than the default 5: an idle subscription only re-runs when the count
+ * changes, which is once a day. A hard reload starts a fresh cache and fetches
+ * again.
  *
- * Crawlers mostly don't run JavaScript, so they see the fallback count and
- * cost nothing here. A real visit costs one small Convex query.
+ * `limit` caps the snapshots read (see `getInsights`). The record card passes
+ * RECORD_CARD_SNAPSHOTS; the Stats tab omits it for the full 90 days.
  */
 export function useLiveInsights(
   source: string,
   skillId: string,
-  fallbackInstalls: number | null,
-): { insights: SkillInsights; isLive: boolean } {
+  limit?: number,
+): SkillInsights | undefined {
   const { data } = useQuery({
-    ...convexQuery(api.skills.getInsights, { source, skillId }),
-    // Counts change once a day; no need to refetch on every focus.
-    staleTime: 10 * 60_000,
+    ...convexQuery(api.skills.getInsights, { source, skillId, limit }),
+    gcTime: 30 * 60_000,
   });
-  if (data) return { insights: data, isLive: true };
-  return {
-    insights: { snapshots: [], installs: fallbackInstalls, installRank: null },
-    isLive: false,
-  };
+  return data;
 }
+
+/**
+ * Enough snapshots for the record card's week gain and sparkline: they need
+ * the snapshot at or before 7 days before the latest, and 30 leaves room for
+ * days the sync missed.
+ */
+export const RECORD_CARD_SNAPSHOTS = 30;
