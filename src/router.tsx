@@ -3,6 +3,8 @@ import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query
 import { QueryClient } from "@tanstack/react-query";
 import { ConvexReactClient } from "convex/react";
 import { ConvexQueryClient } from "@convex-dev/react-query";
+import MainLayout from "@/app/(main)/layout";
+import NotFound from "@/app/(main)/not-found";
 import { routeTree } from "./routeTree.gen";
 
 export function getRouter() {
@@ -38,6 +40,13 @@ export function getRouter() {
     defaultPendingMs: 0,
     defaultPendingMinMs: 0,
     scrollRestoration: true,
+    // URLs no route matches (including the ones not ported yet). Same page as
+    // the (main) layout's 404, in the same chrome.
+    defaultNotFoundComponent: () => (
+      <MainLayout>
+        <NotFound />
+      </MainLayout>
+    ),
   });
 
   setupRouterSsrQueryIntegration({ router, queryClient });

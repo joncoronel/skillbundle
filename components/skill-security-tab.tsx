@@ -41,6 +41,29 @@ export async function SkillSecurityTab({
   ]);
   if (!skill) notFound();
 
+  return (
+    <SkillSecurityTabView
+      source={source}
+      skillId={skillId}
+      isGitHubOnly={skill.isGitHubOnly ?? false}
+      audits={audits}
+    />
+  );
+}
+
+/** The Security tab given its data; shared with the TanStack Start route. */
+export function SkillSecurityTabView({
+  source,
+  skillId,
+  isGitHubOnly,
+  audits,
+}: {
+  source: string;
+  skillId: string;
+  isGitHubOnly: boolean;
+  audits: Awaited<ReturnType<typeof loadAudits>>;
+}) {
+  const skill = { isGitHubOnly };
   const hasAudits = audits !== null && audits.length > 0;
   // Newest audit across providers. The date answers "did anyone look at the
   // current file?", which is the second question after the verdict itself.

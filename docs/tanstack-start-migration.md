@@ -507,9 +507,13 @@ The Start app lives in `src/` beside the Next app, which stays the reference
 until each route is ported. `pnpm start:dev` runs it in workerd through the
 Cloudflare Vite plugin. `pnpm start:build` then `wrangler deploy` ships it.
 
-- **Ported:** the root document, the `(main)` layout (reused as-is), and the
-  GitHub skill Overview (`src/routes/_main/$org/$repo/$skillId/`). Hard loads,
-  client navigation and the live Convex parts work.
+- **Ported:** the root document, the `(main)` layout and its 404 page (both
+  reused as-is), and the GitHub skill page with all five tabs: Overview,
+  History, Stats, Security, Copies (`src/routes/_main/$org/$repo/$skillId/`).
+  Every tab reads the one cached server call, so switching tabs fetches
+  nothing. Each async Next tab component was split into a loader and a plain
+  `...View` component both apps render. Copies is untested with data: the dev
+  Convex deployment has no copy relationships.
 - **Shims instead of edits.** `vite.config.mts` aliases `next/link`,
   `next/navigation`, `next/cache`, `next/error`, `next/dynamic`,
   `convex/nextjs`, `server-only` and `@clerk/nextjs` to `src/shims/` or
@@ -535,10 +539,16 @@ max-age=0, must-revalidate` for browsers.
   `HTMLElement` during SSR. A shim checks for `window` instead.
 - **Local dev doesn't emulate Workers Cache**, so the hit rate and purges can
   only be measured on a real deploy.
-- **Bundle:** 2.4 MB gzipped for the Worker, under the 10 MB Workers Paid limit
-  (3 MB on Free).
-- **Not yet ported:** every other route, the tabs, OG images, the next/font
-  metric-matched fallback for Open Runde, OpenPanel, and the e2e suite.
+- **Bundle:** 3.1 MB gzipped for the Worker after the tabs (2.4 MB with the
+  Overview alone), under the 10 MB Workers Paid limit but already over the
+  3 MB Free limit. The jump is mostly the history diff viewer
+  (`@pierre/diffs` pulls the full Shiki bundle), which only ever runs in the
+  browser. Worth keeping it out of the server bundle.
+- **`@pierre/theming` bug:** it imports a Shiki theme that doesn't exist.
+  `vite.config.mts` aliases it, as `next.config.ts` does for Turbopack.
+- **Not yet ported:** every other route (including well-known `/site/` skill
+  pages), OG images, a metric-matched fallback font, OpenPanel, and the e2e
+  suite.
 
 ### Spike measurements (Dec 8 2026, `skillbundle.joncorone.workers.dev`)
 

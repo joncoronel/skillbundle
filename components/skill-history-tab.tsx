@@ -32,8 +32,35 @@ export async function SkillHistoryTab({
   if (!skill) notFound();
 
   return (
-    <SkillHistory
+    <SkillHistoryTabView
+      source={source}
+      skillId={skillId}
+      name={skill.name}
       versions={relations.versions}
+    />
+  );
+}
+
+/**
+ * The History tab given its data. Split from `SkillHistoryTab` so the
+ * TanStack Start route (src/routes, migration branch) renders the same markup
+ * from its loader data.
+ */
+export function SkillHistoryTabView({
+  source,
+  skillId,
+  name,
+  versions,
+}: {
+  source: string;
+  skillId: string;
+  name: string;
+  versions: Awaited<ReturnType<typeof loadSkillRelations>>["versions"];
+}) {
+  const skill = { name };
+  return (
+    <SkillHistory
+      versions={versions}
       className="mt-8"
       empty={
         <SkillTabEmpty

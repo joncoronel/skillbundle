@@ -36,6 +36,26 @@ export async function SkillStatsTab({
   if (!skill) notFound();
 
   return (
+    <SkillStatsTabView
+      source={source}
+      skillId={skillId}
+      isGitHubOnly={skill.isGitHubOnly ?? false}
+    />
+  );
+}
+
+/** The Stats tab given its data; shared with the TanStack Start route. */
+export function SkillStatsTabView({
+  source,
+  skillId,
+  isGitHubOnly,
+}: {
+  source: string;
+  skillId: string;
+  isGitHubOnly: boolean;
+}) {
+  const skill = { isGitHubOnly };
+  return (
     <SkillSection
       id="stats"
       title="Installs"

@@ -24,6 +24,7 @@ import { loadSkill } from "@/lib/skill-cache";
 import { skillHref, skillTabHref, type SkillTab } from "@/lib/skill-urls";
 import { skillPageDescription, skillPageTitle, skillTabTitle } from "@/lib/seo";
 import { NOT_FOUND_ROBOTS } from "@/lib/soft-404";
+import { TAB_COPY } from "@/lib/skill-tab-copy";
 
 /**
  * Everything the ten skill route files (five tabs x two route trees) have
@@ -32,40 +33,8 @@ import { NOT_FOUND_ROBOTS } from "@/lib/soft-404";
  * the external-link props the Overview needs.
  */
 
-const TAB_COPY: Record<
-  Exclude<SkillTab, "overview">,
-  { suffix: string; description: (name: string) => string; errorLabel: string }
-> = {
-  // `suffix` is the tab's word in the <title>. See skillTabTitle: the owner
-  // rides along in parentheses, because a tab title collides exactly as hard
-  // as an Overview does (56 pages would otherwise all be "skill-creator
-  // history | SkillBundle"). The tabs are robots-disallowed today, so this is
-  // insurance for if that ever changes rather than a live win.
-  history: {
-    suffix: "history",
-    description: (name) =>
-      `Every change SkillBundle has recorded to ${name}'s skill file.`,
-    errorLabel: "this skill's history",
-  },
-  stats: {
-    suffix: "stats",
-    description: (name) =>
-      `Install count and daily install history for ${name}, recorded once a day.`,
-    errorLabel: "this skill's stats",
-  },
-  security: {
-    suffix: "security",
-    description: (name) =>
-      `Security audit verdicts for ${name} from skills.sh's audit partners.`,
-    errorLabel: "this skill's security audits",
-  },
-  copies: {
-    suffix: "copies",
-    description: (name) =>
-      `Every repo publishing ${name}'s content, ranked by install count.`,
-    errorLabel: "this skill's copies",
-  },
-};
+// TAB_COPY lives in lib/skill-tab-copy.ts, shared with the TanStack Start
+// tab routes, which must not import this server-only module.
 
 /**
  * Metadata for any skill tab. Carries `openGraph.images` over from `parent`,
