@@ -544,7 +544,12 @@ max-age=0, must-revalidate` for browsers.
   Under the 10 MB Workers Paid limit, over the 3 MB Free one. The biggest
   single piece is the history diff viewer (`skill-history-diff`, ~200 KB
   gzipped), which only ever runs in the browser. Keeping it out of the server
-  bundle is the obvious cut.
+  bundle is the obvious cut: a Vite rule that gives the SSR build a stub for
+  `components/skill-history-diff.tsx`. **Deferred (Dec 8 2026)** until size
+  matters: it saves ~6%, gains no speed (the Worker never runs it), and the
+  rule is invisible from the component and silently stops matching if the
+  file is renamed. Revisit once the remaining routes are ported and the real
+  size is known.
 - **Shiki 4 (Dec 2026).** The diff viewer's `@pierre/theming` imports the
   `horizon-bright` theme, which `@shikijs/themes` has from 4.0. The app pinned
   Shiki 3.22, so both Next and Vite needed an alias. Upgrading removed both
