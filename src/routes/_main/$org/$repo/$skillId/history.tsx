@@ -1,33 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  SkillHistoryTabSkeleton,
-  SkillHistoryTabView,
-} from "@/components/skill-history-tab";
-import {
-  loadSkillTab,
-  skillTabHead,
-  SkillTabBoundary,
-  useSkillTabData,
-} from "~/lib/skill-tab";
+import { SkillHistoryTabSkeleton } from "@/components/skill-history-tab";
+import { loadSkillTab, SkillTabBody, skillTabHead } from "~/lib/skill-routes";
 
-export const Route = createFileRoute("/_main/$org/$repo/$skillId/history")({
-  loader: ({ context, params }) => loadSkillTab(context.queryClient, params),
-  head: ({ params, loaderData }) => skillTabHead("history", params, loaderData),
-  pendingComponent: SkillHistoryTabSkeleton,
-  component: HistoryTab,
+type Params = { org: string; repo: string; skillId: string };
+const ref = (params: Params) => ({
+  source: `${params.org}/${params.repo}`,
+  skillId: params.skillId,
 });
 
-function HistoryTab() {
-  const params = Route.useParams();
-  const { source, data } = useSkillTabData(params);
-  return (
-    <SkillTabBoundary tab="history">
-      <SkillHistoryTabView
-        source={source}
-        skillId={params.skillId}
-        name={data.skill.name}
-        versions={data.relations.versions}
-      />
-    </SkillTabBoundary>
-  );
+export const Route = createFileRoute("/_main/$org/$repo/$skillId/history")({
+  loader: ({ context, params }) =>
+    loadSkillTab(context.queryClient, ref(params), "history"),
+  head: ({ params, loaderData }) =>
+    skillTabHead("history", ref(params), loaderData),
+  pendingComponent: SkillHistoryTabSkeleton,
+  component: Page,
+});
+
+function Page() {
+  return <SkillTabBody tab="history" skillRef={ref(Route.useParams())} />;
 }

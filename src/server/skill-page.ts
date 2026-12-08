@@ -3,6 +3,7 @@ import { setResponseHeaders } from "@tanstack/react-start/server";
 import { loadAudits, loadSkill, loadSkillRelations } from "@/lib/skill-cache";
 import { skillPageTag } from "@/lib/cache-tags";
 import { isSafeSkillRef } from "@/lib/install-commands";
+import { loadWellKnownIndexes } from "@/lib/well-known-index";
 import { highlightMarkdownHast } from "./highlight-hast";
 import { skillPageCacheHeaders } from "./cache-headers";
 
@@ -16,6 +17,12 @@ import { skillPageCacheHeaders } from "./cache-headers";
  *
  * Install counts, rank and the sparkline are not here: they load live in the
  * browser (hooks/use-live-insights.ts), as they do on Next.
+ *
+ * `wellKnown` is the site's skills-index probe result, which decides whether a
+ * well-known skill's Overview can show an install command (convex/wellKnown.ts
+ * explains why it can't be derived). Empty for GitHub sources. On Next it had
+ * its own "days" lifetime under the catalog-wide skill-sync tag; here it lives
+ * as long as the page (a week). The probe runs weekly, so that is no worse.
  *
  * `starsFailed` tells the route to cache the page for an hour rather than a
  * week, so a failed GitHub call is retried soon (see cache-headers.ts). It is
@@ -31,12 +38,14 @@ export const getSkillPage = createServerFn({ method: "GET" })
   .handler(async ({ data: { source, skillId } }) => {
     if (!isSafeSkillRef(source, skillId)) return null;
 
-    const [skill, audits, relations, starsResult] = await Promise.all([
-      loadSkill(source, skillId),
-      loadAudits(source, skillId),
-      loadSkillRelations(source, skillId),
-      loadStars(source),
-    ]);
+    const [skill, audits, relations, starsResult, wellKnown] =
+      await Promise.all([
+        loadSkill(source, skillId),
+        loadAudits(source, skillId),
+        loadSkillRelations(source, skillId),
+        loadStars(source),
+        loadWellKnownIndexes(source),
+      ]);
     const starsFailed = starsResult === "failed";
 
     setResponseHeaders(
@@ -58,6 +67,7 @@ export const getSkillPage = createServerFn({ method: "GET" })
       relations,
       stars: starsFailed ? null : starsResult,
       starsFailed,
+      wellKnown,
       preHighlighted,
     };
   });

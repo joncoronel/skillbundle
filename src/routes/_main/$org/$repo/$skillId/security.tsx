@@ -1,34 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  SkillSecurityTabSkeleton,
-  SkillSecurityTabView,
-} from "@/components/skill-security-tab";
-import {
-  loadSkillTab,
-  skillTabHead,
-  SkillTabBoundary,
-  useSkillTabData,
-} from "~/lib/skill-tab";
+import { SkillSecurityTabSkeleton } from "@/components/skill-security-tab";
+import { loadSkillTab, SkillTabBody, skillTabHead } from "~/lib/skill-routes";
 
-export const Route = createFileRoute("/_main/$org/$repo/$skillId/security")({
-  loader: ({ context, params }) => loadSkillTab(context.queryClient, params),
-  head: ({ params, loaderData }) =>
-    skillTabHead("security", params, loaderData),
-  pendingComponent: SkillSecurityTabSkeleton,
-  component: SecurityTab,
+type Params = { org: string; repo: string; skillId: string };
+const ref = (params: Params) => ({
+  source: `${params.org}/${params.repo}`,
+  skillId: params.skillId,
 });
 
-function SecurityTab() {
-  const params = Route.useParams();
-  const { source, data } = useSkillTabData(params);
-  return (
-    <SkillTabBoundary tab="security">
-      <SkillSecurityTabView
-        source={source}
-        skillId={params.skillId}
-        isGitHubOnly={data.skill.isGitHubOnly ?? false}
-        audits={data.audits}
-      />
-    </SkillTabBoundary>
-  );
+export const Route = createFileRoute("/_main/$org/$repo/$skillId/security")({
+  loader: ({ context, params }) =>
+    loadSkillTab(context.queryClient, ref(params), "security"),
+  head: ({ params, loaderData }) =>
+    skillTabHead("security", ref(params), loaderData),
+  pendingComponent: SkillSecurityTabSkeleton,
+  component: Page,
+});
+
+function Page() {
+  return <SkillTabBody tab="security" skillRef={ref(Route.useParams())} />;
 }

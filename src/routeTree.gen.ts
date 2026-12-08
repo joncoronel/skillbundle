@@ -12,11 +12,17 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as MainRouteImport } from './routes/_main'
 import { Route as ApiRevalidateRouteImport } from './routes/api/revalidate'
 import { Route as MainOrgRepoSkillIdRouteRouteImport } from './routes/_main/$org/$repo/$skillId/route'
+import { Route as MainSiteSourceSkillIdRouteRouteImport } from './routes/_main/site/$source/$skillId/route'
 import { Route as MainOrgRepoSkillIdIndexRouteImport } from './routes/_main/$org/$repo/$skillId/index'
 import { Route as MainOrgRepoSkillIdCopiesRouteImport } from './routes/_main/$org/$repo/$skillId/copies'
 import { Route as MainOrgRepoSkillIdHistoryRouteImport } from './routes/_main/$org/$repo/$skillId/history'
 import { Route as MainOrgRepoSkillIdSecurityRouteImport } from './routes/_main/$org/$repo/$skillId/security'
 import { Route as MainOrgRepoSkillIdStatsRouteImport } from './routes/_main/$org/$repo/$skillId/stats'
+import { Route as MainSiteSourceSkillIdIndexRouteImport } from './routes/_main/site/$source/$skillId/index'
+import { Route as MainSiteSourceSkillIdCopiesRouteImport } from './routes/_main/site/$source/$skillId/copies'
+import { Route as MainSiteSourceSkillIdHistoryRouteImport } from './routes/_main/site/$source/$skillId/history'
+import { Route as MainSiteSourceSkillIdSecurityRouteImport } from './routes/_main/site/$source/$skillId/security'
+import { Route as MainSiteSourceSkillIdStatsRouteImport } from './routes/_main/site/$source/$skillId/stats'
 
 const MainRoute = MainRouteImport.update({
   id: '/_main',
@@ -32,6 +38,12 @@ const MainOrgRepoSkillIdRouteRoute = MainOrgRepoSkillIdRouteRouteImport.update({
   path: '/$org/$repo/$skillId',
   getParentRoute: () => MainRoute,
 } as any)
+const MainSiteSourceSkillIdRouteRoute =
+  MainSiteSourceSkillIdRouteRouteImport.update({
+    id: '/site/$source/$skillId',
+    path: '/site/$source/$skillId',
+    getParentRoute: () => MainRoute,
+  } as any)
 const MainOrgRepoSkillIdIndexRoute = MainOrgRepoSkillIdIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -60,16 +72,52 @@ const MainOrgRepoSkillIdStatsRoute = MainOrgRepoSkillIdStatsRouteImport.update({
   path: '/stats',
   getParentRoute: () => MainOrgRepoSkillIdRouteRoute,
 } as any)
+const MainSiteSourceSkillIdIndexRoute =
+  MainSiteSourceSkillIdIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => MainSiteSourceSkillIdRouteRoute,
+  } as any)
+const MainSiteSourceSkillIdCopiesRoute =
+  MainSiteSourceSkillIdCopiesRouteImport.update({
+    id: '/copies',
+    path: '/copies',
+    getParentRoute: () => MainSiteSourceSkillIdRouteRoute,
+  } as any)
+const MainSiteSourceSkillIdHistoryRoute =
+  MainSiteSourceSkillIdHistoryRouteImport.update({
+    id: '/history',
+    path: '/history',
+    getParentRoute: () => MainSiteSourceSkillIdRouteRoute,
+  } as any)
+const MainSiteSourceSkillIdSecurityRoute =
+  MainSiteSourceSkillIdSecurityRouteImport.update({
+    id: '/security',
+    path: '/security',
+    getParentRoute: () => MainSiteSourceSkillIdRouteRoute,
+  } as any)
+const MainSiteSourceSkillIdStatsRoute =
+  MainSiteSourceSkillIdStatsRouteImport.update({
+    id: '/stats',
+    path: '/stats',
+    getParentRoute: () => MainSiteSourceSkillIdRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof MainRouteWithChildren
   '/api/revalidate': typeof ApiRevalidateRoute
   '/$org/$repo/$skillId': typeof MainOrgRepoSkillIdRouteRouteWithChildren
+  '/site/$source/$skillId': typeof MainSiteSourceSkillIdRouteRouteWithChildren
   '/$org/$repo/$skillId/copies': typeof MainOrgRepoSkillIdCopiesRoute
   '/$org/$repo/$skillId/history': typeof MainOrgRepoSkillIdHistoryRoute
   '/$org/$repo/$skillId/security': typeof MainOrgRepoSkillIdSecurityRoute
   '/$org/$repo/$skillId/stats': typeof MainOrgRepoSkillIdStatsRoute
+  '/site/$source/$skillId/copies': typeof MainSiteSourceSkillIdCopiesRoute
+  '/site/$source/$skillId/history': typeof MainSiteSourceSkillIdHistoryRoute
+  '/site/$source/$skillId/security': typeof MainSiteSourceSkillIdSecurityRoute
+  '/site/$source/$skillId/stats': typeof MainSiteSourceSkillIdStatsRoute
   '/$org/$repo/$skillId/': typeof MainOrgRepoSkillIdIndexRoute
+  '/site/$source/$skillId/': typeof MainSiteSourceSkillIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof MainRouteWithChildren
@@ -78,18 +126,29 @@ export interface FileRoutesByTo {
   '/$org/$repo/$skillId/history': typeof MainOrgRepoSkillIdHistoryRoute
   '/$org/$repo/$skillId/security': typeof MainOrgRepoSkillIdSecurityRoute
   '/$org/$repo/$skillId/stats': typeof MainOrgRepoSkillIdStatsRoute
+  '/site/$source/$skillId/copies': typeof MainSiteSourceSkillIdCopiesRoute
+  '/site/$source/$skillId/history': typeof MainSiteSourceSkillIdHistoryRoute
+  '/site/$source/$skillId/security': typeof MainSiteSourceSkillIdSecurityRoute
+  '/site/$source/$skillId/stats': typeof MainSiteSourceSkillIdStatsRoute
   '/$org/$repo/$skillId': typeof MainOrgRepoSkillIdIndexRoute
+  '/site/$source/$skillId': typeof MainSiteSourceSkillIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_main': typeof MainRouteWithChildren
   '/api/revalidate': typeof ApiRevalidateRoute
   '/_main/$org/$repo/$skillId': typeof MainOrgRepoSkillIdRouteRouteWithChildren
+  '/_main/site/$source/$skillId': typeof MainSiteSourceSkillIdRouteRouteWithChildren
   '/_main/$org/$repo/$skillId/copies': typeof MainOrgRepoSkillIdCopiesRoute
   '/_main/$org/$repo/$skillId/history': typeof MainOrgRepoSkillIdHistoryRoute
   '/_main/$org/$repo/$skillId/security': typeof MainOrgRepoSkillIdSecurityRoute
   '/_main/$org/$repo/$skillId/stats': typeof MainOrgRepoSkillIdStatsRoute
+  '/_main/site/$source/$skillId/copies': typeof MainSiteSourceSkillIdCopiesRoute
+  '/_main/site/$source/$skillId/history': typeof MainSiteSourceSkillIdHistoryRoute
+  '/_main/site/$source/$skillId/security': typeof MainSiteSourceSkillIdSecurityRoute
+  '/_main/site/$source/$skillId/stats': typeof MainSiteSourceSkillIdStatsRoute
   '/_main/$org/$repo/$skillId/': typeof MainOrgRepoSkillIdIndexRoute
+  '/_main/site/$source/$skillId/': typeof MainSiteSourceSkillIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -97,11 +156,17 @@ export interface FileRouteTypes {
     | '/'
     | '/api/revalidate'
     | '/$org/$repo/$skillId'
+    | '/site/$source/$skillId'
     | '/$org/$repo/$skillId/copies'
     | '/$org/$repo/$skillId/history'
     | '/$org/$repo/$skillId/security'
     | '/$org/$repo/$skillId/stats'
+    | '/site/$source/$skillId/copies'
+    | '/site/$source/$skillId/history'
+    | '/site/$source/$skillId/security'
+    | '/site/$source/$skillId/stats'
     | '/$org/$repo/$skillId/'
+    | '/site/$source/$skillId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -110,17 +175,28 @@ export interface FileRouteTypes {
     | '/$org/$repo/$skillId/history'
     | '/$org/$repo/$skillId/security'
     | '/$org/$repo/$skillId/stats'
+    | '/site/$source/$skillId/copies'
+    | '/site/$source/$skillId/history'
+    | '/site/$source/$skillId/security'
+    | '/site/$source/$skillId/stats'
     | '/$org/$repo/$skillId'
+    | '/site/$source/$skillId'
   id:
     | '__root__'
     | '/_main'
     | '/api/revalidate'
     | '/_main/$org/$repo/$skillId'
+    | '/_main/site/$source/$skillId'
     | '/_main/$org/$repo/$skillId/copies'
     | '/_main/$org/$repo/$skillId/history'
     | '/_main/$org/$repo/$skillId/security'
     | '/_main/$org/$repo/$skillId/stats'
+    | '/_main/site/$source/$skillId/copies'
+    | '/_main/site/$source/$skillId/history'
+    | '/_main/site/$source/$skillId/security'
+    | '/_main/site/$source/$skillId/stats'
     | '/_main/$org/$repo/$skillId/'
+    | '/_main/site/$source/$skillId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -149,6 +225,13 @@ declare module '@tanstack/react-router' {
       path: '/$org/$repo/$skillId'
       fullPath: '/$org/$repo/$skillId'
       preLoaderRoute: typeof MainOrgRepoSkillIdRouteRouteImport
+      parentRoute: typeof MainRoute
+    }
+    '/_main/site/$source/$skillId': {
+      id: '/_main/site/$source/$skillId'
+      path: '/site/$source/$skillId'
+      fullPath: '/site/$source/$skillId'
+      preLoaderRoute: typeof MainSiteSourceSkillIdRouteRouteImport
       parentRoute: typeof MainRoute
     }
     '/_main/$org/$repo/$skillId/': {
@@ -186,6 +269,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MainOrgRepoSkillIdStatsRouteImport
       parentRoute: typeof MainOrgRepoSkillIdRouteRoute
     }
+    '/_main/site/$source/$skillId/': {
+      id: '/_main/site/$source/$skillId/'
+      path: '/'
+      fullPath: '/site/$source/$skillId/'
+      preLoaderRoute: typeof MainSiteSourceSkillIdIndexRouteImport
+      parentRoute: typeof MainSiteSourceSkillIdRouteRoute
+    }
+    '/_main/site/$source/$skillId/copies': {
+      id: '/_main/site/$source/$skillId/copies'
+      path: '/copies'
+      fullPath: '/site/$source/$skillId/copies'
+      preLoaderRoute: typeof MainSiteSourceSkillIdCopiesRouteImport
+      parentRoute: typeof MainSiteSourceSkillIdRouteRoute
+    }
+    '/_main/site/$source/$skillId/history': {
+      id: '/_main/site/$source/$skillId/history'
+      path: '/history'
+      fullPath: '/site/$source/$skillId/history'
+      preLoaderRoute: typeof MainSiteSourceSkillIdHistoryRouteImport
+      parentRoute: typeof MainSiteSourceSkillIdRouteRoute
+    }
+    '/_main/site/$source/$skillId/security': {
+      id: '/_main/site/$source/$skillId/security'
+      path: '/security'
+      fullPath: '/site/$source/$skillId/security'
+      preLoaderRoute: typeof MainSiteSourceSkillIdSecurityRouteImport
+      parentRoute: typeof MainSiteSourceSkillIdRouteRoute
+    }
+    '/_main/site/$source/$skillId/stats': {
+      id: '/_main/site/$source/$skillId/stats'
+      path: '/stats'
+      fullPath: '/site/$source/$skillId/stats'
+      preLoaderRoute: typeof MainSiteSourceSkillIdStatsRouteImport
+      parentRoute: typeof MainSiteSourceSkillIdRouteRoute
+    }
   }
 }
 
@@ -211,12 +329,36 @@ const MainOrgRepoSkillIdRouteRouteWithChildren =
     MainOrgRepoSkillIdRouteRouteChildren,
   )
 
+interface MainSiteSourceSkillIdRouteRouteChildren {
+  MainSiteSourceSkillIdCopiesRoute: typeof MainSiteSourceSkillIdCopiesRoute
+  MainSiteSourceSkillIdHistoryRoute: typeof MainSiteSourceSkillIdHistoryRoute
+  MainSiteSourceSkillIdSecurityRoute: typeof MainSiteSourceSkillIdSecurityRoute
+  MainSiteSourceSkillIdStatsRoute: typeof MainSiteSourceSkillIdStatsRoute
+  MainSiteSourceSkillIdIndexRoute: typeof MainSiteSourceSkillIdIndexRoute
+}
+
+const MainSiteSourceSkillIdRouteRouteChildren: MainSiteSourceSkillIdRouteRouteChildren =
+  {
+    MainSiteSourceSkillIdCopiesRoute: MainSiteSourceSkillIdCopiesRoute,
+    MainSiteSourceSkillIdHistoryRoute: MainSiteSourceSkillIdHistoryRoute,
+    MainSiteSourceSkillIdSecurityRoute: MainSiteSourceSkillIdSecurityRoute,
+    MainSiteSourceSkillIdStatsRoute: MainSiteSourceSkillIdStatsRoute,
+    MainSiteSourceSkillIdIndexRoute: MainSiteSourceSkillIdIndexRoute,
+  }
+
+const MainSiteSourceSkillIdRouteRouteWithChildren =
+  MainSiteSourceSkillIdRouteRoute._addFileChildren(
+    MainSiteSourceSkillIdRouteRouteChildren,
+  )
+
 interface MainRouteChildren {
   MainOrgRepoSkillIdRouteRoute: typeof MainOrgRepoSkillIdRouteRouteWithChildren
+  MainSiteSourceSkillIdRouteRoute: typeof MainSiteSourceSkillIdRouteRouteWithChildren
 }
 
 const MainRouteChildren: MainRouteChildren = {
   MainOrgRepoSkillIdRouteRoute: MainOrgRepoSkillIdRouteRouteWithChildren,
+  MainSiteSourceSkillIdRouteRoute: MainSiteSourceSkillIdRouteRouteWithChildren,
 }
 
 const MainRouteWithChildren = MainRoute._addFileChildren(MainRouteChildren)

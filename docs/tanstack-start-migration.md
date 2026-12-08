@@ -508,8 +508,10 @@ until each route is ported. `pnpm start:dev` runs it in workerd through the
 Cloudflare Vite plugin. `pnpm start:build` then `wrangler deploy` ships it.
 
 - **Ported:** the root document, the `(main)` layout and its 404 page (both
-  reused as-is), and the GitHub skill page with all five tabs: Overview,
-  History, Stats, Security, Copies (`src/routes/_main/$org/$repo/$skillId/`).
+  reused as-is), and both kinds of skill page with all five tabs (Overview,
+  History, Stats, Security, Copies): GitHub (`/$org/$repo/$skillId`) and
+  well-known (`/site/$source/$skillId`). Both trees' route files are a few
+  lines each; the shared pieces are in `src/lib/skill-routes.tsx`.
   Every tab reads the one cached server call, so switching tabs fetches
   nothing. Each async Next tab component was split into a loader and a plain
   `...View` component both apps render. Copies is untested with data: the dev
@@ -554,8 +556,15 @@ max-age=0, must-revalidate` for browsers.
   `horizon-bright` theme, which `@shikijs/themes` has from 4.0. The app pinned
   Shiki 3.22, so both Next and Vite needed an alias. Upgrading removed both
   aliases and the second Shiki copy.
-- **Not yet ported:** every other route (including well-known `/site/` skill
-  pages), OG images, a metric-matched fallback font, OpenPanel, and the e2e
+- **Well-known index:** a well-known Overview needs the site's skills-index
+  probe result to show an install command. It rides in the cached skill page
+  call, so it lives a week with the page (on Next: days, under the
+  catalog-wide `skill-sync` tag). The probe runs weekly, so no worse.
+- **Each page's HTML carries the full skill data** for the browser to pick
+  up (SKILL.md text and the highlighted code tree), tabs included. That is
+  9-21 KB gzipped per page, so it was left alone. If it grows, split the
+  heavy fields into an Overview-only query.
+- **Not yet ported:** every other route, OG images, a metric-matched fallback font, OpenPanel, and the e2e
   suite.
 
 ### Spike measurements (Dec 8 2026, `skillbundle.joncorone.workers.dev`)
