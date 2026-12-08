@@ -582,9 +582,14 @@ browser lifetimes, because a browser holding a failed answer kept hiding the
 stars after the edge had a good one. With the token set, rebuilding a whole
 page now and then is the cheaper trade.
 
-The short-lifetime path is not verified live: with the token GitHub
-succeeds, and Cloudflare strips the edge header before the response leaves
-it.
+**Verified live (Dec 8 2026).** Cloudflare strips the edge header, so
+responses also carry `X-Cache-Policy: week | hour`, which it passes through.
+With `GITHUB_TOKEN` set to a junk value (GitHub then answers 401), both
+pages and the client-navigation data call came back without stars, marked
+`hour`, and cached (MISS, then HIT). With the real token restored they were
+`week` with stars. Not checked: Cloudflare actually expiring an `hour` entry
+after an hour. That relies on Cloudflare honouring the header, as its docs
+say it does.
 
 The general rule for the port: anything on a page that can fail or change on
 its own schedule either shortens the page's lifetime when it fails, or moves

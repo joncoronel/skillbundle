@@ -16,6 +16,10 @@
  *   one-hour life through `cacheLife`; a whole-page cache can only shorten
  *   the whole page, so the next rebuild retries it. The page itself is fine
  *   to show meanwhile, just without the stars.
+ * - `X-Cache-Policy` (`week` or `hour`) says which of the two this response
+ *   asked for. Cloudflare strips the header above, so without this nothing
+ *   outside the Worker can tell. Cached along with the page, so a HIT shows
+ *   the policy the entry was stored under.
  */
 export function skillPageCacheHeaders(
   tag: string,
@@ -26,6 +30,7 @@ export function skillPageCacheHeaders(
       ? "public, max-age=3600, stale-while-revalidate=3600"
       : "public, max-age=604800, stale-while-revalidate=2592000",
     "Cache-Control": "public, max-age=0, must-revalidate",
+    "X-Cache-Policy": short ? "hour" : "week",
   };
   if (/^[\x21-\x7e]{1,1024}$/.test(tag) && !tag.includes(",")) {
     headers["Cache-Tag"] = tag;
