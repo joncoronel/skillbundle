@@ -9,9 +9,22 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as MainRouteImport } from './routes/_main'
+import { Route as MainAddRouteImport } from './routes/_main/add'
+import { Route as MainCompareRouteImport } from './routes/_main/compare'
+import { Route as MainDashboardRouteImport } from './routes/_main/dashboard'
+import { Route as MainPricingRouteImport } from './routes/_main/pricing'
+import { Route as MainPrivacyRouteImport } from './routes/_main/privacy'
+import { Route as MainTermsRouteImport } from './routes/_main/terms'
 import { Route as ApiRevalidateRouteImport } from './routes/api/revalidate'
+import { Route as AuthSignInIndexRouteImport } from './routes/_auth/sign-in/index'
+import { Route as AuthSignInResetRouteImport } from './routes/_auth/sign-in/reset'
+import { Route as AuthSignInSsoCallbackRouteImport } from './routes/_auth/sign-in/sso-callback'
+import { Route as AuthSignUpIndexRouteImport } from './routes/_auth/sign-up/index'
+import { Route as AuthSignUpSsoCallbackRouteImport } from './routes/_auth/sign-up/sso-callback'
 import { Route as MainOrgIndexRouteImport } from './routes/_main/$org/index'
+import { Route as MainBundleLocalRouteImport } from './routes/_main/bundle/local'
 import { Route as MainOrgRepoIndexRouteImport } from './routes/_main/$org/$repo/index'
 import { Route as MainOrgRepoSkillIdRouteRouteImport } from './routes/_main/$org/$repo/$skillId/route'
 import { Route as MainSiteSourceIndexRouteImport } from './routes/_main/site/$source/index'
@@ -27,18 +40,82 @@ import { Route as MainSiteSourceSkillIdHistoryRouteImport } from './routes/_main
 import { Route as MainSiteSourceSkillIdSecurityRouteImport } from './routes/_main/site/$source/$skillId/security'
 import { Route as MainSiteSourceSkillIdStatsRouteImport } from './routes/_main/site/$source/$skillId/stats'
 
+const AuthRoute = AuthRouteImport.update({
+  id: '/_auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MainRoute = MainRouteImport.update({
   id: '/_main',
   getParentRoute: () => rootRouteImport,
+} as any)
+const MainAddRoute = MainAddRouteImport.update({
+  id: '/add',
+  path: '/add',
+  getParentRoute: () => MainRoute,
+} as any)
+const MainCompareRoute = MainCompareRouteImport.update({
+  id: '/compare',
+  path: '/compare',
+  getParentRoute: () => MainRoute,
+} as any)
+const MainDashboardRoute = MainDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => MainRoute,
+} as any)
+const MainPricingRoute = MainPricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
+  getParentRoute: () => MainRoute,
+} as any)
+const MainPrivacyRoute = MainPrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => MainRoute,
+} as any)
+const MainTermsRoute = MainTermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => MainRoute,
 } as any)
 const ApiRevalidateRoute = ApiRevalidateRouteImport.update({
   id: '/api/revalidate',
   path: '/api/revalidate',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthSignInIndexRoute = AuthSignInIndexRouteImport.update({
+  id: '/sign-in/',
+  path: '/sign-in/',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthSignInResetRoute = AuthSignInResetRouteImport.update({
+  id: '/sign-in/reset',
+  path: '/sign-in/reset',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthSignInSsoCallbackRoute = AuthSignInSsoCallbackRouteImport.update({
+  id: '/sign-in/sso-callback',
+  path: '/sign-in/sso-callback',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthSignUpIndexRoute = AuthSignUpIndexRouteImport.update({
+  id: '/sign-up/',
+  path: '/sign-up/',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthSignUpSsoCallbackRoute = AuthSignUpSsoCallbackRouteImport.update({
+  id: '/sign-up/sso-callback',
+  path: '/sign-up/sso-callback',
+  getParentRoute: () => AuthRoute,
+} as any)
 const MainOrgIndexRoute = MainOrgIndexRouteImport.update({
   id: '/$org/',
   path: '/$org/',
+  getParentRoute: () => MainRoute,
+} as any)
+const MainBundleLocalRoute = MainBundleLocalRouteImport.update({
+  id: '/bundle/local',
+  path: '/bundle/local',
   getParentRoute: () => MainRoute,
 } as any)
 const MainOrgRepoIndexRoute = MainOrgRepoIndexRouteImport.update({
@@ -123,7 +200,19 @@ const MainSiteSourceSkillIdStatsRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof MainRouteWithChildren
+  '/add': typeof MainAddRoute
+  '/compare': typeof MainCompareRoute
+  '/dashboard': typeof MainDashboardRoute
+  '/pricing': typeof MainPricingRoute
+  '/privacy': typeof MainPrivacyRoute
+  '/terms': typeof MainTermsRoute
   '/api/revalidate': typeof ApiRevalidateRoute
+  '/sign-in/reset': typeof AuthSignInResetRoute
+  '/sign-in/sso-callback': typeof AuthSignInSsoCallbackRoute
+  '/sign-up/sso-callback': typeof AuthSignUpSsoCallbackRoute
+  '/bundle/local': typeof MainBundleLocalRoute
+  '/sign-in/': typeof AuthSignInIndexRoute
+  '/sign-up/': typeof AuthSignUpIndexRoute
   '/$org/': typeof MainOrgIndexRoute
   '/$org/$repo/$skillId': typeof MainOrgRepoSkillIdRouteRouteWithChildren
   '/site/$source/$skillId': typeof MainSiteSourceSkillIdRouteRouteWithChildren
@@ -142,7 +231,19 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof MainRouteWithChildren
+  '/add': typeof MainAddRoute
+  '/compare': typeof MainCompareRoute
+  '/dashboard': typeof MainDashboardRoute
+  '/pricing': typeof MainPricingRoute
+  '/privacy': typeof MainPrivacyRoute
+  '/terms': typeof MainTermsRoute
   '/api/revalidate': typeof ApiRevalidateRoute
+  '/sign-in/reset': typeof AuthSignInResetRoute
+  '/sign-in/sso-callback': typeof AuthSignInSsoCallbackRoute
+  '/sign-up/sso-callback': typeof AuthSignUpSsoCallbackRoute
+  '/bundle/local': typeof MainBundleLocalRoute
+  '/sign-in': typeof AuthSignInIndexRoute
+  '/sign-up': typeof AuthSignUpIndexRoute
   '/$org': typeof MainOrgIndexRoute
   '/$org/$repo': typeof MainOrgRepoIndexRoute
   '/site/$source': typeof MainSiteSourceIndexRoute
@@ -159,8 +260,21 @@ export interface FileRoutesByTo {
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/_auth': typeof AuthRouteWithChildren
   '/_main': typeof MainRouteWithChildren
+  '/_main/add': typeof MainAddRoute
+  '/_main/compare': typeof MainCompareRoute
+  '/_main/dashboard': typeof MainDashboardRoute
+  '/_main/pricing': typeof MainPricingRoute
+  '/_main/privacy': typeof MainPrivacyRoute
+  '/_main/terms': typeof MainTermsRoute
   '/api/revalidate': typeof ApiRevalidateRoute
+  '/_auth/sign-in/reset': typeof AuthSignInResetRoute
+  '/_auth/sign-in/sso-callback': typeof AuthSignInSsoCallbackRoute
+  '/_auth/sign-up/sso-callback': typeof AuthSignUpSsoCallbackRoute
+  '/_main/bundle/local': typeof MainBundleLocalRoute
+  '/_auth/sign-in/': typeof AuthSignInIndexRoute
+  '/_auth/sign-up/': typeof AuthSignUpIndexRoute
   '/_main/$org/': typeof MainOrgIndexRoute
   '/_main/$org/$repo/$skillId': typeof MainOrgRepoSkillIdRouteRouteWithChildren
   '/_main/site/$source/$skillId': typeof MainSiteSourceSkillIdRouteRouteWithChildren
@@ -181,7 +295,19 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/add'
+    | '/compare'
+    | '/dashboard'
+    | '/pricing'
+    | '/privacy'
+    | '/terms'
     | '/api/revalidate'
+    | '/sign-in/reset'
+    | '/sign-in/sso-callback'
+    | '/sign-up/sso-callback'
+    | '/bundle/local'
+    | '/sign-in/'
+    | '/sign-up/'
     | '/$org/'
     | '/$org/$repo/$skillId'
     | '/site/$source/$skillId'
@@ -200,7 +326,19 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/add'
+    | '/compare'
+    | '/dashboard'
+    | '/pricing'
+    | '/privacy'
+    | '/terms'
     | '/api/revalidate'
+    | '/sign-in/reset'
+    | '/sign-in/sso-callback'
+    | '/sign-up/sso-callback'
+    | '/bundle/local'
+    | '/sign-in'
+    | '/sign-up'
     | '/$org'
     | '/$org/$repo'
     | '/site/$source'
@@ -216,8 +354,21 @@ export interface FileRouteTypes {
     | '/site/$source/$skillId'
   id:
     | '__root__'
+    | '/_auth'
     | '/_main'
+    | '/_main/add'
+    | '/_main/compare'
+    | '/_main/dashboard'
+    | '/_main/pricing'
+    | '/_main/privacy'
+    | '/_main/terms'
     | '/api/revalidate'
+    | '/_auth/sign-in/reset'
+    | '/_auth/sign-in/sso-callback'
+    | '/_auth/sign-up/sso-callback'
+    | '/_main/bundle/local'
+    | '/_auth/sign-in/'
+    | '/_auth/sign-up/'
     | '/_main/$org/'
     | '/_main/$org/$repo/$skillId'
     | '/_main/site/$source/$skillId'
@@ -236,18 +387,68 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  AuthRoute: typeof AuthRouteWithChildren
   MainRoute: typeof MainRouteWithChildren
   ApiRevalidateRoute: typeof ApiRevalidateRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/_auth': {
+      id: '/_auth'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_main': {
       id: '/_main'
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof MainRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_main/add': {
+      id: '/_main/add'
+      path: '/add'
+      fullPath: '/add'
+      preLoaderRoute: typeof MainAddRouteImport
+      parentRoute: typeof MainRoute
+    }
+    '/_main/compare': {
+      id: '/_main/compare'
+      path: '/compare'
+      fullPath: '/compare'
+      preLoaderRoute: typeof MainCompareRouteImport
+      parentRoute: typeof MainRoute
+    }
+    '/_main/dashboard': {
+      id: '/_main/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof MainDashboardRouteImport
+      parentRoute: typeof MainRoute
+    }
+    '/_main/pricing': {
+      id: '/_main/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof MainPricingRouteImport
+      parentRoute: typeof MainRoute
+    }
+    '/_main/privacy': {
+      id: '/_main/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof MainPrivacyRouteImport
+      parentRoute: typeof MainRoute
+    }
+    '/_main/terms': {
+      id: '/_main/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof MainTermsRouteImport
+      parentRoute: typeof MainRoute
     }
     '/api/revalidate': {
       id: '/api/revalidate'
@@ -256,11 +457,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiRevalidateRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_auth/sign-in/': {
+      id: '/_auth/sign-in/'
+      path: '/sign-in'
+      fullPath: '/sign-in/'
+      preLoaderRoute: typeof AuthSignInIndexRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/sign-in/reset': {
+      id: '/_auth/sign-in/reset'
+      path: '/sign-in/reset'
+      fullPath: '/sign-in/reset'
+      preLoaderRoute: typeof AuthSignInResetRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/sign-in/sso-callback': {
+      id: '/_auth/sign-in/sso-callback'
+      path: '/sign-in/sso-callback'
+      fullPath: '/sign-in/sso-callback'
+      preLoaderRoute: typeof AuthSignInSsoCallbackRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/sign-up/': {
+      id: '/_auth/sign-up/'
+      path: '/sign-up'
+      fullPath: '/sign-up/'
+      preLoaderRoute: typeof AuthSignUpIndexRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/sign-up/sso-callback': {
+      id: '/_auth/sign-up/sso-callback'
+      path: '/sign-up/sso-callback'
+      fullPath: '/sign-up/sso-callback'
+      preLoaderRoute: typeof AuthSignUpSsoCallbackRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/_main/$org/': {
       id: '/_main/$org/'
       path: '/$org'
       fullPath: '/$org/'
       preLoaderRoute: typeof MainOrgIndexRouteImport
+      parentRoute: typeof MainRoute
+    }
+    '/_main/bundle/local': {
+      id: '/_main/bundle/local'
+      path: '/bundle/local'
+      fullPath: '/bundle/local'
+      preLoaderRoute: typeof MainBundleLocalRouteImport
       parentRoute: typeof MainRoute
     }
     '/_main/$org/$repo/': {
@@ -364,6 +607,24 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthRouteChildren {
+  AuthSignInResetRoute: typeof AuthSignInResetRoute
+  AuthSignInSsoCallbackRoute: typeof AuthSignInSsoCallbackRoute
+  AuthSignUpSsoCallbackRoute: typeof AuthSignUpSsoCallbackRoute
+  AuthSignInIndexRoute: typeof AuthSignInIndexRoute
+  AuthSignUpIndexRoute: typeof AuthSignUpIndexRoute
+}
+
+const AuthRouteChildren: AuthRouteChildren = {
+  AuthSignInResetRoute: AuthSignInResetRoute,
+  AuthSignInSsoCallbackRoute: AuthSignInSsoCallbackRoute,
+  AuthSignUpSsoCallbackRoute: AuthSignUpSsoCallbackRoute,
+  AuthSignInIndexRoute: AuthSignInIndexRoute,
+  AuthSignUpIndexRoute: AuthSignUpIndexRoute,
+}
+
+const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
+
 interface MainOrgRepoSkillIdRouteRouteChildren {
   MainOrgRepoSkillIdCopiesRoute: typeof MainOrgRepoSkillIdCopiesRoute
   MainOrgRepoSkillIdHistoryRoute: typeof MainOrgRepoSkillIdHistoryRoute
@@ -409,6 +670,13 @@ const MainSiteSourceSkillIdRouteRouteWithChildren =
   )
 
 interface MainRouteChildren {
+  MainAddRoute: typeof MainAddRoute
+  MainCompareRoute: typeof MainCompareRoute
+  MainDashboardRoute: typeof MainDashboardRoute
+  MainPricingRoute: typeof MainPricingRoute
+  MainPrivacyRoute: typeof MainPrivacyRoute
+  MainTermsRoute: typeof MainTermsRoute
+  MainBundleLocalRoute: typeof MainBundleLocalRoute
   MainOrgIndexRoute: typeof MainOrgIndexRoute
   MainOrgRepoSkillIdRouteRoute: typeof MainOrgRepoSkillIdRouteRouteWithChildren
   MainSiteSourceSkillIdRouteRoute: typeof MainSiteSourceSkillIdRouteRouteWithChildren
@@ -417,6 +685,13 @@ interface MainRouteChildren {
 }
 
 const MainRouteChildren: MainRouteChildren = {
+  MainAddRoute: MainAddRoute,
+  MainCompareRoute: MainCompareRoute,
+  MainDashboardRoute: MainDashboardRoute,
+  MainPricingRoute: MainPricingRoute,
+  MainPrivacyRoute: MainPrivacyRoute,
+  MainTermsRoute: MainTermsRoute,
+  MainBundleLocalRoute: MainBundleLocalRoute,
   MainOrgIndexRoute: MainOrgIndexRoute,
   MainOrgRepoSkillIdRouteRoute: MainOrgRepoSkillIdRouteRouteWithChildren,
   MainSiteSourceSkillIdRouteRoute: MainSiteSourceSkillIdRouteRouteWithChildren,
@@ -427,6 +702,7 @@ const MainRouteChildren: MainRouteChildren = {
 const MainRouteWithChildren = MainRoute._addFileChildren(MainRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
+  AuthRoute: AuthRouteWithChildren,
   MainRoute: MainRouteWithChildren,
   ApiRevalidateRoute: ApiRevalidateRoute,
 }

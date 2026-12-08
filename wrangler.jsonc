@@ -8,10 +8,11 @@
   // response's Cache-Control / CDN-Cache-Control headers and purged by
   // Cache-Tag (src/routes/api/revalidate.ts).
   //
-  // No `cross_version_cache`, deliberately. With it, entries survive a deploy,
-  // but a cached page would still reference the previous build's hashed JS,
-  // which the new version no longer serves. So each deploy starts cold, like
-  // Vercel today. A miss here costs only CPU, not a write fee.
+  // No `cross_version_cache`, deliberately: with it, entries survive a deploy
+  // and cached HTML would reference the previous build's hashed JS. Even
+  // without it, a deploy did not reliably start cold (measured Dec 8 2026), so
+  // `pnpm start:deploy` purges everything afterwards
+  // (scripts/purge-workers-cache.mjs). A miss costs only CPU, not a write fee.
   "cache": { "enabled": true },
   "observability": { "enabled": true },
 }

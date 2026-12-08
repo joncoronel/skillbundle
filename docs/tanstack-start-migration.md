@@ -512,6 +512,17 @@ Cloudflare Vite plugin. `pnpm start:build` then `wrangler deploy` ships it.
   History, Stats, Security, Copies): GitHub (`/$org/$repo/$skillId`) and
   well-known (`/site/$source/$skillId`). Both trees' route files are a few
   lines each; the shared pieces are in `src/lib/skill-routes.tsx`.
+  Group A too: pricing, privacy, terms, add, dashboard, compare,
+  bundle/local, sign-in (with reset) and sign-up (with both OAuth callbacks).
+  Their routes render the Next page component as-is, and
+  `src/lib/next-metadata.ts` turns its `metadata` export into `head()`.
+  Cached a week with no tag (`staticPageCacheHeaders`). Signing in works end
+  to end: Clerk's form, the new-device email code, then Convex reports the
+  session as authenticated and the dashboard shows the signed-in view.
+  Clerk's sign-up CAPTCHA (Turnstile) would not load in the in-app browser
+  pane; it worked in a normal browser. `@clerk/react` doesn't read
+  `NEXT_PUBLIC_CLERK_SIGN_*_URL`, so src/providers.tsx passes them, plus
+  router hooks so Clerk's redirects stay client-side.
   Also the three listing pages: org (`/$org`), repo (`/$org/$repo`) and
   well-known site (`/site/$source`). Their markup moved into
   `components/listing-pages.tsx`, which the Next pages now render too.
@@ -537,8 +548,19 @@ stale-while-revalidate=2592000` for Workers Cache, and `Cache-Control: public,
 max-age=0, must-revalidate` for browsers.
 - **Purge:** `src/routes/api/revalidate.ts` keeps the Next route's request
   contract and purges by tag in batches of 100.
-- **Deploys start cold.** `cross_version_cache` would keep entries across
-  deploys, but cached HTML would then point at the previous build's JS.
+- **Deploys do NOT reliably start cold (measured Dec 8 2026).** Cloudflare's
+  docs say each Worker version keys its own cache entries, and
+  `cross_version_cache` is off. Yet after the group A deploy, `/dashboard`
+  and `/sign-up` kept returning the old version's cached 404 for minutes,
+  while a cache-bypassing request got the new page. The old version kept
+  answering (and caching) for ~40s after `wrangler deploy`, and the new one
+  served those entries. So `pnpm start:deploy` now ends with
+  `scripts/purge-workers-cache.mjs`: wait 30s, purge everything, wait 30s,
+  purge again (`POST /api/revalidate {"all": true}`). It reads `WORKER_URL` and
+  `REVALIDATE_SECRET` from `.env.local` (gitignored); skips with a warning
+  when either is missing.
+  The earlier "each version starts cold" result came from uploading a
+  secret, which may behave differently from a code deploy.
 - **Found on the way:** Workers resolve the `browser` export condition, so
   `esm-env` reports "browser" on the server and number-flow touched
   `HTMLElement` during SSR. A shim checks for `window` instead.
@@ -591,8 +613,8 @@ has the real catalog. Timings are from one machine on a home connection.
   goes MISS then HIT, and `Age` counts up.
 - **Purge by tag works.** `POST /api/revalidate` with one skill's tag turned
   the next request into a MISS, then it was cached again.
-- **Each Worker version starts cold.** Uploading a secret creates a new
-  version, and every page was a MISS afterwards, as the docs say.
+- **Uploading a secret started cold:** every page was a MISS afterwards. A
+  code deploy did not (see "Deploys do NOT reliably start cold" above).
 - **Worker startup time:** 23 ms.
 - The bundled TanStack deployment doc (`start-client-core/skills/start-core/
 deployment/SKILL.md`) and Cloudflare's TanStack Start guide describe the

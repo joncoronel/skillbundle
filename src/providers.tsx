@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useRouter } from "@tanstack/react-router";
 import { ClerkProvider, useAuth } from "@clerk/react";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
 import type { ConvexReactClient } from "convex/react";
@@ -23,11 +24,20 @@ export function Providers({
   convexClient: ConvexReactClient;
   children: ReactNode;
 }) {
+  const router = useRouter();
   return (
     <NuqsAdapter>
       <ClerkProvider
         publishableKey={process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY!}
         afterSignOutUrl="/sign-in"
+        // @clerk/nextjs read these from NEXT_PUBLIC_CLERK_SIGN_*_URL by
+        // itself; @clerk/react needs them passed.
+        signInUrl={process.env.NEXT_PUBLIC_CLERK_SIGN_IN_URL ?? "/sign-in"}
+        signUpUrl={process.env.NEXT_PUBLIC_CLERK_SIGN_UP_URL ?? "/sign-up"}
+        // Clerk's own redirects (after sign-in, OAuth callbacks) go through
+        // the router instead of a full page load.
+        routerPush={(to) => router.navigate({ href: to })}
+        routerReplace={(to) => router.navigate({ href: to, replace: true })}
       >
         <ConvexProviderWithClerk client={convexClient} useAuth={useAuth}>
           <ThemeProvider

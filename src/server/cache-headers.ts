@@ -41,6 +41,23 @@ export function skillPageCacheHeaders(
 }
 
 /**
+ * Cache headers for a page that is the same for everyone and only changes
+ * when the app is deployed: pricing, legal pages, and the shells of
+ * client-rendered pages (dashboard, compare, auth). Per-user data on those
+ * loads in the browser, and Clerk never runs on the server, so there is no
+ * cookie to make the response private. A week, like a skill page, with no
+ * tag: a deploy starts a new Worker version with an empty cache anyway.
+ */
+export function staticPageCacheHeaders(): Record<string, string> {
+  return {
+    "Cloudflare-CDN-Cache-Control":
+      "public, max-age=604800, stale-while-revalidate=2592000",
+    "Cache-Control": "public, max-age=0, must-revalidate",
+    "X-Cache-Policy": "static",
+  };
+}
+
+/**
  * Cache headers for a listing page (org, repo, well-known site) and its data
  * call.
  *
