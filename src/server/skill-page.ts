@@ -14,11 +14,13 @@ import { skillPageCacheHeaders } from "./cache-headers";
  * cache headers and tag as the page, so Workers Cache serves both and one
  * purge clears both. That is the stand-in for Next's cached RSC payload.
  *
- * Not here, because they would be cached as long as the page:
- * - install counts, rank and the sparkline, which change daily and load live
- *   in the browser (hooks/use-live-insights.ts), as they do on Next;
- * - GitHub stars, whose failures need a shorter life than a week
- *   (src/server/repo-stars.ts).
+ * Install counts, rank and the sparkline are not here: they load live in the
+ * browser (hooks/use-live-insights.ts), as they do on Next.
+ *
+ * `starsFailed` tells the route to cache the page for an hour rather than a
+ * week, so a failed GitHub call is retried soon (see cache-headers.ts). It is
+ * returned rather than only set here because the page's own headers come from
+ * the route's `headers()`, not from this call.
  */
 export const getSkillPage = createServerFn({ method: "GET" })
   .validator((input: { source: string; skillId: string }) => {
@@ -29,14 +31,20 @@ export const getSkillPage = createServerFn({ method: "GET" })
   .handler(async ({ data: { source, skillId } }) => {
     if (!isSafeSkillRef(source, skillId)) return null;
 
-    const [skill, audits, relations] = await Promise.all([
+    const [skill, audits, relations, starsResult] = await Promise.all([
       loadSkill(source, skillId),
       loadAudits(source, skillId),
       loadSkillRelations(source, skillId),
+      loadStars(source),
     ]);
+    const starsFailed = starsResult === "failed";
 
     setResponseHeaders(
-      new Headers(skillPageCacheHeaders(skillPageTag(source, skillId))),
+      new Headers(
+        skillPageCacheHeaders(skillPageTag(source, skillId), {
+          short: starsFailed,
+        }),
+      ),
     );
     if (!skill) return null;
 
@@ -44,9 +52,47 @@ export const getSkillPage = createServerFn({ method: "GET" })
       ? await highlightMarkdownHast(skill.content)
       : undefined;
 
-    return { skill, audits, relations, preHighlighted };
+    return {
+      skill,
+      audits,
+      relations,
+      stars: starsFailed ? null : starsResult,
+      starsFailed,
+      preHighlighted,
+    };
   });
 
 export type SkillPageData = NonNullable<
   Awaited<ReturnType<typeof getSkillPage>>
 >;
+
+/**
+ * `loadStars` from components/skill-detail-page.tsx. `null` means no repo (a
+ * well-known source), which is permanent; `"failed"` means GitHub didn't
+ * answer (rate limit, 5xx, network), which the page caches only briefly.
+ * `isSafeSkillRef` above rejects dot segments, which encodeURIComponent would
+ * leave alone.
+ */
+async function loadStars(source: string): Promise<number | null | "failed"> {
+  if (!source.includes("/")) return null;
+  try {
+    const path = source.split("/").map(encodeURIComponent).join("/");
+    const res = await fetch(`https://api.github.com/repos/${path}`, {
+      headers: {
+        Accept: "application/vnd.github+json",
+        // GitHub rejects requests without one; Next's fetch sent its own.
+        "User-Agent": "skillbundle",
+        ...(process.env.GITHUB_TOKEN
+          ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` }
+          : {}),
+      },
+    });
+    if (!res.ok) return "failed";
+    const data = (await res.json()) as { stargazers_count?: unknown };
+    return typeof data.stargazers_count === "number"
+      ? data.stargazers_count
+      : "failed";
+  } catch {
+    return "failed";
+  }
+}

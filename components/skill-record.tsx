@@ -157,11 +157,7 @@ export function SkillRecord({
   updatedKind: string;
   updatedDate: string;
   audits: SkillAuditEntry[] | null;
-  /** `null` hides the line (no repo, or GitHub didn't answer). `undefined`
-   *  means still loading and draws the line's skeleton, for callers that
-   *  fetch stars after the page (the TanStack Start route does, so a failed
-   *  GitHub call isn't cached with the page). */
-  stars: number | null | undefined;
+  stars: number | null;
   /** Main category first. Empty hides the block rather than saying
    *  "Uncategorized". */
   categories: CategoryKey[];
@@ -281,14 +277,6 @@ export function SkillRecord({
             in the same weight as the primary ones. The star does the naming,
             which is what an icon this well known is for; the accessible name
             still spells it out, because a glyph is not a word. */}
-              {/* Same geometry as SkillDetailPageSkeleton's star line, so
-                  nothing moves when the count arrives. */}
-              {stars === undefined && (
-                <div className="mt-2 flex items-center gap-1.5">
-                  <Skeleton className="size-3.5 shrink-0 rounded-full" />
-                  <Skeleton className="h-3 w-10" />
-                </div>
-              )}
               {stars != null && (
                 <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
                   <HugeiconsIcon

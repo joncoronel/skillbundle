@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { GithubIcon } from "@hugeicons/core-free-icons";
 import {
   LAYOUT_VARS,
@@ -15,7 +15,7 @@ import {
 import { skillHref } from "@/lib/skill-urls";
 import { skillPageDescription, skillPageTitle } from "@/lib/seo";
 import { SITE_URL } from "@/lib/site-url";
-import { repoStarsQuery, skillPageQuery } from "~/lib/skill-page-query";
+import { skillPageQuery } from "~/lib/skill-page-query";
 import { hastToPreHighlighted } from "~/lib/hast-to-react";
 
 /**
@@ -71,11 +71,6 @@ function SkillOverview() {
   const { org, repo, skillId } = Route.useParams();
   const source = `${org}/${repo}`;
   const { data } = useSuspenseQuery(skillPageQuery(source, skillId));
-  // Not awaited: loads after the page so the cached HTML never holds a
-  // failed GitHub call. `undefined` draws the star line's skeleton; an error
-  // hides the line, as a failure did on Next.
-  const starsQuery = useQuery(repoStarsQuery(source));
-  const stars = starsQuery.isError ? null : starsQuery.data;
   const preHighlighted = useMemo(
     () => hastToPreHighlighted(data?.preHighlighted),
     [data?.preHighlighted],
@@ -96,7 +91,7 @@ function SkillOverview() {
           skill={data.skill}
           audits={data.audits}
           copies={data.relations.copies}
-          stars={stars}
+          stars={data.stars}
           preHighlighted={preHighlighted}
         />
       </DataErrorBoundary>

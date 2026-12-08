@@ -569,17 +569,26 @@ star count came back empty and was cached for a week with the rest of the
 page. On Next, `loadStars` gave failures a one-hour life of their own, which
 whole-page caching can't do. Fixed by:
 
-- moving stars into their own GET server function
-  (`src/server/repo-stars.ts`), fetched in the browser after the page, with its
-  own edge lifetimes: a count for a week (stale up to 30 days), a failure for
-  an hour, no repo for 30 days;
-- a separate browser lifetime as well: a day for a count, a minute for a
-  failure. A browser holding the failed answer for an hour kept hiding the
-  stars after the edge had a good one;
-- setting `GITHUB_TOKEN` on the Worker (`wrangler secret put`).
+- setting `GITHUB_TOKEN` on the Worker (`wrangler secret put`), so failures
+  are rare;
+- caching a page built while the star fetch failed for **an hour instead of a
+  week** (`short` in `src/server/cache-headers.ts`), so the next rebuild
+  retries GitHub. The page and its data call get the same headers.
+
+Stars stay in the cached HTML. The alternative, a separate cached call for
+stars loaded in the browser, was built (commit `1a6bc5c`) and then dropped: it
+took stars out of the HTML, added a request per view, and needed its own
+browser lifetimes, because a browser holding a failed answer kept hiding the
+stars after the edge had a good one. With the token set, rebuilding a whole
+page now and then is the cheaper trade.
+
+The short-lifetime path is not verified live: with the token GitHub
+succeeds, and Cloudflare strips the edge header before the response leaves
+it.
 
 The general rule for the port: anything on a page that can fail or change on
-its own schedule needs its own cached call, or it inherits the page's week.
+its own schedule either shortens the page's lifetime when it fails, or moves
+into its own cached call.
 
 ### skills.sh tokens after leaving Vercel
 

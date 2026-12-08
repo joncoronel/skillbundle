@@ -32,10 +32,14 @@ export const Route = createFileRoute("/_main/$org/$repo/$skillId")({
       skillPageQuery(source, params.skillId),
     );
     if (!data) throw notFound();
+    return { starsFailed: data.starsFailed };
   },
-  headers: ({ params }) =>
+  // An hour instead of a week when the star count failed, so the next
+  // rebuild retries GitHub (see src/server/cache-headers.ts).
+  headers: ({ params, loaderData }) =>
     skillPageCacheHeaders(
       skillPageTag(`${params.org}/${params.repo}`, params.skillId),
+      { short: loaderData?.starsFailed ?? false },
     ),
   pendingComponent: SkillLayoutPending,
   component: SkillLayout,

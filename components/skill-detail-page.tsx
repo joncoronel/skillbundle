@@ -277,7 +277,7 @@ export type SkillDetailData = {
   skill: NonNullable<Awaited<ReturnType<typeof loadSkill>>>;
   audits: Awaited<ReturnType<typeof loadAudits>>;
   copies: Awaited<ReturnType<typeof loadSkillRelations>>["copies"];
-  stars: number | null | undefined;
+  stars: number | null;
   preHighlighted: PreHighlightedCode | undefined;
 };
 
