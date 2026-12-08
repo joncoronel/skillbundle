@@ -1,52 +1,39 @@
-// Purges the whole Workers Cache after `wrangler deploy` (pnpm start:deploy).
+// Purges the whole Workers Cache. Run by hand: `pnpm start:purge`.
 //
-// Why: a deploy does not reliably empty Workers Cache (measured Dec 8 2026,
-// see src/routes/api/revalidate.ts). Without this, pages cached by the old
-// version keep being served after a deploy, including 404s for routes the new
-// version has, and HTML pointing at the previous build's JS.
+// Not part of deploys. A deploy already starts the cache empty: each Worker
+// version keys its own entries (measured Dec 8 2026, see
+// docs/tanstack-start-migration.md). This is for emergencies, like a bad page
+// you want gone before its lifetime runs out.
+//
+// It can't help during a deploy's switchover: for a short while the previous
+// version can still answer some requests, from its own cache. That ends by
+// itself once the rollout finishes.
 //
 // Needs WORKER_URL (e.g. https://skillbundle.joncorone.workers.dev) and
-// REVALIDATE_SECRET (the Worker's secret of the same name). `pnpm
-// start:deploy` runs this with `--env-file-if-exists=.env.local`, so both are
-// read from .env.local; values already in the environment win. Skips with a
-// warning when either is missing, so a deploy never fails on it.
-//
-// Purges twice, 30s apart, starting 30s after the deploy. The previous version
-// kept answering (and caching) requests for ~40s after the Dec 8 deploy, so a
-// single purge straight away could be undone by it.
+// REVALIDATE_SECRET (the Worker's secret of the same name). `pnpm start:purge`
+// reads both from .env.local; values already in the environment win.
 
 const url = process.env.WORKER_URL;
 const secret = process.env.REVALIDATE_SECRET;
 
 if (!url || !secret) {
-  console.warn(
-    "purge-workers-cache: WORKER_URL or REVALIDATE_SECRET not set; skipped. " +
-      "Old cached pages may be served until they expire.",
+  console.error(
+    "purge-workers-cache: set WORKER_URL and REVALIDATE_SECRET (in .env.local).",
   );
-  process.exit(0);
+  process.exit(1);
 }
 
-const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
-
-async function purgeAll() {
-  const res = await fetch(new URL("/api/revalidate", url), {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-revalidate-secret": secret,
-    },
-    body: JSON.stringify({ all: true }),
-  });
-  const body = await res.text();
-  if (!res.ok) {
-    console.error(`purge-workers-cache: ${res.status} ${body}`);
-    process.exit(1);
-  }
-  console.log(`purge-workers-cache: purged everything (${res.status})`);
+const res = await fetch(new URL("/api/revalidate", url), {
+  method: "POST",
+  headers: {
+    "content-type": "application/json",
+    "x-revalidate-secret": secret,
+  },
+  body: JSON.stringify({ all: true }),
+});
+const body = await res.text();
+if (!res.ok) {
+  console.error(`purge-workers-cache: ${res.status} ${body}`);
+  process.exit(1);
 }
-
-for (const round of [1, 2]) {
-  console.log(`purge-workers-cache: waiting 30s for the rollout (${round}/2)`);
-  await wait(30);
-  await purgeAll();
-}
+console.log(`purge-workers-cache: purged everything (${res.status})`);

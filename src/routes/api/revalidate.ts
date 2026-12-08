@@ -11,11 +11,9 @@ import { isSkillPageTag, SITE_TAGS } from "@/lib/cache-tags";
 // minute, burst 25, at most 100 tags each. The drain sends up to 200 tags
 // every 10 minutes, so this splits them into calls of 100.
 //
-// `{ "all": true }` purges everything. The deploy script calls it after every
-// `wrangler deploy` (scripts/purge-workers-cache.mjs): measured Dec 8 2026, a
-// deploy does NOT reliably empty Workers Cache, despite the docs saying each
-// version keys its own entries. Responses the old version cached around the
-// deploy kept being served by the new one minutes later.
+// `{ "all": true }` purges everything, for emergencies: `pnpm start:purge`
+// (scripts/purge-workers-cache.mjs). Deploys don't need it, because each
+// Worker version keys its own cache entries (measured Dec 8 2026).
 
 const ALLOWED_TAGS = new Set<string>(SITE_TAGS);
 const MAX_SKILL_TAGS = 500;

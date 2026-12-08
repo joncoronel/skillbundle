@@ -19,7 +19,8 @@
     "start:dev": "vite dev",
     "start:build": "vite build",
     "start:preview": "vite preview",
-    "start:deploy": "vite build && wrangler deploy && node --env-file-if-exists=.env.local scripts/purge-workers-cache.mjs"
+    "start:deploy": "vite build && wrangler deploy",
+    "start:purge": "node --env-file-if-exists=.env.local scripts/purge-workers-cache.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",

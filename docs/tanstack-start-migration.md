@@ -548,19 +548,26 @@ stale-while-revalidate=2592000` for Workers Cache, and `Cache-Control: public,
 max-age=0, must-revalidate` for browsers.
 - **Purge:** `src/routes/api/revalidate.ts` keeps the Next route's request
   contract and purges by tag in batches of 100.
-- **Deploys do NOT reliably start cold (measured Dec 8 2026).** Cloudflare's
-  docs say each Worker version keys its own cache entries, and
-  `cross_version_cache` is off. Yet after the group A deploy, `/dashboard`
-  and `/sign-up` kept returning the old version's cached 404 for minutes,
-  while a cache-bypassing request got the new page. The old version kept
-  answering (and caching) for ~40s after `wrangler deploy`, and the new one
-  served those entries. So `pnpm start:deploy` now ends with
-  `scripts/purge-workers-cache.mjs`: wait 30s, purge everything, wait 30s,
-  purge again (`POST /api/revalidate {"all": true}`). It reads `WORKER_URL` and
-  `REVALIDATE_SECRET` from `.env.local` (gitignored); skips with a warning
-  when either is missing.
-  The earlier "each version starts cold" result came from uploading a
-  secret, which may behave differently from a code deploy.
+- **Each deploy starts the cache empty (tested Dec 8 2026).** As Cloudflare's
+  docs say, each Worker version keys its own entries (`cross_version_cache` is
+  off). Tested by caching four pages, deploying, and checking every 20s for
+  12 minutes: from the first check (27s after `wrangler deploy`) every
+  response came from the new version, and no copy cached by the old one was
+  ever served. Responses carry `X-Worker-Version` (src/server.ts, the
+  `CF_VERSION_METADATA` binding), which is how that was told apart.
+  - **Switchover window:** right after a deploy, the previous version can
+    still answer some requests for a few minutes, from its own cache. That is
+    what served a stale 404 for `/dashboard` and `/sign-up` after the group A
+    deploy (checks started the moment `wrangler deploy` returned). It was
+    briefly misread as the cache surviving the deploy, and a purge-after-deploy
+    step was added and then removed once the test above disproved it.
+  - **Emergency purge:** `pnpm start:purge` (`POST /api/revalidate
+{"all": true}`, reading `WORKER_URL` and `REVALIDATE_SECRET` from
+    `.env.local`). Not part of deploys.
+  - **Not kept across deploys, on purpose:** old builds' JS files 404 after a
+    deploy (checked), so a page cached across versions would load broken.
+    Every page is rebuilt on its first visit after a deploy, as on Vercel,
+    but a miss here costs only CPU and Convex reads, not a cache write fee.
 - **Found on the way:** Workers resolve the `browser` export condition, so
   `esm-env` reports "browser" on the server and number-flow touched
   `HTMLElement` during SSR. A shim checks for `window` instead.
@@ -613,8 +620,7 @@ has the real catalog. Timings are from one machine on a home connection.
   goes MISS then HIT, and `Age` counts up.
 - **Purge by tag works.** `POST /api/revalidate` with one skill's tag turned
   the next request into a MISS, then it was cached again.
-- **Uploading a secret started cold:** every page was a MISS afterwards. A
-  code deploy did not (see "Deploys do NOT reliably start cold" above).
+- **Uploading a secret also starts a new version,** and so an empty cache.
 - **Worker startup time:** 23 ms.
 - The bundled TanStack deployment doc (`start-client-core/skills/start-core/
 deployment/SKILL.md`) and Cloudflare's TanStack Start guide describe the
