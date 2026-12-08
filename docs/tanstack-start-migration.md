@@ -351,22 +351,87 @@ through Context7, Dec 8 2026):
   Vercel bill down.** It is a rewrite of every route, caching, auth, OG images
   and the navigation tests, and nobody has published running it at this size.
 
-### Ranking if the bill stays high
+### Cost: Railway is usage-based, and Typesense is already there
 
-1. **Railway, one replica, no CDN for HTML.** Same codebase, every feature
-   works, a flat ~$20-25/mo, and no per-write fees. The risks are the
-   memory-growth issues above (watch RSS, restart on a schedule if needed) and
-   having no edge cache, so first loads come from one region.
-2. **TanStack Start on Cloudflare,** if crawler cost is the recurring problem.
-   Start with the one-route spike in "How to start", measuring:
+Railway Pro is **not a flat $20.** It is a $20/mo minimum that includes $20 of
+usage, billed per second (about $20 per vCPU-month, $10 per GB-month of RAM,
+$0.05/GB egress), and anything over that is billed on top. The Typesense
+search server (docs/search-overhaul.md) already runs on Railway and uses part
+of that credit, estimated at ~$5-10/mo; the Railway dashboard has the real
+figure. Set a usage limit in Railway's settings before putting the app there.
+
+| Setup                                           | Rough monthly cost                                       |
+| ----------------------------------------------- | -------------------------------------------------------- |
+| Vercel (if the Dec 2026 fixes hold) + Typesense | ~$20-30 Vercel, plus Railway for Typesense               |
+| Railway for the app and Typesense               | ~$25-35; without a CDN, Railway serves every JS file     |
+| Railway + Cloudflare free CDN for static files  | ~$20-25 total, likely just the Pro minimum               |
+| TanStack Start on Workers Paid + Typesense      | ~$5 (10M requests and 30M CPU-ms included), plus Railway |
+
+Typesense needs a server, so it stays on Railway in every option. Only the
+Workers option cuts the bill meaningfully. Railway alone costs about the same as
+a well-behaved Vercel; what it buys is a bounded crawler cost (re-rendering 100k
+pages is ~3 CPU-hours, under $0.10) instead of ISR write fees.
+
+### Railway with Cloudflare in front
+
+Putting Cloudflare's proxy (free plan) in front of the Railway app removes
+Railway's two weak spots: egress, and the lack of a firewall and edge cache.
+Purge by tag and by prefix are on every plan since April 2025, including
+Free.
+
+**Two ways to set it up:**
+
+- **Cloudflare caches static files only (recommended).** This is Cloudflare's
+  default: it caches hashed JS, CSS and fonts and passes HTML through.
+  - Next's cache on Railway stays the **only** page cache, so per-skill
+    clearing keeps working through `/api/revalidate` unchanged.
+  - Hashed assets never go stale, so deploys need nothing special.
+  - Cloudflare also replaces the Vercel Firewall rules (Bot Fight Mode,
+    custom rules).
+  - Cost: pages come from one Railway region, so first loads are maybe
+    100-200 ms slower far from it. A page Next already has cached is still
+    cheap to send.
+- **Cloudflare also caches pages (not recommended).** Add a Cache Rule for
+  skill and catalog paths. This works in principle: Next's `_rsc` query
+  parameter keeps HTML and navigation payloads apart on a CDN that ignores
+  `Vary`, and Cache Components prefetches use plain pathnames. But it stacks
+  two caches, and that is where the bugs come from:
+  - **Clearing in the wrong order:** purge Cloudflare before Railway has
+    rebuilt and it re-caches the old page, possibly for weeks.
+  - **A failed purge is silent:** one layer shows the new page, the other the
+    old one.
+  - **Deploys:** Cloudflare's copy survives a Railway deploy but points at JS
+    files the new build no longer serves, so every deploy needs a full HTML
+    purge.
+  - **Clerk's cookies:** Cloudflare won't cache responses that set one.
+  - **Debugging:** "why is this page stale?" has two places to look.
+
+  Don't do this unless edge latency turns out to matter.
+
+The domain's DNS has to move to Cloudflare for either setup.
+
+### Direction (Dec 8 2026)
+
+Leaning towards **TanStack Start on Cloudflare Workers**: it is the only option
+that cuts the bill meaningfully, and it makes crawler traffic close to free
+instead of fending it off with firewall rules. Not started.
+
+1. **Wait about a week** and read `vercel usage --breakdown daily` to see
+   whether per-skill clearing and the firewall rules hold the Vercel bill.
+2. **Then do the one-route spike** in "How to start" (the skill Overview page on
+   Workers), measuring:
    - load time on a cache miss
    - whether the skeleton appears instantly
    - tag purges driven by the Convex drain
-   - whether the cache survives a deploy
+   - whether the Workers Cache survives a deploy
 
-   That is a few days, not weeks.
+   That is a few days, not weeks. Commit to the full port only if it matches
+   today's UX.
 
-3. **OpenNext on Cloudflare:** only once #1458, #1369 and PR #1318 land.
+3. **Fallback if Vercel keeps getting paused before then:** Railway (one
+   replica) with Cloudflare caching static files only. It is about a day's
+   work and needs no code changes beyond deploy config.
+4. **OpenNext on Cloudflare:** only once #1458, #1369 and PR #1318 land.
 
 ## Sources
 

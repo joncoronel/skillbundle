@@ -551,7 +551,7 @@ move is to put the verdict on the Overview, not to re-open the tab.
   (search for "GitHub rate limit hit", logged by `fetchRepoTree` in
   `convex/lib/github.ts`). Related: the GitHub App migration under "Match repo"
   below would also give user requests their own budget.
-- **Leaving Vercel (Oct 2026, re-checked Dec 7 2026).** TanStack Start, OpenNext, vinext and Railway compared; Railway with one replica is the fallback if the bill stays high. Originally researched the day
+- **Leaving Vercel (Oct 2026, re-checked Dec 7 2026).** TanStack Start, OpenNext, vinext and Railway compared. Leaning towards TanStack Start on Workers (spike first); Railway plus Cloudflare for static files is the quick fallback. Originally researched the day
   after Start 1.0 and parked: saves ~$200-300 a year for several weeks of work,
   and caching SSR pages on Cloudflare was the unsettled part. Findings, the
   porting inventory and how to start a spike are in
