@@ -1,4 +1,9 @@
-import { forwardRef, type AnchorHTMLAttributes, type ReactNode } from "react";
+import {
+  forwardRef,
+  type AnchorHTMLAttributes,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { Link as RouterLink } from "@tanstack/react-router";
 
 // `next/link` on TanStack Router. Takes Next's `href` (a string or a
@@ -16,6 +21,10 @@ type Props = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
   prefetch?: boolean | "auto" | null;
   replace?: boolean;
   scroll?: boolean;
+  /** Next's onNavigate: runs when the router is about to handle the click (a
+   *  plain left click, not ctrl/cmd/shift or a new tab). Calling
+   *  `preventDefault` on its event cancels the navigation. */
+  onNavigate?: (event: { preventDefault: () => void }) => void;
   children?: ReactNode;
 };
 
@@ -46,12 +55,25 @@ function parseHref(href: string | UrlObject) {
 const isExternal = (href: string) => /^([a-z][a-z0-9+.-]*:|\/\/)/i.test(href);
 
 const Link = forwardRef<HTMLAnchorElement, Props>(function Link(
-  { href, prefetch, replace, scroll, children, ...rest },
+  { href, prefetch, replace, scroll, onNavigate, onClick, children, ...rest },
   ref,
 ) {
+  const handleClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    onClick?.(e);
+    if (!onNavigate || e.defaultPrevented) return;
+    const opensElsewhere =
+      e.button !== 0 ||
+      e.metaKey ||
+      e.ctrlKey ||
+      e.shiftKey ||
+      e.altKey ||
+      (rest.target !== undefined && rest.target !== "_self");
+    if (opensElsewhere) return;
+    onNavigate({ preventDefault: () => e.preventDefault() });
+  };
   if (typeof href === "string" && isExternal(href)) {
     return (
-      <a ref={ref} href={href} {...rest}>
+      <a ref={ref} href={href} onClick={handleClick} {...rest}>
         {children}
       </a>
     );
@@ -68,6 +90,7 @@ const Link = forwardRef<HTMLAnchorElement, Props>(function Link(
       replace={replace}
       resetScroll={scroll !== false}
       preload={prefetch === false ? false : undefined}
+      onClick={handleClick}
       {...rest}
     >
       {children}

@@ -11,9 +11,11 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as MainRouteImport } from './routes/_main'
+import { Route as MainIndexRouteImport } from './routes/_main/index'
 import { Route as MainAddRouteImport } from './routes/_main/add'
 import { Route as MainCompareRouteImport } from './routes/_main/compare'
 import { Route as MainDashboardRouteImport } from './routes/_main/dashboard'
+import { Route as MainOfficialRouteImport } from './routes/_main/official'
 import { Route as MainPricingRouteImport } from './routes/_main/pricing'
 import { Route as MainPrivacyRouteImport } from './routes/_main/privacy'
 import { Route as MainTermsRouteImport } from './routes/_main/terms'
@@ -25,6 +27,8 @@ import { Route as AuthSignUpIndexRouteImport } from './routes/_auth/sign-up/inde
 import { Route as AuthSignUpSsoCallbackRouteImport } from './routes/_auth/sign-up/sso-callback'
 import { Route as MainOrgIndexRouteImport } from './routes/_main/$org/index'
 import { Route as MainBundleLocalRouteImport } from './routes/_main/bundle/local'
+import { Route as MainSkillsIndexRouteImport } from './routes/_main/skills/index'
+import { Route as MainSkillsCategoryRouteImport } from './routes/_main/skills/$category'
 import { Route as MainOrgRepoIndexRouteImport } from './routes/_main/$org/$repo/index'
 import { Route as MainOrgRepoSkillIdRouteRouteImport } from './routes/_main/$org/$repo/$skillId/route'
 import { Route as MainSiteSourceIndexRouteImport } from './routes/_main/site/$source/index'
@@ -48,6 +52,11 @@ const MainRoute = MainRouteImport.update({
   id: '/_main',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MainIndexRoute = MainIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => MainRoute,
+} as any)
 const MainAddRoute = MainAddRouteImport.update({
   id: '/add',
   path: '/add',
@@ -61,6 +70,11 @@ const MainCompareRoute = MainCompareRouteImport.update({
 const MainDashboardRoute = MainDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => MainRoute,
+} as any)
+const MainOfficialRoute = MainOfficialRouteImport.update({
+  id: '/official',
+  path: '/official',
   getParentRoute: () => MainRoute,
 } as any)
 const MainPricingRoute = MainPricingRouteImport.update({
@@ -116,6 +130,16 @@ const MainOrgIndexRoute = MainOrgIndexRouteImport.update({
 const MainBundleLocalRoute = MainBundleLocalRouteImport.update({
   id: '/bundle/local',
   path: '/bundle/local',
+  getParentRoute: () => MainRoute,
+} as any)
+const MainSkillsIndexRoute = MainSkillsIndexRouteImport.update({
+  id: '/skills/',
+  path: '/skills/',
+  getParentRoute: () => MainRoute,
+} as any)
+const MainSkillsCategoryRoute = MainSkillsCategoryRouteImport.update({
+  id: '/skills/$category',
+  path: '/skills/$category',
   getParentRoute: () => MainRoute,
 } as any)
 const MainOrgRepoIndexRoute = MainOrgRepoIndexRouteImport.update({
@@ -199,10 +223,11 @@ const MainSiteSourceSkillIdStatsRoute =
   } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof MainRouteWithChildren
+  '/': typeof MainIndexRoute
   '/add': typeof MainAddRoute
   '/compare': typeof MainCompareRoute
   '/dashboard': typeof MainDashboardRoute
+  '/official': typeof MainOfficialRoute
   '/pricing': typeof MainPricingRoute
   '/privacy': typeof MainPrivacyRoute
   '/terms': typeof MainTermsRoute
@@ -211,9 +236,11 @@ export interface FileRoutesByFullPath {
   '/sign-in/sso-callback': typeof AuthSignInSsoCallbackRoute
   '/sign-up/sso-callback': typeof AuthSignUpSsoCallbackRoute
   '/bundle/local': typeof MainBundleLocalRoute
+  '/skills/$category': typeof MainSkillsCategoryRoute
   '/sign-in/': typeof AuthSignInIndexRoute
   '/sign-up/': typeof AuthSignUpIndexRoute
   '/$org/': typeof MainOrgIndexRoute
+  '/skills/': typeof MainSkillsIndexRoute
   '/$org/$repo/$skillId': typeof MainOrgRepoSkillIdRouteRouteWithChildren
   '/site/$source/$skillId': typeof MainSiteSourceSkillIdRouteRouteWithChildren
   '/$org/$repo/': typeof MainOrgRepoIndexRoute
@@ -230,10 +257,11 @@ export interface FileRoutesByFullPath {
   '/site/$source/$skillId/': typeof MainSiteSourceSkillIdIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof MainRouteWithChildren
+  '/': typeof MainIndexRoute
   '/add': typeof MainAddRoute
   '/compare': typeof MainCompareRoute
   '/dashboard': typeof MainDashboardRoute
+  '/official': typeof MainOfficialRoute
   '/pricing': typeof MainPricingRoute
   '/privacy': typeof MainPrivacyRoute
   '/terms': typeof MainTermsRoute
@@ -242,9 +270,11 @@ export interface FileRoutesByTo {
   '/sign-in/sso-callback': typeof AuthSignInSsoCallbackRoute
   '/sign-up/sso-callback': typeof AuthSignUpSsoCallbackRoute
   '/bundle/local': typeof MainBundleLocalRoute
+  '/skills/$category': typeof MainSkillsCategoryRoute
   '/sign-in': typeof AuthSignInIndexRoute
   '/sign-up': typeof AuthSignUpIndexRoute
   '/$org': typeof MainOrgIndexRoute
+  '/skills': typeof MainSkillsIndexRoute
   '/$org/$repo': typeof MainOrgRepoIndexRoute
   '/site/$source': typeof MainSiteSourceIndexRoute
   '/$org/$repo/$skillId/copies': typeof MainOrgRepoSkillIdCopiesRoute
@@ -265,17 +295,21 @@ export interface FileRoutesById {
   '/_main/add': typeof MainAddRoute
   '/_main/compare': typeof MainCompareRoute
   '/_main/dashboard': typeof MainDashboardRoute
+  '/_main/official': typeof MainOfficialRoute
   '/_main/pricing': typeof MainPricingRoute
   '/_main/privacy': typeof MainPrivacyRoute
   '/_main/terms': typeof MainTermsRoute
   '/api/revalidate': typeof ApiRevalidateRoute
+  '/_main/': typeof MainIndexRoute
   '/_auth/sign-in/reset': typeof AuthSignInResetRoute
   '/_auth/sign-in/sso-callback': typeof AuthSignInSsoCallbackRoute
   '/_auth/sign-up/sso-callback': typeof AuthSignUpSsoCallbackRoute
   '/_main/bundle/local': typeof MainBundleLocalRoute
+  '/_main/skills/$category': typeof MainSkillsCategoryRoute
   '/_auth/sign-in/': typeof AuthSignInIndexRoute
   '/_auth/sign-up/': typeof AuthSignUpIndexRoute
   '/_main/$org/': typeof MainOrgIndexRoute
+  '/_main/skills/': typeof MainSkillsIndexRoute
   '/_main/$org/$repo/$skillId': typeof MainOrgRepoSkillIdRouteRouteWithChildren
   '/_main/site/$source/$skillId': typeof MainSiteSourceSkillIdRouteRouteWithChildren
   '/_main/$org/$repo/': typeof MainOrgRepoIndexRoute
@@ -298,6 +332,7 @@ export interface FileRouteTypes {
     | '/add'
     | '/compare'
     | '/dashboard'
+    | '/official'
     | '/pricing'
     | '/privacy'
     | '/terms'
@@ -306,9 +341,11 @@ export interface FileRouteTypes {
     | '/sign-in/sso-callback'
     | '/sign-up/sso-callback'
     | '/bundle/local'
+    | '/skills/$category'
     | '/sign-in/'
     | '/sign-up/'
     | '/$org/'
+    | '/skills/'
     | '/$org/$repo/$skillId'
     | '/site/$source/$skillId'
     | '/$org/$repo/'
@@ -329,6 +366,7 @@ export interface FileRouteTypes {
     | '/add'
     | '/compare'
     | '/dashboard'
+    | '/official'
     | '/pricing'
     | '/privacy'
     | '/terms'
@@ -337,9 +375,11 @@ export interface FileRouteTypes {
     | '/sign-in/sso-callback'
     | '/sign-up/sso-callback'
     | '/bundle/local'
+    | '/skills/$category'
     | '/sign-in'
     | '/sign-up'
     | '/$org'
+    | '/skills'
     | '/$org/$repo'
     | '/site/$source'
     | '/$org/$repo/$skillId/copies'
@@ -359,17 +399,21 @@ export interface FileRouteTypes {
     | '/_main/add'
     | '/_main/compare'
     | '/_main/dashboard'
+    | '/_main/official'
     | '/_main/pricing'
     | '/_main/privacy'
     | '/_main/terms'
     | '/api/revalidate'
+    | '/_main/'
     | '/_auth/sign-in/reset'
     | '/_auth/sign-in/sso-callback'
     | '/_auth/sign-up/sso-callback'
     | '/_main/bundle/local'
+    | '/_main/skills/$category'
     | '/_auth/sign-in/'
     | '/_auth/sign-up/'
     | '/_main/$org/'
+    | '/_main/skills/'
     | '/_main/$org/$repo/$skillId'
     | '/_main/site/$source/$skillId'
     | '/_main/$org/$repo/'
@@ -408,6 +452,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MainRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_main/': {
+      id: '/_main/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof MainIndexRouteImport
+      parentRoute: typeof MainRoute
+    }
     '/_main/add': {
       id: '/_main/add'
       path: '/add'
@@ -427,6 +478,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof MainDashboardRouteImport
+      parentRoute: typeof MainRoute
+    }
+    '/_main/official': {
+      id: '/_main/official'
+      path: '/official'
+      fullPath: '/official'
+      preLoaderRoute: typeof MainOfficialRouteImport
       parentRoute: typeof MainRoute
     }
     '/_main/pricing': {
@@ -504,6 +562,20 @@ declare module '@tanstack/react-router' {
       path: '/bundle/local'
       fullPath: '/bundle/local'
       preLoaderRoute: typeof MainBundleLocalRouteImport
+      parentRoute: typeof MainRoute
+    }
+    '/_main/skills/': {
+      id: '/_main/skills/'
+      path: '/skills'
+      fullPath: '/skills/'
+      preLoaderRoute: typeof MainSkillsIndexRouteImport
+      parentRoute: typeof MainRoute
+    }
+    '/_main/skills/$category': {
+      id: '/_main/skills/$category'
+      path: '/skills/$category'
+      fullPath: '/skills/$category'
+      preLoaderRoute: typeof MainSkillsCategoryRouteImport
       parentRoute: typeof MainRoute
     }
     '/_main/$org/$repo/': {
@@ -673,11 +745,15 @@ interface MainRouteChildren {
   MainAddRoute: typeof MainAddRoute
   MainCompareRoute: typeof MainCompareRoute
   MainDashboardRoute: typeof MainDashboardRoute
+  MainOfficialRoute: typeof MainOfficialRoute
   MainPricingRoute: typeof MainPricingRoute
   MainPrivacyRoute: typeof MainPrivacyRoute
   MainTermsRoute: typeof MainTermsRoute
+  MainIndexRoute: typeof MainIndexRoute
   MainBundleLocalRoute: typeof MainBundleLocalRoute
+  MainSkillsCategoryRoute: typeof MainSkillsCategoryRoute
   MainOrgIndexRoute: typeof MainOrgIndexRoute
+  MainSkillsIndexRoute: typeof MainSkillsIndexRoute
   MainOrgRepoSkillIdRouteRoute: typeof MainOrgRepoSkillIdRouteRouteWithChildren
   MainSiteSourceSkillIdRouteRoute: typeof MainSiteSourceSkillIdRouteRouteWithChildren
   MainOrgRepoIndexRoute: typeof MainOrgRepoIndexRoute
@@ -688,11 +764,15 @@ const MainRouteChildren: MainRouteChildren = {
   MainAddRoute: MainAddRoute,
   MainCompareRoute: MainCompareRoute,
   MainDashboardRoute: MainDashboardRoute,
+  MainOfficialRoute: MainOfficialRoute,
   MainPricingRoute: MainPricingRoute,
   MainPrivacyRoute: MainPrivacyRoute,
   MainTermsRoute: MainTermsRoute,
+  MainIndexRoute: MainIndexRoute,
   MainBundleLocalRoute: MainBundleLocalRoute,
+  MainSkillsCategoryRoute: MainSkillsCategoryRoute,
   MainOrgIndexRoute: MainOrgIndexRoute,
+  MainSkillsIndexRoute: MainSkillsIndexRoute,
   MainOrgRepoSkillIdRouteRoute: MainOrgRepoSkillIdRouteRouteWithChildren,
   MainSiteSourceSkillIdRouteRoute: MainSiteSourceSkillIdRouteRouteWithChildren,
   MainOrgRepoIndexRoute: MainOrgRepoIndexRoute,

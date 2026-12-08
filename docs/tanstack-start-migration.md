@@ -505,7 +505,9 @@ week of `vercel usage` data comes in.
 
 The Start app lives in `src/` beside the Next app, which stays the reference
 until each route is ported. `pnpm start:dev` runs it in workerd through the
-Cloudflare Vite plugin. `pnpm start:build` then `wrangler deploy` ships it.
+Cloudflare Vite plugin. `pnpm start:deploy` builds, carries the previous
+release's files (see "Version skew" below) and deploys; `pnpm start:purge`
+clears the whole cache in an emergency.
 
 - **Ported:** the root document, the `(main)` layout and its 404 page (both
   reused as-is), and both kinds of skill page with all five tabs (Overview,
@@ -523,6 +525,51 @@ Cloudflare Vite plugin. `pnpm start:build` then `wrangler deploy` ships it.
   pane; it worked in a normal browser. `@clerk/react` doesn't read
   `NEXT_PUBLIC_CLERK_SIGN_*_URL`, so src/providers.tsx passes them, plus
   router hooks so Clerk's redirects stay client-side.
+  Group B too: home, `/official`, `/skills` and `/skills/$category`. Their
+  markup moved into `components/catalog-pages.tsx` (Next pages may only export
+  page fields), and each has a cached GET call in `src/server/catalog.ts`:
+  home is a day under `home-popular`, `/official` a day under `skill-sync`,
+  the category pages a day untagged (Typesense-backed, untagged on Next too).
+  The category paragraph is worked out on the server (`lib/category-blurb.ts`)
+  so the ~11 KB of category definitions never reaches a browser bundle.
+  Signed-out "Match repo" was a Next server action; it is now a POST server
+  function (`src/server/signed-out-repo-match.ts`) behind the same import
+  path, sharing `lib/signed-out-repo-match.ts` with the Next action. It reads
+  the visitor IP from `CF-Connecting-IP` (on Workers, `x-real-ip` and
+  `x-forwarded-for` are whatever the visitor sends) and has **no bot check**
+  yet: BotID is Vercel-only, Turnstile is the planned replacement, and until
+  then Convex's per-visitor allowance is the only limit. The Worker needs
+  `REPO_MATCH_SECRET` (`wrangler secret put`) for it to work.
+- **URL state needed its own nuqs adapter and plain search params.** nuqs
+  keeps the search box, filters, compare list and repo URL in the address
+  bar, and needs an adapter per router. The stock `nuqs/adapters/tanstack-router`
+  navigates with `to: path + query`, and TanStack cleans `to` as a path:
+  `?repo=https://github.com/a/b` became `https:/github.com/a/b` (Match repo
+  rejected its own sample), and routes with a dynamic segment can get a second
+  query string. Both are known and open upstream as of nuqs 2.10.3
+  (github.com/47ng/nuqs/issues/1602, /1590).
+  - `src/shims/nuqs-adapter.tsx` is our adapter, on nuqs's documented
+    custom-adapter API (`nuqs/adapters/custom`). It writes the finished URL to
+    the router's history directly. Ported from the stock 2.10.3 adapter: the
+    pending-navigation guard (#1433) and a `getSearchParamsSnapshot` (#1636).
+    Not ported: clearing nuqs's queued writes on back/forward, which needs
+    nuqs internals (`resetQueues`) a custom adapter can't import. The gap is
+    pressing back within the ~50ms a write is still queued.
+  - **Switch back to the stock adapter once #1602 and #1590 are fixed,** and
+    delete ours.
+  - The router reads and writes search params as plain strings
+    (`src/lib/plain-search.ts`, a documented TanStack option: "Custom Search
+    Param Serialization"), because its default JSON handling turns `?page=2`
+    into a number and re-spells shared links. Written with nuqs's
+    `renderQueryString`, the encoding Next's links use.
+  - Cosmetic, same as Next (see the comment in
+    `app/(main)/compare/compare-content.tsx`): on some full page loads the
+    address bar ends up percent-encoded (`https%3A%2F%2F...`) until the next
+    in-page update. Harmless; not chased.
+  - nuqs is 2.10.3 for both apps (upgraded Dec 8 2026; the Next app's search,
+    repo toggle and compare behave the same).
+- **`next/link`'s `onNavigate`** is now handled by the shim (the quick-look
+  sheet closes itself with it when you open the full page).
   Also the three listing pages: org (`/$org`), repo (`/$org/$repo`) and
   well-known site (`/site/$source`). Their markup moved into
   `components/listing-pages.tsx`, which the Next pages now render too.
@@ -561,6 +608,49 @@ max-age=0, must-revalidate` for browsers.
     deploy (checks started the moment `wrangler deploy` returned). It was
     briefly misread as the cache surviving the deploy, and a purge-after-deploy
     step was added and then removed once the test above disproved it.
+  - **Version skew during the switchover (found Dec 8 2026).** For a few
+    minutes after a deploy, requests from one browser land on the old and
+    the new version at random (seen with `X-Worker-Version`: alternating
+    request by request; 10-40s in our tests, Cloudflare's docs say "up to a
+    few seconds"). So a page from one version can ask for JS files only the
+    other has, and get a 404. Vercel solves this with skew protection;
+    Cloudflare documents it as "version skew"
+    (developers.cloudflare.com/workers/versions-and-deployments/version-skew/).
+    - **What made it worse, now fixed:** a missing `/assets/...` file fell
+      through to the app, whose router read it as an org/repo page and cached
+      that 404 for a day under the listing policy. The file then stayed
+      "missing" for everyone. `src/server.ts` now answers any `/assets/`
+      request that reaches the Worker (meaning the file isn't there) with a
+      plain `no-store` 404, so the next request can find it.
+    - **Each deploy carries the previous release's files** (Cloudflare's own
+      recommended fix). `pnpm start:deploy` runs
+      `scripts/keep-previous-assets.mjs` between build and deploy: every
+      release publishes its own file list at `/asset-manifest.json`, and the
+      next build downloads whatever it lacks from the live site and ships it
+      too. The new list names only the new build's files, so exactly one
+      previous release is carried and nothing piles up. It fetches from the
+      live site rather than a saved local build so it works the same from
+      Workers Builds, whose clean machines keep no previous output. Tested by
+      deleting 5 files from a build: all 5 came back byte-identical. It never
+      fails a deploy; on any problem it warns and ships the new build alone.
+      Covers new pages asking for old files (the new version has both) and
+      tabs left open from before a deploy. It can't make the OLD version
+      serve NEW files; that last gap closes when the switchover ends.
+    - **Stronger tools, for later** (need the real domain proxied by
+      Cloudflare: they use Transform Rules, which don't run on workers.dev):
+      - **Version affinity:** a Transform Rule sets the
+        \`Cloudflare-Workers-Version-Key\` request header (from the visitor's
+        IP, or a cookie the Worker sets on first visit), and every request
+        with the same key goes to the same version. Ends mixing for a
+        visitor. Mainly worth it with gradual deployments (\`wrangler versions
+        deploy\` at a percentage), where both versions serve for hours.
+      - **Version overrides:** each release appends its own version ID to its
+        asset URLs (\`/assets/x.js?__worker_version=<id>\`, from the
+        CF_VERSION_METADATA binding), and a Transform Rule turns that into a
+        \`Cloudflare-Workers-Version-Overrides\` header, so every file is
+        fetched from the version that built the page. Only two versions can
+        be in a deployment, and the rule's allowed-ID list must be kept in
+        sync. Overkill until gradual deployments are in use.
   - **Emergency purge:** `pnpm start:purge` (`POST /api/revalidate
 {"all": true}`, reading `WORKER_URL` and `REVALIDATE_SECRET` from
     `.env.local`). Not part of deploys.
@@ -605,6 +695,65 @@ max-age=0, must-revalidate` for browsers.
   heavy fields into an Overview-only query.
 - **Not yet ported:** every other route, OG images, a metric-matched fallback font, OpenPanel, and the e2e
   suite.
+
+### Deploying from GitHub (Workers Builds), when we stop deploying by hand
+
+Today the Worker is deployed by hand with `pnpm start:deploy`. Cloudflare's
+equivalent of Vercel's Git integration is **Workers Builds**: connect the
+repo, and every push builds and deploys on Cloudflare's machines. Researched
+Dec 8 2026 (developers.cloudflare.com/workers/ci-cd/builds/); not set up yet.
+
+**Setup** (Worker > Settings > Builds > Connect):
+
+- **Worker name** in the dashboard must match `"name": "skillbundle"` in
+  `wrangler.jsonc`, or the build fails.
+- **Build command:** `pnpm start:build && node scripts/keep-previous-assets.mjs`.
+  **Deploy command:** `npx wrangler deploy` (the default). Not
+  `pnpm start:deploy` as the deploy command: it builds again, and Cloudflare
+  warns about building twice.
+- **Production branch** (Branch control): pushes to it deploy the live
+  Worker. While the migration is on this branch, that would be
+  `tanstack-start`; after the merge, `master`.
+- **Other branches:** only built if "Enable Preview Builds" is on. They get a
+  separate preview URL (`npx wrangler preview` by default) and never touch
+  production. Note `keep-previous-assets` would carry production's files into
+  a preview, which is harmless.
+- **pnpm and Node:** picked up automatically (`packageManager: pnpm@10.12.1`
+  in package.json via Corepack; Node 24 by default).
+
+**Variables, in two places:**
+
+- **Build variables** (Settings > Build > Build variables and secrets) are
+  only visible to the build. Vite bakes every `NEXT_PUBLIC_*` value into the
+  browser bundle at build time, so each one in `.env.local` must be set
+  here: the Convex URLs, the Clerk publishable key and sign-in/up URLs,
+  `NEXT_PUBLIC_SITE_URL`, the Polar product IDs, the OpenPanel client ID and
+  the three Typesense values. Plus `WORKER_URL` for `keep-previous-assets`.
+  Check the first build's site actually picked them up (`loadEnv` in
+  `vite.config.mts` should read the build's environment as well as
+  `.env.local`).
+- **Runtime secrets** (Settings > Variables and Secrets, or
+  `wrangler secret put`) stay where they are: `GITHUB_TOKEN`,
+  `REVALIDATE_SECRET`, `REPO_MATCH_SECRET`. The build doesn't need them.
+
+**Skipping builds** (the `scripts/vercel-ignore-build.mjs` equivalent):
+Settings > Build > Build watch paths. Include `*`, exclude `*.md`, `tests/*`,
+`e2e/*`, `plans/*`, `reviews/*`, `.github/*`, `vitest.config.ts`,
+`playwright.config.ts`. A wildcard may only sit at the start or end of a rule.
+A push with 0 changed files, or 3000+ files or 20+ commits, always builds.
+
+**Worth knowing:**
+
+- Each build starts clean. The build cache keeps only the pnpm store, not
+  `dist`, which is why `keep-previous-assets` fetches the previous release
+  from the live site. The docs don't say builds can make outbound requests;
+  installing packages needs them, so it should work, but check the first
+  build's log for "carried N of N previous files".
+- Workers Paid includes 6,000 build minutes a month ($0.005/min after), 6
+  builds at once, 20-minute limit per build.
+- Convex still deploys separately (`npx convex deploy`), as on Vercel today.
+- When production moves over, disconnect Vercel's Git integration, or every
+  push keeps building there too.
 
 ### Spike measurements (Dec 8 2026, `skillbundle.joncorone.workers.dev`)
 

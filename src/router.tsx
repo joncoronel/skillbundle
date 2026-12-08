@@ -6,6 +6,7 @@ import { ConvexQueryClient } from "@convex-dev/react-query";
 import MainLayout from "@/app/(main)/layout";
 import NotFound from "@/app/(main)/not-found";
 import { routeTree } from "./routeTree.gen";
+import { parsePlainSearch, stringifyPlainSearch } from "./lib/plain-search";
 
 export function getRouter() {
   const url = process.env.NEXT_PUBLIC_CONVEX_URL;
@@ -40,6 +41,9 @@ export function getRouter() {
     defaultPendingMs: 0,
     defaultPendingMinMs: 0,
     scrollRestoration: true,
+    // Plain-string search params, as on Next (see src/lib/plain-search.ts).
+    parseSearch: parsePlainSearch,
+    stringifySearch: stringifyPlainSearch,
     // URLs no route matches (including the ones not ported yet). Same page as
     // the (main) layout's 404, in the same chrome.
     defaultNotFoundComponent: () => (

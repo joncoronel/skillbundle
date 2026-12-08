@@ -3,7 +3,8 @@ import { useRouter } from "@tanstack/react-router";
 import { ClerkProvider, useAuth } from "@clerk/react";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
 import type { ConvexReactClient } from "convex/react";
-import { NuqsAdapter } from "nuqs/adapters/tanstack-router";
+// Our own adapter: the stock TanStack one mangles `//` in query values.
+import { NuqsAdapter } from "./shims/nuqs-adapter";
 import { ThemeProvider } from "next-themes";
 import {
   ToastProvider,

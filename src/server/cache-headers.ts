@@ -68,13 +68,20 @@ export function staticPageCacheHeaders(): Record<string, string> {
  * refreshes and reconciles (convex/lib/revalidate.ts). One purge of that tag
  * clears every listing at once, as it cleared their `'use cache'` entries on
  * Next. Skill pages don't carry it: their install counts load live.
+ *
+ * Other catalog pages use the same "day" lifetime with their Next tag, or
+ * none: home is `home-popular` (HOME_POPULAR_TAG), `/official` is
+ * `skill-sync`, and the category pages are untagged (Typesense-backed and
+ * untagged on Next too, so they simply expire).
  */
-export function listingCacheHeaders(): Record<string, string> {
+export function listingCacheHeaders(
+  tag: string | null = SKILL_SYNC_TAG,
+): Record<string, string> {
   return {
     "Cloudflare-CDN-Cache-Control":
       "public, max-age=86400, stale-while-revalidate=604800",
     "Cache-Control": "public, max-age=0, must-revalidate",
-    "Cache-Tag": SKILL_SYNC_TAG,
+    ...(tag ? { "Cache-Tag": tag } : {}),
     "X-Cache-Policy": "day",
   };
 }

@@ -45,6 +45,12 @@ export default defineConfig(({ mode }) => {
         },
         { find: /^@clerk\/nextjs$/, replacement: "@clerk/react" },
         { find: /^esm-env\/browser$/, replacement: shim("esm-env-browser.ts") },
+        // The home page's signed-out repo match is a Next server action;
+        // here it's a server function with the same call shape.
+        {
+          find: /^@\/app\/\(main\)\/actions$/,
+          replacement: `${root}src/server/signed-out-repo-match.ts`,
+        },
         { find: /^@\//, replacement: root },
         { find: /^~\//, replacement: `${root}src/` },
       ],
