@@ -540,6 +540,47 @@ max-age=0, must-revalidate` for browsers.
 - **Not yet ported:** every other route, the tabs, OG images, the next/font
   metric-matched fallback for Open Runde, OpenPanel, and the e2e suite.
 
+### Spike measurements (Dec 8 2026, `skillbundle.joncorone.workers.dev`)
+
+Deployed with `pnpm start:deploy` against the **dev** Convex deployment, which
+has the real catalog. Timings are from one machine on a home connection.
+
+| Request                                    | Cache miss    | Cache hit   |
+| ------------------------------------------ | ------------- | ----------- |
+| Skill page, hard load (time to first byte) | 0.4 to 1.1 s  | 60 to 90 ms |
+| Skill page data, client navigation         | 430 to 750 ms | 12 to 25 ms |
+
+- **Workers Cache works with the headers as written.** `CF-Cache-Status`
+  goes MISS then HIT, and `Age` counts up.
+- **Purge by tag works.** `POST /api/revalidate` with one skill's tag turned
+  the next request into a MISS, then it was cached again.
+- **Each Worker version starts cold.** Uploading a secret creates a new
+  version, and every page was a MISS afterwards, as the docs say.
+- **Worker startup time:** 23 ms.
+- The bundled TanStack deployment doc (`start-client-core/skills/start-core/
+deployment/SKILL.md`) and Cloudflare's TanStack Start guide describe the
+  same setup. Cloudflare's adds `env` from `cloudflare:workers` for bindings
+  and a custom entry for cron and queue handlers. Neither mentions Workers
+  Cache.
+
+**Problem found and fixed: a failed side fetch was cached with the page.**
+GitHub rate-limits unauthenticated calls from Cloudflare's shared IPs, so the
+star count came back empty and was cached for a week with the rest of the
+page. On Next, `loadStars` gave failures a one-hour life of their own, which
+whole-page caching can't do. Fixed by:
+
+- moving stars into their own GET server function
+  (`src/server/repo-stars.ts`), fetched in the browser after the page, with its
+  own edge lifetimes: a count for a week (stale up to 30 days), a failure for
+  an hour, no repo for 30 days;
+- a separate browser lifetime as well: a day for a count, a minute for a
+  failure. A browser holding the failed answer for an hour kept hiding the
+  stars after the edge had a good one;
+- setting `GITHUB_TOKEN` on the Worker (`wrangler secret put`).
+
+The general rule for the port: anything on a page that can fail or change on
+its own schedule needs its own cached call, or it inherits the page's week.
+
 ### skills.sh tokens after leaving Vercel
 
 The relay is already separate from the app. Convex reads the relay's address
