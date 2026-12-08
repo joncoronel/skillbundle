@@ -173,6 +173,7 @@ Re-run this before starting; the counts will have drifted.
   (see TODO.md "skills.sh API auth"). Before migrating, either confirm the key
   is still accepted long term, ask skills.sh about another auth method, or keep
   a tiny Vercel function only for minting tokens (check the plan's terms first).
+  Worked through in "skills.sh tokens after leaving Vercel" below.
 - **BotID** protects the signed-out repo analysis (`instrumentation-client.ts`,
   `checkBotId` in `actions.ts`). Cloudflare Turnstile is the obvious
   replacement.
@@ -432,6 +433,106 @@ instead of fending it off with firewall rules. Not started.
    replica) with Cloudflare caching static files only. It is about a day's
    work and needs no code changes beyond deploy config.
 4. **OpenNext on Cloudflare:** only once #1458, #1369 and PR #1318 land.
+
+### Migration plan (Dec 8 2026)
+
+How the move to TanStack Start on Workers would go, if the spike passes.
+
+**Phase 0: blockers outside the code.**
+
+- **skills.sh auth.** See "skills.sh tokens after leaving Vercel" below. The
+  legacy key is believed to still work, so this does not block the spike.
+- **Move DNS to Cloudflare**, still pointing at Vercel. Nothing changes for
+  users, and the cutover and WAF need it there.
+- **Sign up for Workers Paid** ($5/mo).
+
+**Phase 1: the one-route spike (about 2 to 4 days).** Build it on its own
+branch, as a separate Start app beside the Next app, deployed to a
+`*.workers.dev` URL and reading production Convex. Port only the skill Overview
+(`/[org]/[repo]/[skillId]`). It needs:
+
+- Start with the Cloudflare Vite plugin, and Workers Cache turned on in the
+  Wrangler config
+- Convex through React Query (`ensureQueryData` in the loader), plus Clerk
+  through `@clerk/tanstack-react-start`
+- a `headers()` setting `CDN-Cache-Control` with stale-while-revalidate, and a
+  `Cache-Tag` per skill
+- a small purge endpoint the Convex drain can call
+- `defaultPreload: 'intent'`, `defaultPendingMs: 0`, and a `pendingComponent`
+
+Measure the four things in "Direction" above. Stop if any is clearly worse than
+today. The Railway fallback stays open either way.
+
+**Phase 2: the full port (several weeks).** Do it on a long-lived branch in the
+same repo. `convex/`, most of `components/` and the UI library carry over
+unchanged. Order:
+
+1. **Shared foundation:**
+   - the root route with fonts, theme and providers
+   - the nuqs adapter
+   - Clerk middleware, keeping the inverted private-route list
+   - our own `Link`/`useRouter`/`usePathname` wrapper, so the 46 files that
+     import `next/link` change in one place
+2. **Routes, busiest first:** the skill pages and their tabs, then `[org]` and
+   `[org]/[repo]`, `site/[source]`, home, categories, compare, dashboard and
+   bundles, and finally settings and `/dev`.
+3. **Server-side pieces:**
+   - the three server actions become server functions, with Turnstile replacing
+     BotID
+   - the API routes
+   - sitemap and robots
+   - `convex/pageRevalidation.ts` switches to calling the tag purge
+4. **OG images:** satori plus resvg as WebAssembly, cached in Workers Cache.
+   Check their CPU time on the spike first.
+5. **Tests and docs:** new e2e guards for instant navigation to replace
+   `instant()` from `@next/playwright`, and a rewrite of docs/architecture.md.
+
+**Phase 3: cutover.**
+
+1. Deploy the Start app to a preview subdomain on the real zone and run the e2e
+   suite against it.
+2. Recreate the firewall rules in Cloudflare WAF: the scraper UA block, the
+   skill-tab rate limit, and the robots/sitemap bypass.
+3. Point the domain at the Worker. Keep Vercel deployable for a week so you can
+   roll back.
+4. Port the `vercel-ignore-build` rule to the Cloudflare build or CI, then
+   remove Vercel.
+
+Nothing in Phase 0 or 1 touches production, so the spike can run while the
+week of `vercel usage` data comes in.
+
+### skills.sh tokens after leaving Vercel
+
+The relay is already separate from the app. Convex reads the relay's address
+from `SKILLS_TOKEN_URL` (`convex/lib/skillsAuth.ts`) and fetches a token about
+once an hour. Moving it means:
+
+1. A tiny Vercel project with only `app/api/skills-token/route.ts`, OIDC
+   Federation on, and `SKILLS_TOKEN_SECRET` set.
+2. `npx convex env set SKILLS_TOKEN_URL https://<new-project>.vercel.app/api/skills-token --prod`.
+
+If the relay breaks, the legacy key keeps the sync running, and the `/dev`
+"skills.sh API auth" panel shows which credential is in use.
+
+Two things to check first:
+
+- **The token will name the new project.** Its `sub` claim is
+  `owner:…:project:…:environment:…`, and skills.sh checks it. It probably
+  accepts any project, since a relayed token from off Vercel was accepted in
+  Aug 2026, but that is untested. Point a dev Convex deployment at the new
+  project before switching prod.
+- **Which plan.** ~24 calls a day costs nothing either way. Hobby's terms are
+  for non-commercial use, and SkillBundle has paid plans, so it is probably
+  not allowed. Keeping Pro for this alone costs $20/mo, which wipes out most of
+  the saving.
+
+So the order is:
+
+1. Run on the legacy key.
+2. Ask skills.sh whether that key is supported long term, or whether they have
+   another auth method for callers off Vercel.
+3. Build the mini project only if the key is going away, and choose its plan
+   then.
 
 ## Sources
 
