@@ -85,3 +85,26 @@ export function listingCacheHeaders(
     "X-Cache-Policy": "day",
   };
 }
+
+/**
+ * Headers for a page that must never be served from a cache: the bundle page
+ * and its data call.
+ *
+ * A bundle's owner can make it private or delete it at any moment, and that
+ * switch is the bundle's only privacy control (see `updateBundleVisibility`
+ * in convex/bundles.ts). A cached copy would keep showing its name,
+ * description and skills to anyone with the link until it expired, and
+ * stale-while-revalidate stretches that to the first visit after the change,
+ * however late. Next never cached the bundle page either (it read the
+ * visitor's cookie), so this is the same behaviour, at the cost of one Convex
+ * round trip per visit. Purging a per-bundle tag on change was the
+ * alternative; it still leaves a window of seconds and needs Convex to reach
+ * the Worker.
+ */
+export function uncachedPageHeaders(): Record<string, string> {
+  return {
+    "Cloudflare-CDN-Cache-Control": "no-store",
+    "Cache-Control": "private, no-store",
+    "X-Cache-Policy": "none",
+  };
+}

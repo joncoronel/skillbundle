@@ -51,6 +51,11 @@ export default defineConfig(({ mode }) => {
           find: /^@\/app\/\(main\)\/actions$/,
           replacement: `${root}src/server/signed-out-repo-match.ts`,
         },
+        // Settings' session list and revoke, likewise (src/server/settings.ts).
+        {
+          find: /^@\/app\/\(main\)\/settings\/actions$/,
+          replacement: `${root}src/shims/settings-actions.ts`,
+        },
         { find: /^@\//, replacement: root },
         { find: /^~\//, replacement: `${root}src/` },
       ],

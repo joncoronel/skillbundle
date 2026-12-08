@@ -540,6 +540,61 @@ clears the whole cache in an emergency.
   yet: BotID is Vercel-only, Turnstile is the planned replacement, and until
   then Convex's per-visitor allowance is the only limit. The Worker needs
   `REPO_MATCH_SECRET` (`wrangler secret put`) for it to work.
+  Group C too: `/bundle/$id`, `/settings`, `/dev` and `/dev/add-skill`.
+- **Signed-in pages without a server session (group C).** On Next these
+  read the Clerk cookie on the server and rendered per visitor. Here the
+  server still never reads a session, so:
+  - **Redirects are `beforeLoad` checks on Clerk's browser state**
+    (`src/lib/auth-gates.tsx`), copying `proxy.ts`: `/settings` and `/dev/*`
+    send a signed-out visitor to `/sign-in?redirect_url=...`, and the
+    sign-in, sign-up and reset pages send a signed-in visitor on. This is
+    TanStack's documented pattern (the "Authentication" how-to and the
+    router context guide): the state lives in the router context
+    (`context.auth`), routes throw `redirect()` from `beforeLoad`, and
+    `AuthStateSync` calls `router.update` (what `<RouterProvider context>`
+    does) plus `router.invalidate()` when Clerk's state changes. On the server
+    the state is always "unknown", so no check fires and the pages stay the
+    same for everyone. TanStack's own examples read the session on the server
+    instead, which makes every page `private, no-store`; that is the
+    trade-off this avoids.
+    - A signed-in visitor on an auth page goes to its `redirect_url` (checked
+      same-origin), else `/`. `proxy.ts` always sent `/`; following
+      `redirect_url` means that signing in on the page, which also re-runs the
+      check, agrees with the form's own redirect. An earlier version
+      redirected from a component effect and had two bugs this pattern
+      avoids by design: a loop that kept wrapping `/sign-in?redirect_url=` in
+      itself, and a race that sent you home instead of back after signing in.
+    - These are convenience, not the security boundary (TanStack's docs say
+      the same of `beforeLoad`): Convex checks the caller (`assertAdmin`,
+      bundle ownership) and the settings server functions check a Clerk
+      token, so a page shell reached signed out shows nothing private.
+  - **Bundle page:** `src/server/bundle-page.ts` reads the bundle without a
+    token, so it returns what any visitor may see: a public bundle (preloaded,
+    with real `<head>` tags), or nothing for a private, missing or malformed
+    one. **Never cached** (`uncachedPageHeaders`), like Next, which read the
+    cookie and rendered per visit. An earlier version cached it a minute with
+    an hour of stale-while-revalidate, which meant a bundle made private or
+    deleted could still be served, contents included, to the first visitor
+    after the change. The private switch is the bundle's only privacy control,
+    so that was a leak. Purging a per-bundle tag on change would keep caching
+    but still leaves a window of seconds, and needs Convex to reach the Worker.
+    The cost is one Convex round trip per visit; in-app navigation usually
+    hides it, because hovering a link fetches the data first. When the server saw nothing, the page asks
+    Convex again from the browser once Clerk settles, so an owner still sees
+    their private bundle (bundles start private). The HTML's title for a private
+    bundle is "Bundle" (all the server can know); the page sets the tab title
+    to the name once the browser has it, as Next showed the owner. Not ported
+    yet: the OG image route (`/bundle/$id/og/$version`) that `head()` points
+    at (group D).
+  - **Settings sessions:** the Security tab's list and revoke were Next server
+    actions. They are POST server functions now (`src/server/settings.ts`,
+    behind the same import path via `src/shims/settings-actions.ts`): the
+    browser sends its Clerk session token, the server verifies it with
+    `@clerk/backend`'s `verifyToken` (pinned to this site's origin) before
+    calling Clerk's API, and revoke checks the session belongs to the caller.
+    The Worker needs `CLERK_SECRET_KEY` (`wrangler secret put`).
+  - `/dev` and `/dev/add-skill` show the same "no access" message to a
+    signed-in non-admin as Next does.
 - **URL state needed its own nuqs adapter and plain search params.** nuqs
   keeps the search box, filters, compare list and repo URL in the address
   bar, and needs an adapter per router. The stock `nuqs/adapters/tanstack-router`

@@ -11,6 +11,7 @@ import {
   AnchoredToastProvider,
 } from "@/components/ui/cubby-ui/toast/toast";
 import { TooltipProvider } from "@/components/ui/cubby-ui/tooltip";
+import { AuthStateSync } from "./lib/auth-gates";
 
 // The provider tree from app/providers.tsx, minus the React Query provider:
 // setupRouterSsrQueryIntegration in src/router.tsx supplies that, so loaders
@@ -40,6 +41,7 @@ export function Providers({
         routerPush={(to) => router.navigate({ href: to })}
         routerReplace={(to) => router.navigate({ href: to, replace: true })}
       >
+        <AuthStateSync />
         <ConvexProviderWithClerk client={convexClient} useAuth={useAuth}>
           <ThemeProvider
             attribute="class"

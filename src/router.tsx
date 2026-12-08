@@ -7,6 +7,7 @@ import MainLayout from "@/app/(main)/layout";
 import NotFound from "@/app/(main)/not-found";
 import { routeTree } from "./routeTree.gen";
 import { parsePlainSearch, stringifyPlainSearch } from "./lib/plain-search";
+import type { AuthState } from "./lib/auth-gates";
 
 export function getRouter() {
   const url = process.env.NEXT_PUBLIC_CONVEX_URL;
@@ -30,7 +31,13 @@ export function getRouter() {
 
   const router = createRouter({
     routeTree,
-    context: { queryClient, convexClient },
+    // `auth` is Clerk's state, filled in by AuthStateSync in the browser and
+    // "unknown" on the server (see src/lib/auth-gates.tsx).
+    context: {
+      queryClient,
+      convexClient,
+      auth: { status: "unknown" } as AuthState,
+    },
     // Load a route's code and data on hover, so the click usually has nothing
     // to wait for.
     defaultPreload: "intent",
