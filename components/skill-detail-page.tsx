@@ -12,7 +12,10 @@ import {
   InstallCommandUnavailable,
 } from "@/components/install-command-block";
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
-import { highlightMarkdownCode } from "@/lib/highlight-markdown-code";
+import {
+  highlightMarkdownCode,
+  type PreHighlightedCode,
+} from "@/lib/highlight-markdown-code";
 import { compareHref } from "@/lib/compare";
 import { cn, formatDate } from "@/lib/utils";
 import { extractOutline, normalizeOutline } from "@/lib/markdown-outline";
@@ -163,7 +166,7 @@ async function highlightSkillContent(content: string) {
  * Keeping them on the skeleton's own root means it renders correctly wherever
  * it is mounted, so the next component that reuses it cannot reintroduce this.
  */
-const LAYOUT_VARS = {
+export const LAYOUT_VARS = {
   "--skill-side": "17rem",
   "--skill-gap": "2.5rem",
 } as CSSProperties;
@@ -252,6 +255,59 @@ async function SkillDetailBody({
     ? await highlightSkillContent(skill.content)
     : undefined;
 
+  return (
+    <SkillDetailBodyView
+      source={source}
+      skillId={skillId}
+      installCommand={installCommand}
+      noCommandReason={noCommandReason}
+      externalUrl={externalUrl}
+      externalIcon={externalIcon}
+      externalLabel={externalLabel}
+      skill={skill}
+      audits={audits}
+      copies={copies}
+      stars={stars}
+      preHighlighted={preHighlighted}
+    />
+  );
+}
+
+export type SkillDetailData = {
+  skill: NonNullable<Awaited<ReturnType<typeof loadSkill>>>;
+  audits: Awaited<ReturnType<typeof loadAudits>>;
+  copies: Awaited<ReturnType<typeof loadSkillRelations>>["copies"];
+  stars: number | null;
+  preHighlighted: PreHighlightedCode | undefined;
+};
+
+/**
+ * The Overview body, given its data. Split from `SkillDetailBody` so the
+ * TanStack Start route (src/routes, migration branch) renders the same markup
+ * from its loader data. Synchronous and free of server-only calls.
+ */
+export function SkillDetailBodyView({
+  source,
+  skillId,
+  installCommand,
+  noCommandReason,
+  externalUrl,
+  externalIcon,
+  externalLabel,
+  skill,
+  audits,
+  copies,
+  stars,
+  preHighlighted,
+}: SkillDetailData & {
+  source: string;
+  skillId: string;
+  installCommand: string | null;
+  noCommandReason: UncoveredReason;
+  externalUrl: string;
+  externalIcon: IconSvgElement;
+  externalLabel: string;
+}) {
   const updatedKind = skill.contentUpdatedAt ? "Updated" : "Added";
   const updatedDate = formatDate(skill.contentUpdatedAt ?? skill._creationTime);
 

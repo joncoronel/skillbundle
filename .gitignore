@@ -67,3 +67,7 @@ docs/temp/
 
 # Python bytecode from scripts/
 __pycache__/
+
+# TanStack Start / Cloudflare build output and local state
+/dist
+/.wrangler

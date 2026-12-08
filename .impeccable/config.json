@@ -5,5 +5,23 @@
       "maxFindings": 5,
       "maxChars": 8000
     }
+  },
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "open runde",
+        "createdAt": "2026-12-08T11:04:08.532Z",
+        "reason": "Existing app sans face, already loaded by app/layout.tsx via next/font/local; src/fonts.css only re-declares it for the TanStack port"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "google sans code",
+        "createdAt": "2026-12-08T11:04:28.164Z",
+        "reason": "Existing app mono face, loaded by app/layout.tsx via next/font/google; the TanStack port loads the same face"
+      }
+    ]
   }
 }

@@ -1,0 +1,43 @@
+/*
+ * What next/font generated in app/layout.tsx, written out by hand. Read the
+ * comments there before changing a weight: each Open Runde weight is its own
+ * file, and a missing one renders at a neighbouring weight without warning.
+ *
+ * Not yet ported: next/font's metric-matched fallback for Open Runde
+ * (size-adjust etc. on a local Arial face). Without it the layout can shift
+ * slightly when the font arrives. DESIGN.md section 3 has the numbers.
+ */
+@font-face {
+  font-family: "Open Runde";
+  src: url("../app/fonts/open-runde-400-latin.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Open Runde";
+  src: url("../app/fonts/open-runde-500-latin.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Open Runde";
+  src: url("../app/fonts/open-runde-600-latin.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Open Runde";
+  src: url("../app/fonts/open-runde-700-latin.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --font-open-runde:
+    "Open Runde", system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  /* Google Sans Code loads from Google Fonts (see __root.tsx). */
+  --font-google-sans-code:
+    "Google Sans Code", ui-monospace, SFMono-Regular, Menlo, Monaco,
+    "Liberation Mono", "DejaVu Sans Mono", "Courier New", monospace;
+}

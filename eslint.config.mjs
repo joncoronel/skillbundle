@@ -20,7 +20,19 @@ const eslintConfig = defineConfig([
     // React Compiler lint rules, the same way a node_module wouldn't. Treated like
     // generated/vendored code (cf. convex/_generated) rather than linted here.
     "components/charts/**",
+    // TanStack Router's generated route tree.
+    "src/routeTree.gen.ts",
   ]),
+  // The TanStack Start app (migration branch). Next's page rules don't apply:
+  // it has its own <head>, and links to routes not yet ported must be plain
+  // <a> until they exist.
+  {
+    files: ["src/**"],
+    rules: {
+      "@next/next/no-head-element": "off",
+      "@next/next/no-html-link-for-pages": "off",
+    },
+  },
 ]);
 
 export default eslintConfig;

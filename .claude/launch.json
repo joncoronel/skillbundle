@@ -4,20 +4,41 @@
     {
       "name": "next",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["dev"],
+      "runtimeArgs": [
+        "dev"
+      ],
       "port": 3000
     },
     {
       "name": "next-start",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["exec", "next", "start", "-p", "3100"],
+      "runtimeArgs": [
+        "exec",
+        "next",
+        "start",
+        "-p",
+        "3100"
+      ],
       "port": 3100
     },
     {
       "name": "convex",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["convex", "dev"],
+      "runtimeArgs": [
+        "convex",
+        "dev"
+      ],
       "port": 3210
+    },
+    {
+      "name": "start",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "start:dev",
+        "--port",
+        "3200"
+      ],
+      "port": 3200
     }
   ]
 }

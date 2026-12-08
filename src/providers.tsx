@@ -1,0 +1,51 @@
+import type { ReactNode } from "react";
+import { ClerkProvider, useAuth } from "@clerk/react";
+import { ConvexProviderWithClerk } from "convex/react-clerk";
+import type { ConvexReactClient } from "convex/react";
+import { NuqsAdapter } from "nuqs/adapters/tanstack-router";
+import { ThemeProvider } from "next-themes";
+import {
+  ToastProvider,
+  AnchoredToastProvider,
+} from "@/components/ui/cubby-ui/toast/toast";
+import { TooltipProvider } from "@/components/ui/cubby-ui/tooltip";
+
+// The provider tree from app/providers.tsx, minus the React Query provider:
+// setupRouterSsrQueryIntegration in src/router.tsx supplies that, so loaders
+// and components share one cache.
+//
+// Clerk runs only in the browser. No server code reads a session, which is
+// what lets every page be cached once for everyone.
+export function Providers({
+  convexClient,
+  children,
+}: {
+  convexClient: ConvexReactClient;
+  children: ReactNode;
+}) {
+  return (
+    <NuqsAdapter>
+      <ClerkProvider
+        publishableKey={process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY!}
+        afterSignOutUrl="/sign-in"
+      >
+        <ConvexProviderWithClerk client={convexClient} useAuth={useAuth}>
+          <ThemeProvider
+            attribute="class"
+            defaultTheme="system"
+            enableSystem
+            disableTransitionOnChange
+          >
+            <ToastProvider position="bottom-right">
+              <AnchoredToastProvider>
+                <TooltipProvider delay={250} closeDelay={250}>
+                  {children}
+                </TooltipProvider>
+              </AnchoredToastProvider>
+            </ToastProvider>
+          </ThemeProvider>
+        </ConvexProviderWithClerk>
+      </ClerkProvider>
+    </NuqsAdapter>
+  );
+}

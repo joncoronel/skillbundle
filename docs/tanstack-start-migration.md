@@ -501,6 +501,45 @@ unchanged. Order:
 Nothing in Phase 0 or 1 touches production, so the spike can run while the
 week of `vercel usage` data comes in.
 
+### Branch status (`tanstack-start`, started Dec 8 2026)
+
+The Start app lives in `src/` beside the Next app, which stays the reference
+until each route is ported. `pnpm start:dev` runs it in workerd through the
+Cloudflare Vite plugin. `pnpm start:build` then `wrangler deploy` ships it.
+
+- **Ported:** the root document, the `(main)` layout (reused as-is), and the
+  GitHub skill Overview (`src/routes/_main/$org/$repo/$skillId/`). Hard loads,
+  client navigation and the live Convex parts work.
+- **Shims instead of edits.** `vite.config.mts` aliases `next/link`,
+  `next/navigation`, `next/cache`, `next/error`, `next/dynamic`,
+  `convex/nextjs`, `server-only` and `@clerk/nextjs` to `src/shims/` or
+  `@clerk/react`, so shared components run unchanged. Each shim covers only
+  what this app uses. Replace them with direct imports once Next is gone.
+- **Clerk is browser-only.** No server code reads a session, so every page can
+  be cached once for everyone.
+- **One data call per skill page.** `src/server/skill-page.ts` is a GET server
+  function returning everything the page renders, with code blocks
+  pre-highlighted as HAST (React elements can't be serialised). Hard loads run
+  it in the render. Client navigation fetches it, and that response carries
+  the same cache headers and `Cache-Tag` as the page, so one purge clears both.
+- **Cache headers** (`src/server/cache-headers.ts`):
+  `Cloudflare-CDN-Cache-Control: public, max-age=604800,
+stale-while-revalidate=2592000` for Workers Cache, and `Cache-Control: public,
+max-age=0, must-revalidate` for browsers.
+- **Purge:** `src/routes/api/revalidate.ts` keeps the Next route's request
+  contract and purges by tag in batches of 100.
+- **Deploys start cold.** `cross_version_cache` would keep entries across
+  deploys, but cached HTML would then point at the previous build's JS.
+- **Found on the way:** Workers resolve the `browser` export condition, so
+  `esm-env` reports "browser" on the server and number-flow touched
+  `HTMLElement` during SSR. A shim checks for `window` instead.
+- **Local dev doesn't emulate Workers Cache**, so the hit rate and purges can
+  only be measured on a real deploy.
+- **Bundle:** 2.4 MB gzipped for the Worker, under the 10 MB Workers Paid limit
+  (3 MB on Free).
+- **Not yet ported:** every other route, the tabs, OG images, the next/font
+  metric-matched fallback for Open Runde, OpenPanel, and the e2e suite.
+
 ### skills.sh tokens after leaving Vercel
 
 The relay is already separate from the app. Convex reads the relay's address
