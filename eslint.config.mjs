@@ -22,6 +22,9 @@ const eslintConfig = defineConfig([
     "components/charts/**",
     // TanStack Router's generated route tree.
     "src/routeTree.gen.ts",
+    // TanStack Start / Cloudflare build output and local state.
+    "dist/**",
+    ".wrangler/**",
   ]),
   // The TanStack Start app (migration branch). Next's page rules don't apply:
   // it has its own <head>, and links to routes not yet ported must be plain

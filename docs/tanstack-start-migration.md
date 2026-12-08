@@ -539,13 +539,16 @@ max-age=0, must-revalidate` for browsers.
   `HTMLElement` during SSR. A shim checks for `window` instead.
 - **Local dev doesn't emulate Workers Cache**, so the hit rate and purges can
   only be measured on a real deploy.
-- **Bundle:** 3.1 MB gzipped for the Worker after the tabs (2.4 MB with the
-  Overview alone), under the 10 MB Workers Paid limit but already over the
-  3 MB Free limit. The jump is mostly the history diff viewer
-  (`@pierre/diffs` pulls the full Shiki bundle), which only ever runs in the
-  browser. Worth keeping it out of the server bundle.
-- **`@pierre/theming` bug:** it imports a Shiki theme that doesn't exist.
-  `vite.config.mts` aliases it, as `next.config.ts` does for Turbopack.
+- **Bundle:** 3.5 MB gzipped for the Worker (2.4 MB with the Overview alone,
+  3.1 MB after the tabs, 3.5 MB after Shiki 4 and `@pierre/diffs` 1.7.3).
+  Under the 10 MB Workers Paid limit, over the 3 MB Free one. The biggest
+  single piece is the history diff viewer (`skill-history-diff`, ~200 KB
+  gzipped), which only ever runs in the browser. Keeping it out of the server
+  bundle is the obvious cut.
+- **Shiki 4 (Dec 2026).** The diff viewer's `@pierre/theming` imports the
+  `horizon-bright` theme, which `@shikijs/themes` has from 4.0. The app pinned
+  Shiki 3.22, so both Next and Vite needed an alias. Upgrading removed both
+  aliases and the second Shiki copy.
 - **Not yet ported:** every other route (including well-known `/site/` skill
   pages), OG images, a metric-matched fallback font, OpenPanel, and the e2e
   suite.

@@ -449,7 +449,7 @@ function ShareControl({
               !isPublic && "opacity-50",
             )}
           >
-            <span className="min-w-0 flex-1 overflow-x-auto text-xs text-nowrap text-muted-foreground [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <span className="min-w-0 flex-1 [scrollbar-width:none] overflow-x-auto text-xs text-nowrap text-muted-foreground [&::-webkit-scrollbar]:hidden">
               {shareUrl}
             </span>
             <CopyButton content={shareUrl} disabled={!isPublic} />

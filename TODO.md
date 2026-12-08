@@ -1025,10 +1025,12 @@ That ambiguity is exactly how the loop bug survived being watched.
 - Virtualising the register was listed here and was never a real problem:
   bundles cap at 100 skills (`MAX_BUNDLE_SKILLS`) and 100 table rows render
   instantly. Removed rather than carried.
-- `next.config.ts` carries a Turbopack alias for `@shikijs/themes/horizon-bright`,
-  which `@pierre/theming@1.0.1` imports and which exists in no published release
-  of that package. Both packages are already at their latest version, so there
-  is no upgrade to take. Delete the alias if upstream ever fixes it.
+- Resolved Dec 2026: `next.config.ts` carried a Turbopack alias for
+  `@shikijs/themes/horizon-bright`, which `@pierre/theming` imports. The note
+  here said no published `@shikijs/themes` had that theme. Wrong: 4.0.0 onward
+  export it. The app pinned Shiki 3.22, which predates it. Moving to Shiki 4.6
+  removed the alias (and the matching one in `vite.config.mts`), and collapsed
+  the two Shiki cores the diff viewer had pulled in into one.
 - The diff renderer wraps long lines rather than scrolling them. That is forced,
   not preferred — CodeView's horizontal scroller lives in its shadow root while
   the vertical one has to live outside, and no placement of the height cap

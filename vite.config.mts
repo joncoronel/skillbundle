@@ -45,14 +45,6 @@ export default defineConfig(({ mode }) => {
         },
         { find: /^@clerk\/nextjs$/, replacement: "@clerk/react" },
         { find: /^esm-env\/browser$/, replacement: shim("esm-env-browser.ts") },
-        // Upstream bug: @pierre/theming (via @pierre/diffs, the history diff
-        // viewer) imports a Shiki theme that no @shikijs/themes release has.
-        // Same workaround and reasoning as the Turbopack alias in
-        // next.config.ts; delete both once @pierre/theming fixes it.
-        {
-          find: /^@shikijs\/themes\/horizon-bright$/,
-          replacement: "@shikijs/themes/horizon",
-        },
         { find: /^@\//, replacement: root },
         { find: /^~\//, replacement: `${root}src/` },
       ],
