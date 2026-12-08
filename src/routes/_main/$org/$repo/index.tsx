@@ -34,6 +34,7 @@ export const Route = createFileRoute("/_main/$org/$repo/")({
         160,
       ),
       sourceHref(source),
+      "Repository skills on SkillBundle",
     );
   },
   pendingComponent: () => (

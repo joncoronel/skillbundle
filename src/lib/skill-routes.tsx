@@ -40,6 +40,7 @@ import {
   type SkillTab,
 } from "@/lib/skill-urls";
 import { SITE_URL } from "@/lib/site-url";
+import { ogImageMeta } from "./og-meta";
 import { skillPageCacheHeaders } from "../server/cache-headers";
 import { hastToPreHighlighted } from "./hast-to-react";
 import { skillPageQuery } from "./skill-page-query";
@@ -187,6 +188,7 @@ export function skillOverviewHead(
       { property: "og:description", content: description },
       { property: "og:type", content: "article" },
       { property: "og:url", content: url },
+      ...skillOgImageMeta(ref),
       ...(loaderData.isGitHubOnly
         ? [{ name: "robots", content: "noindex, follow" }]
         : []),
@@ -272,6 +274,7 @@ export function skillTabHead(
       { property: "og:description", content: description },
       { property: "og:type", content: "article" },
       { property: "og:url", content: url },
+      ...skillOgImageMeta(ref),
     ],
     links: [{ rel: "canonical", href: url }],
   };
@@ -321,5 +324,14 @@ export function SkillTabBody({
         />
       )}
     </DataErrorBoundary>
+  );
+}
+
+/** The skill card (src/routes/(og)/), on the Overview and every tab, as
+ *  `skillTabMetadata` carries it to the tabs on Next. */
+function skillOgImageMeta(ref: SkillRef) {
+  return ogImageMeta(
+    `${skillHref(ref.source, ref.skillId)}/opengraph-image`,
+    "Skill on SkillBundle",
   );
 }

@@ -541,6 +541,9 @@ clears the whole cache in an emergency.
   then Convex's per-visitor allowance is the only limit. The Worker needs
   `REPO_MATCH_SECRET` (`wrangler secret put`) for it to work.
   Group C too: `/bundle/$id`, `/settings`, `/dev` and `/dev/add-skill`.
+  Group D too: robots.txt, the sitemaps, the manifest, the icons, every OG
+  image and the analytics proxy (see below). `/api/skills-token` stays on
+  Vercel by design (see "skills.sh tokens after leaving Vercel").
 - **Signed-in pages without a server session (group C).** On Next these
   read the Clerk cookie on the server and rendered per visitor. Here the
   server still never reads a session, so:
@@ -595,6 +598,89 @@ clears the whole cache in an emergency.
     The Worker needs `CLERK_SECRET_KEY` (`wrangler secret put`).
   - `/dev` and `/dev/add-skill` show the same "no access" message to a
     signed-in non-admin as Next does.
+- **Files Next serves by convention (group D).** Each is a server route
+  that reuses the Next file's own code where it can:
+  - **robots.txt** (`src/routes/(meta)/robots[.]txt.ts`) calls
+    `app/robots.ts` and writes it out as Next does, plus `/_serverFn/` in
+    every disallow list: TanStack's data calls, what `?_rsc=` was on Next. On
+    workers.dev, Cloudflare's account-level "managed robots.txt" (AI content
+    signals) was served while the Worker had none; with ours in place it no
+    longer appears. Check that setting on the real zone at the switch, where
+    it may be prepended to ours.
+  - **Sitemaps:** the index and `/sitemap-0.xml` to `/sitemap-6.xml`, as
+    server routes, which is TanStack's SEO guide's approach. One route per
+    file, as on Next: the guide's prefix/suffix param (`sitemap-{$id}[.]xml`)
+    works under any other path, but at the top level the router ranks the
+    `/$org/` index route first, so `/sitemap-0.xml` reached the org page. They call `lib/sitemap-files.ts` unchanged. Files are
+    cached a day, stale up to a week, untagged, matching `cacheLife("days")`.
+    A new entry in `SITEMAP_FILES` needs a route in both apps. "Production"
+    (the full walk) is any build here (`src/shims/deployment-env.ts`).
+    Measured on workers.dev against dev Convex: file 3 is 395 KB and took 4s
+    cold, 0.16s from cache. Unmeasured: whether Workers Cache is shared
+    between Cloudflare's data centres; if not, each one a crawler hits pays
+    its own walk. Watch Convex bandwidth after the switch.
+  - **Manifest and icons:** `/manifest.webmanifest` from `app/manifest.ts`,
+    and `/favicon.ico`, `/icon.svg`, `/apple-icon.png` from `app/`, served
+    by routes with the files bundled into the Worker. TanStack's documented
+    home for static files is `public/`, but Next refuses a `public/` file
+    with the same name as one of its `app/` metadata files. Move them to
+    `public/` and delete these routes once Next is gone. The root
+    route links them with the tags Next adds.
+  - **OG images:** `next/og` is aliased to `src/shims/next-og.ts`, an
+    `ImageResponse` on Satori's standalone build plus `@resvg/resvg-wasm`,
+    both wasm binaries imported as compiled modules (`.wasm?module`), since
+    Workers can't compile wasm from bytes. So `lib/og/` (every card's design)
+    runs unchanged; only its font loader is swapped (`src/shims/og-fonts.ts`,
+    fonts bundled as base64 and decoded on first use). Satori is pinned to
+    0.29.0, the version `next/og` bundles; 0.64 also crashed on load reading
+    `self.location.href`. Routes under `src/routes/(og)/` serve each card at
+    its page's path plus `/opengraph-image` (no hash suffix, unlike Next's
+    route-group URLs), and the bundle card at `/bundle/$id/og/$v`.
+    `src/server/og-response.ts` renders the whole PNG before answering and
+    maps Next's lifetimes onto Workers Cache: a year for the skill card, a
+    day for cards that read Convex, a week for section cards. Pages emit
+    `og:image` with its alt, type and size and `twitter:image`
+    (`src/lib/og-meta.ts`); the root sets the site-wide card and a page with
+    its own overrides it. The Worker grew to 5.8 MB gzipped (resvg is about
+    1 MB of it), under the 10 MB paid limit.
+  - **Analytics:** OpenPanel's React setup (openpanel.dev/docs/sdks/react):
+    one `OpenPanel` instance from the `@openpanel/web` package
+    (`src/lib/openpanel.ts`), started from `src/providers.tsx`. OpenPanel has
+    no TanStack SDK and says React apps don't need one. This differs from
+    Next, whose `@openpanel/nextjs` component writes the script-tag install:
+    an inline `window.op` queue plus a separate download of the SDK
+    (`op1.js`, through `/api/op/s` so ad blockers wouldn't match the name).
+    Here the SDK is in the app's own JavaScript (about 3 KB gzipped, the
+    same code), so there is no file left to block and `/api/op/s` is gone.
+    - Same options as Next: screen views only (the SDK turns on only what is
+      passed), events through `/api/op` (`apiUrl`). Production builds with a
+      client id only; otherwise no instance at all. Not `disabled: true`,
+      which queues events in memory instead of dropping them. The
+      constructor does nothing on the server, so the module-level instance
+      is safe in a server render.
+    - `track()` in `lib/analytics.ts` (7 callers) uses Next's `window.op`
+      global, which no longer exists here, so `@/lib/analytics` is aliased
+      to `src/shims/analytics.ts`, which sends through the instance. Delete
+      it with the Next app and make the instance the only path.
+    - The beacon proxy (`src/routes/api/op/$.ts`) stays: OpenPanel's
+      ad-blocker docs say to write it yourself outside Next ("Implementing
+      Proxying for Any Framework", whose example "mimics the logic used in
+      our Next.js SDK"). It is that handler without `next/server`, with the
+      same header allowlist, so the browser's cookies never reach the
+      vendor. The visitor IP comes only from `CF-Connecting-IP`.
+    - Tested with a placeholder client id in a local production build: an
+      in-app navigation sent a `screen_view` with the new path through
+      `/api/op/track`, and no SDK file was downloaded.
+      `NEXT_PUBLIC_OPENPANEL_CLIENT_ID` is empty in `.env.local`, so the
+      workers.dev build sends nothing; the switch-over build needs the real
+      id.
+- **The site's own URL (`SITE_URL`).** Every canonical URL, `og:image`,
+  robots.txt and sitemap needs it absolute. Builds read `START_SITE_URL`
+  (required, an https origin; in `.env.local`, and a build variable once
+  Workers Builds deploys); the dev server uses its own address, now on port
+  3200 by default. Before this, builds took `.env.local`'s
+  `NEXT_PUBLIC_SITE_URL`, the Next dev server's `http://localhost:3000`, so
+  every deployed canonical and og URL pointed there.
 - **URL state needed its own nuqs adapter and plain search params.** nuqs
   keeps the search box, filters, compare list and repo URL in the address
   bar, and needs an adapter per router. The stock `nuqs/adapters/tanstack-router`
@@ -782,8 +868,10 @@ Dec 8 2026 (developers.cloudflare.com/workers/ci-cd/builds/); not set up yet.
   only visible to the build. Vite bakes every `NEXT_PUBLIC_*` value into the
   browser bundle at build time, so each one in `.env.local` must be set
   here: the Convex URLs, the Clerk publishable key and sign-in/up URLs,
-  `NEXT_PUBLIC_SITE_URL`, the Polar product IDs, the OpenPanel client ID and
-  the three Typesense values. Plus `WORKER_URL` for `keep-previous-assets`.
+  the Polar product IDs, the OpenPanel client ID (empty in `.env.local`, so
+  set the real one here or analytics stays off) and the three Typesense
+  values. Not `NEXT_PUBLIC_SITE_URL`: builds take `START_SITE_URL` instead,
+  and fail without it. Plus `WORKER_URL` for `keep-previous-assets`.
   Check the first build's site actually picked them up (`loadEnv` in
   `vite.config.mts` should read the build's environment as well as
   `.env.local`).

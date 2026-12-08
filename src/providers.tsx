@@ -12,6 +12,8 @@ import {
 } from "@/components/ui/cubby-ui/toast/toast";
 import { TooltipProvider } from "@/components/ui/cubby-ui/tooltip";
 import { AuthStateSync } from "./lib/auth-gates";
+// Starts analytics (screen views) on every page; see the module.
+import "./lib/openpanel";
 
 // The provider tree from app/providers.tsx, minus the React Query provider:
 // setupRouterSsrQueryIntegration in src/router.tsx supplies that, so loaders

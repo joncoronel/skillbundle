@@ -13,3 +13,10 @@ declare module "cloudflare:workers" {
     invalidate(options: PurgeOptions): Promise<PurgeResult>;
   };
 }
+
+// A `.wasm?module` import is a compiled module, uploaded beside the Worker
+// (Workers can't compile WebAssembly from bytes at runtime).
+declare module "*.wasm?module" {
+  const wasm: WebAssembly.Module;
+  export default wasm;
+}

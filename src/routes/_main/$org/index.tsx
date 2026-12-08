@@ -35,6 +35,7 @@ export const Route = createFileRoute("/_main/$org/")({
             160,
           ),
           `/${params.org}`,
+          "Organization on SkillBundle",
         )
       : {},
   pendingComponent: () => (

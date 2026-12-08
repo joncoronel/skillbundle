@@ -11,6 +11,20 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as MainRouteImport } from './routes/_main'
+import { Route as metaAppleIconDotpngRouteImport } from './routes/(meta)/apple-icon[.]png'
+import { Route as metaFaviconDoticoRouteImport } from './routes/(meta)/favicon[.]ico'
+import { Route as metaIconDotsvgRouteImport } from './routes/(meta)/icon[.]svg'
+import { Route as metaManifestDotwebmanifestRouteImport } from './routes/(meta)/manifest[.]webmanifest'
+import { Route as metaRobotsDottxtRouteImport } from './routes/(meta)/robots[.]txt'
+import { Route as metaSitemap0DotxmlRouteImport } from './routes/(meta)/sitemap-0[.]xml'
+import { Route as metaSitemap1DotxmlRouteImport } from './routes/(meta)/sitemap-1[.]xml'
+import { Route as metaSitemap2DotxmlRouteImport } from './routes/(meta)/sitemap-2[.]xml'
+import { Route as metaSitemap3DotxmlRouteImport } from './routes/(meta)/sitemap-3[.]xml'
+import { Route as metaSitemap4DotxmlRouteImport } from './routes/(meta)/sitemap-4[.]xml'
+import { Route as metaSitemap5DotxmlRouteImport } from './routes/(meta)/sitemap-5[.]xml'
+import { Route as metaSitemap6DotxmlRouteImport } from './routes/(meta)/sitemap-6[.]xml'
+import { Route as metaSitemapDotxmlRouteImport } from './routes/(meta)/sitemap[.]xml'
+import { Route as ogOpengraphImageRouteImport } from './routes/(og)/opengraph-image'
 import { Route as MainIndexRouteImport } from './routes/_main/index'
 import { Route as MainAddRouteImport } from './routes/_main/add'
 import { Route as MainCompareRouteImport } from './routes/_main/compare'
@@ -21,6 +35,10 @@ import { Route as MainPrivacyRouteImport } from './routes/_main/privacy'
 import { Route as MainSettingsRouteImport } from './routes/_main/settings'
 import { Route as MainTermsRouteImport } from './routes/_main/terms'
 import { Route as ApiRevalidateRouteImport } from './routes/api/revalidate'
+import { Route as ogOrgOpengraphImageRouteImport } from './routes/(og)/$org.opengraph-image'
+import { Route as ogCompareOpengraphImageRouteImport } from './routes/(og)/compare.opengraph-image'
+import { Route as ogOfficialOpengraphImageRouteImport } from './routes/(og)/official.opengraph-image'
+import { Route as ogPricingOpengraphImageRouteImport } from './routes/(og)/pricing.opengraph-image'
 import { Route as AuthSignInIndexRouteImport } from './routes/_auth/sign-in/index'
 import { Route as AuthSignInResetRouteImport } from './routes/_auth/sign-in/reset'
 import { Route as AuthSignInSsoCallbackRouteImport } from './routes/_auth/sign-in/sso-callback'
@@ -33,10 +51,16 @@ import { Route as MainDevIndexRouteImport } from './routes/_main/dev/index'
 import { Route as MainDevAddSkillRouteImport } from './routes/_main/dev/add-skill'
 import { Route as MainSkillsIndexRouteImport } from './routes/_main/skills/index'
 import { Route as MainSkillsCategoryRouteImport } from './routes/_main/skills/$category'
+import { Route as ApiOpSplatRouteImport } from './routes/api/op/$'
+import { Route as ogOrgRepoOpengraphImageRouteImport } from './routes/(og)/$org.$repo.opengraph-image'
+import { Route as ogSiteSourceOpengraphImageRouteImport } from './routes/(og)/site.$source.opengraph-image'
 import { Route as MainOrgRepoIndexRouteImport } from './routes/_main/$org/$repo/index'
 import { Route as MainOrgRepoSkillIdRouteRouteImport } from './routes/_main/$org/$repo/$skillId/route'
 import { Route as MainSiteSourceIndexRouteImport } from './routes/_main/site/$source/index'
 import { Route as MainSiteSourceSkillIdRouteRouteImport } from './routes/_main/site/$source/$skillId/route'
+import { Route as ogOrgRepoSkillIdOpengraphImageRouteImport } from './routes/(og)/$org.$repo.$skillId.opengraph-image'
+import { Route as ogBundleIdOgVRouteImport } from './routes/(og)/bundle.$id.og.$v'
+import { Route as ogSiteSourceSkillIdOpengraphImageRouteImport } from './routes/(og)/site.$source.$skillId.opengraph-image'
 import { Route as MainOrgRepoSkillIdIndexRouteImport } from './routes/_main/$org/$repo/$skillId/index'
 import { Route as MainOrgRepoSkillIdCopiesRouteImport } from './routes/_main/$org/$repo/$skillId/copies'
 import { Route as MainOrgRepoSkillIdHistoryRouteImport } from './routes/_main/$org/$repo/$skillId/history'
@@ -54,6 +78,77 @@ const AuthRoute = AuthRouteImport.update({
 } as any)
 const MainRoute = MainRouteImport.update({
   id: '/_main',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const metaAppleIconDotpngRoute = metaAppleIconDotpngRouteImport.update({
+  id: '/(meta)/apple-icon.png',
+  path: '/apple-icon.png',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const metaFaviconDoticoRoute = metaFaviconDoticoRouteImport.update({
+  id: '/(meta)/favicon.ico',
+  path: '/favicon.ico',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const metaIconDotsvgRoute = metaIconDotsvgRouteImport.update({
+  id: '/(meta)/icon.svg',
+  path: '/icon.svg',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const metaManifestDotwebmanifestRoute =
+  metaManifestDotwebmanifestRouteImport.update({
+    id: '/(meta)/manifest.webmanifest',
+    path: '/manifest.webmanifest',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const metaRobotsDottxtRoute = metaRobotsDottxtRouteImport.update({
+  id: '/(meta)/robots.txt',
+  path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const metaSitemap0DotxmlRoute = metaSitemap0DotxmlRouteImport.update({
+  id: '/(meta)/sitemap-0.xml',
+  path: '/sitemap-0.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const metaSitemap1DotxmlRoute = metaSitemap1DotxmlRouteImport.update({
+  id: '/(meta)/sitemap-1.xml',
+  path: '/sitemap-1.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const metaSitemap2DotxmlRoute = metaSitemap2DotxmlRouteImport.update({
+  id: '/(meta)/sitemap-2.xml',
+  path: '/sitemap-2.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const metaSitemap3DotxmlRoute = metaSitemap3DotxmlRouteImport.update({
+  id: '/(meta)/sitemap-3.xml',
+  path: '/sitemap-3.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const metaSitemap4DotxmlRoute = metaSitemap4DotxmlRouteImport.update({
+  id: '/(meta)/sitemap-4.xml',
+  path: '/sitemap-4.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const metaSitemap5DotxmlRoute = metaSitemap5DotxmlRouteImport.update({
+  id: '/(meta)/sitemap-5.xml',
+  path: '/sitemap-5.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const metaSitemap6DotxmlRoute = metaSitemap6DotxmlRouteImport.update({
+  id: '/(meta)/sitemap-6.xml',
+  path: '/sitemap-6.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const metaSitemapDotxmlRoute = metaSitemapDotxmlRouteImport.update({
+  id: '/(meta)/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ogOpengraphImageRoute = ogOpengraphImageRouteImport.update({
+  id: '/(og)/opengraph-image',
+  path: '/opengraph-image',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MainIndexRoute = MainIndexRouteImport.update({
@@ -104,6 +199,27 @@ const MainTermsRoute = MainTermsRouteImport.update({
 const ApiRevalidateRoute = ApiRevalidateRouteImport.update({
   id: '/api/revalidate',
   path: '/api/revalidate',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ogOrgOpengraphImageRoute = ogOrgOpengraphImageRouteImport.update({
+  id: '/(og)/$org/opengraph-image',
+  path: '/$org/opengraph-image',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ogCompareOpengraphImageRoute = ogCompareOpengraphImageRouteImport.update({
+  id: '/(og)/compare/opengraph-image',
+  path: '/compare/opengraph-image',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ogOfficialOpengraphImageRoute =
+  ogOfficialOpengraphImageRouteImport.update({
+    id: '/(og)/official/opengraph-image',
+    path: '/official/opengraph-image',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ogPricingOpengraphImageRoute = ogPricingOpengraphImageRouteImport.update({
+  id: '/(og)/pricing/opengraph-image',
+  path: '/pricing/opengraph-image',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthSignInIndexRoute = AuthSignInIndexRouteImport.update({
@@ -166,6 +282,22 @@ const MainSkillsCategoryRoute = MainSkillsCategoryRouteImport.update({
   path: '/skills/$category',
   getParentRoute: () => MainRoute,
 } as any)
+const ApiOpSplatRoute = ApiOpSplatRouteImport.update({
+  id: '/api/op/$',
+  path: '/api/op/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ogOrgRepoOpengraphImageRoute = ogOrgRepoOpengraphImageRouteImport.update({
+  id: '/(og)/$org/$repo/opengraph-image',
+  path: '/$org/$repo/opengraph-image',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ogSiteSourceOpengraphImageRoute =
+  ogSiteSourceOpengraphImageRouteImport.update({
+    id: '/(og)/site/$source/opengraph-image',
+    path: '/site/$source/opengraph-image',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const MainOrgRepoIndexRoute = MainOrgRepoIndexRouteImport.update({
   id: '/$org/$repo/',
   path: '/$org/$repo/',
@@ -186,6 +318,23 @@ const MainSiteSourceSkillIdRouteRoute =
     id: '/site/$source/$skillId',
     path: '/site/$source/$skillId',
     getParentRoute: () => MainRoute,
+  } as any)
+const ogOrgRepoSkillIdOpengraphImageRoute =
+  ogOrgRepoSkillIdOpengraphImageRouteImport.update({
+    id: '/(og)/$org/$repo/$skillId/opengraph-image',
+    path: '/$org/$repo/$skillId/opengraph-image',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ogBundleIdOgVRoute = ogBundleIdOgVRouteImport.update({
+  id: '/(og)/bundle/$id/og/$v',
+  path: '/bundle/$id/og/$v',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ogSiteSourceSkillIdOpengraphImageRoute =
+  ogSiteSourceSkillIdOpengraphImageRouteImport.update({
+    id: '/(og)/site/$source/$skillId/opengraph-image',
+    path: '/site/$source/$skillId/opengraph-image',
+    getParentRoute: () => rootRouteImport,
   } as any)
 const MainOrgRepoSkillIdIndexRoute = MainOrgRepoSkillIdIndexRouteImport.update({
   id: '/',
@@ -248,6 +397,20 @@ const MainSiteSourceSkillIdStatsRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof MainIndexRoute
+  '/apple-icon.png': typeof metaAppleIconDotpngRoute
+  '/favicon.ico': typeof metaFaviconDoticoRoute
+  '/icon.svg': typeof metaIconDotsvgRoute
+  '/manifest.webmanifest': typeof metaManifestDotwebmanifestRoute
+  '/robots.txt': typeof metaRobotsDottxtRoute
+  '/sitemap-0.xml': typeof metaSitemap0DotxmlRoute
+  '/sitemap-1.xml': typeof metaSitemap1DotxmlRoute
+  '/sitemap-2.xml': typeof metaSitemap2DotxmlRoute
+  '/sitemap-3.xml': typeof metaSitemap3DotxmlRoute
+  '/sitemap-4.xml': typeof metaSitemap4DotxmlRoute
+  '/sitemap-5.xml': typeof metaSitemap5DotxmlRoute
+  '/sitemap-6.xml': typeof metaSitemap6DotxmlRoute
+  '/sitemap.xml': typeof metaSitemapDotxmlRoute
+  '/opengraph-image': typeof ogOpengraphImageRoute
   '/add': typeof MainAddRoute
   '/compare': typeof MainCompareRoute
   '/dashboard': typeof MainDashboardRoute
@@ -257,6 +420,10 @@ export interface FileRoutesByFullPath {
   '/settings': typeof MainSettingsRoute
   '/terms': typeof MainTermsRoute
   '/api/revalidate': typeof ApiRevalidateRoute
+  '/$org/opengraph-image': typeof ogOrgOpengraphImageRoute
+  '/compare/opengraph-image': typeof ogCompareOpengraphImageRoute
+  '/official/opengraph-image': typeof ogOfficialOpengraphImageRoute
+  '/pricing/opengraph-image': typeof ogPricingOpengraphImageRoute
   '/sign-in/reset': typeof AuthSignInResetRoute
   '/sign-in/sso-callback': typeof AuthSignInSsoCallbackRoute
   '/sign-up/sso-callback': typeof AuthSignUpSsoCallbackRoute
@@ -264,6 +431,7 @@ export interface FileRoutesByFullPath {
   '/bundle/local': typeof MainBundleLocalRoute
   '/dev/add-skill': typeof MainDevAddSkillRoute
   '/skills/$category': typeof MainSkillsCategoryRoute
+  '/api/op/$': typeof ApiOpSplatRoute
   '/sign-in/': typeof AuthSignInIndexRoute
   '/sign-up/': typeof AuthSignUpIndexRoute
   '/$org/': typeof MainOrgIndexRoute
@@ -271,8 +439,13 @@ export interface FileRoutesByFullPath {
   '/skills/': typeof MainSkillsIndexRoute
   '/$org/$repo/$skillId': typeof MainOrgRepoSkillIdRouteRouteWithChildren
   '/site/$source/$skillId': typeof MainSiteSourceSkillIdRouteRouteWithChildren
+  '/$org/$repo/opengraph-image': typeof ogOrgRepoOpengraphImageRoute
+  '/site/$source/opengraph-image': typeof ogSiteSourceOpengraphImageRoute
   '/$org/$repo/': typeof MainOrgRepoIndexRoute
   '/site/$source/': typeof MainSiteSourceIndexRoute
+  '/$org/$repo/$skillId/opengraph-image': typeof ogOrgRepoSkillIdOpengraphImageRoute
+  '/bundle/$id/og/$v': typeof ogBundleIdOgVRoute
+  '/site/$source/$skillId/opengraph-image': typeof ogSiteSourceSkillIdOpengraphImageRoute
   '/$org/$repo/$skillId/copies': typeof MainOrgRepoSkillIdCopiesRoute
   '/$org/$repo/$skillId/history': typeof MainOrgRepoSkillIdHistoryRoute
   '/$org/$repo/$skillId/security': typeof MainOrgRepoSkillIdSecurityRoute
@@ -286,6 +459,20 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof MainIndexRoute
+  '/apple-icon.png': typeof metaAppleIconDotpngRoute
+  '/favicon.ico': typeof metaFaviconDoticoRoute
+  '/icon.svg': typeof metaIconDotsvgRoute
+  '/manifest.webmanifest': typeof metaManifestDotwebmanifestRoute
+  '/robots.txt': typeof metaRobotsDottxtRoute
+  '/sitemap-0.xml': typeof metaSitemap0DotxmlRoute
+  '/sitemap-1.xml': typeof metaSitemap1DotxmlRoute
+  '/sitemap-2.xml': typeof metaSitemap2DotxmlRoute
+  '/sitemap-3.xml': typeof metaSitemap3DotxmlRoute
+  '/sitemap-4.xml': typeof metaSitemap4DotxmlRoute
+  '/sitemap-5.xml': typeof metaSitemap5DotxmlRoute
+  '/sitemap-6.xml': typeof metaSitemap6DotxmlRoute
+  '/sitemap.xml': typeof metaSitemapDotxmlRoute
+  '/opengraph-image': typeof ogOpengraphImageRoute
   '/add': typeof MainAddRoute
   '/compare': typeof MainCompareRoute
   '/dashboard': typeof MainDashboardRoute
@@ -295,6 +482,10 @@ export interface FileRoutesByTo {
   '/settings': typeof MainSettingsRoute
   '/terms': typeof MainTermsRoute
   '/api/revalidate': typeof ApiRevalidateRoute
+  '/$org/opengraph-image': typeof ogOrgOpengraphImageRoute
+  '/compare/opengraph-image': typeof ogCompareOpengraphImageRoute
+  '/official/opengraph-image': typeof ogOfficialOpengraphImageRoute
+  '/pricing/opengraph-image': typeof ogPricingOpengraphImageRoute
   '/sign-in/reset': typeof AuthSignInResetRoute
   '/sign-in/sso-callback': typeof AuthSignInSsoCallbackRoute
   '/sign-up/sso-callback': typeof AuthSignUpSsoCallbackRoute
@@ -302,13 +493,19 @@ export interface FileRoutesByTo {
   '/bundle/local': typeof MainBundleLocalRoute
   '/dev/add-skill': typeof MainDevAddSkillRoute
   '/skills/$category': typeof MainSkillsCategoryRoute
+  '/api/op/$': typeof ApiOpSplatRoute
   '/sign-in': typeof AuthSignInIndexRoute
   '/sign-up': typeof AuthSignUpIndexRoute
   '/$org': typeof MainOrgIndexRoute
   '/dev': typeof MainDevIndexRoute
   '/skills': typeof MainSkillsIndexRoute
+  '/$org/$repo/opengraph-image': typeof ogOrgRepoOpengraphImageRoute
+  '/site/$source/opengraph-image': typeof ogSiteSourceOpengraphImageRoute
   '/$org/$repo': typeof MainOrgRepoIndexRoute
   '/site/$source': typeof MainSiteSourceIndexRoute
+  '/$org/$repo/$skillId/opengraph-image': typeof ogOrgRepoSkillIdOpengraphImageRoute
+  '/bundle/$id/og/$v': typeof ogBundleIdOgVRoute
+  '/site/$source/$skillId/opengraph-image': typeof ogSiteSourceSkillIdOpengraphImageRoute
   '/$org/$repo/$skillId/copies': typeof MainOrgRepoSkillIdCopiesRoute
   '/$org/$repo/$skillId/history': typeof MainOrgRepoSkillIdHistoryRoute
   '/$org/$repo/$skillId/security': typeof MainOrgRepoSkillIdSecurityRoute
@@ -324,6 +521,20 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_auth': typeof AuthRouteWithChildren
   '/_main': typeof MainRouteWithChildren
+  '/(meta)/apple-icon.png': typeof metaAppleIconDotpngRoute
+  '/(meta)/favicon.ico': typeof metaFaviconDoticoRoute
+  '/(meta)/icon.svg': typeof metaIconDotsvgRoute
+  '/(meta)/manifest.webmanifest': typeof metaManifestDotwebmanifestRoute
+  '/(meta)/robots.txt': typeof metaRobotsDottxtRoute
+  '/(meta)/sitemap-0.xml': typeof metaSitemap0DotxmlRoute
+  '/(meta)/sitemap-1.xml': typeof metaSitemap1DotxmlRoute
+  '/(meta)/sitemap-2.xml': typeof metaSitemap2DotxmlRoute
+  '/(meta)/sitemap-3.xml': typeof metaSitemap3DotxmlRoute
+  '/(meta)/sitemap-4.xml': typeof metaSitemap4DotxmlRoute
+  '/(meta)/sitemap-5.xml': typeof metaSitemap5DotxmlRoute
+  '/(meta)/sitemap-6.xml': typeof metaSitemap6DotxmlRoute
+  '/(meta)/sitemap.xml': typeof metaSitemapDotxmlRoute
+  '/(og)/opengraph-image': typeof ogOpengraphImageRoute
   '/_main/add': typeof MainAddRoute
   '/_main/compare': typeof MainCompareRoute
   '/_main/dashboard': typeof MainDashboardRoute
@@ -334,6 +545,10 @@ export interface FileRoutesById {
   '/_main/terms': typeof MainTermsRoute
   '/api/revalidate': typeof ApiRevalidateRoute
   '/_main/': typeof MainIndexRoute
+  '/(og)/$org/opengraph-image': typeof ogOrgOpengraphImageRoute
+  '/(og)/compare/opengraph-image': typeof ogCompareOpengraphImageRoute
+  '/(og)/official/opengraph-image': typeof ogOfficialOpengraphImageRoute
+  '/(og)/pricing/opengraph-image': typeof ogPricingOpengraphImageRoute
   '/_auth/sign-in/reset': typeof AuthSignInResetRoute
   '/_auth/sign-in/sso-callback': typeof AuthSignInSsoCallbackRoute
   '/_auth/sign-up/sso-callback': typeof AuthSignUpSsoCallbackRoute
@@ -341,6 +556,7 @@ export interface FileRoutesById {
   '/_main/bundle/local': typeof MainBundleLocalRoute
   '/_main/dev/add-skill': typeof MainDevAddSkillRoute
   '/_main/skills/$category': typeof MainSkillsCategoryRoute
+  '/api/op/$': typeof ApiOpSplatRoute
   '/_auth/sign-in/': typeof AuthSignInIndexRoute
   '/_auth/sign-up/': typeof AuthSignUpIndexRoute
   '/_main/$org/': typeof MainOrgIndexRoute
@@ -348,8 +564,13 @@ export interface FileRoutesById {
   '/_main/skills/': typeof MainSkillsIndexRoute
   '/_main/$org/$repo/$skillId': typeof MainOrgRepoSkillIdRouteRouteWithChildren
   '/_main/site/$source/$skillId': typeof MainSiteSourceSkillIdRouteRouteWithChildren
+  '/(og)/$org/$repo/opengraph-image': typeof ogOrgRepoOpengraphImageRoute
+  '/(og)/site/$source/opengraph-image': typeof ogSiteSourceOpengraphImageRoute
   '/_main/$org/$repo/': typeof MainOrgRepoIndexRoute
   '/_main/site/$source/': typeof MainSiteSourceIndexRoute
+  '/(og)/$org/$repo/$skillId/opengraph-image': typeof ogOrgRepoSkillIdOpengraphImageRoute
+  '/(og)/bundle/$id/og/$v': typeof ogBundleIdOgVRoute
+  '/(og)/site/$source/$skillId/opengraph-image': typeof ogSiteSourceSkillIdOpengraphImageRoute
   '/_main/$org/$repo/$skillId/copies': typeof MainOrgRepoSkillIdCopiesRoute
   '/_main/$org/$repo/$skillId/history': typeof MainOrgRepoSkillIdHistoryRoute
   '/_main/$org/$repo/$skillId/security': typeof MainOrgRepoSkillIdSecurityRoute
@@ -365,6 +586,20 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/apple-icon.png'
+    | '/favicon.ico'
+    | '/icon.svg'
+    | '/manifest.webmanifest'
+    | '/robots.txt'
+    | '/sitemap-0.xml'
+    | '/sitemap-1.xml'
+    | '/sitemap-2.xml'
+    | '/sitemap-3.xml'
+    | '/sitemap-4.xml'
+    | '/sitemap-5.xml'
+    | '/sitemap-6.xml'
+    | '/sitemap.xml'
+    | '/opengraph-image'
     | '/add'
     | '/compare'
     | '/dashboard'
@@ -374,6 +609,10 @@ export interface FileRouteTypes {
     | '/settings'
     | '/terms'
     | '/api/revalidate'
+    | '/$org/opengraph-image'
+    | '/compare/opengraph-image'
+    | '/official/opengraph-image'
+    | '/pricing/opengraph-image'
     | '/sign-in/reset'
     | '/sign-in/sso-callback'
     | '/sign-up/sso-callback'
@@ -381,6 +620,7 @@ export interface FileRouteTypes {
     | '/bundle/local'
     | '/dev/add-skill'
     | '/skills/$category'
+    | '/api/op/$'
     | '/sign-in/'
     | '/sign-up/'
     | '/$org/'
@@ -388,8 +628,13 @@ export interface FileRouteTypes {
     | '/skills/'
     | '/$org/$repo/$skillId'
     | '/site/$source/$skillId'
+    | '/$org/$repo/opengraph-image'
+    | '/site/$source/opengraph-image'
     | '/$org/$repo/'
     | '/site/$source/'
+    | '/$org/$repo/$skillId/opengraph-image'
+    | '/bundle/$id/og/$v'
+    | '/site/$source/$skillId/opengraph-image'
     | '/$org/$repo/$skillId/copies'
     | '/$org/$repo/$skillId/history'
     | '/$org/$repo/$skillId/security'
@@ -403,6 +648,20 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/apple-icon.png'
+    | '/favicon.ico'
+    | '/icon.svg'
+    | '/manifest.webmanifest'
+    | '/robots.txt'
+    | '/sitemap-0.xml'
+    | '/sitemap-1.xml'
+    | '/sitemap-2.xml'
+    | '/sitemap-3.xml'
+    | '/sitemap-4.xml'
+    | '/sitemap-5.xml'
+    | '/sitemap-6.xml'
+    | '/sitemap.xml'
+    | '/opengraph-image'
     | '/add'
     | '/compare'
     | '/dashboard'
@@ -412,6 +671,10 @@ export interface FileRouteTypes {
     | '/settings'
     | '/terms'
     | '/api/revalidate'
+    | '/$org/opengraph-image'
+    | '/compare/opengraph-image'
+    | '/official/opengraph-image'
+    | '/pricing/opengraph-image'
     | '/sign-in/reset'
     | '/sign-in/sso-callback'
     | '/sign-up/sso-callback'
@@ -419,13 +682,19 @@ export interface FileRouteTypes {
     | '/bundle/local'
     | '/dev/add-skill'
     | '/skills/$category'
+    | '/api/op/$'
     | '/sign-in'
     | '/sign-up'
     | '/$org'
     | '/dev'
     | '/skills'
+    | '/$org/$repo/opengraph-image'
+    | '/site/$source/opengraph-image'
     | '/$org/$repo'
     | '/site/$source'
+    | '/$org/$repo/$skillId/opengraph-image'
+    | '/bundle/$id/og/$v'
+    | '/site/$source/$skillId/opengraph-image'
     | '/$org/$repo/$skillId/copies'
     | '/$org/$repo/$skillId/history'
     | '/$org/$repo/$skillId/security'
@@ -440,6 +709,20 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_auth'
     | '/_main'
+    | '/(meta)/apple-icon.png'
+    | '/(meta)/favicon.ico'
+    | '/(meta)/icon.svg'
+    | '/(meta)/manifest.webmanifest'
+    | '/(meta)/robots.txt'
+    | '/(meta)/sitemap-0.xml'
+    | '/(meta)/sitemap-1.xml'
+    | '/(meta)/sitemap-2.xml'
+    | '/(meta)/sitemap-3.xml'
+    | '/(meta)/sitemap-4.xml'
+    | '/(meta)/sitemap-5.xml'
+    | '/(meta)/sitemap-6.xml'
+    | '/(meta)/sitemap.xml'
+    | '/(og)/opengraph-image'
     | '/_main/add'
     | '/_main/compare'
     | '/_main/dashboard'
@@ -450,6 +733,10 @@ export interface FileRouteTypes {
     | '/_main/terms'
     | '/api/revalidate'
     | '/_main/'
+    | '/(og)/$org/opengraph-image'
+    | '/(og)/compare/opengraph-image'
+    | '/(og)/official/opengraph-image'
+    | '/(og)/pricing/opengraph-image'
     | '/_auth/sign-in/reset'
     | '/_auth/sign-in/sso-callback'
     | '/_auth/sign-up/sso-callback'
@@ -457,6 +744,7 @@ export interface FileRouteTypes {
     | '/_main/bundle/local'
     | '/_main/dev/add-skill'
     | '/_main/skills/$category'
+    | '/api/op/$'
     | '/_auth/sign-in/'
     | '/_auth/sign-up/'
     | '/_main/$org/'
@@ -464,8 +752,13 @@ export interface FileRouteTypes {
     | '/_main/skills/'
     | '/_main/$org/$repo/$skillId'
     | '/_main/site/$source/$skillId'
+    | '/(og)/$org/$repo/opengraph-image'
+    | '/(og)/site/$source/opengraph-image'
     | '/_main/$org/$repo/'
     | '/_main/site/$source/'
+    | '/(og)/$org/$repo/$skillId/opengraph-image'
+    | '/(og)/bundle/$id/og/$v'
+    | '/(og)/site/$source/$skillId/opengraph-image'
     | '/_main/$org/$repo/$skillId/copies'
     | '/_main/$org/$repo/$skillId/history'
     | '/_main/$org/$repo/$skillId/security'
@@ -481,7 +774,31 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AuthRoute: typeof AuthRouteWithChildren
   MainRoute: typeof MainRouteWithChildren
+  metaAppleIconDotpngRoute: typeof metaAppleIconDotpngRoute
+  metaFaviconDoticoRoute: typeof metaFaviconDoticoRoute
+  metaIconDotsvgRoute: typeof metaIconDotsvgRoute
+  metaManifestDotwebmanifestRoute: typeof metaManifestDotwebmanifestRoute
+  metaRobotsDottxtRoute: typeof metaRobotsDottxtRoute
+  metaSitemap0DotxmlRoute: typeof metaSitemap0DotxmlRoute
+  metaSitemap1DotxmlRoute: typeof metaSitemap1DotxmlRoute
+  metaSitemap2DotxmlRoute: typeof metaSitemap2DotxmlRoute
+  metaSitemap3DotxmlRoute: typeof metaSitemap3DotxmlRoute
+  metaSitemap4DotxmlRoute: typeof metaSitemap4DotxmlRoute
+  metaSitemap5DotxmlRoute: typeof metaSitemap5DotxmlRoute
+  metaSitemap6DotxmlRoute: typeof metaSitemap6DotxmlRoute
+  metaSitemapDotxmlRoute: typeof metaSitemapDotxmlRoute
+  ogOpengraphImageRoute: typeof ogOpengraphImageRoute
   ApiRevalidateRoute: typeof ApiRevalidateRoute
+  ogOrgOpengraphImageRoute: typeof ogOrgOpengraphImageRoute
+  ogCompareOpengraphImageRoute: typeof ogCompareOpengraphImageRoute
+  ogOfficialOpengraphImageRoute: typeof ogOfficialOpengraphImageRoute
+  ogPricingOpengraphImageRoute: typeof ogPricingOpengraphImageRoute
+  ApiOpSplatRoute: typeof ApiOpSplatRoute
+  ogOrgRepoOpengraphImageRoute: typeof ogOrgRepoOpengraphImageRoute
+  ogSiteSourceOpengraphImageRoute: typeof ogSiteSourceOpengraphImageRoute
+  ogOrgRepoSkillIdOpengraphImageRoute: typeof ogOrgRepoSkillIdOpengraphImageRoute
+  ogBundleIdOgVRoute: typeof ogBundleIdOgVRoute
+  ogSiteSourceSkillIdOpengraphImageRoute: typeof ogSiteSourceSkillIdOpengraphImageRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -498,6 +815,104 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof MainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(meta)/apple-icon.png': {
+      id: '/(meta)/apple-icon.png'
+      path: '/apple-icon.png'
+      fullPath: '/apple-icon.png'
+      preLoaderRoute: typeof metaAppleIconDotpngRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(meta)/favicon.ico': {
+      id: '/(meta)/favicon.ico'
+      path: '/favicon.ico'
+      fullPath: '/favicon.ico'
+      preLoaderRoute: typeof metaFaviconDoticoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(meta)/icon.svg': {
+      id: '/(meta)/icon.svg'
+      path: '/icon.svg'
+      fullPath: '/icon.svg'
+      preLoaderRoute: typeof metaIconDotsvgRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(meta)/manifest.webmanifest': {
+      id: '/(meta)/manifest.webmanifest'
+      path: '/manifest.webmanifest'
+      fullPath: '/manifest.webmanifest'
+      preLoaderRoute: typeof metaManifestDotwebmanifestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(meta)/robots.txt': {
+      id: '/(meta)/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof metaRobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(meta)/sitemap-0.xml': {
+      id: '/(meta)/sitemap-0.xml'
+      path: '/sitemap-0.xml'
+      fullPath: '/sitemap-0.xml'
+      preLoaderRoute: typeof metaSitemap0DotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(meta)/sitemap-1.xml': {
+      id: '/(meta)/sitemap-1.xml'
+      path: '/sitemap-1.xml'
+      fullPath: '/sitemap-1.xml'
+      preLoaderRoute: typeof metaSitemap1DotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(meta)/sitemap-2.xml': {
+      id: '/(meta)/sitemap-2.xml'
+      path: '/sitemap-2.xml'
+      fullPath: '/sitemap-2.xml'
+      preLoaderRoute: typeof metaSitemap2DotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(meta)/sitemap-3.xml': {
+      id: '/(meta)/sitemap-3.xml'
+      path: '/sitemap-3.xml'
+      fullPath: '/sitemap-3.xml'
+      preLoaderRoute: typeof metaSitemap3DotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(meta)/sitemap-4.xml': {
+      id: '/(meta)/sitemap-4.xml'
+      path: '/sitemap-4.xml'
+      fullPath: '/sitemap-4.xml'
+      preLoaderRoute: typeof metaSitemap4DotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(meta)/sitemap-5.xml': {
+      id: '/(meta)/sitemap-5.xml'
+      path: '/sitemap-5.xml'
+      fullPath: '/sitemap-5.xml'
+      preLoaderRoute: typeof metaSitemap5DotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(meta)/sitemap-6.xml': {
+      id: '/(meta)/sitemap-6.xml'
+      path: '/sitemap-6.xml'
+      fullPath: '/sitemap-6.xml'
+      preLoaderRoute: typeof metaSitemap6DotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(meta)/sitemap.xml': {
+      id: '/(meta)/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof metaSitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(og)/opengraph-image': {
+      id: '/(og)/opengraph-image'
+      path: '/opengraph-image'
+      fullPath: '/opengraph-image'
+      preLoaderRoute: typeof ogOpengraphImageRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_main/': {
@@ -568,6 +983,34 @@ declare module '@tanstack/react-router' {
       path: '/api/revalidate'
       fullPath: '/api/revalidate'
       preLoaderRoute: typeof ApiRevalidateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(og)/$org/opengraph-image': {
+      id: '/(og)/$org/opengraph-image'
+      path: '/$org/opengraph-image'
+      fullPath: '/$org/opengraph-image'
+      preLoaderRoute: typeof ogOrgOpengraphImageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(og)/compare/opengraph-image': {
+      id: '/(og)/compare/opengraph-image'
+      path: '/compare/opengraph-image'
+      fullPath: '/compare/opengraph-image'
+      preLoaderRoute: typeof ogCompareOpengraphImageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(og)/official/opengraph-image': {
+      id: '/(og)/official/opengraph-image'
+      path: '/official/opengraph-image'
+      fullPath: '/official/opengraph-image'
+      preLoaderRoute: typeof ogOfficialOpengraphImageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(og)/pricing/opengraph-image': {
+      id: '/(og)/pricing/opengraph-image'
+      path: '/pricing/opengraph-image'
+      fullPath: '/pricing/opengraph-image'
+      preLoaderRoute: typeof ogPricingOpengraphImageRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_auth/sign-in/': {
@@ -654,6 +1097,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MainSkillsCategoryRouteImport
       parentRoute: typeof MainRoute
     }
+    '/api/op/$': {
+      id: '/api/op/$'
+      path: '/api/op/$'
+      fullPath: '/api/op/$'
+      preLoaderRoute: typeof ApiOpSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(og)/$org/$repo/opengraph-image': {
+      id: '/(og)/$org/$repo/opengraph-image'
+      path: '/$org/$repo/opengraph-image'
+      fullPath: '/$org/$repo/opengraph-image'
+      preLoaderRoute: typeof ogOrgRepoOpengraphImageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(og)/site/$source/opengraph-image': {
+      id: '/(og)/site/$source/opengraph-image'
+      path: '/site/$source/opengraph-image'
+      fullPath: '/site/$source/opengraph-image'
+      preLoaderRoute: typeof ogSiteSourceOpengraphImageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_main/$org/$repo/': {
       id: '/_main/$org/$repo/'
       path: '/$org/$repo'
@@ -681,6 +1145,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/site/$source/$skillId'
       preLoaderRoute: typeof MainSiteSourceSkillIdRouteRouteImport
       parentRoute: typeof MainRoute
+    }
+    '/(og)/$org/$repo/$skillId/opengraph-image': {
+      id: '/(og)/$org/$repo/$skillId/opengraph-image'
+      path: '/$org/$repo/$skillId/opengraph-image'
+      fullPath: '/$org/$repo/$skillId/opengraph-image'
+      preLoaderRoute: typeof ogOrgRepoSkillIdOpengraphImageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(og)/bundle/$id/og/$v': {
+      id: '/(og)/bundle/$id/og/$v'
+      path: '/bundle/$id/og/$v'
+      fullPath: '/bundle/$id/og/$v'
+      preLoaderRoute: typeof ogBundleIdOgVRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(og)/site/$source/$skillId/opengraph-image': {
+      id: '/(og)/site/$source/$skillId/opengraph-image'
+      path: '/site/$source/$skillId/opengraph-image'
+      fullPath: '/site/$source/$skillId/opengraph-image'
+      preLoaderRoute: typeof ogSiteSourceSkillIdOpengraphImageRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_main/$org/$repo/$skillId/': {
       id: '/_main/$org/$repo/$skillId/'
@@ -868,7 +1353,32 @@ const MainRouteWithChildren = MainRoute._addFileChildren(MainRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRouteWithChildren,
   MainRoute: MainRouteWithChildren,
+  metaAppleIconDotpngRoute: metaAppleIconDotpngRoute,
+  metaFaviconDoticoRoute: metaFaviconDoticoRoute,
+  metaIconDotsvgRoute: metaIconDotsvgRoute,
+  metaManifestDotwebmanifestRoute: metaManifestDotwebmanifestRoute,
+  metaRobotsDottxtRoute: metaRobotsDottxtRoute,
+  metaSitemap0DotxmlRoute: metaSitemap0DotxmlRoute,
+  metaSitemap1DotxmlRoute: metaSitemap1DotxmlRoute,
+  metaSitemap2DotxmlRoute: metaSitemap2DotxmlRoute,
+  metaSitemap3DotxmlRoute: metaSitemap3DotxmlRoute,
+  metaSitemap4DotxmlRoute: metaSitemap4DotxmlRoute,
+  metaSitemap5DotxmlRoute: metaSitemap5DotxmlRoute,
+  metaSitemap6DotxmlRoute: metaSitemap6DotxmlRoute,
+  metaSitemapDotxmlRoute: metaSitemapDotxmlRoute,
+  ogOpengraphImageRoute: ogOpengraphImageRoute,
   ApiRevalidateRoute: ApiRevalidateRoute,
+  ogOrgOpengraphImageRoute: ogOrgOpengraphImageRoute,
+  ogCompareOpengraphImageRoute: ogCompareOpengraphImageRoute,
+  ogOfficialOpengraphImageRoute: ogOfficialOpengraphImageRoute,
+  ogPricingOpengraphImageRoute: ogPricingOpengraphImageRoute,
+  ApiOpSplatRoute: ApiOpSplatRoute,
+  ogOrgRepoOpengraphImageRoute: ogOrgRepoOpengraphImageRoute,
+  ogSiteSourceOpengraphImageRoute: ogSiteSourceOpengraphImageRoute,
+  ogOrgRepoSkillIdOpengraphImageRoute: ogOrgRepoSkillIdOpengraphImageRoute,
+  ogBundleIdOgVRoute: ogBundleIdOgVRoute,
+  ogSiteSourceSkillIdOpengraphImageRoute:
+    ogSiteSourceSkillIdOpengraphImageRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

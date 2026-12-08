@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import viteReact from "@vitejs/plugin-react";
@@ -12,10 +12,29 @@ import tailwindcss from "@tailwindcss/vite";
 const root = fileURLToPath(new URL(".", import.meta.url));
 const shim = (name: string) => `${root}src/shims/${name}`;
 
-export default defineConfig(({ mode }) => {
+// The Start dev server's port. Not 3000: that is the Next dev server's.
+const DEV_PORT = 3200;
+
+export default defineConfig(({ command, mode }) => {
   // The components read `process.env.NEXT_PUBLIC_*`, as Next inlines them.
   // Do the same at build time so they run unchanged in the browser bundle.
   const env = loadEnv(mode, root, "NEXT_PUBLIC_");
+  // The site's own origin (lib/site-url.ts): canonical URLs, og:image,
+  // robots.txt and the sitemaps. Not `.env.local`'s NEXT_PUBLIC_SITE_URL,
+  // which is the Next dev server's address. A build needs START_SITE_URL
+  // (the deployed origin: the workers.dev URL now, the real domain after the
+  // switch); the dev server is its own origin.
+  if (command === "serve") {
+    env.NEXT_PUBLIC_SITE_URL = `http://localhost:${DEV_PORT}`;
+  } else {
+    const { START_SITE_URL } = loadEnv(mode, root, "START_");
+    if (!START_SITE_URL?.startsWith("https://")) {
+      throw new Error(
+        "Set START_SITE_URL (e.g. in .env.local) to the deployed https origin before building.",
+      );
+    }
+    env.NEXT_PUBLIC_SITE_URL = START_SITE_URL;
+  }
   const define = Object.fromEntries(
     Object.entries(env).map(([k, v]) => [
       `process.env.${k}`,
@@ -56,12 +75,25 @@ export default defineConfig(({ mode }) => {
           find: /^@\/app\/\(main\)\/settings\/actions$/,
           replacement: `${root}src/shims/settings-actions.ts`,
         },
+        // `next/og`'s ImageResponse on Satori + resvg WebAssembly, and the
+        // OG fonts without node:fs, so lib/og/ runs unchanged.
+        { find: /^next\/og$/, replacement: shim("next-og.ts") },
+        // "Production" means a Vercel production deployment there; here,
+        // any build, since every build is a deploy.
+        {
+          find: /^@\/lib\/deployment-env$/,
+          replacement: shim("deployment-env.ts"),
+        },
+        // Analytics through the `@openpanel/web` instance, not Next's
+        // `window.op` script tag (src/lib/openpanel.ts).
+        { find: /^@\/lib\/analytics$/, replacement: shim("analytics.ts") },
         { find: /^@\//, replacement: root },
         { find: /^~\//, replacement: `${root}src/` },
       ],
     },
-    server: { port: 3000 },
+    server: { port: DEV_PORT },
     plugins: [
+      ogFonts(),
       cloudflare({ viteEnvironment: { name: "ssr" } }),
       tanstackStart({ srcDirectory: "src" }),
       viteReact(),
@@ -69,3 +101,18 @@ export default defineConfig(({ mode }) => {
     ],
   };
 });
+
+/** lib/og/ imports its font loader as "./fonts", which reads the files with
+ *  node:fs. A relative import can't be aliased, so this swaps it here. */
+function ogFonts(): Plugin {
+  const target = `${root}src/shims/og-fonts.ts`;
+  return {
+    name: "skillbundle:og-fonts",
+    enforce: "pre",
+    resolveId(source, importer) {
+      if (source !== "./fonts" || !importer) return null;
+      const from = importer.replaceAll("\\", "/");
+      return from.includes("/lib/og/") ? target : null;
+    },
+  };
+}

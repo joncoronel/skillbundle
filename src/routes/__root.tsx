@@ -10,6 +10,8 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { ConvexReactClient } from "convex/react";
 import type { AuthState } from "../lib/auth-gates";
 import { Providers } from "../providers";
+import { ogImageMeta } from "../lib/og-meta";
+import { SITE_OG_IMAGE } from "@/lib/og/theme";
 import globalsCss from "@/app/globals.css?url";
 import fontsCss from "../fonts.css?url";
 import alloWoff2 from "../fonts/allo-latin.woff2?url";
@@ -30,6 +32,9 @@ export const Route = createRootRouteWithContext<{
           "Find the right AI coding skills and stay on top of the ones you use",
       },
       { name: "twitter:card", content: "summary_large_image" },
+      // The site-wide card (app/opengraph-image.tsx). A page with its own
+      // sets these again, and the deepest route's tags win.
+      ...ogImageMeta(SITE_OG_IMAGE.url, SITE_OG_IMAGE.alt),
     ],
     links: [
       // The sans is used on every page, so fetch it with the HTML instead of
@@ -53,7 +58,16 @@ export const Route = createRootRouteWithContext<{
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@300..800&display=swap",
       },
+      // The files Next serves from app/ by convention, with the tags it adds.
       { rel: "icon", href: "/favicon.ico", sizes: "any" },
+      { rel: "icon", href: "/icon.svg", type: "image/svg+xml", sizes: "any" },
+      {
+        rel: "apple-touch-icon",
+        href: "/apple-icon.png",
+        type: "image/png",
+        sizes: "180x180",
+      },
+      { rel: "manifest", href: "/manifest.webmanifest" },
     ],
   }),
   shellComponent: RootDocument,

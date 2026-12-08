@@ -9,6 +9,7 @@ import { BundleView } from "@/app/(main)/bundle/[id]/bundle-view";
 import { BundleShell } from "@/app/(main)/bundle/[id]/loading";
 import { SITE_URL } from "@/lib/site-url";
 import { getBundlePage } from "~/server/bundle-page";
+import { ogImageMeta } from "~/lib/og-meta";
 import { uncachedPageHeaders } from "~/server/cache-headers";
 
 /**
@@ -63,10 +64,8 @@ export const Route = createFileRoute("/_main/bundle/$id")({
         { property: "og:description", content: description },
         { property: "og:type", content: "website" },
         { property: "og:url", content: url },
-        {
-          property: "og:image",
-          content: `${SITE_URL}/bundle/${params.id}/og/${meta.version}`,
-        },
+        // Next's openGraph.images: the versioned card, alt = the name.
+        ...ogImageMeta(`/bundle/${params.id}/og/${meta.version}`, meta.name),
         ...(meta.isPublic ? [] : [{ name: "robots", content: "noindex" }]),
       ],
       links: [{ rel: "canonical", href: url }],

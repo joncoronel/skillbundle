@@ -10,6 +10,7 @@ import { SKILL_SYNC_TAG } from "@/lib/cache-tags";
 import { metadata } from "@/app/(main)/official/page";
 import { curatedOwnersQuery } from "~/lib/catalog-queries";
 import { headFromMetadata } from "~/lib/next-metadata";
+import { ogImageMeta } from "~/lib/og-meta";
 import { listingCacheHeaders } from "~/server/cache-headers";
 
 /** The curated publishers (app/(main)/official/page.tsx on Next). */
@@ -17,7 +18,16 @@ export const Route = createFileRoute("/_main/official")({
   loader: ({ context }) =>
     context.queryClient.ensureQueryData(curatedOwnersQuery()),
   headers: () => listingCacheHeaders(SKILL_SYNC_TAG),
-  head: () => headFromMetadata(metadata),
+  head: () => {
+    const head = headFromMetadata(metadata);
+    head.meta.push(
+      ...ogImageMeta(
+        "/official/opengraph-image",
+        "Official skills on SkillBundle",
+      ),
+    );
+    return head;
+  },
   pendingComponent: () => (
     <Frame>
       <OfficialHeader />
