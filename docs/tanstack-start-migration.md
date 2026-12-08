@@ -512,6 +512,9 @@ Cloudflare Vite plugin. `pnpm start:build` then `wrangler deploy` ships it.
   History, Stats, Security, Copies): GitHub (`/$org/$repo/$skillId`) and
   well-known (`/site/$source/$skillId`). Both trees' route files are a few
   lines each; the shared pieces are in `src/lib/skill-routes.tsx`.
+  Also the three listing pages: org (`/$org`), repo (`/$org/$repo`) and
+  well-known site (`/site/$source`). Their markup moved into
+  `components/listing-pages.tsx`, which the Next pages now render too.
   Every tab reads the one cached server call, so switching tabs fetches
   nothing. Each async Next tab component was split into a loader and a plain
   `...View` component both apps render. Copies is untested with data: the dev
@@ -556,6 +559,13 @@ max-age=0, must-revalidate` for browsers.
   `horizon-bright` theme, which `@shikijs/themes` has from 4.0. The app pinned
   Shiki 3.22, so both Next and Vite needed an alias. Upgrading removed both
   aliases and the second Shiki copy.
+- **Listings cache for a day, tagged `skill-sync`.** They show install
+  counts, which change daily, so they keep Next's `cacheLife("days")` (fresh
+  a day, stale up to a week) and the catalog-wide `skill-sync` tag that
+  Convex already pings after the sync, curated refresh and reconcile. One
+  purge clears every listing; verified on workers.dev that it leaves skill
+  pages cached. Unported top-level URLs (`/official`, `/pricing`, ...) land
+  on the org route and 404 until they get routes of their own.
 - **Well-known index:** a well-known Overview needs the site's skills-index
   probe result to show an install command. It rides in the cached skill page
   call, so it lives a week with the page (on Next: days, under the

@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from "react";
+import Link from "next/link";
 import type { QueryClient } from "@tanstack/react-query";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { notFound, Outlet } from "@tanstack/react-router";
@@ -84,7 +85,8 @@ export function skillLayoutHeaders(
 }
 
 /** Breadcrumb trail above the h1: `[label, href]` pairs after Home, then the
- *  skill id. Plain <a> until the listing routes are ported. */
+ *  skill id. The crumbs are client-side links (the listing pages are ported);
+ *  Home stays a plain <a> until the home page is. */
 export type Crumbs = [label: string, href: string][];
 
 function Frame({ children }: { children: ReactNode }) {
@@ -141,7 +143,7 @@ function Crumb({ label, href }: { label: string; href: string }) {
     <>
       <BreadcrumbSeparator />
       <BreadcrumbItem>
-        <BreadcrumbLink render={<a href={href} />}>{label}</BreadcrumbLink>
+        <BreadcrumbLink render={<Link href={href} />}>{label}</BreadcrumbLink>
       </BreadcrumbItem>
     </>
   );

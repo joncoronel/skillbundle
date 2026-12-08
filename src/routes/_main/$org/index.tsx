@@ -1,0 +1,69 @@
+import { createFileRoute, notFound } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import {
+  OrgHeaderSkeleton,
+  OrgHeaderView,
+  OrgListSkeleton,
+  OrgListView,
+} from "@/components/listing-pages";
+import { DataErrorBoundary } from "@/components/data-error-boundary";
+import { truncateWords } from "@/lib/seo";
+import { orgListingQuery } from "~/lib/listing-queries";
+import { listingHead, plural } from "~/lib/listing-head";
+import { listingCacheHeaders } from "~/server/cache-headers";
+
+/**
+ * An org's repos (app/(main)/[org]/page.tsx on Next). Also what any
+ * top-level URL with no route of its own lands on; an org with no skills is a
+ * 404, as on Next.
+ */
+export const Route = createFileRoute("/_main/$org/")({
+  loader: async ({ context, params }) => {
+    const data = await context.queryClient.ensureQueryData(
+      orgListingQuery(params.org),
+    );
+    if (data.repos.length === 0) throw notFound();
+    return { repos: data.repos.length, skills: data.totalSkillCount };
+  },
+  headers: () => listingCacheHeaders(),
+  head: ({ params, loaderData }) =>
+    loaderData
+      ? listingHead(
+          `${params.org} agent skills | SkillBundle`,
+          truncateWords(
+            `${plural(loaderData.skills, "agent skill", "agent skills")} from ${params.org}, across ${plural(loaderData.repos, "repository", "repositories")}. Install counts, change history and security audits for each.`,
+            160,
+          ),
+          `/${params.org}`,
+        )
+      : {},
+  pendingComponent: () => (
+    <Frame>
+      <OrgHeaderSkeleton />
+      <OrgListSkeleton />
+    </Frame>
+  ),
+  component: OrgPage,
+});
+
+function Frame({ children }: { children: React.ReactNode }) {
+  return <div className="mx-auto max-w-6xl px-4 pt-12 pb-24">{children}</div>;
+}
+
+function OrgPage() {
+  const { org } = Route.useParams();
+  const { data } = useSuspenseQuery(orgListingQuery(org));
+  return (
+    <Frame>
+      <OrgHeaderView org={org} />
+      <DataErrorBoundary label="this organization's repositories">
+        <OrgListView
+          org={org}
+          repos={data.repos}
+          totalSkillCount={data.totalSkillCount}
+          totalInstalls={data.totalInstalls}
+        />
+      </DataErrorBoundary>
+    </Frame>
+  );
+}

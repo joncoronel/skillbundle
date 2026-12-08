@@ -1,41 +1,20 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { cacheLife, cacheTag } from "next/cache";
 import { fetchQuery } from "convex/nextjs";
 import { representativeGitHubSkill } from "@/lib/representative-params";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { GithubIcon } from "@hugeicons/core-free-icons";
 import { api } from "@/convex/_generated/api";
-import { JsonLd } from "@/components/json-ld";
-import { breadcrumbLd } from "@/lib/structured-data";
-import { ownerHref } from "@/lib/skill-urls";
-import { Button } from "@/components/ui/cubby-ui/button";
-import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
-import {
-  Breadcrumb,
-  BreadcrumbList,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/cubby-ui/breadcrumbs";
-import { cn, formatInstalls } from "@/lib/utils";
-// The canonical row-corner helper and title scale. Re-implementing either
-// inline is how the skeletons and their content branches drifted apart: the
-// content branch handled the single-row case, its own skeleton did not. Both
-// come from lib/ because this is a Server Component — the client module that
-// re-exports them cannot be called from here.
-import {
-  LISTING_TITLE_SCALE,
-  rowPositionClassName,
-} from "@/lib/listing-styles";
-import { LinkPending } from "@/components/link-pending";
 import { DataErrorBoundary } from "@/components/data-error-boundary";
 import { SKILL_SYNC_TAG } from "@/lib/cache-tags";
 import { NOT_FOUND_ROBOTS } from "@/lib/soft-404";
 import { truncateWords } from "@/lib/seo";
+import {
+  OrgHeaderSkeleton,
+  OrgHeaderView,
+  OrgListSkeleton,
+  OrgListView,
+} from "@/components/listing-pages";
 
 type Params = Promise<{ org: string }>;
 
@@ -140,63 +119,7 @@ export default function OrgPage({ params }: { params: Params }) {
 // below isn't held back waiting on them.
 async function OrgHeader({ params }: { params: Params }) {
   const { org } = await params;
-
-  return (
-    <>
-      {/* Mirrors the visible trail below it, which is what Google asks for —
-          a BreadcrumbList that disagrees with the page is ignored. Both are
-          built from the same params, so they cannot drift. */}
-      <JsonLd
-        data={breadcrumbLd([
-          { name: "Home", path: "/" },
-          { name: org, path: ownerHref(org) },
-        ])}
-      />
-      <Breadcrumb size="sm" className="mb-8">
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink render={<Link href="/" />}>Home</BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage>{org}</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
-
-      <h1 className={cn(LISTING_TITLE_SCALE, "mb-6")}>{org}</h1>
-    </>
-  );
-}
-
-function OrgHeaderSkeleton() {
-  return (
-    <>
-      {/* Built from the real breadcrumb primitives, not hand-drawn bars. This
-          is the shared App Shell, so it is the first paint of every client
-          navigation into this route — a hand-rolled "/" separator meant the
-          shell painted `▭ / ▭` and then swapped to the chevron
-          `BreadcrumbSeparator` actually renders. "Home" is a static literal, so
-          it is real shell content rather than a placeholder; only the
-          URL-dependent crumb is a Skeleton. */}
-      <Breadcrumb size="sm" className="mb-8">
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink render={<Link href="/" />}>Home</BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <Skeleton className="h-4 w-28" />
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
-      {/* Same font-size/leading as the real h1 so the swap doesn't shift the
-          list below it. */}
-      <div className={cn("mb-6", LISTING_TITLE_SCALE)}>
-        <Skeleton className="h-[1em] w-64 max-w-full" />
-      </div>
-    </>
-  );
+  return <OrgHeaderView org={org} />;
 }
 
 async function OrgListContent({ params }: { params: Params }) {
@@ -208,132 +131,11 @@ async function OrgListContent({ params }: { params: Params }) {
   }
 
   return (
-    <>
-      <div className="mb-12 flex flex-wrap items-center gap-x-4 gap-y-3">
-        <div className="flex items-center gap-3 text-sm text-muted-foreground tabular-nums">
-          <span>
-            {repos.length} repositor{repos.length === 1 ? "y" : "ies"}
-          </span>
-          <span aria-hidden="true">·</span>
-          <span>
-            {totalSkillCount} skill{totalSkillCount === 1 ? "" : "s"}
-          </span>
-          <span aria-hidden="true">·</span>
-          <span>{formatInstalls(totalInstalls)} installs</span>
-        </div>
-        <div className="ml-auto">
-          <Button
-            variant="outline"
-            size="sm"
-            nativeButton={false}
-            render={
-              <a
-                href={`https://github.com/${org}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              />
-            }
-            leadingIcon={
-              <HugeiconsIcon
-                icon={GithubIcon}
-                strokeWidth={2}
-                className="size-3.5"
-              />
-            }
-          >
-            View on GitHub
-          </Button>
-        </div>
-      </div>
-
-      <div className="mb-2 flex items-center justify-between px-4 text-xs font-medium text-muted-foreground">
-        <span>Source</span>
-        <span>Installs</span>
-      </div>
-
-      <div className="grid">
-        {repos.map((repo, i) => {
-          return (
-            <div
-              key={repo.source}
-              className={cn(
-                "rounded-2xl border bg-card py-3 dark:border-border/50",
-                rowPositionClassName(i, repos.length),
-              )}
-            >
-              <div className="flex items-center gap-3 px-4">
-                <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-                  <Link
-                    href={`/${repo.source}`}
-                    className="inline-flex items-center gap-1.5 text-sm font-semibold hover:underline"
-                  >
-                    <span>{repo.repo}</span>
-                    <LinkPending />
-                  </Link>
-                  <span className="text-xs text-muted-foreground tabular-nums">
-                    {repo.skillCount} skill{repo.skillCount === 1 ? "" : "s"}
-                  </span>
-                </div>
-                <div className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">
-                  {formatInstalls(repo.totalInstalls)}
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </>
-  );
-}
-
-function OrgListSkeleton() {
-  return (
-    <>
-      <div className="mb-12 flex flex-wrap items-center gap-x-4 gap-y-3">
-        <div className="flex items-center gap-3 text-sm">
-          <Skeleton className="h-4 w-28" />
-          <span aria-hidden="true" className="text-muted-foreground">
-            ·
-          </span>
-          <Skeleton className="h-4 w-20" />
-          <span aria-hidden="true" className="text-muted-foreground">
-            ·
-          </span>
-          <Skeleton className="h-4 w-24" />
-        </div>
-        <div className="ml-auto">
-          <Skeleton className="h-8 w-32 rounded-lg" />
-        </div>
-      </div>
-
-      <div className="mb-2 flex items-center justify-between px-4 text-xs font-medium text-muted-foreground">
-        <span>Source</span>
-        <span>Installs</span>
-      </div>
-
-      <div className="grid">
-        {Array.from({ length: 6 }).map((_, i) => {
-          return (
-            <div
-              key={i}
-              className={cn(
-                "rounded-2xl border bg-card py-3 dark:border-border/50",
-                rowPositionClassName(i, 6),
-              )}
-            >
-              <div className="flex items-center gap-3 px-4">
-                <div className="flex min-w-0 items-baseline gap-x-2">
-                  <Skeleton className="h-4 w-24" />
-                  <Skeleton className="h-3 w-12" />
-                </div>
-                <div className="ml-auto shrink-0">
-                  <Skeleton className="h-3 w-12" />
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </>
+    <OrgListView
+      org={org}
+      repos={repos}
+      totalSkillCount={totalSkillCount}
+      totalInstalls={totalInstalls}
+    />
   );
 }

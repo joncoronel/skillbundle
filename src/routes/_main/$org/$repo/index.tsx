@@ -1,0 +1,70 @@
+import { createFileRoute, notFound } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { GithubIcon } from "@hugeicons/core-free-icons";
+import {
+  RepoHeaderSkeleton,
+  RepoHeaderView,
+  SourceListSkeleton,
+  SourceListView,
+} from "@/components/listing-pages";
+import { DataErrorBoundary } from "@/components/data-error-boundary";
+import { truncateWords } from "@/lib/seo";
+import { sourceHref } from "@/lib/skill-urls";
+import { sourceListingQuery } from "~/lib/listing-queries";
+import { listingHead, plural } from "~/lib/listing-head";
+import { listingCacheHeaders } from "~/server/cache-headers";
+
+/** A GitHub repo's skills (app/(main)/[org]/[repo]/page.tsx on Next). */
+export const Route = createFileRoute("/_main/$org/$repo/")({
+  loader: async ({ context, params }) => {
+    const data = await context.queryClient.ensureQueryData(
+      sourceListingQuery(`${params.org}/${params.repo}`),
+    );
+    if (data.skills.length === 0) throw notFound();
+    return { skills: data.skills.length };
+  },
+  headers: () => listingCacheHeaders(),
+  head: ({ params, loaderData }) => {
+    if (!loaderData) return {};
+    const source = `${params.org}/${params.repo}`;
+    return listingHead(
+      `Agent skills in ${source} | SkillBundle`,
+      truncateWords(
+        `${plural(loaderData.skills, "agent skill", "agent skills")} published by ${source}, for Claude Code, Cursor and Codex. Install counts and change history for each.`,
+        160,
+      ),
+      sourceHref(source),
+    );
+  },
+  pendingComponent: () => (
+    <Frame>
+      <RepoHeaderSkeleton />
+      <SourceListSkeleton rows={6} />
+    </Frame>
+  ),
+  component: RepoPage,
+});
+
+function Frame({ children }: { children: React.ReactNode }) {
+  return <div className="mx-auto max-w-6xl px-4 pt-12 pb-24">{children}</div>;
+}
+
+function RepoPage() {
+  const { org, repo } = Route.useParams();
+  const source = `${org}/${repo}`;
+  const { data } = useSuspenseQuery(sourceListingQuery(source));
+  return (
+    <Frame>
+      <RepoHeaderView org={org} repo={repo} />
+      <DataErrorBoundary label="this repository's skills">
+        <SourceListView
+          skills={data.skills}
+          totalInstalls={data.totalInstalls}
+          externalHref={`https://github.com/${source}`}
+          externalIcon={GithubIcon}
+          externalLabel="View on GitHub"
+        />
+      </DataErrorBoundary>
+    </Frame>
+  );
+}

@@ -1,3 +1,5 @@
+import { SKILL_SYNC_TAG } from "@/lib/cache-tags";
+
 /**
  * Cache headers for a skill page and its data call.
  *
@@ -36,4 +38,26 @@ export function skillPageCacheHeaders(
     headers["Cache-Tag"] = tag;
   }
   return headers;
+}
+
+/**
+ * Cache headers for a listing page (org, repo, well-known site) and its data
+ * call.
+ *
+ * Listings show install counts, which change every day, so they get Next's
+ * `cacheLife("days")`: fresh a day, then served stale up to a week while the
+ * Worker refreshes. They carry the catalog-wide `skill-sync` tag
+ * (SKILL_SYNC_TAG), which Convex already pings after the daily sync, curated
+ * refreshes and reconciles (convex/lib/revalidate.ts). One purge of that tag
+ * clears every listing at once, as it cleared their `'use cache'` entries on
+ * Next. Skill pages don't carry it: their install counts load live.
+ */
+export function listingCacheHeaders(): Record<string, string> {
+  return {
+    "Cloudflare-CDN-Cache-Control":
+      "public, max-age=86400, stale-while-revalidate=604800",
+    "Cache-Control": "public, max-age=0, must-revalidate",
+    "Cache-Tag": SKILL_SYNC_TAG,
+    "X-Cache-Policy": "day",
+  };
 }
