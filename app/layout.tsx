@@ -42,7 +42,7 @@ const openRunde = localFont({
     { path: "./fonts/open-runde-600-latin.woff2", weight: "600" },
     { path: "./fonts/open-runde-700-latin.woff2", weight: "700" },
   ],
-  variable: "--font-open-runde",
+  variable: "--font-app-sans",
   display: "swap",
   // No `size-adjust` and no `adjustFontFallback`, both deliberately. The face
   // runs at its natural size, so the ramp in globals.css renders about a tenth

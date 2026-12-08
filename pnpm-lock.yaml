@@ -219,6 +219,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.3.1
         version: 6.3.1(vite@8.0.11(@types/node@20.19.32)(esbuild@0.28.2)(jiti@2.7.0))
+      allo-font:
+        specifier: ^1.2.4
+        version: 1.2.4
       convex-test:
         specifier: ^0.0.51
         version: 0.0.51(convex@1.45.0(@clerk/react@6.20.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))
@@ -3817,6 +3820,9 @@ packages:
 
   ajv@6.12.6:
     resolution: {integrity: sha512-j3fVLgvTo527anyYyJOGTYJbG+vnnQYvE0m5mmkc1TK+nxAppkCLMIL0aZ4dblVCNoGShhm+kzE4ZUykBoMg4g==}
+
+  allo-font@1.2.4:
+    resolution: {integrity: sha512-i0j2SODi4UC5CADuJAOaG1OmY5B5kMxzd5DK5/g5XvCU8nL4QmGJsDzkMJaPDP6YBwFaT2gld5BgRHM6iOlXgg==}
 
   ansi-styles@4.3.0:
     resolution: {integrity: sha512-zbB9rCJAT1rbjiVDb2hqKFHNYLxgtk8NURxZ3IZwD3F6NtxbXZQCnnSi1Lkx+IDohdPlFp222wVALIheZJQSEg==}
@@ -10360,6 +10366,8 @@ snapshots:
       fast-json-stable-stringify: 2.1.0
       json-schema-traverse: 0.4.1
       uri-js: 4.4.1
+
+  allo-font@1.2.4: {}
 
   ansi-styles@4.3.0:
     dependencies:

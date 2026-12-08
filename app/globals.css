@@ -15,7 +15,7 @@ html {
 
 @theme inline {
   /* Fonts */
-  --font-sans: var(--font-open-runde);
+  --font-sans: var(--font-app-sans);
   --font-mono: var(--font-google-sans-code);
   /* No `--font-display`: Open Runde carries every text role, so the hook would
      resolve to the body face and read as a no-op at 20 call sites. The display

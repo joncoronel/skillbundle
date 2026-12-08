@@ -11,6 +11,7 @@ import type { ConvexReactClient } from "convex/react";
 import { Providers } from "../providers";
 import globalsCss from "@/app/globals.css?url";
 import fontsCss from "../fonts.css?url";
+import alloWoff2 from "../fonts/allo-latin.woff2?url";
 
 export const Route = createRootRouteWithContext<{
   queryClient: QueryClient;
@@ -29,6 +30,15 @@ export const Route = createRootRouteWithContext<{
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
+      // The sans is used on every page, so fetch it with the HTML instead of
+      // waiting for the stylesheet to name it. Same hashed URL as fonts.css.
+      {
+        rel: "preload",
+        href: alloWoff2,
+        as: "font",
+        type: "font/woff2",
+        crossOrigin: "anonymous",
+      },
       { rel: "stylesheet", href: fontsCss },
       { rel: "stylesheet", href: globalsCss },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },

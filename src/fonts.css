@@ -1,43 +1,51 @@
 /*
- * What next/font generated in app/layout.tsx, written out by hand. Read the
- * comments there before changing a weight: each Open Runde weight is its own
- * file, and a missing one renders at a neighbouring weight without warning.
+ * The app's faces for the TanStack Start app. Start has no next/font
+ * equivalent, so this is plain @font-face; __root.tsx preloads the sans file.
  *
- * Not yet ported: next/font's metric-matched fallback for Open Runde
- * (size-adjust etc. on a local Arial face). Without it the layout can shift
- * slightly when the font arrives. DESIGN.md section 3 has the numbers.
+ * Sans: Allo (https://github.com/joshpuckett/allo), OFL 1.1, licence in
+ * src/fonts/OFL-allo.txt. One variable file covers weights 400 to 700 and
+ * Allo's optical sizes. It is cut from the `allo-font` package by
+ * scripts/build-allo.py (Latin only); read its header before changing an axis.
+ * Allo's metrics match Open Runde's (x-height 54.6% of the em vs 54.5%, cap
+ * height 72.8%), so the type ramp renders at the same sizes.
+ *
+ * No manual heading letter-spacing (the :root block below). Allo's optical
+ * size tightens large text itself, and app/globals.css's negative tracking on
+ * top of it made headings cramped in a side-by-side (Dec 8 2026). The zeros
+ * here override Tailwind's theme values for this app only; the Next app,
+ * still on Open Runde, keeps them. Unlayered, so they beat `@layer theme`
+ * whatever the stylesheet order.
+ *
+ * Allo's typed arrows stay on: `->` renders as an arrow glyph (its `clig`
+ * feature). Chosen deliberately (Dec 2026), including in skill descriptions.
+ * Code is unaffected, because it is set in the mono face. To turn them off,
+ * set `font-feature-settings: "clig" 0` on body (not in @font-face, which
+ * Chrome ignores).
+ *
+ * Not yet ported: next/font's metric-matched fallback (size-adjust on a local
+ * Arial face), so text can shift slightly when the font arrives. DESIGN.md
+ * section 3 explains why Arial and not a local Inter.
  */
 @font-face {
-  font-family: "Open Runde";
-  src: url("../app/fonts/open-runde-400-latin.woff2") format("woff2");
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Open Runde";
-  src: url("../app/fonts/open-runde-500-latin.woff2") format("woff2");
-  font-weight: 500;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Open Runde";
-  src: url("../app/fonts/open-runde-600-latin.woff2") format("woff2");
-  font-weight: 600;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Open Runde";
-  src: url("../app/fonts/open-runde-700-latin.woff2") format("woff2");
-  font-weight: 700;
+  font-family: "Allo";
+  src: url("./fonts/allo-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
   font-display: swap;
 }
 
 :root {
-  --font-open-runde:
-    "Open Runde", system-ui, -apple-system, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, sans-serif;
+  --font-app-sans:
+    "Allo", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, sans-serif;
   /* Google Sans Code loads from Google Fonts (see __root.tsx). */
   --font-google-sans-code:
     "Google Sans Code", ui-monospace, SFMono-Regular, Menlo, Monaco,
     "Liberation Mono", "DejaVu Sans Mono", "Courier New", monospace;
+
+  /* Allo's optical size does this job; see the header. */
+  --text-hero--letter-spacing: 0;
+  --text-display--letter-spacing: 0;
+  --text-display-sm--letter-spacing: 0;
+  --tracking-tight: 0;
 }
