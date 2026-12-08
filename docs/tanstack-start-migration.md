@@ -1,4 +1,4 @@
-# Migrating to TanStack Start on Cloudflare: research notes
+# Leaving Vercel: research notes (TanStack Start, OpenNext, vinext, Railway)
 
 Researched 2026-10-14, the day after TanStack Start 1.0 went stable. **Decision:
 not now.** This file is a starting point if the question comes back, not a plan.
@@ -198,6 +198,176 @@ Re-run this before starting; the counts will have drifted.
 4. Only commit to the full migration if the spike matches today's UX on both
    hard loads and client navigation.
 
+## Re-check, Dec 7 2026
+
+Re-checked after the Dec 2026 spend-limit pauses. **Still not now.** Issue
+states below came from `gh` on that date.
+
+### TanStack Start on Cloudflare: unchanged
+
+- Issue #7527 and PR #8518 are both **still open**; the PR has had no activity
+  since 2026-09-27. The ISR guide still says what #7527 calls wrong and never
+  mentions Workers Cache.
+- Workers Cache docs have filled in since October:
+  - `ctx.cache.invalidate()` marks entries stale instead of deleting them.
+  - `CDN-Cache-Control` / `Cloudflare-CDN-Cache-Control` are the documented
+    way to keep stale-while-revalidate, since `s-maxage` still turns it off.
+  - **New problem for per-page clearing:** Workers Cache purges always use the
+    Free-tier rate limit, on every plan. That is 5 purge requests a minute
+    (burst of 25), up to 100 tags each, so roughly 500 tags a minute. That is
+    fine for the 10-minute drain but tight after a big sync.
+- Still no production example on a large catalog: only a ~235-item demo.
+- Start is at 1.170.1 (2026-12-05).
+
+### Staying on Next.js and leaving Vercel
+
+The other route is keeping the app as it is and changing only the host. Next's
+own 16.5 docs (`node_modules/next/dist/docs/app/getting-started/deploying.md`)
+list only **Vercel and Bun** as verified adapters. Cloudflare and Netlify are
+"working on verified adapters". Until then their integrations "may vary" in
+what they support.
+
+**OpenNext (`@opennextjs/cloudflare` 1.20.x).** Next 16.5 support merged
+2026-12-04 (PR #1533), but Cache Components is not usable for this app yet:
+
+- #1458 (open): a route returns 500 after `revalidateTag(tag, { expire: 0 })`
+  under Cache Components. That is exactly how per-skill clearing works.
+- #1369 (open): PPR holes never resume when the shell is cached with
+  `'use cache'`.
+- PR #1318 (open): "run Cache Components staged renders and cache revalidation
+  on workerd".
+- PR #1504 (merged 2026-11-19) makes the build **warn when Cache Components is
+  enabled**.
+- R2 cache keys include the build ID, so the cache resets on every deploy like
+  it does on Vercel. An R2 write ($4.50/M) costs about the same as a Vercel ISR
+  write, so the per-write saving is mostly gone.
+
+**vinext** (Cloudflare's Vite reimplementation of the Next API; Cloudflare's
+docs now recommend it for new apps). Its own docs say Cache Components is
+incomplete and PPR is "not full Partial Prerendering". Instant navigation would
+break:
+
+- #1335 (open): "RSC segment cache prefetch protocol not implemented".
+- #1453 (open): `'use cache'` route-handler revalidate is broken.
+
+**Railway (plain `next start`).** Per Next's docs this is fully supported:
+one Node process runs Cache Components, PPR, ISR and server actions.
+
+- Cost: Pro is $20/mo including $20 usage. One small replica is about
+  $20-25/mo; two replicas plus Redis about $40-50/mo.
+- **One replica:** works as-is. The page cache is memory plus local disk.
+  Railway's disk is ephemeral, so every deploy starts empty (same as Vercel
+  today), but rebuilding a page costs CPU we already pay for, not a per-write
+  fee. Crawler sweeps become a capacity problem instead of a billing one.
+- **More than one replica:** needs Redis and two custom cache handlers
+  (`cacheHandler` for pages, `cacheHandlers` for `'use cache'`, with
+  `refreshTags`), or a cache clear only reaches one replica.
+- **Railway's built-in CDN** honours `s-maxage` / stale-while-revalidate and
+  keys on the query string (so `_rsc` works), but it can only purge the whole
+  service. Per-skill clearing would not reach it, so either keep pages off the
+  CDN or put Cloudflare in front and purge by URL from the drain.
+- **Open Next issues that matter for a long-running server with ~16k paths:**
+  - #99335: per-path ISR cache controls grow without bound.
+  - #92287, #100492: memory growth and Buffer pinning with the default
+    `'use cache'` handler.
+  - #99077: partialPrefetching renders each on-demand page four times.
+
+  On Vercel none of these cost us anything, because instances are short-lived.
+
+- #97457 (`expire: 0` leaves dynamic-segment PPR pages on their fallback shell)
+  does **not** apply: skill pages read no request-time data, which is the
+  repro's "control" case, and that case recovers.
+- Also needed: forward `X-Forwarded-Host`/`-Proto` for Clerk, and a skills.sh
+  token path (see "Things that only work on Vercel").
+
+### TanStack Start on Cloudflare is viable, and the open issue is about docs
+
+#7527 and #8518 say TanStack's ISR guide is wrong for Cloudflare. They don't
+block caching. Workers Cache with the right headers (`CDN-Cache-Control`, not
+`s-maxage`) and a `Cache-Tag` per page works today; a comment on #7527 and the
+Workers Cache demo both do this. Start also doesn't use Next's Cache Components
+machinery, so none of the OpenNext or vinext bugs above apply. Of the Cloudflare
+options it is the most workable.
+
+**Why the app fits it.** Everything per-user or live already comes from Convex
+in the browser (install counts, Copies, bundles). The server-rendered part of a
+skill page is the same for everyone, which is exactly what whole-page caching
+handles well. Losing Next's per-component static/dynamic split costs little.
+
+**How using the app would change** (checked against the Start and Router docs
+through Context7, Dec 8 2026):
+
+- **Hard loads (from Google or a link).** A cached page is served from the
+  nearest Cloudflare location, about as fast as today. On a miss a Worker runs
+  the route loader (Convex query), then streams HTML, the same work Vercel does
+  on an ISR miss. Workers Cache is per data centre plus an upper tier, so
+  expect a lower hit rate than Vercel's. That costs some speed, not money: a
+  miss is only CPU.
+- **Client navigation works differently.**
+  - Today a click fetches a prebuilt RSC payload from Vercel.
+  - In Start, hovering a link (`defaultPreload: 'intent'`) loads the route's
+    code and runs its loader in the browser against Convex. The data is usually
+    there before the click.
+  - Loader data can share the React Query cache the live hooks already use, so
+    recently seen pages open with no wait.
+  - Clicks never hit the server, so they cost nothing on Cloudflare. They do
+    cost Convex reads instead of reading a cached page.
+  - `defaultPendingMs` is 1000 (with `defaultPendingMinMs` 500), so the
+    skeleton appears after a 1s delay unless set to 0. Each route needs its
+    own `pendingComponent`.
+  - Nothing enforces instant navigation the way Next's App Shell does; the
+    guarantee would need new e2e tests.
+- **Live data:** unchanged. Convex and Clerk work the same.
+- **What gets slightly worse.**
+  - RSC is experimental in Start and not recommended, so layout chrome and tab
+    shells ship and hydrate as client components: more JS per page. The
+    markdown renderer (`components/markdown-content.tsx`, Streamdown) is
+    already a client component and code is pre-highlighted on the server, so
+    the heaviest part of a skill page doesn't change. Pre-highlighting would
+    move into the loader or a server function.
+  - No build-time prerender of every skill page. Most are built on first
+    visit today anyway (~5% hit rate).
+
+**Caching and cost.**
+
+- **Routes set cache headers** with a `headers()` option. Slow data can be
+  deferred (an unawaited promise in the loader plus `<Await>`) so the skeleton
+  streams first.
+- **The Convex drain carries over:** `convex/pageRevalidation.ts` would call a
+  tag purge instead of `/api/revalidate`. Its batches of ≤200 every 10 minutes
+  fit the ~500 tags a minute purge cap.
+- **Crawlers become close to free:** a hit costs $0.30/M requests, a miss only
+  CPU, and there's no per-write fee. The Dec 7 scraper would have cost cents.
+  This, more than the ~$200-300 a year on normal traffic, is the real argument
+  for moving.
+- **Unverified:** whether Workers Cache entries survive a new Worker deploy.
+  If they don't, refilling is cheap.
+
+**Verdict.**
+
+- **Worth it if bot costs keep coming back despite the firewall,** because it
+  removes the cost at the root.
+- **Not worth it if the per-skill clearing and firewall rules bring the
+  Vercel bill down.** It is a rewrite of every route, caching, auth, OG images
+  and the navigation tests, and nobody has published running it at this size.
+
+### Ranking if the bill stays high
+
+1. **Railway, one replica, no CDN for HTML.** Same codebase, every feature
+   works, a flat ~$20-25/mo, and no per-write fees. The risks are the
+   memory-growth issues above (watch RSS, restart on a schedule if needed) and
+   having no edge cache, so first loads come from one region.
+2. **TanStack Start on Cloudflare,** if crawler cost is the recurring problem.
+   Start with the one-route spike in "How to start", measuring:
+   - load time on a cache miss
+   - whether the skeleton appears instantly
+   - tag purges driven by the Convex drain
+   - whether the cache survives a deploy
+
+   That is a few days, not weeks.
+
+3. **OpenNext on Cloudflare:** only once #1458, #1369 and PR #1318 land.
+
 ## Sources
 
 - [TanStack Start 1.0 is Stable](https://tanstack.com/blog/tanstack-start-1-0)
@@ -209,3 +379,12 @@ Re-run this before starting; the counts will have drifted.
 - [Cloudflare blog: Workers Cache](https://blog.cloudflare.com/workers-cache/)
 - [Cloudflare docs: Workers Cache configuration](https://developers.cloudflare.com/workers/cache/configuration/)
 - [Cloudflare docs: Workers Cache limitations](https://developers.cloudflare.com/workers/cache/limitations/)
+- [OpenNext Cloudflare caching](https://opennext.js.org/cloudflare/caching)
+- [OpenNext issue #1458: 500 after revalidateTag expire 0](https://github.com/opennextjs/opennextjs-cloudflare/issues/1458)
+- [OpenNext issue #1369: PPR holes never resume](https://github.com/opennextjs/opennextjs-cloudflare/issues/1369)
+- [OpenNext PR #1318: Cache Components on workerd](https://github.com/opennextjs/opennextjs-cloudflare/pull/1318)
+- [vinext issue #1335: segment prefetch protocol](https://github.com/cloudflare/vinext/issues/1335)
+- [vinext issue #1453: use cache revalidate broken](https://github.com/cloudflare/vinext/issues/1453)
+- [Railway pricing](https://railway.com/pricing) and [Railway CDN](https://docs.railway.com/networking/cdn)
+- [Cloudflare docs: Workers Cache purge](https://developers.cloudflare.com/workers/cache/purge/)
+- [Next.js issue #99335: ISR cache controls grow without bound](https://github.com/vercel/next.js/issues/99335)

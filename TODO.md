@@ -218,6 +218,28 @@ Run against the live home page. Each was tested, not reasoned about.
   rest is spread across app chunks. Not actioned; revisit only if a real user
   complains about load time.
 
+### Paused again Dec 7 2026: one headless scraper on skill tabs
+
+Vercel paused the project at 23:18 UTC Dec 7, ~12h after PR #107 deployed.
+In the last 15 minutes of logs (10,000 requests; `vercel logs requests` keeps a
+few hours), one client sending the exact UA `Mozilla/5.0 (Windows NT 10.0;
+Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0
+Safari/537.36` caused 336 of 420 page builds. It came from US data centers
+(edge regions iad1/cle1), loaded CSS (a headless browser), ignored robots.txt
+on the History/Stats/Security tabs, and passed Bot Protection. The deploy had
+emptied the page cache, so every page it opened was a first build. Per-skill
+caching can't help against a crawler that opens each URL once; only blocking
+does.
+
+Added Dec 8 2026 (firewall custom rules, live):
+
+- **Block Chrome 145 skill scraper**: deny on that exact UA.
+- **Rate limit skill tabs**: 60 requests / 60s per IP on
+  `^/[^/]+/[^/]+/[^/]+/(history|stats|security|copies)$`.
+
+Rejected: challenging every tab request. It breaks tab preloading for real
+visitors and a headless browser can likely pass a JavaScript challenge.
+
 ### Vercel spend cap hit, project paused — Dec 2026
 
 Vercel paused the project (`live: false`) on **Dec 6 04:52 UTC** after the
@@ -529,7 +551,7 @@ move is to put the verdict on the Overview, not to re-open the tab.
   (search for "GitHub rate limit hit", logged by `fetchRepoTree` in
   `convex/lib/github.ts`). Related: the GitHub App migration under "Match repo"
   below would also give user requests their own budget.
-- **Migrating to TanStack Start on Cloudflare (Oct 2026).** Researched the day
+- **Leaving Vercel (Oct 2026, re-checked Dec 7 2026).** TanStack Start, OpenNext, vinext and Railway compared; Railway with one replica is the fallback if the bill stays high. Originally researched the day
   after Start 1.0 and parked: saves ~$200-300 a year for several weeks of work,
   and caching SSR pages on Cloudflare was the unsettled part. Findings, the
   porting inventory and how to start a spike are in
