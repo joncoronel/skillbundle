@@ -519,8 +519,9 @@ Safari/537.36`; rate-limit
      window (so 10 per 10s per IP).
 3. Point the domain at the Worker. Keep Vercel deployable for a week so you can
    roll back.
-4. Sign in once with Google on the real domain and check the URL you land on
-   has no `__clerk_handshake=` parameter. On the workers.dev build (Clerk's
+4. **Done Dec 9 2026: no handshake parameter on production.** Sign in once
+   with Google on the real domain and check the URL you land on has no
+   `__clerk_handshake=` parameter. On the workers.dev build (Clerk's
    development instance) every sign-in landed on
    `/?__clerk_handshake=<token>`: a unique URL, so a cache miss (0.9s against
    0.1s, measured Dec 9 2026) and a stray cached copy per sign-in. Next never
@@ -576,7 +577,10 @@ Worker's whole cache in an emergency.
   rule, www answered 522 (Cloudflare forwarding to the placeholder).
   "Always Use HTTPS" is on, since Vercel did that redirect and a Worker
   custom domain doesn't. Verified: `http://www.…/x?q` reaches
-  `https://skillbundle.dev/x?q` in two 301s. **Rolling
+  `https://skillbundle.dev/x?q` in two 301s. Also checked on the live
+  domain: a Google sign-in lands with no `__clerk_handshake` in the URL
+  (so no Worker redirect is needed), and OpenPanel receives page views
+  from skillbundle.dev. **Rolling
   back** means removing the custom domain from the Worker and restoring
   those three records, with the Vercel project unpaused. Production Convex
   needed no change (see "Production" under the purge notes).
