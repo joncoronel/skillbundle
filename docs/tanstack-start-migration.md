@@ -1069,12 +1069,35 @@ max-age=0, must-revalidate` for browsers.
   OG images, the fallback font and OpenPanel are now ported (see "Branch
   status"), and so is the e2e suite (`pnpm e2e:start`, see "E2E tests").
 
-### Deploying from GitHub (Workers Builds), when we stop deploying by hand
+### Deploying from GitHub (Workers Builds)
 
-Today the Workers are deployed by hand with `pnpm start:deploy:<worker>`. Cloudflare's
-equivalent of Vercel's Git integration is **Workers Builds**: connect the
-repo, and every push builds and deploys on Cloudflare's machines. Researched
-Dec 8 2026 (developers.cloudflare.com/workers/ci-cd/builds/); not set up yet.
+Cloudflare's equivalent of Vercel's Git integration is **Workers Builds**:
+connect the repo, and every push builds and deploys on Cloudflare's machines
+(developers.cloudflare.com/workers/ci-cd/builds/). **Set up Dec 9 2026 for
+the production Worker only**: production branch `tanstack-start` (switch to
+`master` at the merge), preview builds off, build cache on, the 13 build
+variables below, and the watch paths below. The staging Worker is still
+deployed by hand (`pnpm start:deploy:staging`); branch previews are
+deliberately not set up (TODO.md "Branch testing and previews").
+
+- **First build failed on letter case.** `@hugeicons/core-free-icons` 4.3.4's
+  `dist/esm/index.js` imported six icon files with the wrong case
+  (`./Grid2x2CheckIcon.js` for `Grid2X2CheckIcon.js`, ...). Windows
+  resolves that; Linux build machines don't (`UNRESOLVED_IMPORT`), even
+  though we use none of the six. Fixed by updating to 4.4.0. A local build
+  on Windows can't catch this class of bug; our own imports are covered by
+  TypeScript's case-consistent file names check, dependencies only by the
+  Linux build.
+- **Watch paths are judged per push, not per commit.** A push of a
+  docs-only commit plus an empty commit is one push that changed only docs,
+  so it is skipped. An empty push on its own always builds.
+- **The Cloudflare GitHub app must have access to the repo** (GitHub >
+  Settings > Applications > Cloudflare Workers and Pages). Without it,
+  pushes produce no build and no commit status at all.
+- **Checked after the first successful build** (version 4115b4d0): every
+  public value in the deployed bundle matches `.env.production.local`,
+  search answers with the deployed key and collection, and the main pages
+  return 200.
 
 **Setup** (Worker > Settings > Builds > Connect):
 

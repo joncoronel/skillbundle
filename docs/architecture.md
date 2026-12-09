@@ -1115,9 +1115,11 @@ full notes are at the top of `vite.config.mts`.
   write data.
 - **Size:** the Worker is about 5.8 MB gzipped (resvg is about 1 MB),
   under the 10 MB Workers Paid limit.
-- **Deploying from GitHub** (Workers Builds) is researched but not set up:
-  see "Deploying from GitHub" in docs/tanstack-start-migration.md, including
-  the build-skip watch paths that replace `scripts/vercel-ignore-build.mjs`.
+- **Deploying from GitHub** (Workers Builds) is on for the production
+  Worker: a push to the production branch builds and deploys it, with the
+  public `VITE_` values as Cloudflare build variables and watch paths that
+  replace `scripts/vercel-ignore-build.mjs`. Staging is still deployed by
+  hand. Details: "Deploying from GitHub" in docs/tanstack-start-migration.md.
 
 ---
 
