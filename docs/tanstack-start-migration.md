@@ -183,7 +183,8 @@ Re-run this before starting; the counts will have drifted.
   write fees, but cold misses still cost Convex reads.
 - **The Vercel Firewall setup from Oct 2026:** Bot Protection in challenge mode,
   the residential-scraper rule, the Meta AI crawler block, and the
-  robots.txt/sitemap bypass. Recreate it in Cloudflare WAF and Bot Management.
+  robots.txt/sitemap bypass. What replaces it on Cloudflare (mostly nothing,
+  by choice): "Phase 3: cutover" step 2.
 
 ## How to start, if it comes back
 
@@ -491,8 +492,31 @@ unchanged. Order:
 
 1. Deploy the Start app to a preview subdomain on the real zone and run the e2e
    suite against it.
-2. Recreate the firewall rules in Cloudflare WAF: the scraper UA block, the
-   skill-tab rate limit, and the robots/sitemap bypass.
+2. Firewall: decided Dec 9 2026 to start with Cloudflare's built-in settings
+   and no custom rules. The Vercel rules (live config read that day) were:
+   Bot Protection in challenge mode; bypasses for Convex's POSTs to
+   `/api/revalidate` and `/api/skills-token` and for robots.txt/sitemap;
+   deny `meta-externalagent`; challenge ASNs 398781, 11404 and 6079 on skill
+   pages without a referer; deny the exact UA `Mozilla/5.0 (Windows NT 10.0;
+Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0
+Safari/537.36`; rate-limit
+   `^/[^/]+/[^/]+/[^/]+/(history|stats|security|copies)$` to 60/60s per IP.
+   On Cloudflare:
+   - **Bot Fight Mode stays off.** Cloudflare's docs say nothing can skip
+     it (it runs outside the Ruleset Engine), so it could challenge
+     Convex's purge calls. Super Bot Fight Mode allows exceptions but needs
+     the Pro plan; skillbundle.dev is on Free.
+   - **AI crawlers:** "Bot Preference Sync" (managed robots.txt) is on and
+     kept. It prepends `ai-train=no` and disallows about 30 training
+     crawlers (GPTBot, ClaudeBot, Google-Extended, meta-externalagent, ...)
+     but not search engines or answer-time agents (ChatGPT-User,
+     PerplexityBot), so SkillBundle can still appear in AI answers. It also
+     disallows Baiduspider and PetalBot.
+   - **Postponed: the UA block and the tab rate limit.** They existed
+     because every crawled page was an ISR write on Vercel; here a miss is
+     Worker CPU and one Convex read. Add them if Security analytics shows
+     a scraper. On Free: 5 custom rules, and 1 rate-limit rule with a 10s
+     window (so 10 per 10s per IP).
 3. Point the domain at the Worker. Keep Vercel deployable for a week so you can
    roll back.
 4. Sign in once with Google on the real domain and check the URL you land on
