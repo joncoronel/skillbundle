@@ -26,14 +26,17 @@
   // (`pnpm start:deploy:production`, values in .env.production.local). The
   // build picks this environment because the committed .env.production sets
   // CLOUDFLARE_ENV=production (env notes in vite.config.mts). Its own
-  // secrets, its own cache. It serves
-  // preview.skillbundle.dev for the cutover rehearsal; at the switch,
-  // skillbundle.dev joins these routes.
+  // secrets, its own cache. It serves skillbundle.dev (since the switch,
+  // Dec 9 2026) and preview.skillbundle.dev, which got the cutover rehearsal
+  // and now sends noindex (src/server.ts). www.skillbundle.dev is not a
+  // route: a Cloudflare redirect rule sends it to skillbundle.dev, as
+  // Cloudflare's custom-domain docs recommend.
   "env": {
     "production": {
       "name": "skillbundle-production",
       "workers_dev": false,
       "routes": [
+        { "pattern": "skillbundle.dev", "custom_domain": true },
         { "pattern": "preview.skillbundle.dev", "custom_domain": true },
       ],
       // Bindings aren't inherited from the top level; the rest is repeated

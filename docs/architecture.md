@@ -4,8 +4,9 @@ How the app is built: TanStack Start on Cloudflare Workers, Convex as the
 backend and database, Clerk for sign-in.
 
 > **Branch note (Dec 2026).** This describes the `tanstack-start` branch. The
-> Next.js app in `app/` still exists beside it and is what production runs
-> until the switch (group F in docs/tanstack-start-migration.md). The Start
+> Next.js app in `app/` still exists beside it, but production moved to this
+> Start app on Dec 9 2026 (the switch, group F in
+> docs/tanstack-start-migration.md); the Next app is deleted at the merge. The Start
 > app renders most of the Next app's components unchanged, through shims
 > (§16). The Next app's guide is docs/architecture-next.md until the switch;
 > code comments outside `src/` that cite "docs/architecture.md §N" mean that
@@ -1066,10 +1067,10 @@ uses. **Replace them with direct imports once Next is gone.**
 
 There are two Workers, built from the same code (`wrangler.jsonc`):
 
-| Worker                   | Data and sign-in                 | Address                                                          |
-| ------------------------ | -------------------------------- | ---------------------------------------------------------------- |
-| `skillbundle` (staging)  | dev Convex, Clerk's dev instance | skillbundle.joncorone.workers.dev (and start.skillbundle.dev)    |
-| `skillbundle-production` | production Convex and Clerk      | preview.skillbundle.dev now; skillbundle.dev joins at the switch |
+| Worker                   | Data and sign-in                 | Address                                                                   |
+| ------------------------ | -------------------------------- | ------------------------------------------------------------------------- |
+| `skillbundle` (staging)  | dev Convex, Clerk's dev instance | skillbundle.joncorone.workers.dev (and start.skillbundle.dev)             |
+| `skillbundle-production` | production Convex and Clerk      | skillbundle.dev (since Dec 9 2026), and preview.skillbundle.dev (noindex) |
 
 | Command                        | Does                                                                   |
 | ------------------------------ | ---------------------------------------------------------------------- |
@@ -1158,7 +1159,7 @@ src/
     plain-search.ts hast-to-react.ts openpanel.ts turnstile.tsx
   shims/                    # §16
 
-app/                        # the Next app: still production until the switch; layouts,
+app/                        # the Next app (production until Dec 9 2026); layouts,
                             # pages and components the Start routes render as-is
 components/ lib/ hooks/     # shared by both apps
 convex/                     # unchanged by the port, apart from the purge URL

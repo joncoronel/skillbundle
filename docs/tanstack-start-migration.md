@@ -564,6 +564,25 @@ Worker's whole cache in an emergency.
   branch the Next app no longer works (it reads `NEXT_PUBLIC_*`), so its
   CI checks fail here until the Next app is deleted; production on Vercel
   builds from `master` and is unaffected. Details: architecture.md §17.
+- **The switch (Dec 9 2026).** skillbundle.dev serves the production Worker.
+  Vercel had paused the project (spend limit, since about Dec 7 22:20 UTC),
+  so the site was already down. Steps: deleted the two DNS-only A records
+  for `skillbundle.dev` (`216.150.1.193`, `216.150.16.193`), then
+  `pnpm start:deploy:production` with `skillbundle.dev` added to the
+  `production` routes, which created the custom domain. `www` was a CNAME
+  to `39b77e41893f19ea.vercel-dns-017.com`; it is now a proxied placeholder
+  A record (`192.0.2.0`) and a "Redirect from WWW to root" rule (301,
+  query string kept), as Cloudflare's custom-domain docs say. Without the
+  rule, www answered 522 (Cloudflare forwarding to the placeholder).
+  "Always Use HTTPS" is on, since Vercel did that redirect and a Worker
+  custom domain doesn't. Verified: `http://www.…/x?q` reaches
+  `https://skillbundle.dev/x?q` in two 301s. **Rolling
+  back** means removing the custom domain from the Worker and restoring
+  those three records, with the Vercel project unpaused. Production Convex
+  needed no change (see "Production" under the purge notes).
+  `SKILLS_TOKEN_URL` still points at `/api/skills-token`, which the Start
+  app doesn't have (404), so the sync stays on the legacy skills.sh key, as
+  it has been since the pause (see "skills.sh tokens after leaving Vercel").
 - **Cutover rehearsal on preview.skillbundle.dev (Dec 9 2026).** The
   production Worker, deployed with `pnpm start:deploy:production`, on
   production Convex (`amicable-guanaco-901`) and production Clerk. Checked:
@@ -937,11 +956,13 @@ max-age=0, must-revalidate` for browsers.
     miss, and a `{"tag":"skill-sync"}` request with the secret made a cached
     listing miss; a wrong secret gets 401. Crons don't run on dev, so the
     10-minute drain doesn't fire there by itself.
-  - **Production stays on Vercel until the switch (group F):** then
-    `npx convex env set SITE_REVALIDATE_URL https://<domain>/api/revalidate --prod`,
-    with the Worker's secret set to production's `REVALIDATE_SECRET`. The
-    URL must be the canonical host: the client refuses redirects so the
-    secret can't follow one.
+  - **Production (since the switch, Dec 9 2026):** production Convex's
+    `SITE_REVALIDATE_URL` was already `https://skillbundle.dev/api/revalidate`,
+    so it needed no change: the same URL now reaches the Worker, whose
+    `REVALIDATE_SECRET` was copied from Convex. Tested:
+    `npx convex run pageRevalidation:clearNow --prod` for one skill made that
+    cached page miss once, then hit again. The URL must stay the canonical
+    host: the client refuses redirects so the secret can't follow one.
 - **Each deploy starts the cache empty (tested Dec 8 2026).** As Cloudflare's
   docs say, each Worker version keys its own entries (`cross_version_cache` is
   off). Tested by caching four pages, deploying, and checking every 20s for

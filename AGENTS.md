@@ -117,7 +117,7 @@ This is a high-level map. The detailed, authoritative guides are:
     Vite reads it in every mode, so it would reach production. Secrets have
     no prefix and are Worker secrets (§17).
 - **[docs/architecture-next.md](docs/architecture-next.md)** — the Next.js
-  app in `app/`, which production runs until the switch: static-first
+  app in `app/`, which production ran until the Dec 9 2026 switch: static-first
   rendering + caching, the Suspense-default-state pattern, `proxy.ts`, and the
   rules below. Code comments outside `src/` that cite "docs/architecture.md
   §N" mean this file. Delete it with the Next app.
