@@ -2,14 +2,16 @@ import fs from "node:fs";
 import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
-// Next loads .env.local for the app it builds, but the Playwright process gets
-// nothing — so the Clerk keys the auth setup needs are invisible without this.
-// Inlined rather than pulling in dotenv: it's a handful of lines and neither
-// dotenv nor @next/env is resolvable in this install.
+// The app's build reads its env files itself, but the Playwright process gets
+// nothing, so the Clerk keys the auth setup needs (and the Typesense host one
+// spec checks) are invisible without this. .env.local holds the local
+// secrets (CLERK_SECRET_KEY); .env.staging.local the staging build's public
+// values (VITE_*), which is the build under test. Inlined rather than pulling
+// in dotenv: it's a handful of lines.
 //
 // Existing env always wins, so CI (which sets real secrets) is unaffected.
-function loadEnvLocal() {
-  const file = path.join(process.cwd(), ".env.local");
+function loadEnvFile(name: string) {
+  const file = path.join(process.cwd(), name);
   if (!fs.existsSync(file)) return;
   for (const raw of fs.readFileSync(file, "utf8").split("\n")) {
     const line = raw.trim();
@@ -28,10 +30,11 @@ function loadEnvLocal() {
     process.env[key] = value;
   }
 }
-loadEnvLocal();
+loadEnvFile(".env.local");
+loadEnvFile(".env.staging.local");
 
-// Port 3100, not 3000: `pnpm dev` usually holds 3000 during local development
-// and the e2e server is a separate production build. Overridable for CI or for
+// Port 3100, not 3200: `pnpm dev` usually holds 3200 during local development
+// and the e2e server is a separate staging build. Overridable for CI or for
 // pointing at an already-running server.
 const PORT = Number(process.env.E2E_PORT ?? 3100);
 const baseURL = process.env.E2E_BASE_URL ?? `http://127.0.0.1:${PORT}`;
@@ -42,14 +45,8 @@ const baseURL = process.env.E2E_BASE_URL ?? `http://127.0.0.1:${PORT}`;
 // useful. This way the suite simply runs its signed-out half.
 const STORAGE_STATE = path.join(process.cwd(), "playwright/.clerk/user.json");
 const hasClerkDevKeys =
-  !!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY &&
+  !!process.env.VITE_CLERK_PUBLISHABLE_KEY &&
   process.env.CLERK_SECRET_KEY?.startsWith("sk_test_") === true;
-
-// Next disables prefetching in `next dev`, and instant() asserts on what a
-// prefetch put in the client cache. Running these against the dev server would
-// produce failures that say nothing about production, so the default web server
-// is a real build. E2E_DEV=1 exists only for debugging the tests themselves.
-const useDevServer = process.env.E2E_DEV === "1";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -107,20 +104,17 @@ export default defineConfig({
         ]
       : []),
   ],
+  // The staging build (dev Convex, Clerk's development instance), served by
+  // `vite preview` in workerd. Never the
+  // production build: the signed-in tests write data. `--host 127.0.0.1`:
+  // preview otherwise listens on ::1 only on Windows, and Playwright waits on
+  // 127.0.0.1.
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
-        command: useDevServer
-          ? `pnpm dev --port ${PORT}`
-          : `pnpm build && pnpm start --port ${PORT}`,
+        command: `pnpm build:staging && pnpm preview --host 127.0.0.1 --port ${PORT} --strictPort`,
         url: baseURL,
         reuseExistingServer: !process.env.CI,
-        // The build runs Convex-backed generateStaticParams and prerenders 39
-        // pages, so a cold `pnpm build && pnpm start` is minutes, not seconds.
         timeout: 300_000,
-        // E2E=1 turns on exposeTestingApiInProductionBuild in next.config.ts.
-        // It has to be set for the *build*, not just the server, because that's
-        // when the flag is read.
-        env: { E2E: "1" },
       },
 });

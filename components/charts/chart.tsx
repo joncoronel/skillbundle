@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState, type CSSProperties, type RefObject } from "react";
 import { chartMotion, chartMotionEntrance } from "./chart-motion";
 import { CHART_HOST_VARS } from "./chart-theme";

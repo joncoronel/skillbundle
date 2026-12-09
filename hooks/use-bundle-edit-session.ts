@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useMemo, useState } from "react";
 import { useMutation } from "convex/react";
 import { ConvexError } from "convex/values";

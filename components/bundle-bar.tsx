@@ -1,7 +1,5 @@
-"use client";
-
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useNavigate } from "@tanstack/react-router";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Cancel01Icon,
@@ -38,7 +36,7 @@ const saveBundleDialogHandle = createSaveBundleDialogHandle();
 export function BundleBar() {
   const selectedSkills = useSelectedSkills();
   const { clearAll, removeSkill, replaceSelection } = useBundleActions();
-  const router = useRouter();
+  const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
   const [expanded, setExpanded] = useState(false);
   // A selection can hold well-known skills, whose command depends on what
@@ -78,18 +76,6 @@ export function BundleBar() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [isOpen]);
-
-  // Next.js cacheComponents wraps the app in React Activity, which preserves
-  // this component's state across client-side navigation. Base UI's Collapsible
-  // measures its content height via ResizeObserver, which goes stale while the
-  // component is dormant. On restore, a preserved `expanded={true}` leaves the
-  // chevron pointing up while the tray is visually collapsed (stale height = 0).
-  // Force `expanded` back to false on every mount/restore so React state and
-  // Base UI state start aligned; the next open triggers a fresh measurement.
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setExpanded(false);
-  }, []);
 
   async function handleCopy() {
     const text = generateAllCommandsText(selectedSkills, wellKnown);
@@ -249,14 +235,14 @@ export function BundleBar() {
                   className={cn(canCompare && "ml-auto")}
                   disabled={!canCompare}
                   onClick={() => {
-                    router.push(
-                      compareHref(
+                    void navigate({
+                      href: compareHref(
                         selectedSkills.map((s) => ({
                           source: s.source,
                           skillId: s.skillId,
                         })),
                       ),
-                    );
+                    });
                   }}
                   leadingIcon={
                     <HugeiconsIcon

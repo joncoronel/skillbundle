@@ -1,5 +1,3 @@
-"use client";
-
 import { useQuery } from "@tanstack/react-query";
 import { convexQuery } from "@convex-dev/react-query";
 import { api } from "@/convex/_generated/api";
@@ -93,7 +91,7 @@ function aliasKind(isLive: boolean): CopyKind {
 /**
  * The Copies pane as placeholders: summary line and `rows` rows in the real
  * row's grid. Used while the live list loads (with the true row count) and as
- * the tab's `loading.tsx` body (3, before the count is known).
+ * the tab's `pendingComponent` (3, before the count is known).
  */
 export function SkillCopiesSkeleton({ rows = 3 }: { rows?: number }) {
   // Busy on the wrapper, not the hidden rows (aria-busy on an aria-hidden

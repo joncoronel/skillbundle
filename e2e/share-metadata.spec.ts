@@ -10,19 +10,20 @@ import {
  * Every shareable page's `og:image` must load, and its canonical and `og:url`
  * must name the page itself.
  *
- * Exists because the silent case shipped. Skill pages pointed at
- * `.../opengraph-image` for a week while the image was served at
- * `.../opengraph-image-1ak9wt`: Next hashes a metadata route's URL whenever its
- * folder path contains a route group. The page rendered normally, so nothing
- * noticed, and every shared skill link unfurled with no image. See
- * `skillTabMetadata` in lib/skill-tab-route.tsx.
+ * Exists because the silent case shipped. On the Next app, skill pages pointed
+ * at `.../opengraph-image` for a week while the image was served at
+ * `.../opengraph-image-1ak9wt`: Next hashed a metadata route's URL whenever its
+ * folder path contained a route group. The page rendered normally, so nothing
+ * noticed, and every shared skill link unfurled with no image. Images are now
+ * served by src/routes/(og)/ and pages emit their tags through
+ * src/lib/og-meta.ts.
  *
  * HTTP only, no browser: this is a contract on the document and one image
  * request, and a page load would add nothing but time. The whole document is
- * searched rather than `<head>`, because Next may stream metadata into the body.
+ * searched rather than `<head>`, so a tag rendered into the body still counts.
  *
- * Tag URLs are absolute on `metadataBase`, which is the real site or
- * localhost:3000, never this test server. Only the path is requested.
+ * Tag URLs are absolute on the site's own origin (`VITE_SITE_URL`,
+ * lib/site-url.ts), never this test server. Only the path is requested.
  */
 
 /**
@@ -70,12 +71,13 @@ async function assertShareMetadata(
 
   expect(canonical, "canonical").toBeDefined();
   expect(ogUrl, "og:url").toBe(canonical);
-  // By pathname, because Next writes the home URL without its trailing slash.
+  // By pathname, so the home URL matches with or without its trailing slash.
   expect(new URL(canonical!).pathname).toBe(path);
   expect(ogImage, "og:image").toBeDefined();
 
   const { pathname, search } = new URL(ogImage!);
-  // The hash suffix appears when the folder sits inside a route group.
+  // The optional hash suffix is Next's (see the header); the current routes
+  // don't add one.
   expect(pathname).toMatch(
     new RegExp(`^${escapeRegExp(imageFolder)}/opengraph-image(-[a-z0-9]+)?$`),
   );

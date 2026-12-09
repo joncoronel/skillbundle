@@ -1,12 +1,10 @@
-"use client";
-
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "@/components/link";
+import { useLocation } from "@tanstack/react-router";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon, Menu01Icon } from "@hugeicons/core-free-icons";
 import { LogoMark } from "@/components/brand-mark";
-import { ActiveNavLinks, NAV_ITEMS, NavLinks } from "@/components/header-nav";
+import { ActiveNavLinks, NAV_ITEMS } from "@/components/header-nav";
 import { HeaderAuthClient } from "@/components/header-auth-client";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { cn } from "@/lib/utils";
@@ -128,16 +126,9 @@ export function HeaderPill() {
           </span>
         </Link>
 
-        {/* The fallback is the real links, not a skeleton — the only thing
-            unknown while this suspends is which one is current. See NavLinks. */}
-        <Suspense fallback={<NavLinks activeHref={null} />}>
-          <ActiveNavLinks />
-        </Suspense>
+        <ActiveNavLinks />
 
         <div className="ml-auto flex shrink-0 items-center gap-1 md:ml-3">
-          {/* No boundary: ThemeSwitcher reads `useTheme` and
-              `useSyncExternalStore` and never suspends, so the empty `Suspense`
-              that used to wrap this caught nothing. */}
           <div className="max-md:hidden">
             <ThemeSwitcher />
           </div>
@@ -200,11 +191,7 @@ export function HeaderPill() {
             menuOpen ? "opacity-100" : "opacity-0",
           )}
         >
-          <Suspense
-            fallback={<MenuLinks activeHref={null} onNavigate={closeMenu} />}
-          >
-            <ActiveMenuLinks onNavigate={closeMenu} />
-          </Suspense>
+          <ActiveMenuLinks onNavigate={closeMenu} />
         </div>
       </div>
     </div>
@@ -216,13 +203,9 @@ export function HeaderPill() {
  * `onClick`s miss browser back/forward and links on the covered page, which left
  * the panel open over a route it no longer described. They still stay: clicking
  * the current page's own link changes no pathname, so this effect won't fire.
- *
- * Must live here, not in `HeaderPill`: `usePathname()` suspends while a
- * dynamic-param route's App Shell is generated, so calling it one level up would
- * pull the whole pill out of the static shell.
  */
 function ActiveMenuLinks({ onNavigate }: { onNavigate: () => void }) {
-  const pathname = usePathname();
+  const pathname = useLocation({ select: (l) => l.pathname });
 
   useEffect(() => {
     onNavigate();

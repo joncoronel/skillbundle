@@ -1,0 +1,73 @@
+/*
+ * The app's faces. TanStack Start has no font loader, so this is plain
+ * @font-face; __root.tsx preloads the sans file.
+ *
+ * Sans: Allo (https://github.com/joshpuckett/allo), OFL 1.1, licence in
+ * src/fonts/OFL-allo.txt. One variable file covers weights 400 to 700 and
+ * Allo's optical sizes. It is cut from the `allo-font` package by
+ * scripts/build-allo.py (Latin only); read its header before changing an axis.
+ * Allo's metrics match Open Runde's (x-height 54.6% of the em vs 54.5%, cap
+ * height 72.8%), so the type ramp renders at the same sizes.
+ *
+ * No manual heading letter-spacing (the :root block below). Allo's optical
+ * size tightens large text itself, and src/globals.css's negative tracking on
+ * top of it made headings cramped in a side-by-side (Dec 8 2026). The zeros
+ * here override Tailwind's theme values. Unlayered, so they beat `@layer theme`
+ * whatever the stylesheet order.
+ *
+ * Allo's typed arrows stay on: `->` renders as an arrow glyph (its `clig`
+ * feature). Chosen deliberately (Dec 2026), including in skill descriptions.
+ * Code is unaffected, because it is set in the mono face. To turn them off,
+ * set `font-feature-settings: "clig" 0` on body (not in @font-face, which
+ * Chrome ignores).
+ *
+ * "Allo fallback" is generated at build time by fontaine (vite.config.mts):
+ * Arial with size-adjust and ascent/descent overrides measured from
+ * allo-latin.woff2, so text keeps its size while Allo loads. It is named in
+ * --font-app-sans by hand, as
+ * fontaine's docs say to when the font is used through a CSS variable.
+ * DESIGN.md section 3 explains why Arial and not a local Inter.
+ */
+@font-face {
+  font-family: "Allo";
+  src: url("./fonts/allo-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/*
+ * Mono: Google Sans Code, OFL 1.1, licence in src/fonts/OFL-google-sans-code.txt.
+ * The file is the one Google Fonts' CSS serves for the `latin` block (v22,
+ * variable, weights 300 to 800), downloaded Dec 9 2026; the unicode-range is
+ * Google's for that block. Self-hosted so pages don't wait on Google's
+ * stylesheet and visitors' browsers don't contact Google. Not preloaded: the
+ * mono is only for machine strings (DESIGN.md), so not every page sets it.
+ * Other scripts fall back to the system monospace in --font-google-sans-code.
+ */
+@font-face {
+  font-family: "Google Sans Code";
+  src: url("./fonts/google-sans-code-latin.woff2") format("woff2");
+  font-weight: 300 800;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --font-app-sans:
+    "Allo", "Allo fallback", system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-google-sans-code:
+    "Google Sans Code", ui-monospace, SFMono-Regular, Menlo, Monaco,
+    "Liberation Mono", "DejaVu Sans Mono", "Courier New", monospace;
+
+  /* Allo's optical size does this job; see the header. */
+  --text-hero--letter-spacing: 0;
+  --text-display--letter-spacing: 0;
+  --text-display-sm--letter-spacing: 0;
+  --tracking-tight: 0;
+}

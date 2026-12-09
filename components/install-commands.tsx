@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { Button } from "@/components/ui/cubby-ui/button";
 import { toast } from "@/components/ui/cubby-ui/toast/toast";

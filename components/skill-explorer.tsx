@@ -1,5 +1,3 @@
-"use client";
-
 import { Activity } from "react";
 import type { FunctionReturnType } from "convex/server";
 import {
@@ -32,11 +30,8 @@ interface SkillExplorerProps {
 const skillDetailHandle = createSkillDetailHandle();
 
 /**
- * Live wrapper: mounts the nuqs-backed explorer state provider around the
- * view. Reading search params makes this subtree dynamic under Cache
- * Components, so app/(main)/page.tsx wraps it in Suspense with a fallback
- * that renders the same view under ExplorerStaticProvider (the no-params
- * entry state) — see app/(main)/home-content.tsx.
+ * Live wrapper: mounts the nuqs-backed explorer state provider (the URL's
+ * search params) around the view.
  */
 export function SkillExplorer(props: SkillExplorerProps) {
   return (
@@ -68,7 +63,7 @@ export function SkillExplorer(props: SkillExplorerProps) {
  * debounced effective query, ActiveCatalogResults fetches under the same key,
  * and nothing is reported back up through effects. Anything that reads
  * Date.now() during render (the Typesense infinite query) still mounts only
- * when a search is active — never in the prerendered idle state.
+ * when a search is active — never in the server-rendered idle state.
  */
 export function SkillExplorerView({
   initialPopularSkills,

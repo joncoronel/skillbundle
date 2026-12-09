@@ -1,5 +1,4 @@
-import "server-only";
-import { cacheLife } from "next/cache";
+import "@tanstack/react-start/server-only";
 import { searchSkills } from "@/lib/search/typesense";
 import type { SkillHit } from "@/lib/search/typesense";
 import type { SkillData } from "@/components/skill-card";
@@ -26,43 +25,33 @@ import { TYPESENSE_AVAILABLE } from "@/lib/typesense-required";
  * in a category would be a slow, confusing bug, and they cannot here: both go
  * through `searchSkills` with the same `filters.categories`.
  *
- * ── What this adds to the build's dependencies, which is not nothing ──────
+ * ── What this adds to the page's dependencies, which is not nothing ───────
  *
- * docs/architecture.md notes that `pnpm build` already needs a reachable
- * Convex deployment. This route makes Typesense a second such dependency: the
- * 28 category pages prerender, so a PRODUCTION build with Typesense down or
- * unconfigured fails rather than degrading one page. That is the accepted cost
- * of not adding a third denormalization tier.
- *
- * Outside a production deployment it does not fail; see the next section.
- *
- * At request time the failure is softer again: `cacheLife("days")` keeps
- * serving the last entry, and `DataErrorBoundary` on the page catches a cold
- * miss.
+ * The category pages now depend on Typesense as well as Convex: with
+ * Typesense down, `getCategorySkills` (src/server/catalog.ts) throws and the
+ * route shows its error page. That is the accepted cost of not adding a third
+ * denormalization tier. A failed call is not cached (the server function sets
+ * its cache headers only after the data is in).
  *
  * ── Untagged, like lib/sitemap-files.ts ─────────────────────────────────────────
  *
- * No `cacheTag`. The catalog-wide `skill-sync` tag fires every morning (and
- * until Dec 2026 a `skill-content` tag fired several more times), and a landing page listing the top 60 skills in
- * a category by installs does not change meaningfully between one sync and the
- * next. `cacheLife("days")` revalidates in the background, so a reader is
- * never blocked and the page is at most a day behind a reshuffle that moved
- * the 59th skill to 61st. Same argument the sitemap makes at length.
+ * No cache tag (`listingCacheHeaders(null)`). The catalog-wide `skill-sync`
+ * tag fires every morning (and until Dec 2026 a `skill-content` tag fired
+ * several more times), and a landing page listing the top 60 skills in a
+ * category by installs does not change meaningfully between one sync and the
+ * next. The "day" lifetime refreshes in the background, so a reader is never
+ * blocked and the page is at most a day behind a reshuffle that moved the
+ * 59th skill to 61st. Same argument the sitemap makes at length.
  */
 
 /**
- * ── Building without Typesense ────────────────────────────────────────────
+ * ── Running without Typesense ─────────────────────────────────────────────
  *
- * Both loaders below run during PRERENDER, so an unconfigured engine is a
- * failed `next build`, not a degraded page. That is not hypothetical: it took
- * CI down on this branch's first run, because the e2e job has Convex and Clerk
- * secrets but no Typesense ones, and `pnpm e2e` builds the app.
- *
- * So the loaders return empty when the engine is absent. The production case
- * is handled ONE level up, at module scope in `lib/typesense-required.ts`,
- * because a throw from inside a loader is caught: `generateMetadata` has a
- * `.catch()` and the page body sits in `<DataErrorBoundary>`. An empty
- * category page in CI is correct — the render path still gets exercised, and
+ * CI's e2e job has Convex and Clerk secrets but no Typesense ones, and a
+ * fresh clone has none either. So the loaders return empty when the engine is
+ * absent, rather than failing the page. A production build without Typesense
+ * fails at build time (`lib/typesense-required.ts` says where). An empty category
+ * page in CI is correct: the render path still gets exercised, and
  * `e2e/instant-navigation.spec.ts` skips the one test that needs real rows.
  */
 
@@ -100,9 +89,6 @@ function toSkillData(hit: SkillHit): SkillData {
 }
 
 export async function loadCategorySkills(category: CategoryKey) {
-  "use cache";
-  cacheLife("days");
-
   if (!TYPESENSE_AVAILABLE) {
     console.warn("[category-skills] Typesense not configured; no skills.");
     return { found: 0, skills: [] as SkillData[] };
@@ -123,7 +109,7 @@ export async function loadCategorySkills(category: CategoryKey) {
       // bottom of this page opened a list with a different total than the one
       // it advertised. It also filtered nothing, measured on the live index
       // (frontend: 1,057 rows with and without it). A GitHub-only skill's own
-      // page is already `noindex` (`skillTabMetadata`), so listing one here
+      // page is already `noindex` (`head()` in src/lib/skill-routes.tsx), so listing one here
       // links to a noindexed page, which is ordinary.
       hideForks: true,
     },

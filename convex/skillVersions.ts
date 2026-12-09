@@ -12,7 +12,7 @@
  * `ctx.storage.get()` (which reads bytes) is action-only in Convex; queries get
  * `ctx.storage.getUrl()`, which hands back a URL. That constraint happens to
  * produce the architecture you would want anyway: content never passes through a
- * query, so the browser (or a cached server component) fetches each version
+ * query, so the browser (or a cached server function) fetches each version
  * straight from storage and the function pays no egress for a 15 KB file.
  *
  * It also suits the renderer. `@pierre/diffs` computes diffs client-side from

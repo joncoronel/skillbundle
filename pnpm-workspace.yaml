@@ -1,3 +1,9 @@
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
+
+# One @tanstack/query-core for everything. Clerk pins its own copy, and a
+# second copy makes QueryClient types (and instances) from the router and from
+# @tanstack/react-query incompatible.
+overrides:
+  "@tanstack/query-core": 5.108.7

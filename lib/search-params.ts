@@ -124,21 +124,6 @@ export const homeParamUrlKeys = {
 
 export type HomeParams = inferParserType<typeof homeParamParsers>;
 
-// The no-params entry state, derived MECHANICALLY from the parsers: a parser
-// built with .withDefault() carries a public `defaultValue`; one without it
-// defaults to null. The static home shell renders from this, so it can't drift
-// from what useQueryStates resolves. `defaultValue` is part of nuqs's public
-// type surface (the .withDefault() return type — which nuqs's own
-// `inferParserType` reads), so a rename would be a COMPILE error here, not a
-// silent runtime null: no runtime canary needed. The only cast is the
-// Object.fromEntries erasure back to HomeParams.
-export const HOME_PARAM_DEFAULTS: HomeParams = Object.fromEntries(
-  Object.entries(homeParamParsers).map(([key, parser]) => [
-    key,
-    "defaultValue" in parser ? parser.defaultValue : null,
-  ]),
-) as HomeParams;
-
 // -- Compare page (/compare) parsers --
 
 export const compareSkillsParser = createParser<SkillRef[]>({

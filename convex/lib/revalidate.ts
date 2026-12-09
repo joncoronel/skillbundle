@@ -1,7 +1,8 @@
 /**
- * Ping the Next.js site to invalidate one of its `'use cache'` tags, so the
- * next request rebuilds from fresh Convex data instead of serving the cached
- * snapshot. Drives every allowlisted tag, not just the home rails — the tag
+ * Ping the site (the Worker's /api/revalidate, src/routes/api/revalidate.ts)
+ * to purge one of its Workers Cache tags, so the next request rebuilds from
+ * fresh Convex data instead of serving the cached page. Drives every
+ * allowlisted tag, not just the home rails — the tag
  * vocabulary lives in lib/cache-tags.ts, which both this file and the route
  * derive from.
  *
@@ -19,17 +20,19 @@
  * `revalidateSkillPages` below. Until Dec 2026 a catalog-wide "skill-content"
  * tag did that job, and clearing it rebuilt all ~103k skill pages at once.
  *
- * No-ops unless both env vars are set — they're configured on the PRODUCTION
- * Convex deployment only, so dev syncs never hit the live site. Set with:
+ * No-ops unless both env vars are set. Production points at the live site:
  *   npx convex env set SITE_REVALIDATE_URL https://skillbundle.dev/api/revalidate --prod
  *   npx convex env set REVALIDATE_SECRET <secret> --prod
- * (REVALIDATE_SECRET must match the value set on Vercel.)
+ * (REVALIDATE_SECRET must match the production Worker's secret of that name.)
+ * The DEV deployment points at the staging Worker on workers.dev, never at
+ * the live site, so dev syncs clear that copy's cache. Its secret matches
+ * that Worker's.
  *
  * `revalidateSiteTag` is best-effort: a failed ping is logged, not thrown,
  * because the sync already succeeded. `revalidateSkillPages` reports the
  * outcome instead, so the queue can keep a failed batch and retry it.
  */
-// The tag vocabulary is IMPORTED from the Next.js side, not mirrored by hand.
+// The tag vocabulary is IMPORTED from the site's code, not mirrored by hand.
 // lib/cache-tags.ts is dependency-free precisely so this works: /api/revalidate
 // derives its allowlist from the same module, so a tag can no longer exist on
 // one side and not the other. Relative path, not the `@/` alias — convex/

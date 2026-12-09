@@ -1,5 +1,3 @@
-"use client";
-
 import { useQuery } from "@tanstack/react-query";
 import { searchSkills, type SkillSearchResult } from "@/lib/search/typesense";
 import {

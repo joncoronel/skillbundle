@@ -1,5 +1,3 @@
-"use client";
-
 /**
  * DIRECTION CONTRACT — bundle register
  *
@@ -32,7 +30,7 @@
  */
 
 import { useId, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   ArrowRight01Icon,
@@ -733,10 +731,10 @@ export function RegisterTally({
   // afford.
   //
   // That window no longer exists: the change list is preloaded on the server
-  // (see the `preloadQuery` in app/(main)/bundle/[id]/page.tsx), so this
-  // component never renders before the data. The rule still stands — if this is
-  // ever fed from a client fetch again, the unverified state needs its own tone
-  // before anything green can render.
+  // (src/server/bundle-page.ts, read in src/pages/bundle/bundle-view.tsx), so
+  // this component never renders before the data. The rule still stands — if
+  // this is ever fed from a client fetch again, the unverified state needs its
+  // own tone before anything green can render.
   // Suppression is NOT a tone. It used to be one, ranked below `fault`, so a
   // single delisted skill swallowed the caveat entirely: one fault plus forty
   // suppressed changes rendered no hold notice at all, while the dashboard one

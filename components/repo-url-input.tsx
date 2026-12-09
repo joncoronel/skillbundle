@@ -1,12 +1,10 @@
-"use client";
-
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { convexQuery } from "@convex-dev/react-query";
 import { useConvex, useConvexAuth } from "convex/react";
 import { ConvexError } from "convex/values";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/components/link";
+import { useNavigate } from "@tanstack/react-router";
 import { convexErrorMessage } from "@/lib/convex-error";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -29,10 +27,11 @@ import {
   repoMatchMeter,
   SIGN_IN_REQUIRED,
   BOT_REFUSED,
+  CHECK_CANCELLED,
   SIGNED_OUT_UNAVAILABLE,
 } from "@/lib/repo-match";
 import { signInUrl } from "@/components/auth/shared";
-import { analyzeRepoSignedOut } from "@/app/(main)/actions";
+import { analyzeRepoSignedOut } from "~/server/signed-out-repo-match";
 import { Button } from "@/components/ui/cubby-ui/button";
 import { Toggle } from "@/components/ui/cubby-ui/toggle";
 import {
@@ -201,6 +200,10 @@ export function RepoAnalysisResults() {
         // Metered per IP by the site. Server action errors are masked in
         // production, so it returns refusals and they are rethrown here.
         const res = await analyzeRepoSignedOut(trimmedUrl);
+        // The visitor backed out of the bot check: nothing was sent, so go
+        // back to the empty state. Submitting again refetches, since a query
+        // in an error state retries when it is next enabled.
+        if (!res.ok && res.code === CHECK_CANCELLED) setParams({ repoUrl: "" });
         if (!res.ok) {
           throw new ConvexError({ code: res.code, message: res.message });
         }
@@ -584,11 +587,11 @@ function RepoMatchWall({
   kind: RepoMatchWallKind;
   onTryExample: () => void;
 }) {
-  const router = useRouter();
+  const navigate = useNavigate();
   const signIn = () => {
-    // Read here, not via useSearchParams, which would make the page dynamic.
+    // Read here, on click, rather than through a search-param hook.
     const { pathname, search } = window.location;
-    router.push(signInUrl(pathname + search));
+    void navigate({ href: signInUrl(pathname + search) });
   };
 
   const copy: Record<RepoMatchWallKind, { title: string; body: string }> = {

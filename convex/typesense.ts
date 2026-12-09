@@ -71,7 +71,7 @@ export const setupCollection = internalAction({
 /**
  * Create the browser-facing search-only key. Run once per environment:
  *   npx convex run typesense:createSearchKey
- * Copy the returned `value` into NEXT_PUBLIC_TYPESENSE_SEARCH_KEY. It's
+ * Copy the returned `value` into VITE_TYPESENSE_SEARCH_KEY. It's
  * search-only, so exposing it in the client is expected and safe.
  */
 export const createSearchKey = internalAction({
@@ -88,7 +88,7 @@ export const createSearchKey = internalAction({
     return {
       id: key.id,
       value: key.value,
-      note: "Search-only. Set as NEXT_PUBLIC_TYPESENSE_SEARCH_KEY (safe to expose).",
+      note: "Search-only. Set as VITE_TYPESENSE_SEARCH_KEY (safe to expose).",
     };
   },
 });

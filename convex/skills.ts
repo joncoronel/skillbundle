@@ -234,8 +234,9 @@ async function finishSyncWalk(
 ) {
   // Lifetime installs + installRank just changed, so refresh the home "Popular"
   // tab (cached under this tag) in lockstep with the daily data instead of
-  // letting it drift on its own 24h time-based window. Best-effort no-op in dev
-  // (see revalidateSiteTag); trending/hot ping their own tags from their crons.
+  // letting it drift on its own 24h time-based window. Best-effort, and a no-op
+  // where SITE_REVALIDATE_URL is unset (see revalidateSiteTag); trending/hot
+  // ping their own tags from their crons.
   if (totalSynced > 0) await revalidateSiteTag("home-popular");
 
   // The listing pages (org, repo, site, official) show install counts, so
@@ -1662,7 +1663,8 @@ export const fetchSkillContent = internalAction({
  * skill pages each time. plans/010-skill-page-cache.md has the measurements.
  *
  * Best-effort and idempotent: `revalidateSiteTag` swallows errors, and it
- * no-ops entirely outside prod (the env vars are only set there).
+ * no-ops entirely on a deployment without its env vars (dev Convex has them,
+ * pointed at the staging Worker).
  */
 export const publishSkillUpdate = internalAction({
   args: {},
@@ -1794,8 +1796,8 @@ const NO_CONTENT_CHANGE = {
  * the right publisher for the daily pipeline, but it lands only once the whole
  * catalog-wide drain finishes. A skill someone just added through /add is being
  * looked at RIGHT NOW, and `kickPostAddChain` already pinged the tags at add
- * time — so a page rendered in between caches whatever the row held then, on
- * `cacheLife("weeks")`. That is how an add could leave a skill page showing an
+ * time — so a page rendered in between caches whatever the row held then, for a
+ * week in Workers Cache. That is how an add could leave a skill page showing an
  * install count and no SKILL.md.
  *
  * WHY FROM THE MUTATION rather than from the calling action. Scheduling inside
@@ -2758,7 +2760,7 @@ export const markDelistedSkills = internalAction({
       console.log(
         `Delisted ${totalDelisted} skills not seen in API for 30+ days`,
       );
-      // Listing pages (`lib/source-skills.ts`, `app/(main)/[org]/page.tsx`)
+      // Listing pages (`lib/source-skills.ts`, `src/server/listings.ts`)
       // filter on `isDelisted`, so refresh them. Each skill page (its "no
       // longer listed" banner) was queued in delistSkillsBatch. Gated on the
       // count so a no-op sweep, the common case, costs nothing.
@@ -3513,11 +3515,12 @@ export const getInsights = query({
     // lexicographically by date, so these are already chronological.
     const snapshots = rows.map((r) => ({ day: r.day, installs: r.installs }));
 
-    // Only daily-cadence fields here (all written by the daily syncSkills): the
-    // skill page is ISR'd at 24h, so this stays internally consistent. The
-    // faster-moving momentum fields (trendingRank/hotChange) deliberately don't
-    // ride this cache — they live on the home rails, which their own crons keep
-    // fresh.
+    // Only daily-cadence fields here (all written by the daily syncSkills), so
+    // what the skill page shows stays internally consistent. (The page loads
+    // this live in the browser, hooks/use-live-insights.ts, not from its cached
+    // HTML.) The faster-moving momentum fields (trendingRank/hotChange)
+    // deliberately don't ride along — they live on the home rails, which their
+    // own crons keep fresh.
     return {
       snapshots,
       installs: summary.installs,
@@ -4341,8 +4344,8 @@ export const promoteSkillToManual = internalMutation({
  * repo — and then write a row holding only name + installs, because filling in
  * content is the content chain's job. That chain is catalog-wide and staggered,
  * so it lands seconds to minutes later. In between, the page renders with an
- * install count and no content, and `loadSkill` caches exactly that on
- * `cacheLife("weeks")`.
+ * install count and no content, and Workers Cache keeps exactly that for a
+ * week.
  *
  * Called from `kickPostAddChain` rather than from either add, so it cannot be
  * skipped by one of them and cannot land after the cache bust — see lib/postAdd.

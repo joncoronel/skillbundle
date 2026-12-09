@@ -1,4 +1,4 @@
-"use client";
+import { op } from "~/lib/openpanel";
 
 /**
  * Product analytics events, and the only place they are named.
@@ -11,9 +11,10 @@
  * bundle name, or search query. Counts, plan names and enum-ish strings only.
  * The privacy policy's "not tied to your account" depends on it.
  *
- * `OpenPanelComponent` mounts only in production (app/layout.tsx), so `window.op`
- * is undefined in dev and every call here is a silent no-op. A miswired event
- * will not surface locally; check the OpenPanel dashboard after deploying.
+ * Analytics runs only in a production build on the site's own host
+ * (src/lib/openpanel.ts), so everywhere else every call here is a silent
+ * no-op. A miswired event will not surface locally; check the OpenPanel
+ * dashboard after deploying.
  */
 export type AnalyticsEvent =
   /**
@@ -44,36 +45,18 @@ export type AnalyticsEvent =
   /**
    * An error boundary rendered instead of the content it was guarding.
    *
-   * NOT error monitoring: a count and a `digest` to grep the Vercel logs for,
-   * with no stack trace, grouping, or alerting. `app/global-error.tsx` cannot
-   * report at all, since it replaces the document and the OpenPanel script with
-   * it. Good for noticing the error rate moved; Sentry is the real tool.
+   * NOT error monitoring: a count and the boundary's name, with no stack
+   * trace, grouping, or alerting. Good for noticing the error rate moved;
+   * Sentry is the real tool.
    */
   | "error_boundary_shown";
 
 type AnalyticsProperties = Record<string, string | number | boolean>;
 
-/**
- * Calls the global queue directly rather than importing the SDK's own `track`.
- *
- * Not a preference: `@openpanel/nextjs` declares `track` in its type
- * definitions but does not export it. The package's only exports are the three
- * components and the `useOpenPanel()` hook, so importing it is a compile error
- * (TS2459), and the hook would force all five call sites to lift a hook out of
- * their event handlers to component scope for no gain. This is byte-for-byte
- * what the SDK's own `track` does — see `window.op?.("track", …)` in
- * `node_modules/@openpanel/nextjs/dist/index.js`.
- *
- * `window.op` is declared globally by `@openpanel/web` (as required, not
- * optional), so no augmentation is needed here — but the optional call `?.()`
- * is, because outside production the init snippet never runs and the property
- * really is undefined despite what the type says.
- *
- * If a future SDK version exports `track` properly, switch to it.
- */
+/** Sends an event through the shared OpenPanel instance (src/lib/openpanel.ts). */
 export function track(
   event: AnalyticsEvent,
   properties?: AnalyticsProperties,
 ): void {
-  window.op?.("track", event, properties);
+  op?.track(event, properties);
 }

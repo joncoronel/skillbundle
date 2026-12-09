@@ -1026,13 +1026,6 @@ doing at the time:
   chart is loading when none does. Cheap to miss because it needs a prior
   compare in the same session; a cold load or a first navigation never shows it.
 
-- **The page's own fallback is a third layer and deliberately generic.**
-  `CompareFallback` in `app/(main)/compare/page.tsx` is the prerendered static
-  shell — `?skills=` is unknown at build time, so `CompareContent` sits behind
-  Suspense. It cannot take the chart's silhouette because it also covers the
-  empty state, where there is no chart. It is not a duplicate of the chart's
-  loading state; it is the shell that precedes it.
-
 ## DOM coupling
 
 `components/charts/chart-hover-overlay.tsx` is the only place that reaches into

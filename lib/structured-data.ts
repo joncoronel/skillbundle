@@ -1,4 +1,3 @@
-import "server-only";
 import { SITE_URL } from "./site-url";
 import { skillHref, sourceHref, ownerHref } from "./skill-urls";
 import { sourceOwner } from "./seo";
@@ -6,18 +5,14 @@ import { sourceOwner } from "./seo";
 /**
  * schema.org graphs for the catalog pages. Rendered by `components/json-ld.tsx`.
  *
- * `server-only` because `SITE_URL` is — see the note on that module for why an
- * accidental client import would silently resolve every `@id` here to
- * localhost.
- *
  * ── Absolute URLs, always ─────────────────────────────────────────────────
  *
- * Unlike `metadata.alternates.canonical`, nothing resolves a relative URL
- * inside a JSON-LD blob: `metadataBase` applies to Next's own metadata output
- * and this is an opaque script body. A relative `@id` is read as a literal
- * string and the node stops joining up with anything, so every URL below goes
- * through `SITE_URL`. Same requirement that app/robots.ts and lib/sitemap-files.ts
- * carry, for the same reason.
+ * Nothing resolves a relative URL inside a JSON-LD blob: it is an opaque
+ * script body, not a tag the page's metadata helpers
+ * (src/lib/page-head.ts) make absolute. A relative `@id` is read as a
+ * literal string and the node stops joining up with anything, so every URL
+ * below goes through `SITE_URL`. Same requirement that src/server/robots.ts and
+ * lib/sitemap-files.ts carry, for the same reason.
  *
  * ── Why SoftwareSourceCode and not SoftwareApplication ────────────────────
  *

@@ -40,16 +40,20 @@ export const FREE_LIMIT = "repo_match_free_limit" as const;
 export const ANON_LIMIT = "repo_match_anon_limit" as const;
 /** A signed-out non-demo call reached `analyzeRepo` instead of the site. */
 export const SIGN_IN_REQUIRED = "repo_match_sign_in_required" as const;
-/** The signed-out server action's BotID check refused the request. */
+/** The signed-out server function's Turnstile check refused the request. */
 export const BOT_REFUSED = "repo_match_bot" as const;
+/** The visitor cancelled the Turnstile check, so nothing was sent. Returned
+ *  in the browser (src/server/signed-out-repo-match.ts), not by the server. */
+export const CHECK_CANCELLED = "repo_match_check_cancelled" as const;
 /** Signed-out matching is misconfigured on this deployment (no secret). */
 export const SIGNED_OUT_UNAVAILABLE = "repo_match_unavailable" as const;
 
-/** Every code the signed-out server action returns. */
+/** Every code the signed-out server function returns. */
 export const SIGNED_OUT_CODES = [
   ANON_LIMIT,
   BOT_REFUSED,
   SIGNED_OUT_UNAVAILABLE,
+  CHECK_CANCELLED,
   "rate_limited",
   "invalid_url",
   "failed",

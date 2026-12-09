@@ -5,9 +5,8 @@
  * privacy policy that names a different contact address than the terms is a
  * real problem, not a typo. `SUPPORT_EMAIL` is also what the footer links.
  *
- * Dependency-free on purpose (same reasoning as `lib/bundle-limits.ts`): the
- * footer is a Server Component, the legal pages are static, and nothing here
- * should ever pull a client module into either graph.
+ * Dependency-free on purpose: the footer is on every page, so anything this
+ * file imports would ship with all of them.
  */
 
 export const SUPPORT_EMAIL = "support@skillbundle.dev";
@@ -24,16 +23,13 @@ export const GOVERNING_LAW = "the State of California, United States";
 /**
  * Last substantive revision, shown at the top of each document.
  *
- * A literal string rather than a `Date`, and that is load-bearing under Cache
- * Components: `new Date()` in a prerendered Server Component is uncached
- * dynamic IO, so building this from the clock would take the whole route (and
- * anything sharing its shell) out of the static prerender. It also would not
- * mean what it says — a deploy timestamp is not a revision date.
+ * A literal string rather than a `Date`: building this from the clock would
+ * not mean what it says — a deploy timestamp is not a revision date.
  *
  * Update by hand when the text changes in a way that affects users. Changing a
  * typo is not that.
  */
-export const LEGAL_LAST_UPDATED = "23 September 2026";
+export const LEGAL_LAST_UPDATED = "9 December 2026";
 
 /**
  * The third parties that process user data, listed in the privacy policy.
@@ -44,9 +40,9 @@ export const LEGAL_LAST_UPDATED = "23 September 2026";
  */
 export const SUBPROCESSORS = [
   {
-    name: "Vercel",
-    purpose: "Website hosting and delivery, and bot protection",
-    href: "https://vercel.com/legal/privacy-policy",
+    name: "Cloudflare",
+    purpose: "Website hosting and delivery, and bot protection (Turnstile)",
+    href: "https://www.cloudflare.com/privacypolicy/",
   },
   {
     name: "Convex",

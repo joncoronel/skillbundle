@@ -1,5 +1,3 @@
-"use client";
-
 import { isValidElement, useMemo } from "react";
 import { Streamdown, defaultRehypePlugins } from "streamdown";
 import type { ComponentProps, ReactNode } from "react";
@@ -170,10 +168,9 @@ const TableTdOverride: StreamdownComponents["td"] = ({ children, style }) => (
  * rule and the old wrapper's `my-4` disagreed about the value. They do apply
  * despite the element being inline: an image is a replaced element.
  *
- * A raw element and not `next/image`, which is what the lint disable below is
- * for: these are remote images of unknown dimensions, from whatever domain a
- * skill's author chose, and `next/image` needs configured hostnames. `loading`
- * and `decoding` recover most of what it would have given us here, on a
+ * A plain element, not an optimising image component: these are remote
+ * images of unknown dimensions, from whatever domain a skill's author chose.
+ * `loading` and `decoding` recover most of what one would give us here, on a
  * document that can carry dozens of screenshots.
  */
 const ImageOverride: StreamdownComponents["img"] = ({
@@ -193,7 +190,6 @@ const ImageOverride: StreamdownComponents["img"] = ({
   // Named props rather than a spread, matching the overrides above: the props
   // react-markdown passes include its own `node` (the hast element), which has
   // no business on a DOM node.
-  // eslint-disable-next-line @next/next/no-img-element
   <img
     src={src}
     alt={alt}

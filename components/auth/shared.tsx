@@ -1,14 +1,12 @@
-"use client";
-
 import * as React from "react";
 import { useFormStatus } from "react-dom";
-import Link from "next/link";
+import Link from "@/components/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ViewIcon, ViewOffIcon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/cubby-ui/button";
 import { Input } from "@/components/ui/cubby-ui/input";
 import { Label } from "@/components/ui/cubby-ui/label";
-import { isReverificationCancelledError } from "@clerk/nextjs/errors";
+import { isReverificationCancelledError } from "@clerk/react/errors";
 import { toast } from "@/components/ui/cubby-ui/toast/toast";
 import { CodeField } from "./code-field";
 import { cn, getClerkErrorMessage } from "@/lib/utils";
@@ -84,16 +82,16 @@ export function signInUrl(redirectTo: string): string {
 
 /**
  * The post-auth destination, shared by signIn.finalize and signUp.finalize.
- * Reads the proxy-injected redirect_url from window.location — NOT
- * useSearchParams, which would opt the auth route out of static prerendering
- * under Cache Components (this runs client-side after submit, so window is
- * available). Validates it same-origin via getSafeRedirectUrl and navigates.
- * Hoisted so the open-redirect boundary lives in exactly one place; callers keep
- * the `navigate` closure inline (Clerk infers its param types) and handle the
- * `session.currentTask` early-return there.
+ * Reads the redirect_url the route guards add (src/lib/auth-gates.tsx) from
+ * window.location rather than through a search-param hook: this runs
+ * client-side after submit, so window is available. Validates it same-origin
+ * via getSafeRedirectUrl and navigates. Hoisted so the open-redirect boundary
+ * lives in exactly one place; callers keep the `navigate` closure inline (Clerk
+ * infers its param types) and handle the `session.currentTask` early-return
+ * there.
  */
 export function navigateAfterAuth(
-  router: { push: (href: string) => void },
+  navigate: (href: string) => void,
   decorateUrl: (url: string) => string,
 ): void {
   const redirectUrl = getSafeRedirectUrl(
@@ -103,7 +101,7 @@ export function navigateAfterAuth(
   if (url.startsWith("http")) {
     window.location.href = url;
   } else {
-    router.push(url);
+    navigate(url);
   }
 }
 
@@ -294,9 +292,10 @@ export function AuthFooterPrompt({
  * standard, and it is what the documents themselves assume ("By using
  * skillbundle.dev you accept them").
  *
- * Links are real `next/link` (both routes are ours and prerendered), and they
- * carry an underline rather than colour alone — DESIGN.md reserves the blue
- * signal for the primary action, and this is the quietest text on the page.
+ * Links are our own `Link` (components/link.tsx; both routes are ours), and
+ * they carry an underline rather than colour alone — DESIGN.md reserves the
+ * blue signal for the primary action, and this is the quietest text on the
+ * page.
  *
  * No margin of its own: `AuthFrame`'s wrapper owns the gap below the card.
  */

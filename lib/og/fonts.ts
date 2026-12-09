@@ -1,6 +1,9 @@
-import "server-only";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import "@tanstack/react-start/server-only";
+import regularUrl from "@/assets/og/OpenRunde-Regular.otf?inline";
+import mediumUrl from "@/assets/og/OpenRunde-Medium.otf?inline";
+import semiboldUrl from "@/assets/og/OpenRunde-Semibold.otf?inline";
+import boldUrl from "@/assets/og/OpenRunde-Bold.otf?inline";
+import monoUrl from "@/assets/og/GeistMono-Regular.ttf?inline";
 
 /**
  * Fonts for `ImageResponse`. Satori needs the raw font bytes (ttf/otf/woff —
@@ -13,11 +16,10 @@ import { join } from "node:path";
  * instances, so `scripts/build-open-runde.py` cuts these straight from the
  * upstream release. Regenerate them with that script, not by hand.
  *
- * 700 is here but NOT in the browser bundle (see `app/layout.tsx`) — these
- * bytes are read server-side and never downloaded by a reader, so the weight
- * costs a card nothing. Satori has no font-matching fallback: a weight it
- * cannot find is substituted, not synthesised, so every weight a template
- * names has to be in this array.
+ * 700 is here although no reader downloads it: these bytes are used
+ * server-side only, so the weight costs a card nothing. Satori has no
+ * font-matching fallback: a weight it cannot find is substituted, not
+ * synthesised, so every weight a template names has to be in this array.
  *
  * The card sizes in `templates.tsx` carried over from Geist untouched. Geist
  * and Open Runde measured within 2% on x-height and equal on average advance
@@ -27,50 +29,56 @@ import { join } from "node:path";
  * for the 1056px content box ellipsizes instead of clipping. Re-check by
  * rendering a long id, not by trusting the numbers above.
  *
- * The mono half stays on Geist Mono. `next/font/google` never writes a ttf to
- * disk, so matching the app's Google Sans Code here needs a source these files
- * do not have.
+ * The mono half stays on Geist Mono. The app's Google Sans Code is a woff2
+ * (src/fonts/), which Satori can't read, so matching it here needs a ttf or
+ * otf these files do not have.
  *
- * `next.config.ts` lists `assets/og/**` in `outputFileTracingIncludes` so the
- * files travel with the serverless functions that render these images.
- *
- * The reads are kicked off once at module load (not on first render). Under
- * Cache Components, an `await readFile()` reached during a render counts as an
- * "async file system operation" and flips the route dynamic — which is what
- * made the otherwise-static section OG routes (no params, no data) land as `ƒ`
- * non-deterministically, depending on which one warmed this cache first in each
- * build worker. Initiating the reads at module scope keeps them out of the
- * render's dynamic-tracking, so those routes prerender as `○`. The single
- * shared promise is also reused across every render in the process.
+ * A Worker has no disk, so the files are bundled into it as base64
+ * (`?inline`) and decoded on the first OG render of an isolate, not at
+ * startup, so other requests don't pay for it. (Until Dec 2026 this file read
+ * them from disk for Next, and a Vite plugin swapped in a bundled copy.)
  */
 type OgFont = {
   name: string;
-  data: ArrayBuffer | Buffer;
+  data: ArrayBuffer;
   weight: 400 | 500 | 600 | 700;
   style: "normal";
 };
 
-const assetPath = (file: string) => join(process.cwd(), "assets", "og", file);
+function decode(dataUrl: string): ArrayBuffer {
+  const bytes = Uint8Array.from(
+    atob(dataUrl.slice(dataUrl.indexOf(",") + 1)),
+    (c) => c.charCodeAt(0),
+  );
+  return bytes.buffer;
+}
 
-const fontsPromise: Promise<OgFont[]> = (async () => {
-  const [regular, medium, semibold, bold, mono] = await Promise.all([
-    readFile(assetPath("OpenRunde-Regular.otf")),
-    readFile(assetPath("OpenRunde-Medium.otf")),
-    readFile(assetPath("OpenRunde-Semibold.otf")),
-    readFile(assetPath("OpenRunde-Bold.otf")),
-    readFile(assetPath("GeistMono-Regular.ttf")),
-  ]);
-  return [
-    { name: "Open Runde", data: regular, weight: 400, style: "normal" },
-    { name: "Open Runde", data: medium, weight: 500, style: "normal" },
-    { name: "Open Runde", data: semibold, weight: 600, style: "normal" },
-    { name: "Open Runde", data: bold, weight: 700, style: "normal" },
-    { name: "Geist Mono", data: mono, weight: 400, style: "normal" },
-  ];
-})();
+let fonts: OgFont[] | undefined;
 
 export function loadOgFonts(): Promise<OgFont[]> {
-  return fontsPromise;
+  fonts ??= [
+    {
+      name: "Open Runde",
+      data: decode(regularUrl),
+      weight: 400,
+      style: "normal",
+    },
+    {
+      name: "Open Runde",
+      data: decode(mediumUrl),
+      weight: 500,
+      style: "normal",
+    },
+    {
+      name: "Open Runde",
+      data: decode(semiboldUrl),
+      weight: 600,
+      style: "normal",
+    },
+    { name: "Open Runde", data: decode(boldUrl), weight: 700, style: "normal" },
+    { name: "Geist Mono", data: decode(monoUrl), weight: 400, style: "normal" },
+  ];
+  return Promise.resolve(fonts);
 }
 
 /** Font family stacks for use in inline styles. */

@@ -1,9 +1,7 @@
-"use client";
-
 import * as React from "react";
-import { useSession } from "@clerk/nextjs";
+import { useSession } from "@clerk/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { revokeSession } from "@/app/(main)/settings/actions";
+import { revokeSession } from "~/server/settings-actions";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/cubby-ui/button";
@@ -61,7 +59,7 @@ export function SessionsSkeleton() {
 const COLLAPSED_COUNT = 5;
 
 export function SessionsTab({ sessions }: { sessions: BackendSession[] }) {
-  // `useSession`, not `useClerk`, for its `isLoaded` flag. The server action
+  // `useSession`, not `useClerk`, for its `isLoaded` flag. The server function
   // feeding this list can resolve before Clerk hydrates, and until it does no
   // row is the current one: nothing carries "This device", the sort falls back
   // to recency, and every row shows Revoke, including the session you are
@@ -181,7 +179,8 @@ export function SessionsTab({ sessions }: { sessions: BackendSession[] }) {
                   the question being asked of this list; a full local
                   timestamp on every row is four numbers to parse per session.
                   Safe here because this list is fetched client-side and never
-                  prerendered, so `timeAgo` cannot cause a hydration mismatch.
+                  server-rendered, so `timeAgo` cannot cause a hydration
+                  mismatch or end up in cached HTML.
 
                   The exact time is not left to `title`, which reaches a mouse
                   and nothing else. `dateTime` puts it in the markup and the

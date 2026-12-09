@@ -8,12 +8,12 @@
  * "publish owed" retry TODO.md asked for in Aug 2026: before, a failed
  * catalog-wide ping was simply gone.
  *
- * Outside production SITE_REVALIDATE_URL is unset and there is no site to
+ * On a deployment where SITE_REVALIDATE_URL is unset there is no site to
  * clear, so the rows are deleted without sending anything.
  *
  * Cost: one function call per batch. A few thousand changed skills a day is
- * roughly 10-30 calls, against ISR writes that only happen when someone opens
- * a cleared page.
+ * roughly 10-30 calls. A purged page is rebuilt only when someone next opens
+ * it.
  */
 import { v } from "convex/values";
 import {
@@ -25,12 +25,16 @@ import { internal } from "./_generated/api";
 import { revalidateSkillPages } from "./lib/revalidate";
 import { skillPageTag } from "../lib/cache-tags";
 
-// The route accepts up to 500 (app/api/revalidate/route.ts). 200 keeps one
-// request small and its revalidateTag loop short.
+// The route accepts up to 500 (src/routes/api/revalidate.ts). 200 keeps one
+// request small: the route purges in calls of 100 tags, against a Workers
+// Cache purge limit of 5 calls a minute.
 const BATCH = 200;
 // A backlog (e.g. after a mass delisting) drains in follow-up runs scheduled
-// back to back, up to this many per cron tick.
-const MAX_BATCHES_PER_RUN = 25;
+// back to back, up to this many per cron tick. Each batch is 2 purge calls,
+// so 8 x 2 = 16 against the purge burst of 25, leaving room for the sync's
+// site-tag pings and clearNow. The 10-minute tick refills 50 calls at 5 a
+// minute, so a backlog drains 1,600 pages a tick, about 9,600 an hour.
+const MAX_BATCHES_PER_RUN = 8;
 
 export const nextBatch = internalQuery({
   args: { limit: v.number() },

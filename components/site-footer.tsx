@@ -1,14 +1,14 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { LogoMark } from "@/components/brand-mark";
 import { SUPPORT_EMAIL } from "@/lib/legal";
 
 /**
- * The site footer, mounted once from `app/(main)/layout.tsx`.
+ * The site footer, mounted once from `src/pages/main-layout.tsx`.
  *
- * A Server Component with no client state, so its links ship in every route's
- * prerendered HTML and stay crawlable. That matters: Clerk, Polar and Google's
- * OAuth verification all expect the legal pages to be reachable from the site
- * root, not merely to resolve when typed.
+ * No client state and no data, so its links are in every route's
+ * server-rendered HTML and stay crawlable. That matters: Clerk, Polar and
+ * Google's OAuth verification all expect the legal pages to be reachable from
+ * the site root, not merely to resolve when typed.
  *
  * The bottom pad grows from 40px to 112px while a floating bottom bar is open,
  * and only then. `BundleBar` and `BundleEditBar` float over the bottom of the
@@ -24,7 +24,7 @@ import { SUPPORT_EMAIL } from "@/lib/legal";
  * matches the Sheet's own 400ms curve, so at scroll-bottom the footer settles
  * with the bar instead of dropping 72px when the popup unmounts.
  *
- * `mt-24` is also counted in `<main>`'s min-height in app/(main)/layout.tsx.
+ * `mt-24` is also counted in `<main>`'s min-height in src/pages/main-layout.tsx.
  */
 
 // "Categories" is first because it is the only entry here that leads anywhere
@@ -60,20 +60,8 @@ function FooterColumn({
       <ul className="mt-3 flex flex-col gap-2">
         {links.map((link) => (
           <li key={link.href}>
-            {/*
-              `prefetch={false}` because the footer is on EVERY route, and in
-              App Router this means no viewport prefetch and no hover prefetch
-              either. Measured Sep 2026, before the proxy matcher became an
-              allowlist: /privacy alone took 36k prefetch requests a day and
-              /terms 31k, each an edge request plus a cache read, for pages
-              almost nobody reaches from here. /official, /add and /pricing
-              are also in the header nav, which still prefetches them, so
-              the saving here is mostly those two. A footer link is worth a
-              normal navigation.
-            */}
             <Link
               href={link.href}
-              prefetch={false}
               className="text-sm text-muted-foreground transition-colors hover:text-foreground"
             >
               {link.label}
@@ -135,10 +123,10 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-12 flex flex-col gap-2 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          {/* Literal, not `new Date().getFullYear()`: reading the clock is
-              uncached dynamic IO under Cache Components, and this renders in the
-              (main) layout, so it would pull every route out of its static
-              shell. Bump it by hand each January. */}
+          {/* Literal, not `new Date().getFullYear()`: this renders on every
+              page, and a page cached before New Year would disagree with the
+              browser's clock at hydration (docs/architecture.md §1, "Cached
+              HTML must be right for a week"). Bump it by hand each January. */}
           <p>© 2026 SkillBundle</p>
           <p>
             Skill metadata from{" "}

@@ -1,8 +1,6 @@
-"use client";
-
 import * as React from "react";
-import { useSignIn } from "@clerk/nextjs";
-import { useRouter } from "next/navigation";
+import { useSignIn } from "@clerk/react";
+import { useNavigate } from "@tanstack/react-router";
 import { Input } from "@/components/ui/cubby-ui/input";
 import {
   TransitionPanel,
@@ -63,7 +61,7 @@ const STEP_ORDER: Step[] = ["email", "code", "password"];
 
 export function ResetPasswordForm() {
   const { signIn, errors } = useSignIn();
-  const router = useRouter();
+  const navigate = useNavigate();
 
   const [step, setStep] = React.useState<Step>("email");
   const [email, setEmail] = React.useState("");
@@ -80,24 +78,7 @@ export function ResetPasswordForm() {
   // anything happened, only a field that emptied itself. Counted rather than
   // stored as a string so repeat resends each announce; see `handleResend`.
   const [resendCount, setResendCount] = React.useState(0);
-  const { countdown, startTimer, resetTimer } = useResendTimer();
-
-  // Cache Components keeps this route mounted via React Activity, so state
-  // survives navigating away and back. Clear it on hide — the password matters
-  // most here, but a half-finished reset returning mid-flow is wrong too.
-  React.useLayoutEffect(() => {
-    return () => {
-      setStep("email");
-      setEmail("");
-      setCode("");
-      setPassword("");
-      setFlowError(null);
-      setSendFailed(false);
-      setNeedsSecondFactor(false);
-      setResendCount(0);
-      resetTimer();
-    };
-  }, [resetTimer]);
+  const { countdown, startTimer } = useResendTimer();
 
   const identifierError = errors?.fields?.identifier;
   const codeError = errors?.fields?.code;
@@ -216,7 +197,7 @@ export function ResetPasswordForm() {
     await signIn.finalize({
       navigate: ({ session, decorateUrl }) => {
         if (session?.currentTask) return;
-        navigateAfterAuth(router, decorateUrl);
+        navigateAfterAuth((href) => void navigate({ href }), decorateUrl);
       },
     });
   };

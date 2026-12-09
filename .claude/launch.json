@@ -2,22 +2,29 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "next",
+      "name": "dev",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["dev"],
-      "port": 3000
-    },
-    {
-      "name": "next-start",
-      "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["exec", "next", "start", "-p", "3100"],
-      "port": 3100
+      "port": 3200
     },
     {
       "name": "convex",
       "runtimeExecutable": "npx",
       "runtimeArgs": ["convex", "dev"],
       "port": 3210
+    },
+    {
+      "name": "preview",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "preview",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "4173",
+        "--strictPort"
+      ],
+      "port": 4173
     }
   ]
 }

@@ -449,10 +449,10 @@ export const analyzeRepo = action({
 });
 
 /**
- * Signed-out repo matching, called only by the site's server action
- * (`app/(main)/actions.ts`), which checks BotID and turns the IP into
- * `visitorKey`. `secret` (REPO_MATCH_SECRET) stops direct calls with made-up
- * keys. Public repos only.
+ * Signed-out repo matching, called only by the site's server function
+ * (`src/server/signed-out-repo-match.ts`), which checks a Turnstile token and
+ * turns the IP into `visitorKey`. `secret` (REPO_MATCH_SECRET) stops direct
+ * calls with made-up keys. Public repos only.
  *
  * The allowance counts runs that produced results. The rate limiter has no
  * refund, so it is checked first and charged after; misses cost only the

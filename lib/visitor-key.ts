@@ -1,24 +1,16 @@
-import "server-only";
+import "@tanstack/react-start/server-only";
 import { createHmac } from "node:crypto";
 
 /**
  * The key the signed-out repo-match allowance is counted under: an HMAC of the
  * IP, so no address reaches Convex. Pseudonymous rather than anonymous, since
  * Convex also holds the secret.
+ *
+ * The IP is CF-Connecting-IP (src/server/signed-out-repo-match.ts). Not
+ * X-Real-IP or X-Forwarded-For: on Workers the visitor sets both.
  */
 export function visitorKey(ip: string, secret: string): string {
   return createHmac("sha256", secret).update(normalizeIp(ip)).digest("hex");
-}
-
-/**
- * The client IP as Vercel reports it (Vercel overwrites both headers, so they
- * can't be spoofed there). Off Vercel every request shares "unknown".
- */
-export function clientIp(headers: Headers): string {
-  const real = headers.get("x-real-ip")?.trim();
-  if (real) return real;
-  const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || "unknown";
 }
 
 /**

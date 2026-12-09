@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback } from "react";
 import { Button } from "@/components/ui/cubby-ui/button";
 import {

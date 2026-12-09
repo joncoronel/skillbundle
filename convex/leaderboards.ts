@@ -24,8 +24,9 @@
  * (`by_isDelisted_trendingRank`, `by_isDelisted_hotRank`) live on
  * `skillSummaries`, the home rails read summaries, and `skills.ts` notes that
  * these momentum fields deliberately do not ride the skill-page cache. A
- * search across `convex/`, `lib/`, `app/` and `components/` for all five field
- * names found no read of them from a `skills` row.
+ * search across `convex/`, `lib/`, `app/` (the Next app, since removed) and
+ * `components/` for all five field names found no read of them from a
+ * `skills` row.
  *
  * The delist path in `skills.ts` still CLEARS them on the `skills` row, which
  * is correct and free: it is one field group inside a patch that row is already
@@ -84,7 +85,7 @@ export const syncTrending = internalAction({
 
     await ctx.runMutation(internal.leaderboards.applyTrending, { ranked });
     // No tag ping: the trending list is read by a client query in the
-    // leaderboard sheet, not by a `'use cache'` function.
+    // leaderboard sheet, not by a cached page.
   },
 });
 

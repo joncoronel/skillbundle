@@ -1,8 +1,6 @@
-"use client";
-
 import * as React from "react";
-import { useSignUp, useAuth } from "@clerk/nextjs";
-import { useRouter } from "next/navigation";
+import { useSignUp, useAuth } from "@clerk/react";
+import { useNavigate } from "@tanstack/react-router";
 import { Input } from "@/components/ui/cubby-ui/input";
 import { useResendTimer } from "@/hooks/use-resend-timer";
 import { track } from "@/lib/analytics";
@@ -33,8 +31,8 @@ export function SignUpForm() {
   const [code, setCode] = React.useState("");
   const [resendError, setResendError] = React.useState<string | null>(null);
   const [advancedToVerify, setAdvancedToVerify] = React.useState(false);
-  const { countdown, startTimer, resetTimer } = useResendTimer();
-  const router = useRouter();
+  const { countdown, startTimer } = useResendTimer();
+  const navigate = useNavigate();
 
   const emailError = errors?.fields?.emailAddress;
   const passwordError = errors?.fields?.password;
@@ -45,24 +43,6 @@ export function SignUpForm() {
     ...(captchaError ? [resolveClerkErrorMessage(captchaError)] : []),
     ...(resendError ? [resendError] : []),
   ];
-
-  // Cache Components keeps this route mounted via React Activity on
-  // navigation, which otherwise preserves form input values and transient
-  // auth state between visits. Reset everything when the route becomes hidden
-  // so returning to it is a fresh experience (the resend timer cleans up its
-  // own interval).
-  React.useLayoutEffect(() => {
-    return () => {
-      setEmail("");
-      setPassword("");
-      setCode("");
-      setAdvancedToVerify(false);
-      setResendError(null);
-      // Reset the resend countdown so a frozen number can't survive a hide/show
-      // (the interval is already cleaned up by the hook).
-      resetTimer();
-    };
-  }, [resetTimer]);
 
   const submitSignUp = async () => {
     const { error } = await signUp.password({
@@ -110,7 +90,7 @@ export function SignUpForm() {
           // actually exist rather than forms that were submitted. The gap
           // between the two is the drop-off worth seeing.
           track("signup_completed");
-          navigateAfterAuth(router, decorateUrl);
+          navigateAfterAuth((href) => void navigate({ href }), decorateUrl);
         },
       });
     }

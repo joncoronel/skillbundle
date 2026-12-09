@@ -1,8 +1,6 @@
-"use client";
-
 import * as React from "react";
-import { useUser, useClerk, useReverification } from "@clerk/nextjs";
-import { useRouter } from "next/navigation";
+import { useUser, useClerk, useReverification } from "@clerk/react";
+import { useNavigate } from "@tanstack/react-router";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { DangerIcon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/cubby-ui/button";
@@ -27,7 +25,7 @@ function DangerZoneSkeleton() {
 export function DangerZone() {
   const { isLoaded, user } = useUser();
   const { signOut } = useClerk();
-  const router = useRouter();
+  const navigate = useNavigate();
   const [open, setOpen] = React.useState(false);
   const [deleting, setDeleting] = React.useState(false);
 
@@ -61,7 +59,7 @@ export function DangerZone() {
     // provider's `afterSignOutUrl` (/sign-in), which is wrong for a deleted
     // account. Either way we land on "/".
     await signOut({ redirectUrl: "/" }).catch(() => {});
-    router.push("/");
+    void navigate({ href: "/" });
   };
 
   return (

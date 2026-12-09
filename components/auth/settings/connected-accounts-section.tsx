@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import { useUser, useReverification } from "@clerk/nextjs";
+import { useUser, useReverification } from "@clerk/react";
 import { Button } from "@/components/ui/cubby-ui/button";
 import { Separator } from "@/components/ui/cubby-ui/separator";
 import { useReverificationFlow } from "@/components/auth/reverification-provider";

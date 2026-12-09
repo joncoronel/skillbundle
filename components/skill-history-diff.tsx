@@ -1,5 +1,3 @@
-"use client";
-
 /**
  * The diff viewer, split out of skill-history.tsx so it can be loaded on demand.
  *

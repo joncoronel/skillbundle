@@ -218,6 +218,71 @@ Run against the live home page. Each was tested, not reasoned about.
   rest is spread across app chunks. Not actioned; revisit only if a real user
   complains about load time.
 
+### Server-only protection: done, after a Vite upgrade (Dec 2026)
+
+Resolved Dec 9 2026; kept as a record. Fourteen `lib/` files carry TanStack
+Start's `import "@tanstack/react-start/server-only"` (Next's
+`import "server-only"` had been a no-op shim on Start), so a production
+build fails if browser code ever imports one:
+`category-blurb`, `category-counts`, `category-skills`, `og/fonts`,
+`og/images`, `og/templates`, `shared-secret`, `signed-out-repo-match`,
+`sitemap-files`, `skill-cache`, `source-skills`, `typesense-required`,
+`visitor-key`, `well-known-index`.
+
+- **On Vite 8.0.11 (rolldown 1.0.0-rc.18) the marker crashed the build**
+  instead of reporting: `lib/site-url.ts` alone grew it to 20 GB, and it
+  took an agent session down. Vite 8.4.2 (rolldown 1.4.0) reports the same
+  case in seconds as "Import denied in client environment", with the import
+  chain. Don't downgrade Vite below that.
+- **Not marked, on purpose:** `lib/site-url.ts` and `lib/structured-data.ts`
+  are browser code (route `head()` and the home page's JSON-LD). Both hold
+  nothing secret.
+- **`lib/skill-cache.ts` was split:** its pure helpers (`copyCount`,
+  `hasSkillCopies`, `SKILL_VERSION_LIMIT`) moved to `lib/skill-copies.ts`
+  for the browser, leaving the server loaders marked.
+- Adding a marker: add it, run `pnpm build:staging`; a denial names the
+  importer chain.
+
+### Branch testing and previews; dev Convex has a stale catalog (Dec 2026)
+
+**Decided Dec 9 2026: no automatic branch previews for now.** Branches are
+tested locally (`pnpm start:dev`, dev Convex, `npx convex dev` pushing
+function changes); only the production Worker builds from GitHub, and only
+its production branch. For an occasional look at new code on live data:
+`wrangler versions upload`, open its version URL, then
+`wrangler versions deploy` (or don't). Its limits: signed out only (the
+version URL is on workers.dev, where production Clerk doesn't work), no new
+Convex functions (production has them only after `npx convex deploy`), and
+anything it writes is real.
+
+If a per-branch link becomes useful (phone, sharing, a link on each PR):
+connect the **staging** Worker (`skillbundle`) to Workers Builds with
+preview builds on, `pnpm start:build:staging`, the dev `VITE_` values as
+its build variables, and Turnstile's always-pass test key (preview
+hostnames aren't on the real widget's list). Never previews from the
+production Worker: they would write real data, run branch code against
+production's older Convex functions, and fail sign-in off skillbundle.dev.
+For fully separate backends per branch, Convex has preview deployments.
+
+The catch: the sync crons run only in production (`CRONS_ENABLED`), so dev
+Convex's catalog is a snapshot. Measured Dec 9 2026: newest dev skill added
+Jul 27 2026, latest dev install snapshot Aug 23 2026; production has both
+from that day. Fine for layout, components, search behaviour, bundles and
+sign-in; wrong for anything about current data (new skills, trending,
+install charts, a specific recent skill).
+
+**Decided Dec 9 2026: no refresh, the dev catalog stays as it is.** Considered
+and dropped: a script copying the catalog tables (never `users`, `bundles`
+or subscriptions) from production into dev with Convex's export and import,
+then resyncing dev's Typesense collection. Too much data for what it buys:
+`skills` alone is about 1 GB (about 100k rows at about 10 KB), plus the
+version archive's files, and Convex's export can't filter, so even a slim
+copy downloads everything first. Turning the sync crons on in dev was
+rejected too (it doubles the sync's Convex, GitHub, skills.sh and Jev
+costs). Local testing on the stale catalog is good enough for most branch
+work; for current data, the version upload above covers the signed-out
+case.
+
 ### Paused again Dec 7 2026: one headless scraper on skill tabs
 
 Vercel paused the project at 23:18 UTC Dec 7, ~12h after PR #107 deployed.
@@ -1025,10 +1090,12 @@ That ambiguity is exactly how the loop bug survived being watched.
 - Virtualising the register was listed here and was never a real problem:
   bundles cap at 100 skills (`MAX_BUNDLE_SKILLS`) and 100 table rows render
   instantly. Removed rather than carried.
-- `next.config.ts` carries a Turbopack alias for `@shikijs/themes/horizon-bright`,
-  which `@pierre/theming@1.0.1` imports and which exists in no published release
-  of that package. Both packages are already at their latest version, so there
-  is no upgrade to take. Delete the alias if upstream ever fixes it.
+- Resolved Dec 2026: `next.config.ts` carried a Turbopack alias for
+  `@shikijs/themes/horizon-bright`, which `@pierre/theming` imports. The note
+  here said no published `@shikijs/themes` had that theme. Wrong: 4.0.0 onward
+  export it. The app pinned Shiki 3.22, which predates it. Moving to Shiki 4.6
+  removed the alias (and the matching one in `vite.config.mts`), and collapsed
+  the two Shiki cores the diff viewer had pulled in into one.
 - The diff renderer wraps long lines rather than scrolling them. That is forced,
   not preferred — CodeView's horizontal scroller lives in its shadow root while
   the vertical one has to live outside, and no placement of the height cap

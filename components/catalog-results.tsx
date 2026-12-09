@@ -1,5 +1,3 @@
-"use client";
-
 import type {
   HiddenByFilters,
   SkillFilters,
@@ -45,8 +43,8 @@ interface ActiveCatalogResultsProps {
  * status (input spinner, Popular-list handoff, facet counts) from the same
  * cache entries via useCatalogSearchStatus, so nothing is reported up.
  *
- * Mounted ONLY while the home page is in its active state — never during the
- * static prerender — because useCatalogSearch's useInfiniteQuery reads
+ * Mounted ONLY while the home page is in its active state — never in the
+ * server render — because useCatalogSearch's useInfiniteQuery reads
  * Date.now() during render (same constraint as PopularList).
  */
 export function ActiveCatalogResults({

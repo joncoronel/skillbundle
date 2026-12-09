@@ -1,10 +1,12 @@
 /**
- * Every `'use cache'` tag in the app, in one place.
+ * Every cache tag in the app, in one place: the values pages send in their
+ * `Cache-Tag` header (src/server/cache-headers.ts) and Convex purges through
+ * `/api/revalidate` (src/routes/api/revalidate.ts).
  *
- * Deliberately dependency-free (no `server-only`, no Convex imports) so that
- * both the `cacheTag(...)` call sites and the `/api/revalidate` allowlist can
- * import it without dragging a module graph along. `lib/skill-cache.ts` has the
- * reasoning behind the skill tags; this module is just the vocabulary.
+ * Deliberately dependency-free (no server-only import, no Convex imports) so
+ * that the server functions, the routes and the `/api/revalidate` allowlist
+ * can all import it without dragging a module graph along. `lib/skill-cache.ts`
+ * has the reasoning behind the skill tags; this module is just the vocabulary.
  *
  * `convex/lib/revalidate.ts` and `convex/lib/pageRevalidation.ts` import from
  * here directly, so the two sides are one source of truth rather than a mirror.
@@ -16,8 +18,8 @@
  *
  * Hot and Trending had tags here too, until those two moved to a client fetch
  * inside the leaderboard sheet (they render nowhere else, and the sheet starts
- * closed). Nothing renders them from a `'use cache'` function any more, so a
- * tag for them would be a ping with no reader.
+ * closed). No cached page shows them any more, so a tag for them would be a
+ * ping with no reader.
  */
 export const HOME_POPULAR_TAG = "home-popular";
 
@@ -38,8 +40,9 @@ export const SITE_TAGS = [HOME_POPULAR_TAG, SKILL_SYNC_TAG] as const;
 export type SiteTag = (typeof SITE_TAGS)[number];
 
 /**
- * One skill's page: everything its Overview and tabs read from `'use cache'`
- * (`loadSkill`, `loadAudits`, `loadSkillRelations` in lib/skill-cache.ts).
+ * One skill's page: its Overview and tabs, cached whole with everything they
+ * read on the server (`loadSkill`, `loadAudits`, `loadSkillRelations` in
+ * lib/skill-cache.ts).
  *
  * Cleared only when something that page shows actually changed: content,
  * description, name, the delisted / fetch-error / GitHub-only / curated flags,
@@ -47,9 +50,10 @@ export type SiteTag = (typeof SITE_TAGS)[number];
  * and a cron drains the queue to `/api/revalidate`. Install counts are not in
  * this list: the page loads them live in the browser.
  *
- * Next.js caps a tag at 256 characters and ignores longer ones
- * (`docs/app/api-reference/functions/cacheTag.md`). A source + skill id that
- * long is hashed instead. A hash collision only clears an extra page.
+ * The 256-character cap dates from Next.js, which ignored longer tags. It is
+ * well inside what `skillPageCacheHeaders` accepts
+ * (src/server/cache-headers.ts). A source + skill id that long is hashed
+ * instead. A hash collision only clears an extra page.
  */
 export function skillPageTag(source: string, skillId: string): string {
   const tag = `${SKILL_PAGE_TAG_PREFIX}${source}/${skillId}`;

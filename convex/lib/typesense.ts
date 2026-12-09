@@ -6,7 +6,7 @@
  * the sync actions can call. Uses `fetch` (Convex default runtime), mirroring
  * the skills.sh client in skillsApi.ts.
  *
- * Env (set on the Convex deployment, NOT Vercel — the admin key is secret):
+ * Env (set on the Convex deployment, NOT the Worker — the admin key is secret):
  *   TYPESENSE_HOST           e.g. "typesense-production-0c4a.up.railway.app"
  *   TYPESENSE_ADMIN_API_KEY  the admin key from Railway (full read/write)
  *   TYPESENSE_COLLECTION     REQUIRED on non-production deployments (e.g.

@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useConvex } from "convex/react";
@@ -23,18 +21,18 @@ type Page = FunctionReturnType<typeof api.skills.listPopularSkills>;
 // Popular catalog list (paginated, infinite scroll)
 //
 // This is the entry-state catalog on the home page: the server-cached first
-// page renders statically (SSR + prerender), then infinite scroll activates
-// client-side. Trending/Hot live in their own sheet (leaderboard-sheet.tsx);
-// the active search state swaps this list for ActiveCatalogResults — see
-// components/skill-explorer.tsx.
+// page is server-rendered into the cached home page, then infinite scroll
+// activates client-side. Trending/Hot live in their own sheet
+// (leaderboard-sheet.tsx); the active search state swaps this list for
+// ActiveCatalogResults — see components/skill-explorer.tsx.
 // ---------------------------------------------------------------------------
 
-// `useInfiniteQuery`'s observer reads `Date.now()` during render, which can't be
-// baked into a prerender. Render the server-cached first page statically for SSR
-// and first paint (real content in the static shell), then activate infinite
-// scroll once the client takes over.
+// `useInfiniteQuery`'s observer reads `Date.now()` during render, which can't
+// be baked into cached server HTML. Render the server-cached first page as
+// plain rows for SSR and first paint (real content in the cached HTML), then
+// activate infinite scroll once the client takes over.
 export function PopularList({ initialPage }: { initialPage: Page }) {
-  // useHydrated: false during the prerender and hydration render, then true —
+  // useHydrated: false during the server and hydration renders, then true —
   // so the Date.now()-reading observer below only mounts on the client.
   const isClient = useHydrated();
 

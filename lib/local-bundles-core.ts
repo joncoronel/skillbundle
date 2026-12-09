@@ -102,7 +102,8 @@ export function localFeedTargets(bundles: LocalBundle[]) {
   }));
 }
 
-/** A search param on a static route: there's nothing to prerender per id. */
+/** A search param on one fixed route: the bundle lives in this browser, so
+ *  the server has nothing per id to render. */
 export function localBundleHref(id: string): string {
   return `/bundle/local?id=${encodeURIComponent(id)}`;
 }

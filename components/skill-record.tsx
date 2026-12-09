@@ -1,7 +1,5 @@
-"use client";
-
 import { useId, useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import NumberFlow from "@number-flow/react";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import {

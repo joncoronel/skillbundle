@@ -25,7 +25,7 @@
  * Search Console, 19 Sep 2026: "Duplicate without user-selected canonical" is
  * **2 pages**, not thousands. So collapsing titles is NOT what is keeping the
  * catalog out of the index — 13,556 URLs sit at "Discovered - currently not
- * indexed", which is Google declining to crawl them at all, and app/robots.ts
+ * indexed", which is Google declining to crawl them at all, and src/server/robots.ts
  * carries the crawl-budget finding that actually explains that number.
  *
  * What this file fixes is the layer above: 812 pages earn impressions at an

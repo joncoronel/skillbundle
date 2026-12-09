@@ -12,6 +12,10 @@ export default defineConfig({
     // `import.meta.glob`, so it has to be transformed rather than externalized.
     server: { deps: { inline: ["convex-test", "@convex-dev/rate-limiter"] } },
     include: ["tests/**/*.test.ts"],
+    // Vitest loads none of the per-mode env files the app's builds use
+    // (vite.config.mts), so the one public value the code under test reads
+    // is given here: lib/site-url.ts needs an origin.
+    env: { VITE_SITE_URL: "https://skillbundle.dev" },
   },
   // Mirror the `@/*` path alias from tsconfig. Vitest doesn't read tsconfig
   // paths, so without this, any module reachable from a test that imports
@@ -21,13 +25,6 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": fileURLToPath(new URL(".", import.meta.url)),
-      // `server-only` is a build-time guard: it exists to make a bundler fail
-      // when a Client Component imports server code. Under vitest there is no
-      // client graph to protect, and the package's main export throws on
-      // import, so route-handler tests need it stubbed out.
-      "server-only": fileURLToPath(
-        new URL("tests/stubs/empty.ts", import.meta.url),
-      ),
     },
   },
 });

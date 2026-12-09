@@ -1,5 +1,3 @@
-"use client";
-
 import {
   useCallback,
   useEffect,
@@ -496,7 +494,7 @@ export function SkillSectionNav({
       </p>
       <div
         ref={railRef}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="min-h-0 flex-1 [scrollbar-width:none] overflow-y-auto overscroll-contain [&::-webkit-scrollbar]:hidden"
       >
         {/* The spine's containing block, and it has to be this wrapper rather
             than the scroller above it: an absolutely positioned child spans its

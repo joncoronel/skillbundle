@@ -12,7 +12,7 @@ test("a skill page tag names its skill and is accepted by the route", () => {
   expect(isSkillPageTag(tag)).toBe(true);
 });
 
-test("a tag past Next's 256-character limit is hashed, stably", () => {
+test("a tag past the 256-character cap is hashed, stably", () => {
   const long = "x".repeat(300);
   const tag = skillPageTag("owner/repo", long);
   expect(tag).toMatch(/^skill#[0-9a-f]{8}$/);

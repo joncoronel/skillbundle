@@ -1,5 +1,3 @@
-"use client";
-
 import { useQuery } from "@tanstack/react-query";
 import { convexQuery } from "@convex-dev/react-query";
 import { api } from "@/convex/_generated/api";
@@ -11,13 +9,14 @@ import type { SkillInsights } from "@/components/skill-chart-shared";
  * caller shows a skeleton, never a guessed or stale number.
  *
  * Why in the browser (Dec 2026, plans/010-skill-page-cache.md): these numbers
- * move daily for most skills. Inside the cached skill page they forced a daily
- * rebuild of every page anyone opened, and those rebuilds (ISR writes) were
- * most of the Vercel bill. A request-time Suspense hole was built and measured
- * too. It shows the number sooner on a first visit, but runs a Vercel function
- * on every request, crawlers included, and some bots get a full page render;
- * estimated at $4-13 a month more. Here, a crawler that doesn't run
- * JavaScript costs nothing, and a visitor costs one small Convex query.
+ * move daily for most skills. Inside the cached skill page they would force a
+ * daily rebuild of every page anyone opened; on Next and Vercel those rebuilds
+ * (ISR writes) were most of the bill. A request-time Suspense hole was built
+ * and measured too, on Vercel. It showed the number sooner on a first visit,
+ * but ran a function on every request, crawlers included, and some bots got a
+ * full page render; estimated at $4-13 a month more. Here, a crawler that
+ * doesn't run JavaScript costs nothing, and a visitor costs one small Convex
+ * query.
  *
  * Caching, per the Convex + TanStack Query docs: Convex data is never stale,
  * so `staleTime` and the refetch options don't apply. After the page unmounts,

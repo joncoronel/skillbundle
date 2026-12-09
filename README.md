@@ -29,7 +29,7 @@ SkillBundle is built on the [skills.sh](https://www.skills.sh/docs/api) API. The
 
 SkillBundle is a hosted app. The code is open so you can see how it works and suggest changes, but it isn't packaged for self-hosting: it depends on the skills.sh API and several hosted services (Convex, Clerk, Typesense, Voyage AI, Polar).
 
-Built with Next.js 16, [Convex](https://convex.dev), [Clerk](https://clerk.com), [Typesense](https://typesense.org), [Voyage AI](https://voyageai.com), and [Polar](https://polar.sh), hosted on Vercel. [docs/architecture.md](./docs/architecture.md) is the map of how it fits together.
+Built with [TanStack Start](https://tanstack.com/start), [Convex](https://convex.dev), [Clerk](https://clerk.com), [Typesense](https://typesense.org), [Voyage AI](https://voyageai.com), and [Polar](https://polar.sh), hosted on Cloudflare Workers. [docs/architecture.md](./docs/architecture.md) is the map of how it fits together.
 
 ## Contributing
 

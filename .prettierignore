@@ -13,3 +13,6 @@ reviews/
 
 # Vendored via `shadcn add` — see TODO.md "Local cubby-ui divergences".
 components/ui/cubby-ui/
+
+# TanStack Router writes this on every dev run.
+src/routeTree.gen.ts

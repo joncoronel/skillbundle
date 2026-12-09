@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { convexQuery } from "@convex-dev/react-query";
@@ -42,9 +40,9 @@ const TRENDING_LIMIT = 60;
  * These lists used to be fetched on the server and handed down as props. They
  * render nowhere except this sheet, which starts closed, so every visitor paid
  * to serialize 90 skill rows into the home page for a surface most never open:
- * 90 of the page's 120 rows, in a 400KB document. Worse, Cache Components keeps
- * a navigated-away route mounted, so those rows stayed on the heap behind the
- * next page and pushed GC into interactions elsewhere.
+ * 90 of the page's 120 rows, in a 400KB document. Worse, on Next, Cache
+ * Components kept a navigated-away route mounted, so those rows stayed on the
+ * heap behind the next page and pushed GC into interactions elsewhere.
  *
  * Keyed on the active tab rather than fetching both, because `?view=` already
  * names one and React Query caches per key: switching tabs fetches once and is

@@ -1,5 +1,3 @@
-"use client";
-
 import { useQueryState } from "nuqs";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -69,8 +67,8 @@ export function CustomSettingsPage() {
 /**
  * Presentational settings tabs with the active tab controlled via props — no
  * URL state. Rendered by `CustomSettingsPage` (nuqs-backed) and by the
- * settings page's Suspense fallback, which must not touch useSearchParams so
- * the default state can statically prerender.
+ * settings page's Suspense fallback (src/pages/settings/page.tsx), which shows
+ * the default tab without reading the URL.
  */
 export function CustomSettingsPageView({
   activeTab,

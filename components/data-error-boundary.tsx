@@ -1,48 +1,84 @@
-"use client";
-
-import { catchError, type ErrorInfo } from "next/error";
+import { Component, useState, type ReactNode } from "react";
+import { useLocation } from "@tanstack/react-router";
 import { Button } from "@/components/ui/cubby-ui/button";
 import { useErrorReport } from "@/hooks/use-error-report";
+import { useRetry } from "~/lib/route-errors";
 
 /**
  * Region-level error boundary for the Convex-backed data sections.
  *
- * Why this exists alongside `app/(main)/error.tsx`: that boundary replaces the
+ * Why this exists alongside `src/pages/main-error.tsx`: that boundary replaces the
  * whole page. These regions are the parts of a page that can fail on their own
  * — a listing, a skill body, a bundle — while the surrounding chrome
  * (breadcrumb, title, actions) is static and perfectly fine. Wrapping just the
  * region keeps the page usable and scopes the retry to the thing that broke.
  *
- * Place it *around* an existing `<Suspense>`, not inside it, so the boundary
- * covers both the fallback and the resolved children.
+ * "Try again" re-runs the route loaders (`useRetry`, the same retry the route
+ * error pages use) and then clears the boundary, since the failure mode is a
+ * Convex read failing. Clearing alone would re-render the same failed data.
  *
- * `retry()` re-fetches and re-renders the boundary's children, including any
- * Server Components — which is the whole point here, since the failure mode is
- * a Convex read throwing on the server. (`reset()` would only clear client
- * state and re-render the same failed tree.)
- *
- * Note the unusual fallback signature: `(props, errorInfo)` — two positional
- * arguments, not one props object.
+ * The boundary also clears when the pathname changes. TanStack keeps a route's
+ * component mounted when only its params change, so without this, one failed
+ * skill or org page would keep showing the error on the next one.
  */
-function DataErrorFallback(
-  { label }: { label: string },
-  { error, retry }: ErrorInfo,
-) {
-  const digest =
-    error instanceof Error
-      ? (error as Error & { digest?: string }).digest
-      : undefined;
+export function DataErrorBoundary({
+  label,
+  children,
+}: {
+  /** Names the region in the message and the error report ("this skill"). */
+  label: string;
+  children: ReactNode;
+}) {
+  const pathname = useLocation({ select: (l) => l.pathname });
+  return (
+    <Boundary
+      resetKey={pathname}
+      fallback={(reset) => <DataErrorFallback label={label} reset={reset} />}
+    >
+      {children}
+    </Boundary>
+  );
+}
 
-  // A hook here is legal despite the unusual `(props, errorInfo)` signature.
-  // `catchError` wraps this function in a real component
-  // (`const Fallback = ({props, errorInfo}) => fallback(props, errorInfo)` in
-  // next/dist/client/components/catch-error.js) and renders it as JSX, so this
-  // call happens during that component's render, in stable order.
-  //
+class Boundary extends Component<
+  {
+    resetKey: string;
+    fallback: (reset: () => void) => ReactNode;
+    children: ReactNode;
+  },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidUpdate(prev: { resetKey: string }) {
+    if (this.state.failed && prev.resetKey !== this.props.resetKey) {
+      this.reset();
+    }
+  }
+  reset = () => this.setState({ failed: false });
+  render() {
+    return this.state.failed
+      ? this.props.fallback(this.reset)
+      : this.props.children;
+  }
+}
+
+function DataErrorFallback({
+  label,
+  reset,
+}: {
+  label: string;
+  reset: () => void;
+}) {
+  const retry = useRetry();
+  const [retrying, setRetrying] = useState(false);
+
   // `label` is the boundary identity rather than the error text: it is a
   // hard-coded string from the call site ("this skill's history"), so it is
   // safe to send and tells you WHICH region broke.
-  useErrorReport(digest, label);
+  useErrorReport(label);
 
   return (
     // `role="alert"` because this swaps in *after* the page has committed,
@@ -57,20 +93,19 @@ function DataErrorFallback(
       <p className="mb-5 text-sm text-muted-foreground">
         This is usually temporary.
       </p>
-      <Button variant="outline" size="sm" onClick={() => retry()}>
-        Try again
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={retrying}
+        onClick={() => {
+          setRetrying(true);
+          void retry()
+            .then(reset)
+            .finally(() => setRetrying(false));
+        }}
+      >
+        {retrying ? "Trying again…" : "Try again"}
       </Button>
-      {/* Labelled, and at full muted contrast, matching the other two error
-          surfaces. This is the one string on the page a user is asked to
-          transcribe into a bug report, so it should not be the least legible
-          thing on it — and an unlabelled hash reads as debug leakage. */}
-      {digest ? (
-        <p className="mt-5 font-mono text-xs text-muted-foreground tabular-nums">
-          Error ID: {digest}
-        </p>
-      ) : null}
     </div>
   );
 }
-
-export const DataErrorBoundary = catchError(DataErrorFallback);

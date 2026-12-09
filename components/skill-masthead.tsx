@@ -52,10 +52,10 @@ export function SkillMasthead({
 }
 
 /**
- * The masthead's Suspense fallback. Breadcrumb and h1 are URL data, so on a
- * client navigation into a skill this is what the shared App Shell paints
- * where the trail and title will land — the same two bars the old route-level
- * `SkillDetailPageLoading` drew. The tab strip's labels are NOT URL data, so
+ * The masthead's loading skeleton. Breadcrumb and h1 are URL data, so on a
+ * client navigation into a skill this is what the skill layout's pending
+ * state (`SkillLayoutPending`, src/lib/skill-routes.tsx) paints where the
+ * trail and title will land. The tab strip's labels are NOT URL data, so
  * they render as real text in the same boxes the links will occupy.
  */
 export function SkillMastheadSkeleton() {

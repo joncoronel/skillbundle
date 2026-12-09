@@ -1,6 +1,5 @@
-"use client";
-
-import Link from "next/link";
+import { useState } from "react";
+import Link from "@/components/link";
 import { Button } from "@/components/ui/cubby-ui/button";
 import { useErrorReport } from "@/hooks/use-error-report";
 
@@ -10,18 +9,19 @@ function focusOnMount(node: HTMLElement | null) {
 }
 
 /**
- * The shared body for the segment error boundaries — `app/(main)/error.tsx` and
- * `app/(auth)/error.tsx`.
+ * The shared body for the route error pages — `src/pages/main-error.tsx`,
+ * `src/pages/auth/error.tsx`, and the root route's last resort
+ * (`RootRouteError` in src/lib/route-errors.tsx, which explains which one
+ * shows when).
  *
- * Extracted rather than copy-pasted so the two cannot drift into showing a user
- * two different products for the same condition. `app/global-error.tsx` does
- * NOT use it: that one renders its own document without the app stylesheet, so
- * it has to be inline-styled and cannot share Tailwind markup.
+ * Extracted rather than copy-pasted so they cannot drift into showing a user
+ * different products for the same condition.
  *
- * A `<div>`, not a `<main>`, and that changed: `(main)/layout.tsx` now owns the
- * landmark for its whole group, so rendering one here would nest two visible
- * `<main>`s on every error in that group. `(auth)` has no layout landmark, so
- * `(auth)/error.tsx` supplies one around this instead — see the note there.
+ * A `<div>`, not a `<main>`: the main layout (src/pages/main-layout.tsx) owns
+ * the landmark for its whole group, so rendering one here would nest two
+ * visible `<main>`s on every error in that group. The auth group has no
+ * layout landmark, so src/pages/auth/error.tsx supplies one around this
+ * instead, and `RootRouteError` does the same — see the notes there.
  *
  * It keeps the focus target either way, and owns its own box for both callers —
  * neither boundary should re-wrap it, or the two render at different widths.
@@ -31,22 +31,17 @@ function focusOnMount(node: HTMLElement | null) {
  * `(auth)` there is none. Either way nothing announces the change on its own.
  */
 export function RouteErrorBody({
-  error,
   retry,
   description,
 }: {
-  error: Error & { digest?: string };
-  retry: () => void;
+  /** Re-runs the route loaders; settles when they have. */
+  retry: () => Promise<void>;
   /** One sentence naming what failed and the way out. */
   description: string;
 }) {
-  // Both segment boundaries route through here, so one call covers `(main)`
-  // and `(auth)`. `app/global-error.tsx` deliberately does NOT report: it
-  // replaces the whole document, taking the OpenPanel script with it, so there
-  // is nothing left to report through. Its `digest` in the Vercel logs is the
-  // only trace of those, which is one reason the analytics note calls this a
-  // rate signal rather than monitoring.
-  useErrorReport(error.digest, "route");
+  const [retrying, setRetrying] = useState(false);
+  // Every route error page routes through here, so one call covers them all.
+  useErrorReport("route");
 
   return (
     <div
@@ -69,7 +64,15 @@ export function RouteErrorBody({
       </p>
 
       <div className="flex flex-wrap gap-3">
-        <Button onClick={() => retry()}>Try again</Button>
+        <Button
+          disabled={retrying}
+          onClick={() => {
+            setRetrying(true);
+            void retry().finally(() => setRetrying(false));
+          }}
+        >
+          {retrying ? "Trying again…" : "Try again"}
+        </Button>
         <Button
           variant="outline"
           nativeButton={false}
@@ -78,15 +81,6 @@ export function RouteErrorBody({
           Back home
         </Button>
       </div>
-
-      {/* Labelled and at full muted contrast: this is the string a user is
-          asked to quote in a bug report, so it should not be the least legible
-          thing on the page. */}
-      {error.digest ? (
-        <p className="mt-10 font-mono text-xs text-muted-foreground tabular-nums">
-          Error ID: {error.digest}
-        </p>
-      ) : null}
     </div>
   );
 }

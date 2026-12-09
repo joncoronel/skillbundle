@@ -13,10 +13,6 @@
 # testing
 /coverage
 
-# next.js
-/.next/
-/out/
-
 # production
 /build
 
@@ -33,15 +29,14 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 !.env.example
+# No secrets: only selects the production Worker (vite.config.mts).
+!.env.production
 
 # vercel
 .vercel
 
 # typescript
 *.tsbuildinfo
-next-env.d.ts
-# next-agents-md
-.next-docs/
 
 # Local, per-machine Claude Code permissions (not for the repo)
 .claude/settings.local.json
@@ -67,3 +62,8 @@ docs/temp/
 
 # Python bytecode from scripts/
 __pycache__/
+
+# TanStack Start / Cloudflare build output, tooling temp files and local state
+/dist
+/.wrangler
+/.tanstack

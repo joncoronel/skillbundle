@@ -1,4 +1,3 @@
-import type { MetadataRoute } from "next";
 import {
   isSafeCommandSkillId,
   isSafeCommandSource,
@@ -12,6 +11,9 @@ import {
   sourceHref,
 } from "@/lib/skill-urls";
 import { CATEGORY_KEYS } from "@/convex/lib/categories";
+
+/** One `<url>` in a sitemap file. */
+export type SitemapEntry = { url: string; lastModified?: Date };
 
 /**
  * Turns the flat skill list into the full URL set for `lib/sitemap-files.ts`.
@@ -38,26 +40,27 @@ import { CATEGORY_KEYS } from "@/convex/lib/categories";
  * as "Submitted URL not found (404)" against the whole file, so an entry that
  * cannot resolve is worse than a missing one. Two classes cannot:
  *
- *   1. **Slugs the routes reject.** Both skill pages call `isSafeSkillRef` and
- *      `notFound()` when it fails
- *      (`app/(main)/[org]/[repo]/[skillId]/page.tsx`), so
+ *   1. **Slugs the routes reject.** The skill page's server function calls
+ *      `isSafeSkillRef` and returns nothing (a 404) when it fails
+ *      (`getSkillPage` in src/server/skill-page.ts), so
  *      `isSafeCommandSource` + `isSafeCommandSkillId` ARE the routing
  *      predicate, not merely a shell-safety one. The catalog really carries
  *      these: 126 rows as of Aug 2026, slugs holding `:` or `&`, plus four
  *      with an embedded `/` that would emit a 4-segment path matching no
  *      route at all. Percent-encoding makes those emittable, not reachable —
- *      Next decodes params, so `react%3Acomponents` arrives as
+ *      the router decodes params, so `react%3Acomponents` arrives as
  *      `react:components` and 404s exactly as the raw form would.
  *   2. **Sources whose org collides with one of our own root routes.** The
- *      catalog contains an org literally named `api`, and `app/robots.ts`
+ *      catalog contains an org literally named `api`, and `src/server/robots.ts`
  *      disallows `/api/` — so those URLs were being submitted and forbidden at
  *      the same time. See `RESERVED_ROOT_SEGMENTS`.
  *
- * `encodeURIComponent` stays on every segment underneath both filters. Next
- * interpolates `url` into `<loc>` with NO XML escaping (verified in
- * `next/dist/build/webpack/loaders/metadata/resolve-route-data.js`), so a
- * stray `&` would invalidate the entire file rather than one entry. That is
- * defence in depth for a case the filters should already have removed.
+ * `encodeURIComponent` stays on every segment underneath both filters. Next's
+ * sitemap serializer, which these files were first written for, put `url`
+ * into `<loc>` with NO XML escaping, so a stray `&` would have invalidated the
+ * entire file rather than one entry. `toUrlsetXml` (lib/sitemap-files.ts) now
+ * escapes too, so this is defence in depth for a case the filters should
+ * already have removed.
  *
  * ── `lastModified` ────────────────────────────────────────────────────────
  *
@@ -89,9 +92,9 @@ export type SitemapSkillRow = {
  * Root path segments a GitHub org may not occupy in the sitemap.
  *
  * `/[org]` is a root-level catch-all, so an org slug and one of our own routes
- * are the same URL, and ours wins. `app/robots.ts` documents the mirror image
- * of this hazard for robots.txt prefixes, and `proxy.ts` for the Clerk matcher;
- * this is the third face of it. Two reasons a segment is listed:
+ * are the same URL, and ours wins. `src/server/robots.ts` documents the mirror
+ * image of this hazard for robots.txt prefixes; this is the other face of it.
+ * Two reasons a segment is listed:
  *
  *   - **robots.txt forbids everything under it** (`/api/`, `/dashboard/`,
  *     `/settings/`, `/dev/`, `/sign-in/`, `/sign-up/`). Submitting a URL our
@@ -110,7 +113,7 @@ export type SitemapSkillRow = {
  * submitting.
  *
  * `tests/sitemap-entries.test.ts` asserts this covers every prefix
- * `app/robots.ts` disallows, so a new rule there fails the test rather than
+ * `src/server/robots.ts` disallows, so a new rule there fails the test rather than
  * silently contradicting the sitemap.
  */
 export const RESERVED_ROOT_SEGMENTS: ReadonlySet<string> = new Set([
@@ -132,14 +135,17 @@ export const RESERVED_ROOT_SEGMENTS: ReadonlySet<string> = new Set([
   // Listed for the same reason as `site`: it is a namespace, not a single
   // page, so an org named `skills` would collide at every depth under it.
   "skills",
+  // TanStack Start's data calls. No GitHub org can contain `_`, so nothing
+  // is dropped; it is listed because robots.txt disallows it.
+  "_serverFn",
 ]);
 
 /**
  * Pages with no catalog data behind them. No `lastModified`: their content is
  * this repo's source, so the only honest value would be a deploy timestamp,
- * and a build-time `new Date()` would mark them modified on every unrelated
+ * and a deploy-time `new Date()` would mark them modified on every unrelated
  * deploy. `/compare` appears in its bare form only, never with the `?skills=`
- * query `app/robots.ts` disallows.
+ * query `src/server/robots.ts` disallows.
  */
 const STATIC_PATHS = [
   "/add",
@@ -158,7 +164,7 @@ const CATALOG_ROOT_PATHS = [
   "/official",
   CATEGORIES_PATH,
   // One per category. Derived from CATEGORY_KEYS rather than listed, so the
-  // sitemap and `generateStaticParams` on `app/(main)/skills/[category]` can
+  // sitemap and the `/skills/$category` route (which 404s an unknown key) can
   // never disagree about which categories exist — adding a key to
   // convex/lib/categories.ts submits its page without a second edit here.
   ...CATEGORY_KEYS.map(categoryHref),
@@ -255,11 +261,11 @@ export const SITEMAP_SOURCE_SPLITS = ["b", "e", "j", "n", "s"] as const;
  * Curated (official) skills are always listed. Their pages stay live, linked
  * from their repo and org pages, and indexable: nothing is noindexed.
  *
- * Why (Dec 2026): Vercel paused the site at its spend cap, mostly on ISR
- * writes, and every skill page a crawler opens is rebuilt about once a day
- * (plans/010-skill-page-cache.md). Listing all ~103k skills would hand Google
- * ~75k long-tail pages to crawl at that cost. Matches the AI floor
- * (convex/lib/aiFloor.ts), ~28k skills on Dec 7 2026.
+ * Why (Dec 2026, on Next and Vercel): Vercel paused the site at its spend cap,
+ * mostly on ISR writes, and every skill page a crawler opened was rebuilt
+ * about once a day (plans/010-skill-page-cache.md). Listing all ~103k skills
+ * would hand Google ~75k long-tail pages to crawl at that cost. Matches the AI
+ * floor (convex/lib/aiFloor.ts), ~28k skills on Dec 7 2026.
  *
  * Set it to 0 once plan 010 Parts A and B land and a crawl of an unchanged
  * page no longer costs a rebuild. The split into files above is sized for the
@@ -296,7 +302,7 @@ export function buildSitemapEntries(
   rows: readonly SitemapSkillRow[],
   baseUrl: string,
   { sitePages = true }: { sitePages?: boolean } = {},
-): MetadataRoute.Sitemap {
+): SitemapEntry[] {
   // Keyed on the finished path, so the `/site/` decision is made once per row
   // by `lib/skill-urls.ts` and never re-derived. Insertion order is the
   // caller's, and Map preserves it.
@@ -304,7 +310,7 @@ export function buildSitemapEntries(
   const orgPaths = new Map<string, number | undefined>();
   let catalogLastModified: number | undefined;
 
-  const skillEntries: MetadataRoute.Sitemap = [];
+  const skillEntries: SitemapEntry[] = [];
 
   const entry = (path: string, lastModified: number | undefined) => ({
     url: absoluteUrl(baseUrl, path),

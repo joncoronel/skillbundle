@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import {
   useInfiniteQuery,
@@ -60,7 +58,7 @@ interface UseCatalogSearchOptions {
  *
  * IMPORTANT: useInfiniteQuery's observer reads Date.now() during render, so
  * this hook must only run in components mounted AFTER hydration — i.e. inside
- * the active state, never in the statically-prerendered entry state (same
+ * the active state, never in the server-rendered entry state (same
  * constraint as PopularList's useHydrated gate in default-skills-list.tsx).
  * The debounce lives with the caller (useDebouncedQueryValue) so the parent
  * can derive spinner/settled state from the same cache keys — see

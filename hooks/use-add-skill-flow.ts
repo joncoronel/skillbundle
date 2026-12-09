@@ -1,5 +1,3 @@
-"use client";
-
 /**
  * The add-skill sequencing, owned once.
  *

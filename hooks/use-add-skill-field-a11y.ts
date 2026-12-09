@@ -1,10 +1,8 @@
-"use client";
-
 /**
  * The accessibility contract shared by the add-skill surfaces.
  *
  * `/add` (components/add-skill/add-skill-flow.tsx) and the admin form
- * (app/(main)/dev/add-skill/add-skill-form.tsx) share their state machine
+ * (src/pages/dev/add-skill/add-skill-form.tsx) share their state machine
  * (`useAddSkillFlow`) and their copy helpers, but each writes its own markup —
  * different labels, layout, blocked reasons, and a signed-out branch only one of
  * them has. That divergence is fine and is why there is no shared

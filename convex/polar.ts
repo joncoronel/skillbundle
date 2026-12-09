@@ -14,7 +14,7 @@ import { parseCheckoutRequest } from "./lib/checkout";
 // Product IDs are read from env so each environment uses its own Polar
 // products without hardcoding: dev/local → sandbox IDs, prod → production IDs.
 // Set POLAR_PRO_MONTHLY_PRODUCT_ID / POLAR_PRO_YEARLY_PRODUCT_ID on each Convex
-// deployment. The frontend mirrors these as NEXT_PUBLIC_* in pricing-content.tsx.
+// deployment. The frontend mirrors these as VITE_* in pricing-content.tsx.
 const products = {
   proMonthly: process.env.POLAR_PRO_MONTHLY_PRODUCT_ID!,
   proYearly: process.env.POLAR_PRO_YEARLY_PRODUCT_ID!,
@@ -87,7 +87,7 @@ export const polar: Polar<DataModel, typeof products> = new Polar(
 type UserInfo = { userId: Id<"users">; email: string };
 
 // Replaces the component's `generateCheckoutLink`; called from
-// `ProCheckoutButton` in app/(main)/pricing/pricing-cards.tsx. The validator
+// `ProCheckoutButton` in src/pages/pricing/pricing-cards.tsx. The validator
 // takes only a product id and the two URLs, so a caller adding `trialInterval`,
 // `metadata` or `subscriptionId` fails validation.
 export const generateCheckoutLink = action({

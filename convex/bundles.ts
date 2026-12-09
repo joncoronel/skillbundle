@@ -339,9 +339,10 @@ export const updateBundleVisibility = mutation({
     //
     // `updatedAt` is NOT optional here, though it looks like a no-op field on a
     // boolean flip. The bundle page builds its OG image URL as
-    // `/bundle/:id/og/:updatedAt` (page.tsx), so this timestamp IS the social
-    // card's cache key, and the card is cached for a day fresh plus a day
-    // stale-while-revalidate on top of a `cacheLife("days")` data-cache entry.
+    // `/bundle/:id/og/:updatedAt` (src/routes/_main/bundle/$id.tsx), so this
+    // timestamp IS the social card's cache key, and the card is cached in
+    // Workers Cache for a day fresh plus a day stale-while-revalidate
+    // (src/server/og-response.ts).
     // Without the stamp:
     //   - closing a bundle does not revoke its card, so everyone holding the
     //     link — precisely the people just cut off — keeps seeing its name,

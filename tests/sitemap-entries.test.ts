@@ -4,7 +4,7 @@
  * Pure function — no Convex runtime needed. The route (lib/sitemap-files.ts) is a
  * thin wrapper around it, so this covers the parts a broken sitemap fails
  * silently on: URL shape per source type, the `lastmod` rollup onto directory
- * pages, and agreement with app/robots.ts about what may be listed.
+ * pages, and agreement with src/server/robots.ts about what may be listed.
  */
 import { test, expect, describe } from "vitest";
 import {
@@ -14,7 +14,7 @@ import {
   SITEMAP_SOURCE_SPLITS,
   type SitemapSkillRow,
 } from "../lib/sitemap-entries";
-import robots from "../app/robots";
+import robots from "../src/server/robots";
 import { CATEGORY_KEYS } from "../convex/lib/categories";
 import { categoryHref } from "../lib/skill-urls";
 import { SKILL_TAB_IDS } from "../lib/skill-urls";
@@ -66,8 +66,9 @@ describe("URL shapes", () => {
   });
 
   test("path segments are encoded, so no slug can break the XML", () => {
-    // Defence in depth beneath the routability filter: Next interpolates `url`
-    // into <loc> unescaped, so raw markup would invalidate the whole file.
+    // Defence in depth beneath the routability filter: Next interpolated
+    // `url` into <loc> unescaped (lib/sitemap-files.ts escapes now), and raw
+    // markup would invalidate the whole file.
     for (const url of urls([{ source: "owner/repo", skillId: "a.b_c-d" }])) {
       expect(url).not.toMatch(/[<>&"]/);
     }
@@ -277,17 +278,14 @@ describe("lastModified", () => {
 });
 
 describe("agreement with robots.txt", () => {
-  // Derived from app/robots.ts rather than hand-copied, so adding a disallow
+  // Derived from src/server/robots.ts rather than hand-copied, so adding a disallow
   // rule there without teaching the sitemap about it fails here. The previous
   // version of this test duplicated the list and fed it only synthetic rows,
   // which is why it passed while the real build shipped 10 `/api/git*` URLs
   // that robots.txt forbids.
   const wildcardDisallows = (() => {
-    const { rules } = robots();
-    const list = Array.isArray(rules) ? rules : [rules];
-    const wildcard = list.find((r) => r.userAgent === "*");
-    const disallow = wildcard?.disallow ?? [];
-    return Array.isArray(disallow) ? disallow : [disallow];
+    const wildcard = robots().rules.find((r) => r.userAgent.includes("*"));
+    return wildcard?.disallow ?? [];
   })();
 
   // Google's matching rules: a prefix match where `*` is any run of characters
@@ -437,20 +435,24 @@ describe("split into files", () => {
 describe("sitemap file routes", () => {
   test("every file in SITEMAP_FILES has a route that serves it, and no extra ones exist", async () => {
     const { readdirSync, readFileSync } = await import("node:fs");
-    const dirs = readdirSync("app").filter((d) => /^sitemap-\d+\.xml$/.test(d));
-    expect(dirs.sort()).toEqual(
-      SITEMAP_FILES.map((_, id) => `sitemap-${id}.xml`).sort(),
+    // TanStack file routes: src/routes/(meta)/sitemap-<id>[.]xml.ts.
+    const routesDir = "src/routes/(meta)";
+    const files = readdirSync(routesDir).filter((f) =>
+      /^sitemap-\d+\[\.\]xml\.ts$/.test(f),
+    );
+    expect(files.sort()).toEqual(
+      SITEMAP_FILES.map((_, id) => `sitemap-${id}[.]xml.ts`).sort(),
     );
     // Each route must serve its own id, not a copy-pasted neighbour's.
-    for (const dir of dirs) {
-      const id = dir.match(/\d+/)![0];
-      expect(readFileSync(`app/${dir}/route.ts`, "utf8")).toContain(
-        `sitemapFileResponse(${id})`,
-      );
+    for (const file of files) {
+      const id = file.match(/\d+/)![0];
+      const source = readFileSync(`${routesDir}/${file}`, "utf8");
+      expect(source).toContain(`"/(meta)/sitemap-${id}.xml"`);
+      expect(source).toContain(`sitemapFile(${id})`);
     }
   });
 
-  test("the XML escapes what Next's serializer would not", async () => {
+  test("the XML escapes special characters in URLs", async () => {
     const { toUrlsetXml } = await import("../lib/sitemap-files");
     const xml = toUrlsetXml([
       { url: `${BASE}/a?b=1&c=<2>`, lastModified: new Date(JAN) },

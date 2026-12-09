@@ -19,7 +19,7 @@ import { fetchRelayToken } from "./lib/skillsAuth";
  * The cached token, for actions about to call skills.sh.
  *
  * internalQuery, never a public one: the return value is a bearer credential
- * carrying our Vercel team and project identity.
+ * carrying the identity of the Vercel team and project that minted it.
  *
  * Returns null unless a real token is present, so a row that exists only to
  * hold failure history can never be mistaken for a credential.
@@ -116,7 +116,8 @@ export const recordOidcRejected = internalMutation({
 });
 
 /**
- * Pull a fresh OIDC token from the site relay and cache it.
+ * Pull a fresh OIDC token from the relay (`skills-token-relay/`) and cache
+ * it.
  *
  * Runs on its own hourly cron (see crons.ts, which explains why hourly and not
  * the docs' 12h lifetime). Best-effort by design: a failure is recorded and

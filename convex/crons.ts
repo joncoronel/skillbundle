@@ -35,8 +35,9 @@ if (process.env.CRONS_ENABLED === "true") {
     {},
   );
 
-  // Hourly: pull a fresh Vercel OIDC token from the site relay for the
-  // skills.sh API (convex/skillsAuth.ts).
+  // Hourly: pull a fresh Vercel OIDC token from the relay for the skills.sh
+  // API (convex/skillsAuth.ts). The relay is skills-token-relay/, a single
+  // Vercel function; see convex/lib/skillsAuth.ts.
   //
   // Hourly because the runtime token lives TWO hours, not the ~12 the Vercel
   // docs state. Measured Aug 12 2026 against a real deployment: `exp - iat` is

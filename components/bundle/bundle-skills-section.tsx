@@ -1,7 +1,5 @@
-"use client";
-
 import { useId, useMemo, useState, type ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon, PencilEdit02Icon } from "@hugeicons/core-free-icons";
 import {

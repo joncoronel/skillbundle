@@ -1,15 +1,13 @@
-import "server-only";
-import { notFound } from "next/navigation";
 import { SkillSection } from "@/components/skill-section";
 import {
   SkillStatsLive,
   StatsFiguresSkeleton,
 } from "@/components/skill-stats-live";
 import { SkillTabEmpty } from "@/components/skill-tab-empty";
-import { loadSkill } from "@/lib/skill-cache";
 
 /**
- * The Stats tab's body: the full install history chart, promoted from the
+ * The Stats tab's body, given its data (src/lib/skill-routes.tsx loads it):
+ * the full install history chart, promoted from the
  * dialog the record card used to open. The dialog capped it at 672px and made
  * it a detour; here it gets the whole page width and a URL.
  *
@@ -25,16 +23,16 @@ import { loadSkill } from "@/lib/skill-cache";
  * than a "should I depend on this" one, which is exactly what makes it belong
  * here and not there.
  */
-export async function SkillStatsTab({
+export function SkillStatsTabView({
   source,
   skillId,
+  isGitHubOnly,
 }: {
   source: string;
   skillId: string;
+  isGitHubOnly: boolean;
 }) {
-  const skill = await loadSkill(source, skillId);
-  if (!skill) notFound();
-
+  const skill = { isGitHubOnly };
   return (
     <SkillSection
       id="stats"
@@ -62,7 +60,8 @@ export async function SkillStatsTab({
   );
 }
 
-/** Suspense fallback and `loading.tsx` body for the Stats tab. */
+/** The Stats tab's loading skeleton: its route's `pendingComponent`, and the
+ *  tab body in `SkillLayoutPending` (src/lib/skill-routes.tsx). */
 export function SkillStatsTabSkeleton() {
   return (
     <SkillSection

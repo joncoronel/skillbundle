@@ -1,11 +1,8 @@
-"use client";
-
 import { createContext, use, useCallback, useMemo } from "react";
 import { useQueryStates } from "nuqs";
 import {
   homeParamParsers,
   homeParamUrlKeys,
-  HOME_PARAM_DEFAULTS,
   type HomeParams,
   type CatalogSortValue,
 } from "@/lib/search-params";
@@ -172,11 +169,8 @@ function buildExplorerState(
   };
 }
 
-/**
- * Live provider — nuqs-backed. Reading search params (useSearchParams under
- * the hood) makes this subtree dynamic under Cache Components, so the page
- * wraps it in Suspense with a fallback on ExplorerStaticProvider below.
- */
+/** The explorer's state, read from and written to the URL's search params
+ *  through nuqs. */
 export function ExplorerStateProvider({
   children,
 }: {
@@ -198,31 +192,11 @@ export function ExplorerStateProvider({
   return <ExplorerStateContext value={value}>{children}</ExplorerStateContext>;
 }
 
-const noopSet = () => {};
-// Module-level so the static shell's context value is render-stable.
-const STATIC_STATE = buildExplorerState(HOME_PARAM_DEFAULTS, noopSet);
-
-/**
- * Static-shell provider — the no-params entry state (derived from the parsers)
- * with noop setters, and no search-params read, so the page's Suspense
- * fallback prerenders the exact idle UI. After hydration React swaps in the
- * live provider — identical when no params are set, so no visible flash.
- */
-export function ExplorerStaticProvider({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return (
-    <ExplorerStateContext value={STATIC_STATE}>{children}</ExplorerStateContext>
-  );
-}
-
 export function useExplorerState(): ExplorerState {
   const ctx = use(ExplorerStateContext);
   if (!ctx) {
     throw new Error(
-      "useExplorerState must be used inside ExplorerStateProvider / ExplorerStaticProvider",
+      "useExplorerState must be used inside ExplorerStateProvider",
     );
   }
   return ctx;

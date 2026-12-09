@@ -1,5 +1,3 @@
-"use client";
-
 import { useId, useRef } from "react";
 import { motion, useMotionValueEvent } from "motion/react";
 import {

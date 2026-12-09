@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Album02Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
@@ -16,10 +14,7 @@ import {
   useSelectedSkills,
   type SelectedSkill,
 } from "@/lib/bundle-selection";
-
-function plural(n: number) {
-  return n === 1 ? "" : "s";
-}
+import { plural } from "@/lib/utils";
 
 /**
  * Client island for a catalog listing's skill rows. Renders the selectable rows
@@ -94,15 +89,15 @@ export function CatalogSkillList({
     if (added === 0) {
       if (skippedForCap > 0) {
         toast({
-          title: `Bundle is full: couldn't add ${skippedForCap} skill${plural(skippedForCap)}`,
+          title: `Bundle is full: couldn't add ${plural(skippedForCap, "skill")}`,
         });
       }
       return;
     }
     const title =
       skippedForCap > 0
-        ? `Added ${added} skill${plural(added)} · ${skippedForCap} skipped (bundle full)`
-        : `Added ${added} skill${plural(added)}`;
+        ? `Added ${plural(added, "skill")} · ${skippedForCap} skipped (bundle full)`
+        : `Added ${plural(added, "skill")}`;
     const id = toast({
       title,
       action: {
@@ -120,7 +115,7 @@ export function CatalogSkillList({
     const removed = selectedInList;
     removeMany(skills.map((s) => ({ source: s.source, skillId: s.skillId })));
     const id = toast({
-      title: `Removed ${removed} skill${plural(removed)}`,
+      title: `Removed ${plural(removed, "skill")}`,
       action: {
         label: "Undo",
         onClick: () => {
@@ -137,7 +132,7 @@ export function CatalogSkillList({
         <span className="text-sm text-muted-foreground tabular-nums">
           {selectedInList > 0
             ? `${selectedInList} of ${total} in your bundle`
-            : `${total} skill${plural(total)} ${scopeLabel}`}
+            : `${plural(total, "skill")} ${scopeLabel}`}
         </span>
         {allSelected ? (
           <Button

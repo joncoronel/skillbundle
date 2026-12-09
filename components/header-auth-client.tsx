@@ -1,16 +1,14 @@
-"use client";
-
-import Link from "next/link";
-import { useAuth } from "@clerk/nextjs";
+import Link from "@/components/link";
+import { useAuth } from "@clerk/react";
 import { UserMenu } from "@/components/auth/user-menu";
 import { Button } from "@/components/ui/cubby-ui/button";
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
 import { cn } from "@/lib/utils";
 
-// Fully client-side auth state. Reading auth on the server (cookies) would mark
-// every route under the shared layout as dynamic, which blocks the static/ISR
-// generation the skill and listing pages rely on. Clerk hydrates auth on the
-// client, so we render a placeholder until it's loaded.
+// Fully client-side auth state. Clerk runs only in the browser: the server
+// never reads a session, because that would make every page per-visitor and
+// uncacheable (docs/architecture.md §1). So we render a placeholder until
+// Clerk has loaded.
 export function HeaderAuthClient() {
   const { isSignedIn, isLoaded } = useAuth();
 

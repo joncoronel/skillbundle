@@ -1,5 +1,3 @@
-import "server-only";
-import { notFound } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/cubby-ui/button";
@@ -11,7 +9,7 @@ import {
   AuditReportList,
   worstAuditStatus,
 } from "@/components/skill-audit-section";
-import { loadAudits, loadSkill } from "@/lib/skill-cache";
+import type { loadAudits } from "@/lib/skill-cache";
 import { formatDate } from "@/lib/utils";
 import { externalSkillUrl } from "@/lib/skill-urls";
 
@@ -27,20 +25,21 @@ import { externalSkillUrl } from "@/lib/skill-urls";
  * itself the answer a maintainer came for. The empty state says which of the
  * two reasons applies: the partners have not got to it, or they cannot,
  * because the skill is not on skills.sh at all.
+ *
+ * Given its data; src/lib/skill-routes.tsx loads it.
  */
-export async function SkillSecurityTab({
+export function SkillSecurityTabView({
   source,
   skillId,
+  isGitHubOnly,
+  audits,
 }: {
   source: string;
   skillId: string;
+  isGitHubOnly: boolean;
+  audits: Awaited<ReturnType<typeof loadAudits>>;
 }) {
-  const [skill, audits] = await Promise.all([
-    loadSkill(source, skillId),
-    loadAudits(source, skillId),
-  ]);
-  if (!skill) notFound();
-
+  const skill = { isGitHubOnly };
   const hasAudits = audits !== null && audits.length > 0;
   // Newest audit across providers. The date answers "did anyone look at the
   // current file?", which is the second question after the verdict itself.
@@ -124,7 +123,8 @@ export async function SkillSecurityTab({
   );
 }
 
-/** Suspense fallback and `loading.tsx` body for the Security tab. */
+/** The Security tab's loading skeleton: its route's `pendingComponent`, and the
+ *  tab body in `SkillLayoutPending` (src/lib/skill-routes.tsx). */
 export function SkillSecurityTabSkeleton() {
   return (
     <SkillSection

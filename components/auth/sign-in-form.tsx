@@ -1,9 +1,7 @@
-"use client";
-
 import * as React from "react";
-import { useSignIn } from "@clerk/nextjs";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useSignIn } from "@clerk/react";
+import Link from "@/components/link";
+import { useNavigate } from "@tanstack/react-router";
 import { Input } from "@/components/ui/cubby-ui/input";
 import { useResendTimer } from "@/hooks/use-resend-timer";
 import { track } from "@/lib/analytics";
@@ -39,27 +37,8 @@ export function SignInForm() {
   // The send-failure path lands on the verify screen without a code actually
   // sent — track it so the heading doesn't claim "we sent a code".
   const [sendFailed, setSendFailed] = React.useState(false);
-  const { countdown, startTimer, resetTimer } = useResendTimer();
-  const router = useRouter();
-
-  // Cache Components keeps this route mounted via React Activity on navigation,
-  // which otherwise preserves input values and transient auth state between
-  // visits. Clear everything when the route becomes hidden.
-  React.useLayoutEffect(() => {
-    return () => {
-      setEmail("");
-      setPassword("");
-      setCode("");
-      setVerifying(false);
-      setFlowError(null);
-      setSendFailed(false);
-      // Reset the resend countdown too: its interval is cleaned up on hide, but
-      // the number would otherwise survive frozen — and the send-failure path
-      // doesn't restart it, so a revisit could show a dead, permanently
-      // disabled "resend code (N)".
-      resetTimer();
-    };
-  }, [resetTimer]);
+  const { countdown, startTimer } = useResendTimer();
+  const navigate = useNavigate();
 
   const identifierError = errors?.fields?.identifier;
   const passwordError = errors?.fields?.password;
@@ -80,7 +59,7 @@ export function SignInForm() {
         // email code first. Tracking at `submit` instead would count the second
         // kind before it succeeded.
         track("signin_completed");
-        navigateAfterAuth(router, decorateUrl);
+        navigateAfterAuth((href) => void navigate({ href }), decorateUrl);
       },
     });
   };
