@@ -495,7 +495,21 @@ unchanged. Order:
    skill-tab rate limit, and the robots/sitemap bypass.
 3. Point the domain at the Worker. Keep Vercel deployable for a week so you can
    roll back.
-4. Port the `vercel-ignore-build` rule to the Cloudflare build or CI, then
+4. Sign in once with Google on the real domain and check the URL you land on
+   has no `__clerk_handshake=` parameter. On the workers.dev build (Clerk's
+   development instance) every sign-in landed on
+   `/?__clerk_handshake=<token>`: a unique URL, so a cache miss (0.9s against
+   0.1s, measured Dec 9 2026) and a stray cached copy per sign-in. Next never
+   showed it because Clerk's middleware redirects that parameter away; the
+   Start app runs Clerk only in the browser, which drops it after the page
+   loads. Clerk's server code says production carries the handshake in a
+   cookie instead, so it should not appear. If it does, make `src/server.ts`
+   redirect any URL with `__clerk_handshake`, `__clerk_handshake_nonce` or
+   `__clerk_help` to the same URL without them (keep `__clerk_db_jwt`), with
+   `no-store`. That is safe: clerk-js removes those three itself and says a
+   browser-only app doesn't need them (`#clearClerkQueryParams` in
+   `packages/clerk-js/src/core/clerk.ts`).
+5. Port the `vercel-ignore-build` rule to the Cloudflare build or CI, then
    remove Vercel.
 
 Nothing in Phase 0 or 1 touches production, so the spike can run while the

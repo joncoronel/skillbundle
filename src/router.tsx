@@ -52,11 +52,11 @@ export function getRouter() {
     // Plain-string search params, as on Next (see src/lib/plain-search.ts).
     parseSearch: parsePlainSearch,
     stringifySearch: stringifyPlainSearch,
-    // URLs no route matches (including the ones not ported yet). Same page as
-    // the (main) layout's 404, in the same chrome.
     // Every route's error boundary: Next's error.tsx bodies, inside the
     // layout, with "Try again" re-running the loaders (src/lib/route-errors.tsx).
     defaultErrorComponent: DefaultRouteError,
+    // URLs no route matches (including the ones not ported yet). Same page as
+    // the (main) layout's 404, in the same chrome.
     defaultNotFoundComponent: () => (
       <MainLayout>
         <NotFound />
