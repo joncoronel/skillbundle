@@ -842,11 +842,9 @@ export default defineSchema({
   }),
 
   // Single-row cache for the Vercel OIDC token skills.sh wants (see
-  // convex/skillsAuth.ts). Convex can't mint one itself, so it pulled a fresh
-  // token from the site's /api/skills-token relay hourly (the runtime token
-  // lives 2h) and parked it here for the upstream calls in between. The relay
-  // existed only on Vercel and is gone since the move to Workers (Dec 2026),
-  // so no new token arrives and the calls use the legacy API key.
+  // convex/skillsAuth.ts). Convex can't mint one itself, so it pulls a fresh
+  // token from our Vercel relay (skills-token-relay/) hourly (the runtime
+  // token lives 2h) and parks it here for the upstream calls in between.
   //
   // `token` is a bearer credential: it must never be returned from a public
   // query or logged.

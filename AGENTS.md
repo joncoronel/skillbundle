@@ -25,6 +25,9 @@ ideas get lost in chat.
   see docs/architecture.md §17
 - `pnpm purge:staging` / `pnpm purge:production` — purge a Worker's whole
   cache (emergencies)
+- `pnpm deploy:relay` — deploy `skills-token-relay/`, the one Vercel function
+  that mints the skills.sh OIDC token for Convex (its README.md). Not part of
+  the site; it deploys only by hand
 - `pnpm lint` — ESLint
 - `pnpm typecheck` — TypeScript
 - `pnpm test` — Unit tests (vitest, `tests/**/*.test.ts` — Convex backend logic)
@@ -47,7 +50,8 @@ message if a public value the code uses is missing, if `.env.local` holds a
 **Docs-, test- and tooling-only pushes do not deploy.** Workers Builds' build
 watch paths (Cloudflare dashboard → the production Worker → Settings → Build)
 skip a push when every changed file is `*.md`, or is under `tests/`, `e2e/`,
-`plans/` or `reviews/` or `.github/`. If the app ever reads a `.md` file or
+`plans/`, `reviews/`, `.github/` or `skills-token-relay/` (which deploys to
+Vercel by hand). If the app ever reads a `.md` file or
 imports from one of those folders, narrow those paths first, or the change
 will never ship. `convex/` changes still build (but Convex itself deploys by
 hand).

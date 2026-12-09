@@ -282,9 +282,10 @@ Two POST server functions run per request, never cached:
 Components import both directly (`~/server/signed-out-repo-match`,
 `~/server/settings-actions`).
 
-There is no `/api/skills-token`. The Vercel OIDC relay for the skills.sh sync
-only worked on Vercel, so the sync runs on the legacy skills.sh key. See
-"skills.sh tokens after leaving Vercel" in docs/tanstack-start-migration.md.
+The site has no `/api/skills-token`. The Vercel OIDC relay for the skills.sh
+sync has to run on Vercel, so it is its own one-function Vercel project,
+`skills-token-relay/`, deployed by hand with `pnpm deploy:relay` (its
+README.md).
 
 ### OG images
 
@@ -1114,6 +1115,7 @@ There are two Workers, built from the same code (`wrangler.jsonc`):
 | `pnpm deploy:staging`                          | Build, carry the previous release's files, `wrangler deploy` (staging) |
 | `pnpm deploy:production`                       | The same for the production Worker                                     |
 | `pnpm purge:staging` / `pnpm purge:production` | Purge that Worker's whole cache (emergencies)                          |
+| `pnpm deploy:relay`                            | Deploy `skills-token-relay/` (the skills.sh OIDC relay) to Vercel      |
 | `npx convex dev` / `npx convex deploy`         | Convex runs and deploys separately; production deploys are by hand     |
 
 **Environment variables** follow TanStack Start's and Cloudflare's docs. The

@@ -116,9 +116,8 @@ export const recordOidcRejected = internalMutation({
 });
 
 /**
- * Pull a fresh OIDC token from the relay and cache it. The relay went away
- * with the move off Vercel (see `convex/lib/skillsAuth.ts`), so this now
- * records a failure each run and the calls use the legacy key.
+ * Pull a fresh OIDC token from the relay (`skills-token-relay/`) and cache
+ * it.
  *
  * Runs on its own hourly cron (see crons.ts, which explains why hourly and not
  * the docs' 12h lifetime). Best-effort by design: a failure is recorded and

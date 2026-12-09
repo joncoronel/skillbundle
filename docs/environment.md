@@ -156,12 +156,12 @@ Set on each Convex deployment; add `--prod` for production.
   refuses to follow redirects, since a hop would forward the secret to
   wherever it points, so a non-canonical URL fails every call rather than
   silently working.
-- `SKILLS_TOKEN_URL`, `SKILLS_TOKEN_SECRET`: no longer useful. They pointed
-  the sync at the site's `/api/skills-token` relay, which minted a Vercel
-  OIDC token for skills.sh. The relay only worked on Vercel and is gone, so
-  every call runs on `SKILLS_SH_API_KEY`; keep that set. See
-  `convex/lib/skillsAuth.ts` and "skills.sh tokens after leaving Vercel" in
-  docs/tanstack-start-migration.md.
+- `SKILLS_TOKEN_URL`, `SKILLS_TOKEN_SECRET` (production only): the Vercel
+  OIDC relay, `https://skillbundle-jon-dev.vercel.app/api/skills-token`
+  (`skills-token-relay/`), and the secret it checks, which must match
+  `SKILLS_TOKEN_SECRET` on that Vercel project. If the relay fails, calls fall
+  back to `SKILLS_SH_API_KEY`, so keep that set too. See
+  `convex/lib/skillsAuth.ts`.
 - `CRONS_ENABLED`: set to `true` on production only. Cron jobs (skill sync,
   leaderboards) are skipped unless this is `true`, so dev deployments don't run
   the sync. Populate a dev deployment on demand with

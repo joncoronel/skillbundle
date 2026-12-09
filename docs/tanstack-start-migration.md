@@ -1255,13 +1255,19 @@ Two things to check first:
   not allowed. Keeping Pro for this alone costs $20/mo, which wipes out most of
   the saving.
 
-So the order is:
+The plan was to stay on the legacy key and build the mini project only if
+skills.sh retired it.
 
-1. Run on the legacy key.
-2. Ask skills.sh whether that key is supported long term, or whether they have
-   another auth method for callers off Vercel.
-3. Build the mini project only if the key is going away, and choose its plan
-   then.
+**Done instead, Dec 9 2026, the day of the switch.** The relay is
+`skills-token-relay/`, a dependency-free function (it reads the token from the
+`x-vercel-oidc-token` header Vercel sends every function call), deployed by
+hand with `pnpm deploy:relay` to the **same** Vercel project the Next app used.
+That keeps the token's `sub` unchanged, so the "will skills.sh accept a new
+project" question never came up. The project's Git connection was removed so
+pushes don't build this repo there. Production Convex's `SKILLS_TOKEN_URL` is
+`https://skillbundle-jon-dev.vercel.app/api/skills-token`; after the switch,
+a manual `refreshToken` stored a token and a `syncHot` run used it with no
+rejection. The plan question above still stands.
 
 ## Sources
 

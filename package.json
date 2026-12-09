@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "deploy:staging": "vite build --mode staging && node --env-file-if-exists=.env.local --env-file-if-exists=.env.staging.local scripts/keep-previous-assets.mjs && wrangler deploy",
     "deploy:production": "vite build --mode production && node --env-file=.env.production.local scripts/keep-previous-assets.mjs && wrangler deploy",
+    "deploy:relay": "vercel deploy --prod --cwd skills-token-relay",
     "purge:staging": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.staging.local scripts/purge-workers-cache.mjs",
     "purge:production": "node --env-file=.env.production.local scripts/purge-workers-cache.mjs",
     "lint": "eslint",
