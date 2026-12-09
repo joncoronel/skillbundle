@@ -674,6 +674,27 @@ clears the whole cache in an emergency.
       `NEXT_PUBLIC_OPENPANEL_CLIENT_ID` is empty in `.env.local`, so the
       workers.dev build sends nothing; the switch-over build needs the real
       id.
+- **Fallback font (group E).** On Next, `next/font/local` generated a
+  metric-matched Arial for the sans (DESIGN.md section 3: Arial, generated
+  from the file, never hand-written, straight after the real family). Here
+  `fontaine` (unjs; `FontaineTransform.vite` in `vite.config.mts`) does the
+  same: it reads the `@font-face` in `src/fonts.css`, measures
+  `allo-latin.woff2` and writes an "Allo fallback" face (Arial,
+  `size-adjust` 105.04%, ascent 92.23%, descent 22.96%). Because the stack
+  is a CSS variable, its docs say to name the fallback there by hand
+  (`--font-app-sans: "Allo", "Allo fallback", ...`). The mono face gets
+  none, as on Next (no metrics for Google Sans Code).
+  - Measured in the dev server at 1280px, comparing element positions with
+    Allo against each fallback: home, `/vercel-labs` and pricing now don't
+    move at all (before: up to 4 elements by 1px); a skill page's long
+    SKILL.md still rewraps, 9 elements above the fold moved (before: 23),
+    largest jump 82px (before: 90px).
+  - Allo has optical sizes (large text is drawn tighter) and a fallback can
+    only carry one `size-adjust`, so the match is close at body sizes (0.6%
+    to 1.9% wider at 14-16px) and loose at headings (13.5% wider at 36px+,
+    against 6.9% for Segoe UI). No heading in the pages above rewrapped
+    because of it. Don't hand-tune a second face for headings: DESIGN.md
+    rules out hand-written metrics.
 - **The site's own URL (`SITE_URL`).** Every canonical URL, `og:image`,
   robots.txt and sitemap needs it absolute. Builds read `START_SITE_URL`
   (required, an https origin; in `.env.local`, and a build variable once
@@ -736,6 +757,21 @@ stale-while-revalidate=2592000` for Workers Cache, and `Cache-Control: public,
 max-age=0, must-revalidate` for browsers.
 - **Purge:** `src/routes/api/revalidate.ts` keeps the Next route's request
   contract and purges by tag in batches of 100.
+  - **Dev Convex calls it (group E, Dec 8 2026).** The dev deployment's
+    `SITE_REVALIDATE_URL` points at
+    `https://skillbundle.joncorone.workers.dev/api/revalidate`, with the same
+    `REVALIDATE_SECRET` as the Worker (from `.env.local`). Nothing in Convex
+    changed: `convex/lib/revalidate.ts` already sends the request the route
+    expects. Tested end to end: with two skill pages cached,
+    `npx convex run pageRevalidation:clearNow` for one made only that one
+    miss, and a `{"tag":"skill-sync"}` request with the secret made a cached
+    listing miss; a wrong secret gets 401. Crons don't run on dev, so the
+    10-minute drain doesn't fire there by itself.
+  - **Production stays on Vercel until the switch (group F):** then
+    `npx convex env set SITE_REVALIDATE_URL https://<domain>/api/revalidate --prod`,
+    with the Worker's secret set to production's `REVALIDATE_SECRET`. The
+    URL must be the canonical host: the client refuses redirects so the
+    secret can't follow one.
 - **Each deploy starts the cache empty (tested Dec 8 2026).** As Cloudflare's
   docs say, each Worker version keys its own entries (`cross_version_cache` is
   off). Tested by caching four pages, deploying, and checking every 20s for
@@ -834,8 +870,9 @@ max-age=0, must-revalidate` for browsers.
   up (SKILL.md text and the highlighted code tree), tabs included. That is
   9-21 KB gzipped per page, so it was left alone. If it grows, split the
   heavy fields into an Overview-only query.
-- **Not yet ported:** every other route, OG images, a metric-matched fallback font, OpenPanel, and the e2e
-  suite.
+- **Not yet ported (spike-era list, updated Dec 8 2026):** every route,
+  OG images, the fallback font and OpenPanel are now ported (see "Branch
+  status"). The e2e suite is still to do (group E).
 
 ### Deploying from GitHub (Workers Builds), when we stop deploying by hand
 

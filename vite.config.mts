@@ -4,6 +4,7 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import viteReact from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { FontaineTransform } from "fontaine";
 
 // TanStack Start on Cloudflare Workers (migration branch; see
 // docs/tanstack-start-migration.md). The Next app under `app/` still exists
@@ -94,6 +95,15 @@ export default defineConfig(({ command, mode }) => {
     server: { port: DEV_PORT },
     plugins: [
       ogFonts(),
+      // The metric-matched fallback next/font made on Next: an "Allo
+      // fallback" face, Arial with size-adjust and ascent/descent overrides
+      // measured from the font file at build time, so text keeps its size
+      // while Allo loads. Arial, as DESIGN.md section 3 rules. Font `src`
+      // values in src/fonts.css are relative to it.
+      FontaineTransform.vite({
+        fallbacks: ["Arial"],
+        resolvePath: (path) => `${root}src/${path.replace(/^\.\//, "")}`,
+      }),
       cloudflare({ viteEnvironment: { name: "ssr" } }),
       tanstackStart({ srcDirectory: "src" }),
       viteReact(),

@@ -22,9 +22,12 @@
  * set `font-feature-settings: "clig" 0` on body (not in @font-face, which
  * Chrome ignores).
  *
- * Not yet ported: next/font's metric-matched fallback (size-adjust on a local
- * Arial face), so text can shift slightly when the font arrives. DESIGN.md
- * section 3 explains why Arial and not a local Inter.
+ * "Allo fallback" is generated at build time by fontaine (vite.config.mts):
+ * Arial with size-adjust and ascent/descent overrides measured from
+ * allo-latin.woff2, so text keeps its size while Allo loads. What next/font
+ * did for Open Runde on Next. It is named in --font-app-sans by hand, as
+ * fontaine's docs say to when the font is used through a CSS variable.
+ * DESIGN.md section 3 explains why Arial and not a local Inter.
  */
 @font-face {
   font-family: "Allo";
@@ -36,8 +39,8 @@
 
 :root {
   --font-app-sans:
-    "Allo", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
-    Arial, sans-serif;
+    "Allo", "Allo fallback", system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
   /* Google Sans Code loads from Google Fonts (see __root.tsx). */
   --font-google-sans-code:
     "Google Sans Code", ui-monospace, SFMono-Regular, Menlo, Monaco,

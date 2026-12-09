@@ -19,11 +19,13 @@
  * `revalidateSkillPages` below. Until Dec 2026 a catalog-wide "skill-content"
  * tag did that job, and clearing it rebuilt all ~103k skill pages at once.
  *
- * No-ops unless both env vars are set — they're configured on the PRODUCTION
- * Convex deployment only, so dev syncs never hit the live site. Set with:
+ * No-ops unless both env vars are set. Production points at the live site:
  *   npx convex env set SITE_REVALIDATE_URL https://skillbundle.dev/api/revalidate --prod
  *   npx convex env set REVALIDATE_SECRET <secret> --prod
  * (REVALIDATE_SECRET must match the value set on Vercel.)
+ * Since Dec 8 2026 the DEV deployment points at the TanStack Start Worker on
+ * workers.dev (docs/tanstack-start-migration.md), never at the live site, so
+ * dev syncs clear that copy's cache. Its secret matches the Worker's.
  *
  * `revalidateSiteTag` is best-effort: a failed ping is logged, not thrown,
  * because the sync already succeeded. `revalidateSkillPages` reports the
