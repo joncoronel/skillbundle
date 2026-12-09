@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 // Web app manifest — drives the install/add-to-home-screen experience and the
 // icons Android/Chrome use outside the browser tab. Icons are generated from
-// the brand logo by scripts/generate-icons.js. The dark tile matches app/icon.svg.
+// the brand logo by scripts/generate-icons.js. The dark tile matches src/assets/icon.svg.
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "SkillBundle",

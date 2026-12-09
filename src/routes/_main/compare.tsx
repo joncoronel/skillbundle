@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import Page, { metadata } from "@/app/(main)/compare/page";
+import Page, { metadata } from "~/pages/compare/page";
 import { headFromMetadata } from "~/lib/next-metadata";
 import { ogImageMeta } from "~/lib/og-meta";
 import { staticPageCacheHeaders } from "~/server/cache-headers";
 
-// The Next page (app/(main)/compare/page.tsx), rendered as-is.
+// The Next page (src/pages/compare/page.tsx), rendered as-is.
 export const Route = createFileRoute("/_main/compare")({
   headers: () => staticPageCacheHeaders(),
   head: () => {

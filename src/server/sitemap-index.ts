@@ -7,7 +7,7 @@ import { sitemapFileUrl } from "@/lib/sitemap-files";
  * lib/sitemap-files.ts).
  *
  * It lives at `/sitemap.xml` because that is the URL robots.txt advertises
- * (app/robots.ts) and the one submitted to Search Console in Sep 2026. Keeping
+ * (src/server/robots.ts) and the one submitted to Search Console in Sep 2026. Keeping
  * it there means neither has to change. Next has no built-in sitemap index:
  * `MetadataRoute.Sitemap` only produces `<urlset>`, hence a route handler.
  *

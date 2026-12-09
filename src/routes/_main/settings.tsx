@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import SettingsPage, { metadata } from "@/app/(main)/settings/page";
+import SettingsPage, { metadata } from "~/pages/settings/page";
 import { CustomSettingsPageView } from "@/components/auth/settings/custom-settings-page";
 import { requireSignIn, SignedInOnly } from "~/lib/auth-gates";
 import { headFromMetadata } from "~/lib/next-metadata";
 import { staticPageCacheHeaders } from "~/server/cache-headers";
 
 /**
- * Account settings (app/(main)/settings/page.tsx on Next, rendered as is).
+ * Account settings (src/pages/settings/page.tsx on Next, rendered as is).
  * Signed out goes to sign-in, as proxy.ts did. The session list and revoke
  * run through src/server/settings.ts, which verifies the Clerk token. The
  * shell is the same for everyone, so it's cached like other static pages.

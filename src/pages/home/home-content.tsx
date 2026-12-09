@@ -14,7 +14,7 @@ type HomeFallbackProps = {
  *
  * The hero, search, rail and catalog all live inside SkillExplorer (the
  * discovery surface). It reads search params via nuqs' Next adapter, which
- * suspends during prerendering, so `app/(main)/page.tsx` wraps it in Suspense
+ * suspends during prerendering, so `src/pages/home/page.tsx` wraps it in Suspense
  * with this as the fallback: the identical view under ExplorerStaticProvider
  * (the no-params entry state, derived mechanically from the URL parsers, with
  * noop setters) so the prerendered HTML is the full page. After hydration React

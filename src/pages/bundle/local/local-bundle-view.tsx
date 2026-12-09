@@ -48,8 +48,8 @@ import {
   type LocalBundle,
 } from "@/lib/local-bundles";
 import { localBundleHref } from "@/lib/local-bundles-core";
-import { BundleShell } from "../[id]/loading";
-import { MetadataItems } from "../[id]/bundle-view";
+import { BundleShell } from "../loading";
+import { MetadataItems } from "../bundle-view";
 
 const detailsDialogHandle = createDialogHandle();
 
@@ -149,7 +149,7 @@ function LocalBundleLoaded({ bundle }: { bundle: LocalBundle }) {
     },
   });
 
-  // To app/(main)/error.tsx rather than a loading shell that never ends.
+  // To src/pages/main-error.tsx rather than a loading shell that never ends.
   if (resolved.isError) throw resolved.error;
   if (changesQuery.isError) throw changesQuery.error;
   if (resolved.data === undefined || changes === undefined) {

@@ -1,8 +1,8 @@
 import type { MetadataRoute } from "next";
-import robots from "@/app/robots";
+import robots from "~/server/robots";
 
 /**
- * robots.txt from the Next app's own `robots()` (app/robots.ts, where every
+ * robots.txt from the Next app's own `robots()` (src/server/robots.ts, where every
  * rule and its measurements live), written out as Next writes it
  * (`resolveRobots` in next/dist/build/webpack/loaders/metadata/
  * resolve-route-data.js).

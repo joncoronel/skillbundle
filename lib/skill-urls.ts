@@ -33,7 +33,7 @@ export function isGitHubSource(source: string): boolean {
  * TODO.md, "Search: the indexing gap".
  *
  * `/skills` shadows a GitHub org literally named `skills`, the same root
- * catch-all hazard `app/robots.ts`, `proxy.ts` and `RESERVED_ROOT_SEGMENTS` in
+ * catch-all hazard `src/server/robots.ts`, `proxy.ts` and `RESERVED_ROOT_SEGMENTS` in
  * `lib/sitemap-entries.ts` each document a face of. It is added to that set in
  * the same change, so the sitemap never advertises a URL this route shadows.
  */
@@ -90,7 +90,7 @@ export function skillHref(source: string, skillId: string): string {
 }
 
 /** A skill page's tabs. Each is a route, not client state. A runtime list, not
- *  just a type, so app/robots.ts can block every non-Overview tab and a new
+ *  just a type, so src/server/robots.ts can block every non-Overview tab and a new
  *  tab can't silently stay crawlable. */
 export const SKILL_TAB_IDS = [
   "overview",

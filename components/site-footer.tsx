@@ -3,7 +3,7 @@ import { LogoMark } from "@/components/brand-mark";
 import { SUPPORT_EMAIL } from "@/lib/legal";
 
 /**
- * The site footer, mounted once from `app/(main)/layout.tsx`.
+ * The site footer, mounted once from `src/pages/main-layout.tsx`.
  *
  * A Server Component with no client state, so its links ship in every route's
  * prerendered HTML and stay crawlable. That matters: Clerk, Polar and Google's
@@ -24,7 +24,7 @@ import { SUPPORT_EMAIL } from "@/lib/legal";
  * matches the Sheet's own 400ms curve, so at scroll-bottom the footer settles
  * with the bar instead of dropping 72px when the popup unmounts.
  *
- * `mt-24` is also counted in `<main>`'s min-height in app/(main)/layout.tsx.
+ * `mt-24` is also counted in `<main>`'s min-height in src/pages/main-layout.tsx.
  */
 
 // "Categories" is first because it is the only entry here that leads anywhere

@@ -365,7 +365,7 @@ export function SkillDetailBodyView({
           a boundary is a streaming position, not a separate response, so the
           script is in the same HTML document either way.
 
-          The tab routes get none, deliberately. app/robots.ts disallows them,
+          The tab routes get none, deliberately. src/server/robots.ts disallows them,
           and describing a page you have asked crawlers not to read is work with
           no reader. */}
       <JsonLd data={skillBreadcrumbLd(source, skillId)} />

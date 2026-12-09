@@ -49,7 +49,7 @@ import { CATEGORY_KEYS } from "@/convex/lib/categories";
  *      Next decodes params, so `react%3Acomponents` arrives as
  *      `react:components` and 404s exactly as the raw form would.
  *   2. **Sources whose org collides with one of our own root routes.** The
- *      catalog contains an org literally named `api`, and `app/robots.ts`
+ *      catalog contains an org literally named `api`, and `src/server/robots.ts`
  *      disallows `/api/` — so those URLs were being submitted and forbidden at
  *      the same time. See `RESERVED_ROOT_SEGMENTS`.
  *
@@ -89,7 +89,7 @@ export type SitemapSkillRow = {
  * Root path segments a GitHub org may not occupy in the sitemap.
  *
  * `/[org]` is a root-level catch-all, so an org slug and one of our own routes
- * are the same URL, and ours wins. `app/robots.ts` documents the mirror image
+ * are the same URL, and ours wins. `src/server/robots.ts` documents the mirror image
  * of this hazard for robots.txt prefixes, and `proxy.ts` for the Clerk matcher;
  * this is the third face of it. Two reasons a segment is listed:
  *
@@ -110,7 +110,7 @@ export type SitemapSkillRow = {
  * submitting.
  *
  * `tests/sitemap-entries.test.ts` asserts this covers every prefix
- * `app/robots.ts` disallows, so a new rule there fails the test rather than
+ * `src/server/robots.ts` disallows, so a new rule there fails the test rather than
  * silently contradicting the sitemap.
  */
 export const RESERVED_ROOT_SEGMENTS: ReadonlySet<string> = new Set([
@@ -139,7 +139,7 @@ export const RESERVED_ROOT_SEGMENTS: ReadonlySet<string> = new Set([
  * this repo's source, so the only honest value would be a deploy timestamp,
  * and a build-time `new Date()` would mark them modified on every unrelated
  * deploy. `/compare` appears in its bare form only, never with the `?skills=`
- * query `app/robots.ts` disallows.
+ * query `src/server/robots.ts` disallows.
  */
 const STATIC_PATHS = [
   "/add",

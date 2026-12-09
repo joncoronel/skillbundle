@@ -34,9 +34,9 @@ const skillDetailHandle = createSkillDetailHandle();
 /**
  * Live wrapper: mounts the nuqs-backed explorer state provider around the
  * view. Reading search params makes this subtree dynamic under Cache
- * Components, so app/(main)/page.tsx wraps it in Suspense with a fallback
+ * Components, so src/pages/home/page.tsx wraps it in Suspense with a fallback
  * that renders the same view under ExplorerStaticProvider (the no-params
- * entry state) — see app/(main)/home-content.tsx.
+ * entry state) — see src/pages/home/home-content.tsx.
  */
 export function SkillExplorer(props: SkillExplorerProps) {
   return (

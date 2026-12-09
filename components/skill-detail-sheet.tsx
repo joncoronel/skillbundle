@@ -217,7 +217,7 @@ function SkillDetailBody({ skill }: { skill: SkillData }) {
   // for both before showing anything.
   //
   // Direct Convex queries by design — see the cost note in
-  // app/(main)/compare/compare-content.tsx (CompareColumn) for the cached
+  // src/pages/compare/compare-content.tsx (CompareColumn) for the cached
   // route-handler escape hatch and when it would be worth switching to it.
   const { data: contentData, isPending: contentLoading } = useQuery(
     convexQuery(api.skills.getContent, {

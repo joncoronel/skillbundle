@@ -16,7 +16,7 @@ import { sourceOwner } from "./seo";
  * inside a JSON-LD blob: `metadataBase` applies to Next's own metadata output
  * and this is an opaque script body. A relative `@id` is read as a literal
  * string and the node stops joining up with anything, so every URL below goes
- * through `SITE_URL`. Same requirement that app/robots.ts and lib/sitemap-files.ts
+ * through `SITE_URL`. Same requirement that src/server/robots.ts and lib/sitemap-files.ts
  * carry, for the same reason.
  *
  * ── Why SoftwareSourceCode and not SoftwareApplication ────────────────────

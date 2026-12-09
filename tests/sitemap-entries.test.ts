@@ -4,7 +4,7 @@
  * Pure function — no Convex runtime needed. The route (lib/sitemap-files.ts) is a
  * thin wrapper around it, so this covers the parts a broken sitemap fails
  * silently on: URL shape per source type, the `lastmod` rollup onto directory
- * pages, and agreement with app/robots.ts about what may be listed.
+ * pages, and agreement with src/server/robots.ts about what may be listed.
  */
 import { test, expect, describe } from "vitest";
 import {
@@ -14,7 +14,7 @@ import {
   SITEMAP_SOURCE_SPLITS,
   type SitemapSkillRow,
 } from "../lib/sitemap-entries";
-import robots from "../app/robots";
+import robots from "../src/server/robots";
 import { CATEGORY_KEYS } from "../convex/lib/categories";
 import { categoryHref } from "../lib/skill-urls";
 import { SKILL_TAB_IDS } from "../lib/skill-urls";
@@ -277,7 +277,7 @@ describe("lastModified", () => {
 });
 
 describe("agreement with robots.txt", () => {
-  // Derived from app/robots.ts rather than hand-copied, so adding a disallow
+  // Derived from src/server/robots.ts rather than hand-copied, so adding a disallow
   // rule there without teaching the sitemap about it fails here. The previous
   // version of this test duplicated the list and fed it only synthetic rows,
   // which is why it passed while the real build shipped 10 `/api/git*` URLs

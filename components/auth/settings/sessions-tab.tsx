@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useSession } from "@clerk/nextjs";
 import { useQueryClient } from "@tanstack/react-query";
-import { revokeSession } from "@/app/(main)/settings/actions";
+import { revokeSession } from "~/server/settings-actions";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/cubby-ui/button";

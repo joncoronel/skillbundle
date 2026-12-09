@@ -7,7 +7,7 @@ import { useErrorReport } from "@/hooks/use-error-report";
 /**
  * Region-level error boundary for the Convex-backed data sections.
  *
- * Why this exists alongside `app/(main)/error.tsx`: that boundary replaces the
+ * Why this exists alongside `src/pages/main-error.tsx`: that boundary replaces the
  * whole page. These regions are the parts of a page that can fail on their own
  * — a listing, a skill body, a bundle — while the surrounding chrome
  * (breadcrumb, title, actions) is static and perfectly fine. Wrapping just the

@@ -9,7 +9,7 @@ import {
 /**
  * Exactly one visible `<main>` per route.
  *
- * `app/(main)/layout.tsx` owns the landmark for its whole group and pages render
+ * `src/pages/main-layout.tsx` owns the landmark for its whole group and pages render
  * a plain width wrapper inside it. This guards both directions: a page that adds
  * its own `<main>` back nests two, and a route that escapes the layout has none.
  *

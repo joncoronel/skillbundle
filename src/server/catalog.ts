@@ -18,7 +18,7 @@ import { listingCacheHeaders } from "./cache-headers";
  */
 
 /** Home: the 30 most popular skills the explorer opens on
- *  (app/(main)/page.tsx on Next). */
+ *  (src/pages/home/page.tsx on Next). */
 export const getHomePopular = createServerFn({ method: "GET" }).handler(
   async () => {
     const popular = await fetchQuery(api.skills.listPopularSkills, {

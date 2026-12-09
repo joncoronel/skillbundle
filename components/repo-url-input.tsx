@@ -32,7 +32,7 @@ import {
   SIGNED_OUT_UNAVAILABLE,
 } from "@/lib/repo-match";
 import { signInUrl } from "@/components/auth/shared";
-import { analyzeRepoSignedOut } from "@/app/(main)/actions";
+import { analyzeRepoSignedOut } from "~/server/signed-out-repo-match";
 import { Button } from "@/components/ui/cubby-ui/button";
 import { Toggle } from "@/components/ui/cubby-ui/toggle";
 import {

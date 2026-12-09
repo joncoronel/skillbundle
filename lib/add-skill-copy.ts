@@ -1,7 +1,7 @@
 /**
  * User-facing copy for a non-`ok` GitHub preview, shared by the public flow
  * (`components/add-skill/add-skill-flow.tsx`) and the admin form
- * (`app/(main)/dev/add-skill/add-skill-form.tsx`).
+ * (`src/pages/dev/add-skill/add-skill-form.tsx`).
  *
  * The two used to keep hand-written `previewError` switches that had already
  * drifted in wording while describing the same server state, and each

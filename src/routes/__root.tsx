@@ -13,7 +13,7 @@ import { Providers } from "../providers";
 import { RootRouteError } from "../lib/route-errors";
 import { ogImageMeta } from "../lib/og-meta";
 import { SITE_OG_IMAGE } from "@/lib/og/theme";
-import globalsCss from "@/app/globals.css?url";
+import globalsCss from "~/globals.css?url";
 import fontsCss from "../fonts.css?url";
 import alloWoff2 from "../fonts/allo-latin.woff2?url";
 

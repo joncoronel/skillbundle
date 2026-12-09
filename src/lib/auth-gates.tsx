@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { convexQuery } from "@convex-dev/react-query";
 import { api } from "@/convex/_generated/api";
 import { getSafeRedirectUrl, signInUrl } from "@/components/auth/shared";
-import NotFound from "@/app/(main)/not-found";
+import NotFound from "~/pages/not-found";
 
 /**
  * What proxy.ts (Clerk middleware) does on Next, done in the router, since

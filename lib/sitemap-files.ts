@@ -16,7 +16,7 @@ import {
 
 /**
  * The catalog sitemap: every indexable skill page plus the directory pages
- * above them. `app/robots.ts` advertises it.
+ * above them. `src/server/robots.ts` advertises it.
  *
  * ── Why this exists: traffic, not the bill ────────────────────────────────
  *
@@ -42,7 +42,7 @@ import {
  * `changefreq` and `priority` are omitted deliberately: Google ignores both
  * outright, and a wrong `changefreq` is worse than none.
  *
- * One interaction with app/robots.ts, worth knowing before anyone reads a slow
+ * One interaction with src/server/robots.ts, worth knowing before anyone reads a slow
  * Bing crawl as a fault: the wildcard rule there carries `crawlDelay: 10`.
  * Googlebot ignores it (it uses its own Search Console budget), but Bing
  * honours it, and ~18.7k URLs at 10s/request is >50h for one compliant pass.
@@ -136,7 +136,7 @@ import {
  * `/sitemap-<id>.xml` (see `sitemapFileResponse` below for why not
  * `generateSitemaps`): file 0 holds the site's own pages, files 1+ one range of
  * source names each, and `/sitemap.xml` is an index of them
- * (app/sitemap.xml/route.ts). This file was `app/sitemap.ts` until then. The split
+ * (src/server/sitemap-index.ts). This file was `app/sitemap.ts` until then. The split
  * points and their measured sizes live on SITEMAP_FILES in
  * lib/sitemap-entries.ts. Each file walks only its own range, so a day's
  * revalidations still cost one catalog walk in total. At ~1.3 KB per summary

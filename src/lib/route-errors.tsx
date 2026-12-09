@@ -5,8 +5,8 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useQueryErrorResetBoundary } from "@tanstack/react-query";
-import MainError from "@/app/(main)/error";
-import AuthError from "@/app/(auth)/error";
+import MainError from "~/pages/main-error";
+import AuthError from "~/pages/auth/error";
 import { RouteErrorBody } from "@/components/route-error-body";
 
 /**
@@ -20,8 +20,8 @@ import { RouteErrorBody } from "@/components/route-error-body";
  * `_main` layout: the page's own default boundary would catch the error
  * first, and a layout's boundary replaces the layout too.
  *
- *   inside /_auth → app/(auth)/error.tsx, which supplies its own <main>
- *   anywhere else → app/(main)/error.tsx; the main layout supplies <main>
+ *   inside /_auth → src/pages/auth/error.tsx, which supplies its own <main>
+ *   anywhere else → src/pages/main-error.tsx; the main layout supplies <main>
  *   root          → RootRouteError, a last resort for a failure in the
  *                   providers themselves (what app/global-error.tsx was).
  *                   It renders inside the document shell

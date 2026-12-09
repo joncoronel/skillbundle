@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { GET } from "@/app/sitemap.xml/route";
+import { GET } from "~/server/sitemap-index";
 import { staticPageCacheHeaders } from "~/server/cache-headers";
 
-// The sitemap index (app/sitemap.xml/route.ts). It reads nothing, so it
+// The sitemap index (src/server/sitemap-index.ts). It reads nothing, so it
 // changes only with a deploy.
 export const Route = createFileRoute("/(meta)/sitemap.xml")({
   server: {

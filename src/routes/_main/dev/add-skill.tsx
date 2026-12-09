@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
-import { AddSkillForm } from "@/app/(main)/dev/add-skill/add-skill-form";
+import { AddSkillForm } from "~/pages/dev/add-skill/add-skill-form";
 import { AdminOnly, requireSignIn, SignedInOnly } from "~/lib/auth-gates";
 import { staticPageCacheHeaders } from "~/server/cache-headers";
 

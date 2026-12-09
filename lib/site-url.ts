@@ -2,7 +2,7 @@
  * The site's public origin, with no trailing slash.
  *
  * Three consumers need the same answer and two of them cannot get it from
- * `metadataBase`: `app/robots.ts` and `lib/sitemap-files.ts` emit plain text and XML,
+ * `metadataBase`: `src/server/robots.ts` and `lib/sitemap-files.ts` emit plain text and XML,
  * not `<head>` tags, so nothing resolves relative URLs for them — the
  * `Sitemap:` line and every `<loc>` must be absolute or crawlers ignore them.
  * `app/layout.tsx` is the third, and it owns `metadataBase`.

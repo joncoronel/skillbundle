@@ -10,8 +10,8 @@ function focusOnMount(node: HTMLElement | null) {
 }
 
 /**
- * The shared body for the segment error boundaries — `app/(main)/error.tsx` and
- * `app/(auth)/error.tsx`.
+ * The shared body for the segment error boundaries — `src/pages/main-error.tsx` and
+ * `src/pages/auth/error.tsx`.
  *
  * Extracted rather than copy-pasted so the two cannot drift into showing a user
  * two different products for the same condition. `app/global-error.tsx` does

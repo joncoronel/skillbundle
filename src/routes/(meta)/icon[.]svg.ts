@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import svg from "@/app/icon.svg?raw";
+import svg from "~/assets/icon.svg?raw";
 import { staticPageCacheHeaders } from "~/server/cache-headers";
 
-// app/icon.svg (see src/server/static-file.ts).
+// src/assets/icon.svg (see src/server/static-file.ts).
 export const Route = createFileRoute("/(meta)/icon.svg")({
   server: {
     handlers: {

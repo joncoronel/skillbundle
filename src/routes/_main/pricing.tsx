@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import Page, { metadata } from "@/app/(main)/pricing/page";
+import Page, { metadata } from "~/pages/pricing/page";
 import { headFromMetadata } from "~/lib/next-metadata";
 import { ogImageMeta } from "~/lib/og-meta";
 import { staticPageCacheHeaders } from "~/server/cache-headers";
 
-// The Next page (app/(main)/pricing/page.tsx), rendered as-is.
+// The Next page (src/pages/pricing/page.tsx), rendered as-is.
 export const Route = createFileRoute("/_main/pricing")({
   headers: () => staticPageCacheHeaders(),
   head: () => {

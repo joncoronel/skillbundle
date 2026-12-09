@@ -3,7 +3,7 @@
  *
  * `next/og` renders through Satori, which does NOT understand `oklch()`,
  * `color-mix()`, or CSS variables — only literal sRGB values. These hexes are
- * the brand palette (defined in `app/globals.css` as OKLCH) converted once to
+ * the brand palette (defined in `src/globals.css` as OKLCH) converted once to
  * sRGB so social cards match the app exactly. Keep them in sync if the brand
  * primary or dark surfaces change.
  *

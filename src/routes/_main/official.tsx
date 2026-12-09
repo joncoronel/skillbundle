@@ -7,13 +7,13 @@ import {
 } from "@/components/catalog-pages";
 import { DataErrorBoundary } from "@/components/data-error-boundary";
 import { SKILL_SYNC_TAG } from "@/lib/cache-tags";
-import { metadata } from "@/app/(main)/official/page";
+import { metadata } from "~/pages/official/page";
 import { curatedOwnersQuery } from "~/lib/catalog-queries";
 import { headFromMetadata } from "~/lib/next-metadata";
 import { ogImageMeta } from "~/lib/og-meta";
 import { listingCacheHeaders } from "~/server/cache-headers";
 
-/** The curated publishers (app/(main)/official/page.tsx on Next). */
+/** The curated publishers (src/pages/official/page.tsx on Next). */
 export const Route = createFileRoute("/_main/official")({
   loader: ({ context }) =>
     context.queryClient.ensureQueryData(curatedOwnersQuery()),

@@ -6,12 +6,12 @@ import {
   CategoryGridView,
 } from "@/components/catalog-pages";
 import { DataErrorBoundary } from "@/components/data-error-boundary";
-import { metadata } from "@/app/(main)/skills/page";
+import { metadata } from "~/pages/skills/page";
 import { categoryCountsQuery } from "~/lib/catalog-queries";
 import { headFromMetadata } from "~/lib/next-metadata";
 import { listingCacheHeaders } from "~/server/cache-headers";
 
-/** The category hub (app/(main)/skills/page.tsx on Next). Untagged, a day. */
+/** The category hub (src/pages/skills/page.tsx on Next). Untagged, a day. */
 export const Route = createFileRoute("/_main/skills/")({
   loader: ({ context }) =>
     context.queryClient.ensureQueryData(categoryCountsQuery()),

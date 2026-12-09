@@ -10,7 +10,7 @@
  * height 72.8%), so the type ramp renders at the same sizes.
  *
  * No manual heading letter-spacing (the :root block below). Allo's optical
- * size tightens large text itself, and app/globals.css's negative tracking on
+ * size tightens large text itself, and src/globals.css's negative tracking on
  * top of it made headings cramped in a side-by-side (Dec 8 2026). The zeros
  * here override Tailwind's theme values for this app only; the Next app,
  * still on Open Runde, keeps them. Unlayered, so they beat `@layer theme`

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
-import { DevDashboardContent } from "@/app/(main)/dev/dev-dashboard-content";
+import { DevDashboardContent } from "~/pages/dev/dev-dashboard-content";
 import type { ReactNode } from "react";
 import { AdminOnly, requireSignIn, SignedInOnly } from "~/lib/auth-gates";
 import { staticPageCacheHeaders } from "~/server/cache-headers";
