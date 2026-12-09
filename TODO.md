@@ -218,6 +218,46 @@ Run against the live home page. Each was tested, not reasoned about.
   rest is spread across app chunks. Not actioned; revisit only if a real user
   complains about load time.
 
+### Branch testing and previews; dev Convex has a stale catalog (Dec 2026)
+
+**Decided Dec 9 2026: no automatic branch previews for now.** Branches are
+tested locally (`pnpm start:dev`, dev Convex, `npx convex dev` pushing
+function changes); only the production Worker builds from GitHub, and only
+its production branch. For an occasional look at new code on live data:
+`wrangler versions upload`, open its version URL, then
+`wrangler versions deploy` (or don't). Its limits: signed out only (the
+version URL is on workers.dev, where production Clerk doesn't work), no new
+Convex functions (production has them only after `npx convex deploy`), and
+anything it writes is real.
+
+If a per-branch link becomes useful (phone, sharing, a link on each PR):
+connect the **staging** Worker (`skillbundle`) to Workers Builds with
+preview builds on, `pnpm start:build:staging`, the dev `VITE_` values as
+its build variables, and Turnstile's always-pass test key (preview
+hostnames aren't on the real widget's list). Never previews from the
+production Worker: they would write real data, run branch code against
+production's older Convex functions, and fail sign-in off skillbundle.dev.
+For fully separate backends per branch, Convex has preview deployments.
+
+The catch: the sync crons run only in production (`CRONS_ENABLED`), so dev
+Convex's catalog is a snapshot. Measured Dec 9 2026: newest dev skill added
+Jul 27 2026, latest dev install snapshot Aug 23 2026; production has both
+from that day. Fine for layout, components, search behaviour, bundles and
+sign-in; wrong for anything about current data (new skills, trending,
+install charts, a specific recent skill).
+
+**Decided Dec 9 2026: no refresh, the dev catalog stays as it is.** Considered
+and dropped: a script copying the catalog tables (never `users`, `bundles`
+or subscriptions) from production into dev with Convex's export and import,
+then resyncing dev's Typesense collection. Too much data for what it buys:
+`skills` alone is about 1 GB (about 100k rows at about 10 KB), plus the
+version archive's files, and Convex's export can't filter, so even a slim
+copy downloads everything first. Turning the sync crons on in dev was
+rejected too (it doubles the sync's Convex, GitHub, skills.sh and Jev
+costs). Local testing on the stale catalog is good enough for most branch
+work; for current data, the version upload above covers the signed-out
+case.
+
 ### Paused again Dec 7 2026: one headless scraper on skill tabs
 
 Vercel paused the project at 23:18 UTC Dec 7, ~12h after PR #107 deployed.
