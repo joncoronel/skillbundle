@@ -1,5 +1,3 @@
-"use client";
-
 import { memo, useCallback, useId } from "react";
 import Link from "@/components/link";
 import { HugeiconsIcon } from "@hugeicons/react";

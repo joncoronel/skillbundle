@@ -1,5 +1,3 @@
-"use client";
-
 import Link from "@/components/link";
 import { useAuth } from "@clerk/react";
 import { UserMenu } from "@/components/auth/user-menu";

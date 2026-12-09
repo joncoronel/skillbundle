@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { useSignIn } from "@clerk/react";
 import Link from "@/components/link";

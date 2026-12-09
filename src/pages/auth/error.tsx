@@ -1,5 +1,3 @@
-"use client";
-
 import { RouteErrorBody } from "@/components/route-error-body";
 
 /**
@@ -10,13 +8,7 @@ import { RouteErrorBody } from "@/components/route-error-body";
  *
  * `retry` re-runs the route's loader; src/lib/route-errors.tsx says why.
  */
-export default function AuthError({
-  error,
-  retry,
-}: {
-  error: Error & { digest?: string };
-  retry: () => void;
-}) {
+export default function AuthError({ retry }: { retry: () => Promise<void> }) {
   return (
     // The landmark is supplied here, unlike src/pages/main-error.tsx, because
     // the two groups own it at different levels: src/pages/main-layout.tsx
@@ -35,7 +27,6 @@ export default function AuthError({
     // the drift the shared component exists to prevent.
     <main>
       <RouteErrorBody
-        error={error}
         retry={retry}
         description="Sign-in didn't load. It's usually temporary. Try again, or go back home."
       />

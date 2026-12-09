@@ -16,6 +16,7 @@ import { SITE_OG_IMAGE } from "@/lib/og/theme";
 import globalsCss from "~/globals.css?url";
 import fontsCss from "../fonts.css?url";
 import alloWoff2 from "../fonts/allo-latin.woff2?url";
+import { RouteAnnouncer } from "../lib/route-announcer";
 
 export const Route = createRootRouteWithContext<{
   queryClient: QueryClient;
@@ -49,16 +50,6 @@ export const Route = createRootRouteWithContext<{
       },
       { rel: "stylesheet", href: fontsCss },
       { rel: "stylesheet", href: globalsCss },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      {
-        rel: "preconnect",
-        href: "https://fonts.gstatic.com",
-        crossOrigin: "anonymous",
-      },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@300..800&display=swap",
-      },
       // Icons and the web manifest.
       { rel: "icon", href: "/favicon.ico", sizes: "any" },
       { rel: "icon", href: "/icon.svg", type: "image/svg+xml", sizes: "any" },
@@ -95,6 +86,7 @@ function RootDocument({ children }: { children: ReactNode }) {
       </head>
       <body className="font-sans antialiased">
         <div className="root">{children}</div>
+        <RouteAnnouncer />
         <Scripts />
       </body>
     </html>

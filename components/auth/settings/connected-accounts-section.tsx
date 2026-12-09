@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { useUser, useReverification } from "@clerk/react";
 import { Button } from "@/components/ui/cubby-ui/button";

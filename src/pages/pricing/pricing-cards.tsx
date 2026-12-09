@@ -1,5 +1,3 @@
-"use client";
-
 /**
  * DIRECTION CONTRACT — pricing cards
  *

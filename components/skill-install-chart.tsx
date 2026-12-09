@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo } from "react";
 import { barY, defineChart, lineY } from "@tanstack/charts";
 import { scaleUtc } from "d3-scale";

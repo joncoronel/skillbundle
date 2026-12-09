@@ -64,6 +64,9 @@ export default defineConfig(({ command, mode }) => {
       // relative to it.
       FontaineTransform.vite({
         fallbacks: ["Arial"],
+        // The mono has no metric fallback (DESIGN.md section 3); an Arial-sized
+        // one would be the wrong shape for monospace anyway.
+        skipFontFaceGeneration: (name) => name === "Google Sans Code fallback",
         resolvePath: (path) => `${root}src/${path.replace(/^\.\//, "")}`,
       }),
       cloudflare({ viteEnvironment: { name: "ssr" } }),

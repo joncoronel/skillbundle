@@ -16,9 +16,8 @@ export const OG_CONTENT_TYPE = "image/png";
 
 /**
  * The site-wide card (src/routes/(og)/opengraph-image.ts). The root route
- * uses it as the default `og:image`, and a page that sets its own `openGraph`
- * but has no card of its own points back here by name, so it never unfurls
- * with no image.
+ * uses it as the default `og:image`, so a page with no card of its own
+ * never unfurls with no image.
  */
 export const SITE_OG_IMAGE = {
   url: "/opengraph-image",

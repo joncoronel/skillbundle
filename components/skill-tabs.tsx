@@ -1,5 +1,3 @@
-"use client";
-
 import Link from "@/components/link";
 import { useLocation } from "@tanstack/react-router";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/cubby-ui/tabs";

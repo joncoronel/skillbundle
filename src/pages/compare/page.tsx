@@ -1,4 +1,4 @@
-import type { Metadata } from "~/lib/page-metadata";
+import type { PageMeta } from "~/lib/page-head";
 import { CompareContent } from "./compare-content";
 
 // The page is the same for everyone: the compared skills live in the `skills`
@@ -12,13 +12,10 @@ import { CompareContent } from "./compare-content";
 // route's head()), which every `?skills=` variant shares. A per-combo card
 // would mean a page per combo, which this high-cardinality, rarely-revisited
 // page deliberately avoids.
-export const metadata: Metadata = {
+export const metadata: PageMeta = {
   title: "Compare Skills",
   description: "Compare AI coding assistant skills side by side.",
-  // Every `?skills=` variant serves this same shell — point crawlers at the
-  // bare route so comparison links don't index as thin duplicate pages.
-  alternates: { canonical: "/compare" },
-  openGraph: { type: "website", url: "/compare" },
+  path: "/compare",
 };
 
 export default function ComparePage() {

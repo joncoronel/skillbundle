@@ -109,7 +109,7 @@ export async function loadCategorySkills(category: CategoryKey) {
       // bottom of this page opened a list with a different total than the one
       // it advertised. It also filtered nothing, measured on the live index
       // (frontend: 1,057 rows with and without it). A GitHub-only skill's own
-      // page is already `noindex` (`skillTabMetadata`), so listing one here
+      // page is already `noindex` (`head()` in src/lib/skill-routes.tsx), so listing one here
       // links to a noindexed page, which is ordinary.
       hideForks: true,
     },

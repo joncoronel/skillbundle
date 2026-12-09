@@ -11,7 +11,8 @@ import { DataErrorBoundary } from "@/components/data-error-boundary";
 import { truncateWords } from "@/lib/seo";
 import { sourceHref } from "@/lib/skill-urls";
 import { sourceListingQuery } from "~/lib/listing-queries";
-import { listingHead, plural } from "~/lib/listing-head";
+import { listingHead } from "~/lib/page-head";
+import { plural } from "@/lib/utils";
 import { listingCacheHeaders } from "~/server/cache-headers";
 
 /** A GitHub repo's skills. */
@@ -30,7 +31,7 @@ export const Route = createFileRoute("/_main/$org/$repo/")({
     return listingHead(
       `Agent skills in ${source} | SkillBundle`,
       truncateWords(
-        `${plural(loaderData.skills, "agent skill", "agent skills")} published by ${source}, for Claude Code, Cursor and Codex. Install counts and change history for each.`,
+        `${plural(loaderData.skills, "agent skill")} published by ${source}, for Claude Code, Cursor and Codex. Install counts and change history for each.`,
         160,
       ),
       sourceHref(source),

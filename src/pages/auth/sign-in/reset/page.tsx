@@ -1,4 +1,4 @@
-import type { Metadata } from "~/lib/page-metadata";
+import type { PageMeta } from "~/lib/page-head";
 import { ResetPasswordForm } from "@/components/auth/reset-password-form";
 
 /**
@@ -8,11 +8,9 @@ import { ResetPasswordForm } from "@/components/auth/reset-password-form";
  * reserves `sign-in` against the `/[org]` catch-all. A root-level
  * `/reset-password` would have needed both edits.
  */
-export const metadata: Metadata = {
+export const metadata: PageMeta = {
   title: "Reset password",
-  // A recovery form has nothing to offer search, and the flow it starts is
-  // meaningless without the emailed code.
-  robots: { index: false, follow: false },
+  noindex: true,
 };
 
 export default function ResetPasswordPage() {

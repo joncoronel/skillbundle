@@ -1,8 +1,8 @@
 import {
-  forwardRef,
   type AnchorHTMLAttributes,
   type MouseEvent,
   type ReactNode,
+  type Ref,
 } from "react";
 import { Link as RouterLink } from "@tanstack/react-router";
 
@@ -25,6 +25,7 @@ type Props = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
    *  cancels the navigation. */
   onNavigate?: (event: { preventDefault: () => void }) => void;
   children?: ReactNode;
+  ref?: Ref<HTMLAnchorElement>;
 };
 
 function parseHref(href: string) {
@@ -42,10 +43,14 @@ function parseHref(href: string) {
 
 const isExternal = (href: string) => /^([a-z][a-z0-9+.-]*:|\/\/)/i.test(href);
 
-const Link = forwardRef<HTMLAnchorElement, Props>(function Link(
-  { href, onNavigate, onClick, children, ...rest },
+export default function Link({
+  href,
+  onNavigate,
+  onClick,
+  children,
   ref,
-) {
+  ...rest
+}: Props) {
   const handleClick = (e: MouseEvent<HTMLAnchorElement>) => {
     onClick?.(e);
     if (!onNavigate || e.defaultPrevented) return;
@@ -79,6 +84,4 @@ const Link = forwardRef<HTMLAnchorElement, Props>(function Link(
       {children}
     </RouterLink>
   );
-});
-
-export default Link;
+}

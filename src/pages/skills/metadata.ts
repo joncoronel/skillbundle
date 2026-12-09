@@ -1,4 +1,4 @@
-import type { Metadata } from "~/lib/page-metadata";
+import type { PageMeta } from "~/lib/page-head";
 import { CATEGORIES_PATH } from "@/lib/skill-urls";
 
 /**
@@ -17,14 +17,8 @@ const TITLE = "Browse agent skills by category | SkillBundle";
 const DESCRIPTION =
   "Every category of agent skill for Claude Code, Cursor and Codex: frontend, testing, security, databases, docs and 23 more. Ranked by installs.";
 
-export const metadata: Metadata = {
+export const metadata: PageMeta = {
   title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: CATEGORIES_PATH },
-  openGraph: {
-    title: TITLE,
-    description: DESCRIPTION,
-    type: "website",
-    url: CATEGORIES_PATH,
-  },
+  path: CATEGORIES_PATH,
 };

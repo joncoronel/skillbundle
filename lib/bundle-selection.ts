@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo } from "react";
 import { atom, useAtomValue, useSetAtom } from "jotai";
 import { atomWithStorage, selectAtom } from "jotai/utils";

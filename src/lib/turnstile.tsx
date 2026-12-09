@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { Turnstile } from "@marsidev/react-turnstile";
+import { Button } from "@/components/ui/cubby-ui/button";
 
 /**
  * Cloudflare Turnstile for signed-out Match repo (it replaced Vercel's BotID
@@ -15,7 +16,9 @@ import { Turnstile } from "@marsidev/react-turnstile";
  *
  * `appearance: "interaction-only"`: most visitors never see it. When
  * Turnstile wants a click, the host shows the widget in a small card at the
- * bottom of the screen until it is solved.
+ * bottom of the screen until it is solved. The card is a labelled non-modal
+ * dialog that takes focus, so screen readers announce it, and Cancel or
+ * Escape gives up at once instead of waiting out the timeout.
  *
  * Without a site key (VITE_TURNSTILE_SITE_KEY) there is no widget and
  * no token; the server then refuses only if it has a secret to check with.
@@ -29,8 +32,18 @@ const TIMEOUT_MS = 60_000;
 type Pending = {
   id: number;
   resolve: (token: string | null) => void;
+  /** The visitor backed out of the interactive check. */
+  cancel: () => void;
   interactive: boolean;
 };
+
+/** Thrown by `getTurnstileToken` when the visitor cancels the check, so the
+ *  caller can stop instead of sending a request without a token. */
+export class TurnstileCancelled extends Error {
+  constructor() {
+    super("Turnstile check cancelled");
+  }
+}
 
 let pending: Pending | null = null;
 let nextId = 1;
@@ -43,19 +56,27 @@ function setPending(next: Pending | null) {
 }
 
 /** A one-use Turnstile token, or null when there is no site key or the
- *  check failed. Calls run one at a time, each with its own widget. */
+ *  check failed. Rejects with `TurnstileCancelled` if the visitor cancels.
+ *  Calls run one at a time, each with its own widget. */
 export function getTurnstileToken(): Promise<string | null> {
   if (!SITE_KEY || typeof window === "undefined") return Promise.resolve(null);
   const run = () =>
-    new Promise<string | null>((resolve) => {
+    new Promise<string | null>((resolve, reject) => {
       const id = nextId++;
       const timer = setTimeout(() => finish(null), TIMEOUT_MS);
-      function finish(token: string | null) {
+      function done() {
         clearTimeout(timer);
         if (pending?.id === id) setPending(null);
+      }
+      function finish(token: string | null) {
+        done();
         resolve(token);
       }
-      setPending({ id, resolve: finish, interactive: false });
+      function cancel() {
+        done();
+        reject(new TurnstileCancelled());
+      }
+      setPending({ id, resolve: finish, cancel, interactive: false });
     });
   const result = queue.then(run, run);
   queue = result;
@@ -82,6 +103,13 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
+const CHECK_LABEL_ID = "turnstile-check-label";
+
+/** Stable, so React calls it once when the card appears, not every render. */
+function focusOnMount(node: HTMLElement | null) {
+  node?.focus();
+}
+
 /** Mounted once, in the providers. Renders nothing until a token is wanted. */
 export function TurnstileHost() {
   const current = useSyncExternalStore(
@@ -104,14 +132,23 @@ export function TurnstileHost() {
       }
     >
       <div
+        role={current.interactive ? "dialog" : undefined}
+        aria-labelledby={current.interactive ? CHECK_LABEL_ID : undefined}
+        tabIndex={current.interactive ? -1 : undefined}
+        ref={current.interactive ? focusOnMount : undefined}
+        onKeyDown={(e) => {
+          if (current.interactive && e.key === "Escape") current.cancel();
+        }}
         className={
           current.interactive
-            ? "rounded-xl border bg-popover p-4 text-sm text-popover-foreground shadow-lg"
+            ? "rounded-xl border bg-popover p-4 text-sm text-popover-foreground shadow-lg outline-none"
             : undefined
         }
       >
         {current.interactive && (
-          <p className="mb-3">One quick check before matching your repo.</p>
+          <p id={CHECK_LABEL_ID} className="mb-3">
+            One quick check before matching your repo.
+          </p>
         )}
         <Turnstile
           key={current.id}
@@ -136,6 +173,13 @@ export function TurnstileHost() {
           onBeforeInteractive={() => setInteractive(true)}
           onAfterInteractive={() => setInteractive(false)}
         />
+        {current.interactive && (
+          <div className="mt-3 flex justify-end">
+            <Button variant="ghost" size="sm" onClick={() => current.cancel()}>
+              Cancel
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );

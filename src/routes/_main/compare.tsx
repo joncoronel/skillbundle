@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import Page, { metadata } from "~/pages/compare/page";
-import { headFromMetadata } from "~/lib/page-metadata";
+import { pageHead } from "~/lib/page-head";
 import { ogImageMeta } from "~/lib/og-meta";
 import { staticPageCacheHeaders } from "~/server/cache-headers";
 
@@ -8,7 +8,7 @@ import { staticPageCacheHeaders } from "~/server/cache-headers";
 export const Route = createFileRoute("/_main/compare")({
   headers: () => staticPageCacheHeaders(),
   head: () => {
-    const head = headFromMetadata(metadata);
+    const head = pageHead(metadata);
     head.meta.push(
       ...ogImageMeta(
         "/compare/opengraph-image",

@@ -1,5 +1,3 @@
-"use client";
-
 import { useQuery } from "@tanstack/react-query";
 import { useConvex, useConvexAuth } from "convex/react";
 import { ConvexError } from "convex/values";

@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useState } from "react";
 import Link from "@/components/link";
 import { useNavigate } from "@tanstack/react-router";

@@ -1,5 +1,3 @@
-"use client";
-
 import { cn } from "@/lib/utils";
 import { Cursor } from "./chart-cursor";
 import { DatePill } from "./chart-date-pill";

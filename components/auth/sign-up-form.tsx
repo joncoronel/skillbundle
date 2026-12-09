@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { useSignUp, useAuth } from "@clerk/react";
 import { useNavigate } from "@tanstack/react-router";

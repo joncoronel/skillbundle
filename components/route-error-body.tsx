@@ -1,5 +1,4 @@
-"use client";
-
+import { useState } from "react";
 import Link from "@/components/link";
 import { Button } from "@/components/ui/cubby-ui/button";
 import { useErrorReport } from "@/hooks/use-error-report";
@@ -32,20 +31,17 @@ function focusOnMount(node: HTMLElement | null) {
  * `(auth)` there is none. Either way nothing announces the change on its own.
  */
 export function RouteErrorBody({
-  error,
   retry,
   description,
 }: {
-  error: Error & { digest?: string };
-  retry: () => void;
+  /** Re-runs the route loaders; settles when they have. */
+  retry: () => Promise<void>;
   /** One sentence naming what failed and the way out. */
   description: string;
 }) {
+  const [retrying, setRetrying] = useState(false);
   // Every route error page routes through here, so one call covers them all.
-  // Start errors carry no `digest` (that was Next's server error id), so this
-  // reports "no-digest", which is one reason the analytics note calls this a
-  // rate signal rather than monitoring.
-  useErrorReport(error.digest, "route");
+  useErrorReport("route");
 
   return (
     <div
@@ -68,7 +64,15 @@ export function RouteErrorBody({
       </p>
 
       <div className="flex flex-wrap gap-3">
-        <Button onClick={() => retry()}>Try again</Button>
+        <Button
+          disabled={retrying}
+          onClick={() => {
+            setRetrying(true);
+            void retry().finally(() => setRetrying(false));
+          }}
+        >
+          {retrying ? "Trying again…" : "Try again"}
+        </Button>
         <Button
           variant="outline"
           nativeButton={false}
@@ -77,15 +81,6 @@ export function RouteErrorBody({
           Back home
         </Button>
       </div>
-
-      {/* Labelled and at full muted contrast: this is the string a user is
-          asked to quote in a bug report, so it should not be the least legible
-          thing on the page. */}
-      {error.digest ? (
-        <p className="mt-10 font-mono text-xs text-muted-foreground tabular-nums">
-          Error ID: {error.digest}
-        </p>
-      ) : null}
     </div>
   );
 }

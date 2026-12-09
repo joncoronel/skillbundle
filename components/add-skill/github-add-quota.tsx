@@ -1,5 +1,3 @@
-"use client";
-
 import Link from "@/components/link";
 import { useConvexAuth } from "convex/react";
 import { useQuery } from "@tanstack/react-query";

@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import Link from "@/components/link";
 import { useAction } from "convex/react";

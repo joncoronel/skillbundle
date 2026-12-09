@@ -1,9 +1,8 @@
-import type { Metadata } from "~/lib/page-metadata";
+import type { PageMeta } from "~/lib/page-head";
 import Link from "@/components/link";
 import { LegalDocument, LegalSection } from "@/components/legal-document";
 import { PLANS } from "@/lib/plans";
 import { GOVERNING_LAW, OPERATOR, SUPPORT_EMAIL } from "@/lib/legal";
-import { SITE_OG_IMAGE } from "@/lib/og/theme";
 
 /**
  * The terms of service.
@@ -24,12 +23,11 @@ import { SITE_OG_IMAGE } from "@/lib/og/theme";
  * in `RESERVED_ROOT_SEGMENTS` (`lib/sitemap-entries.ts`) for that reason.
  */
 
-export const metadata: Metadata = {
+export const metadata: PageMeta = {
   title: "Terms of Service - SkillBundle",
   description:
     "The rules for using SkillBundle, what we promise about the catalog, and how subscriptions work.",
-  alternates: { canonical: "/terms" },
-  openGraph: { type: "website", url: "/terms", images: [SITE_OG_IMAGE] },
+  path: "/terms",
 };
 
 export default function TermsPage() {

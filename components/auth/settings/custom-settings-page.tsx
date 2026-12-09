@@ -1,5 +1,3 @@
-"use client";
-
 import { useQueryState } from "nuqs";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {

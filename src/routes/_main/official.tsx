@@ -9,7 +9,7 @@ import { DataErrorBoundary } from "@/components/data-error-boundary";
 import { SKILL_SYNC_TAG } from "@/lib/cache-tags";
 import { metadata } from "~/pages/official/metadata";
 import { curatedOwnersQuery } from "~/lib/catalog-queries";
-import { headFromMetadata } from "~/lib/page-metadata";
+import { pageHead } from "~/lib/page-head";
 import { ogImageMeta } from "~/lib/og-meta";
 import { listingCacheHeaders } from "~/server/cache-headers";
 
@@ -19,7 +19,7 @@ export const Route = createFileRoute("/_main/official")({
     context.queryClient.ensureQueryData(curatedOwnersQuery()),
   headers: () => listingCacheHeaders(SKILL_SYNC_TAG),
   head: () => {
-    const head = headFromMetadata(metadata);
+    const head = pageHead(metadata);
     head.meta.push(
       ...ogImageMeta(
         "/official/opengraph-image",

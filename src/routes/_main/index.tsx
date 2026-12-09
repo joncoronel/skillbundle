@@ -6,7 +6,7 @@ import { siteLd } from "@/lib/structured-data";
 import { HOME_POPULAR_TAG } from "@/lib/cache-tags";
 import { metadata } from "~/pages/home/metadata";
 import { homePopularQuery } from "~/lib/catalog-queries";
-import { headFromMetadata } from "~/lib/page-metadata";
+import { pageHead } from "~/lib/page-head";
 import { listingCacheHeaders } from "~/server/cache-headers";
 
 /**
@@ -19,7 +19,7 @@ export const Route = createFileRoute("/_main/")({
   loader: ({ context }) =>
     context.queryClient.ensureQueryData(homePopularQuery()),
   headers: () => listingCacheHeaders(HOME_POPULAR_TAG),
-  head: () => headFromMetadata(metadata),
+  head: () => pageHead(metadata),
   component: Home,
 });
 

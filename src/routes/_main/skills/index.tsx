@@ -8,7 +8,7 @@ import {
 import { DataErrorBoundary } from "@/components/data-error-boundary";
 import { metadata } from "~/pages/skills/metadata";
 import { categoryCountsQuery } from "~/lib/catalog-queries";
-import { headFromMetadata } from "~/lib/page-metadata";
+import { pageHead } from "~/lib/page-head";
 import { listingCacheHeaders } from "~/server/cache-headers";
 
 /** The category hub. Untagged, cached a day. */
@@ -16,7 +16,7 @@ export const Route = createFileRoute("/_main/skills/")({
   loader: ({ context }) =>
     context.queryClient.ensureQueryData(categoryCountsQuery()),
   headers: () => listingCacheHeaders(null),
-  head: () => headFromMetadata(metadata),
+  head: () => pageHead(metadata),
   pendingComponent: () => (
     <Frame>
       <CategoriesHeader />

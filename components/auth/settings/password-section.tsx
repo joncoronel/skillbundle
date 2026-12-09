@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { useUser, useReverification } from "@clerk/react";
 import { isReverificationCancelledError } from "@clerk/react/errors";

@@ -29,9 +29,9 @@ import monoUrl from "@/assets/og/GeistMono-Regular.ttf?inline";
  * for the 1056px content box ellipsizes instead of clipping. Re-check by
  * rendering a long id, not by trusting the numbers above.
  *
- * The mono half stays on Geist Mono. The app loads Google Sans Code from
- * Google Fonts as woff2, so matching it here needs a source these files do
- * not have.
+ * The mono half stays on Geist Mono. The app's Google Sans Code is a woff2
+ * (src/fonts/), which Satori can't read, so matching it here needs a ttf or
+ * otf these files do not have.
  *
  * A Worker has no disk, so the files are bundled into it as base64
  * (`?inline`) and decoded on the first OG render of an isolate, not at

@@ -1,4 +1,4 @@
-import type { Metadata } from "~/lib/page-metadata";
+import type { PageMeta } from "~/lib/page-head";
 import { CustomSettingsPage } from "@/components/auth/settings/custom-settings-page";
 
 // The page is the same for everyone: the route's `beforeLoad` sends signed-out
@@ -9,7 +9,7 @@ import { CustomSettingsPage } from "@/components/auth/settings/custom-settings-p
 // Its fallback renders the identical default state (Profile tab, whose
 // content shows its own skeleton until Clerk loads).
 
-export const metadata: Metadata = {
+export const metadata: PageMeta = {
   title: "Account Settings",
 };
 

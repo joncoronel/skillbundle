@@ -1,5 +1,3 @@
-"use client";
-
 import { isValidElement, useMemo } from "react";
 import { Streamdown, defaultRehypePlugins } from "streamdown";
 import type { ComponentProps, ReactNode } from "react";

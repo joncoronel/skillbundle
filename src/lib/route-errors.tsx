@@ -1,9 +1,5 @@
 import { useCallback, useEffect } from "react";
-import {
-  useRouter,
-  useRouterState,
-  type ErrorComponentProps,
-} from "@tanstack/react-router";
+import { useRouter, useRouterState } from "@tanstack/react-router";
 import { useQueryErrorResetBoundary } from "@tanstack/react-query";
 import MainError from "~/pages/main-error";
 import AuthError from "~/pages/auth/error";
@@ -38,39 +34,35 @@ import { RouteErrorBody } from "@/components/route-error-body";
  * uncacheable, so Workers Cache never keeps an error page.
  */
 
-function useRetry() {
+/** Re-runs the route loaders; the promise settles when they have. Also used by
+ *  components/data-error-boundary.tsx. */
+export function useRetry() {
   const router = useRouter();
   const queryErrorResetBoundary = useQueryErrorResetBoundary();
   useEffect(() => {
     queryErrorResetBoundary.reset();
   }, [queryErrorResetBoundary]);
-  return useCallback(() => void router.invalidate(), [router]);
-}
-
-/** The error page bodies expect an `Error`; a route can throw anything. */
-function asError(error: unknown): Error {
-  return error instanceof Error ? error : new Error(String(error));
+  return useCallback(() => router.invalidate(), [router]);
 }
 
 /** The router's `defaultErrorComponent`: the page body for whichever group
  *  the failing route is in. */
-export function DefaultRouteError({ error }: ErrorComponentProps) {
+export function DefaultRouteError() {
   const retry = useRetry();
   const inAuth = useRouterState({
     select: (s) => s.matches.some((m) => m.routeId === "/_auth"),
   });
   const Body = inAuth ? AuthError : MainError;
-  return <Body error={asError(error)} retry={retry} />;
+  return <Body retry={retry} />;
 }
 
 /** The root route's `errorComponent`: the providers themselves failed, so no
  *  layout is drawn around it and it supplies the <main>. */
-export function RootRouteError({ error }: ErrorComponentProps) {
+export function RootRouteError() {
   const retry = useRetry();
   return (
     <main>
       <RouteErrorBody
-        error={asError(error)}
         retry={retry}
         description="The page failed to load. It's usually temporary. Try again, or go back home."
       />

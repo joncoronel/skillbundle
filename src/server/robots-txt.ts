@@ -1,38 +1,20 @@
-import robots, { type RobotsRule } from "~/server/robots";
+import robots from "~/server/robots";
 
 /**
  * robots.txt from `robots()` (src/server/robots.ts, where every rule and its
- * measurements live), written out in the format Next used (its
- * `resolveRobots`), so the file did not change when the app left Next.
- *
- * One addition: `/_serverFn/`, TanStack Start's data calls, joins every
- * group that has a disallow list. They are what `?_rsc=` was on Next: a
- * page's data fetched ahead for a link (on hover here), never a page itself.
- * A crawler rendering a page doesn't need them, since a full page load
- * carries its data in the HTML. Next's `/*_rsc=` rule stays too: Google keeps
- * old URLs in its queue for a while after the switch.
+ * measurements live), in the same layout Next wrote it, so the file did not
+ * change when the app left Next.
  */
 export function robotsTxt(): string {
-  const data = robots();
-  const rules = (Array.isArray(data.rules) ? data.rules : [data.rules]).map(
-    (rule): RobotsRule =>
-      Array.isArray(rule.disallow)
-        ? { ...rule, disallow: [...rule.disallow, "/_serverFn/"] }
-        : rule,
-  );
-  const list = <T>(v: T | T[] | undefined): T[] =>
-    v === undefined ? [] : Array.isArray(v) ? v : [v];
-
+  const { rules, sitemap } = robots();
   let out = "";
   for (const rule of rules) {
-    for (const agent of list(rule.userAgent ?? "*"))
-      out += `User-Agent: ${agent}\n`;
-    for (const path of list(rule.allow)) out += `Allow: ${path}\n`;
-    for (const path of list(rule.disallow)) out += `Disallow: ${path}\n`;
+    for (const agent of rule.userAgent) out += `User-Agent: ${agent}\n`;
+    for (const path of rule.allow ?? []) out += `Allow: ${path}\n`;
+    for (const path of rule.disallow) out += `Disallow: ${path}\n`;
     if (rule.crawlDelay) out += `Crawl-delay: ${rule.crawlDelay}\n`;
     out += "\n";
   }
-  if (data.host) out += `Host: ${data.host}\n`;
-  for (const url of list(data.sitemap)) out += `Sitemap: ${url}\n`;
+  out += `Sitemap: ${sitemap}\n`;
   return out;
 }

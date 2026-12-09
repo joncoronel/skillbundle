@@ -9,7 +9,8 @@ import {
 import { DataErrorBoundary } from "@/components/data-error-boundary";
 import { truncateWords } from "@/lib/seo";
 import { orgListingQuery } from "~/lib/listing-queries";
-import { listingHead, plural } from "~/lib/listing-head";
+import { listingHead } from "~/lib/page-head";
+import { plural } from "@/lib/utils";
 import { listingCacheHeaders } from "~/server/cache-headers";
 
 /**
@@ -30,7 +31,7 @@ export const Route = createFileRoute("/_main/$org/")({
       ? listingHead(
           `${params.org} agent skills | SkillBundle`,
           truncateWords(
-            `${plural(loaderData.skills, "agent skill", "agent skills")} from ${params.org}, across ${plural(loaderData.repos, "repository", "repositories")}. Install counts, change history and security audits for each.`,
+            `${plural(loaderData.skills, "agent skill")} from ${params.org}, across ${plural(loaderData.repos, "repository", "repositories")}. Install counts, change history and security audits for each.`,
             160,
           ),
           `/${params.org}`,

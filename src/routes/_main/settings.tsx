@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import SettingsPage, { metadata } from "~/pages/settings/page";
 import { CustomSettingsPageView } from "@/components/auth/settings/custom-settings-page";
 import { requireSignIn, SignedInOnly } from "~/lib/auth-gates";
-import { headFromMetadata } from "~/lib/page-metadata";
+import { pageHead } from "~/lib/page-head";
 import { staticPageCacheHeaders } from "~/server/cache-headers";
 
 /**
@@ -16,7 +16,7 @@ export const Route = createFileRoute("/_main/settings")({
   beforeLoad: requireSignIn,
   headers: () => staticPageCacheHeaders(),
   head: () => {
-    const head = headFromMetadata(metadata);
+    const head = pageHead(metadata);
     head.meta.push({ name: "robots", content: "noindex" });
     return head;
   },

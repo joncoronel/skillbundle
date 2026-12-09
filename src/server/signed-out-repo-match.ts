@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
-import { BOT_REFUSED } from "@/lib/repo-match";
+import { BOT_REFUSED, CHECK_CANCELLED } from "@/lib/repo-match";
 import {
   INVALID_URL_RESULT,
   isValidRepoUrl,
@@ -8,7 +8,11 @@ import {
   SIGNED_OUT_UNAVAILABLE_RESULT,
   type SignedOutRepoMatch,
 } from "@/lib/signed-out-repo-match";
-import { getTurnstileToken, TURNSTILE_ACTION } from "~/lib/turnstile";
+import {
+  getTurnstileToken,
+  TurnstileCancelled,
+  TURNSTILE_ACTION,
+} from "~/lib/turnstile";
 import { verifyTurnstile } from "./turnstile";
 
 /**
@@ -49,11 +53,22 @@ const analyzeRepoSignedOutFn = createServerFn({ method: "POST" })
   });
 
 /** What the Match repo UI calls (components/repo-url-input.tsx). Gets a
- *  fresh Turnstile token first, in the browser. */
+ *  fresh Turnstile token first, in the browser. A cancelled check sends
+ *  nothing and returns CHECK_CANCELLED. */
 export async function analyzeRepoSignedOut(
   repoUrl: string,
 ): Promise<SignedOutRepoMatch> {
-  const token = await getTurnstileToken();
+  let token: string | null;
+  try {
+    token = await getTurnstileToken();
+  } catch (e) {
+    if (!(e instanceof TurnstileCancelled)) throw e;
+    return {
+      ok: false,
+      code: CHECK_CANCELLED,
+      message: "Check cancelled.",
+    };
+  }
   return analyzeRepoSignedOutFn({ data: { repoUrl, token } });
 }
 

@@ -1,7 +1,7 @@
-import type { Metadata } from "~/lib/page-metadata";
+import type { PageMeta } from "~/lib/page-head";
 import { SignUpForm } from "@/components/auth/sign-up-form";
 
-export const metadata: Metadata = {
+export const metadata: PageMeta = {
   title: "Sign Up",
 };
 

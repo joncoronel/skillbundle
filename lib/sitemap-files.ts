@@ -332,9 +332,9 @@ ${urls.join("\n")}
 }
 
 /**
- * The response for `/sitemap-<id>.xml`. Each file has its own route
+ * The XML for `/sitemap-<id>.xml`. Each file has its own route
  * (`src/routes/(meta)/sitemap-<id>[.]xml.ts`) that calls this through
- * `sitemapFile` (src/server/sitemap-file.ts), which adds the cache headers.
+ * `sitemapFile` (src/server/sitemap-file.ts), which builds the response.
  *
  * Why root-level files: the index has to stay at `/sitemap.xml`, where
  * robots.txt and Search Console point, and a nested `/sitemap/` folder is a
@@ -342,16 +342,14 @@ ${urls.join("\n")}
  * folder. A GitHub org can't contain a `.`, so `sitemap-0.xml` can't shadow an
  * `/[org]` page.
  */
-export async function sitemapFileResponse(id: number): Promise<Response> {
+export async function sitemapFileXml(id: number): Promise<string> {
   const file = SITEMAP_FILES[id];
   const entries = !file
     ? []
     : file.kind === "site"
       ? buildSitemapEntries([], SITE_URL)
       : await catalogEntries(file.fromSource, file.toSource);
-  return new Response(toUrlsetXml(entries), {
-    headers: { "Content-Type": "application/xml; charset=utf-8" },
-  });
+  return toUrlsetXml(entries);
 }
 
 async function catalogEntries(

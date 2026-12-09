@@ -1,5 +1,3 @@
-"use client";
-
 import Link from "@/components/link";
 import { useQuery, useMutation, useConvexAuth } from "convex/react";
 import { ConvexError } from "convex/values";

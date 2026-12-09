@@ -1,5 +1,3 @@
-"use client";
-
 import { useId, useMemo, useState } from "react";
 import Link from "@/components/link";
 import NumberFlow from "@number-flow/react";

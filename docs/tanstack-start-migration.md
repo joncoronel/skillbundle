@@ -574,7 +574,8 @@ Worker's whole cache in an emergency.
   - `next/link` became `components/link.tsx`; `next/navigation` became
     TanStack Router's own hooks; the other shims moved next to their users
     (`lib/convex-server.ts`, `lib/og/image-response.ts`,
-    `components/catch-error.tsx`). Only non-Next shims remain in
+    `components/catch-error.tsx`, later folded into
+    `components/data-error-boundary.tsx`). Only non-Next shims remain in
     `src/shims/`. docs/architecture.md describes the result.
   - Dead Next code went with it: `'use cache'` and `cacheLife`, the async
     server-component page wrappers, `LinkPending` (could never show on

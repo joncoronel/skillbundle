@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { convexQuery } from "@convex-dev/react-query";
@@ -29,6 +27,7 @@ import {
   repoMatchMeter,
   SIGN_IN_REQUIRED,
   BOT_REFUSED,
+  CHECK_CANCELLED,
   SIGNED_OUT_UNAVAILABLE,
 } from "@/lib/repo-match";
 import { signInUrl } from "@/components/auth/shared";
@@ -201,6 +200,10 @@ export function RepoAnalysisResults() {
         // Metered per IP by the site. Server action errors are masked in
         // production, so it returns refusals and they are rethrown here.
         const res = await analyzeRepoSignedOut(trimmedUrl);
+        // The visitor backed out of the bot check: nothing was sent, so go
+        // back to the empty state. Submitting again refetches, since a query
+        // in an error state retries when it is next enabled.
+        if (!res.ok && res.code === CHECK_CANCELLED) setParams({ repoUrl: "" });
         if (!res.ok) {
           throw new ConvexError({ code: res.code, message: res.message });
         }

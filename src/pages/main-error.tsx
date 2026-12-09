@@ -1,5 +1,3 @@
-"use client";
-
 import { RouteErrorBody } from "@/components/route-error-body";
 
 /**
@@ -15,16 +13,9 @@ import { RouteErrorBody } from "@/components/route-error-body";
  * the realistic failure here is a Convex read throwing in a loader, and
  * clearing the boundary alone would re-render the same failed data.
  */
-export default function MainError({
-  error,
-  retry,
-}: {
-  error: Error & { digest?: string };
-  retry: () => void;
-}) {
+export default function MainError({ retry }: { retry: () => Promise<void> }) {
   return (
     <RouteErrorBody
-      error={error}
       retry={retry}
       description="This page failed to load. It's usually temporary. Try again, or go back home."
     />

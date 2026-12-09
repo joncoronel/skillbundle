@@ -688,8 +688,8 @@ export const Route = createFileRoute("/_main/$org/")({
 - `head()` builds metadata from loader data. Pages whose head data doesn't
   depend on the loader declare a static `metadata` export beside their body
   in `src/pages/` (home, `/official` and `/skills` keep only a `metadata.ts`
-  there), and the route's `head()` converts it with `headFromMetadata`
-  (`src/lib/page-metadata.ts`, which defines its own `Metadata` type).
+  there), and the route's `head()` converts it with `pageHead`
+  (`src/lib/page-head.ts`, beside `listingHead`, which builds the same tags).
 
 ### Server-side Convex reads are never authenticated
 
@@ -957,10 +957,11 @@ Three layers, the route ones in `src/lib/route-errors.tsx`:
   the call; navigating away recovers. Not triggered: the `/_auth` branch and
   the root page (no realistic way to make them fail on demand).
 
-- **`DataErrorBoundary`** is built on `catchError` from
-  `components/catch-error.tsx` (the call shape of Next's `next/error`
-  helper, which it was written against). Its `retry()` calls `router.invalidate()`
-  (re-running the route loaders) and then resets the boundary. The skill page
+- **`DataErrorBoundary`** (`components/data-error-boundary.tsx`) is a
+  plain class boundary. "Try again" uses the route pages' `useRetry`
+  (re-running the route loaders) and then resets the boundary, which also
+  resets when the pathname changes, since TanStack keeps the component mounted
+  across a param change. The skill page
   wraps the Overview and each tab body in one. A boundary is only worth
   adding where the throwing component sits inside it; a loader's failure
   happens before any boundary in the page exists.
@@ -1062,7 +1063,7 @@ Two path aliases: `~/` is `src/`, `@/` is the repo root.
   app's `app/` pages): the layouts (`main-layout.tsx`, `auth/layout.tsx`),
   the error bodies (`main-error.tsx`, `auth/error.tsx`), `not-found.tsx`,
   and one folder per page. A page's static head data is its `metadata`
-  export, converted by `headFromMetadata` (§8). A page's share card, when it
+  export, converted by `pageHead` (§8). A page's share card, when it
   has its own, is an `opengraph-image.tsx` beside it, served by a route in
   `src/routes/(og)/`. Home, `/official` and `/skills` render shared
   components from their routes, so their folders hold only `metadata.ts`
@@ -1077,7 +1078,7 @@ What replaced the Next APIs the shared code was written against:
 | ---------------------- | ------------------------------------------------------------------------------------------------------------- |
 | Links                  | `components/link.tsx`: TanStack Router's `Link` for `href` strings built at runtime, with `onNavigate`        |
 | Navigation and params  | TanStack Router's hooks directly (`useNavigate`, `useLocation`, ...), and `throw notFound()` in loaders       |
-| Data error boundary    | `catchError` in `components/catch-error.tsx`, `retry` via `router.invalidate()` (§14)                         |
+| Data error boundary    | `components/data-error-boundary.tsx`, retry via `router.invalidate()` (§14)                                   |
 | Share images           | `lib/og/image-response.ts`: `ImageResponse` on Satori + resvg wasm (§1, "OG images")                          |
 | Convex from the server | `lib/convex-server.ts`: unauthenticated `fetchQuery` / `fetchAction` / `preloadQuery` (§8)                    |
 | Server actions         | server functions the components import directly: `src/server/signed-out-repo-match.ts`, `settings-actions.ts` |
@@ -1204,7 +1205,7 @@ src/
     route-errors.tsx        # DefaultRouteError (router default), RootRouteError (§14)
     skill-routes.tsx        # everything both skill URL shapes share, incl. SkillLayoutPending
     skill-page-query.ts listing-queries.ts catalog-queries.ts   # queryOptions per server function
-    page-metadata.ts listing-head.ts og-meta.ts                 # head() builders
+    page-head.ts og-meta.ts                 # head() builders
     plain-search.ts hast-to-react.ts openpanel.ts turnstile.tsx
   pages/                    # page bodies, layouts, error bodies, not-found (§16)
   shims/                    # esm-env-browser, nuqs-adapter (§16)

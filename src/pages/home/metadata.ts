@@ -1,5 +1,4 @@
-import type { Metadata } from "~/lib/page-metadata";
-import { SITE_OG_IMAGE } from "@/lib/og/theme";
+import type { PageMeta } from "~/lib/page-head";
 
 // The home page's <head> (src/routes/_main/index.tsx renders the page).
 
@@ -38,17 +37,8 @@ const HOME_TITLE = "Agent Skills Directory for Claude Code, Cursor and Codex";
 const HOME_DESCRIPTION =
   "Search, filter, and compare agent skills for Claude Code, Cursor, and Codex. Save the ones you use to a bundle and get told when they change.";
 
-export const metadata: Metadata = {
+export const metadata: PageMeta = {
   title: HOME_TITLE,
   description: HOME_DESCRIPTION,
-  alternates: { canonical: "/" },
-  openGraph: {
-    title: HOME_TITLE,
-    description: HOME_DESCRIPTION,
-    type: "website",
-    url: "/",
-    // The site card, named explicitly. It also feeds the Twitter card, which
-    // falls back to og:image.
-    images: [SITE_OG_IMAGE],
-  },
+  path: "/",
 };

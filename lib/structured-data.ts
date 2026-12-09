@@ -9,7 +9,7 @@ import { sourceOwner } from "./seo";
  *
  * Nothing resolves a relative URL inside a JSON-LD blob: it is an opaque
  * script body, not a tag the page's metadata helpers
- * (src/lib/page-metadata.ts) make absolute. A relative `@id` is read as a
+ * (src/lib/page-head.ts) make absolute. A relative `@id` is read as a
  * literal string and the node stops joining up with anything, so every URL
  * below goes through `SITE_URL`. Same requirement that src/server/robots.ts and
  * lib/sitemap-files.ts carry, for the same reason.

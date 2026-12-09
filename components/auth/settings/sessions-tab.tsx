@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { useSession } from "@clerk/react";
 import { useQueryClient } from "@tanstack/react-query";

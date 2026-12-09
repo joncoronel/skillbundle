@@ -1,5 +1,3 @@
-"use client";
-
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
 import { SkillTabEmpty } from "@/components/skill-tab-empty";
 import { InstallChart } from "@/components/skill-install-chart";

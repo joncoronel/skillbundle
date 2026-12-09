@@ -1,5 +1,3 @@
-"use client";
-
 import { useUser } from "@clerk/react";
 import { useQuery } from "@tanstack/react-query";
 import { getSessions } from "~/server/settings-actions";

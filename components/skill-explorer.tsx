@@ -1,5 +1,3 @@
-"use client";
-
 import { Activity } from "react";
 import type { FunctionReturnType } from "convex/server";
 import {

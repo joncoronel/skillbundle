@@ -11,7 +11,7 @@ import { CATEGORY_LABELS } from "@/convex/lib/categories";
 import { categoryHref } from "@/lib/skill-urls";
 import { truncateWords } from "@/lib/seo";
 import { categorySkillsQuery } from "~/lib/catalog-queries";
-import { listingHead } from "~/lib/listing-head";
+import { listingHead } from "~/lib/page-head";
 import { listingCacheHeaders } from "~/server/cache-headers";
 
 /**

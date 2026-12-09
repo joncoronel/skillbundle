@@ -1,13 +1,12 @@
-import type { Metadata } from "~/lib/page-metadata";
+import type { PageMeta } from "~/lib/page-head";
 import { FREE_WATCHED_SKILLS, PLANS } from "@/lib/plans";
 import { PricingCards } from "./pricing-cards";
 import { PricingFaq } from "./pricing-faq";
 
-export const metadata: Metadata = {
+export const metadata: PageMeta = {
   title: "Pricing - SkillBundle",
   description: `Watch up to ${FREE_WATCHED_SKILLS} skills free, forever, security warnings included. Pro is $${PLANS.pro.priceMonthly}/month for unlimited watching and unlimited repo matching.`,
-  alternates: { canonical: "/pricing" },
-  openGraph: { type: "website", url: "/pricing" },
+  path: "/pricing",
 };
 
 export default function PricingPage() {

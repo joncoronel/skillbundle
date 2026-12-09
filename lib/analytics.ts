@@ -46,9 +46,8 @@ export type AnalyticsEvent =
    * An error boundary rendered instead of the content it was guarding.
    *
    * NOT error monitoring: a count and the boundary's name, with no stack
-   * trace, grouping, or alerting. (The `digest` property is Next's server
-   * error id; Start errors carry none, so it reads "no-digest".) Good for
-   * noticing the error rate moved; Sentry is the real tool.
+   * trace, grouping, or alerting. Good for noticing the error rate moved;
+   * Sentry is the real tool.
    */
   | "error_boundary_shown";
 

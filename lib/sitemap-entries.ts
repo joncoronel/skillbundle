@@ -135,6 +135,9 @@ export const RESERVED_ROOT_SEGMENTS: ReadonlySet<string> = new Set([
   // Listed for the same reason as `site`: it is a namespace, not a single
   // page, so an org named `skills` would collide at every depth under it.
   "skills",
+  // TanStack Start's data calls. No GitHub org can contain `_`, so nothing
+  // is dropped; it is listed because robots.txt disallows it.
+  "_serverFn",
 ]);
 
 /**

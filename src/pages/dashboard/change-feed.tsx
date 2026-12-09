@@ -1,5 +1,3 @@
-"use client";
-
 import { useRef, useState } from "react";
 import Link from "@/components/link";
 import type { FunctionReturnType } from "convex/server";

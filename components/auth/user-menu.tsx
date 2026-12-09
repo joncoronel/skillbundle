@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { useUser, useClerk } from "@clerk/react";
 import Link from "@/components/link";

@@ -30,8 +30,11 @@ import { skillPageTag } from "../lib/cache-tags";
 // Cache purge limit of 5 calls a minute.
 const BATCH = 200;
 // A backlog (e.g. after a mass delisting) drains in follow-up runs scheduled
-// back to back, up to this many per cron tick.
-const MAX_BATCHES_PER_RUN = 25;
+// back to back, up to this many per cron tick. Each batch is 2 purge calls,
+// so 8 x 2 = 16 against the purge burst of 25, leaving room for the sync's
+// site-tag pings and clearNow. The 10-minute tick refills 50 calls at 5 a
+// minute, so a backlog drains 1,600 pages a tick, about 9,600 an hour.
+const MAX_BATCHES_PER_RUN = 8;
 
 export const nextBatch = internalQuery({
   args: { limit: v.number() },

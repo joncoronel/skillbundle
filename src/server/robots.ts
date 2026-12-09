@@ -37,7 +37,7 @@ const DISALLOW = [
   "/sign-up$",
   "/sign-up/",
   // Next's own RSC payloads, from when the site ran on Next; kept because
-  // Google keeps old URLs in its queue for a while (src/server/robots-txt.ts).
+  // Google keeps old URLs in its queue for a while.
   // `<Link>` prefetches fetched the target route as `?_rsc=<hash>`, and
   // Googlebot renders with JS, so it fired them exactly like a browser did,
   // one per link that entered the viewport, on every page it rendered.
@@ -96,6 +96,11 @@ const DISALLOW = [
   // `$` stops `/org/repo/history-skill/...` style prefixes from
   // matching.
   ...SKILL_TAB_SEGMENTS.map((tab) => `/*/*/*/${tab}$`),
+  // TanStack Start's data calls, what `?_rsc=` was on Next: a page's data
+  // fetched ahead for a link (on hover here), never a page itself. A crawler
+  // rendering a page doesn't need them, since a full page load carries its
+  // data in the HTML.
+  "/_serverFn/",
 ];
 
 /**
@@ -125,16 +130,15 @@ const DISALLOW = [
  */
 /** One group of robots.txt rules. */
 export type RobotsRule = {
-  userAgent?: string | string[];
-  allow?: string | string[];
-  disallow?: string | string[];
+  userAgent: string[];
+  allow?: string[];
+  disallow: string[];
   crawlDelay?: number;
 };
 
 export type RobotsConfig = {
-  rules: RobotsRule | RobotsRule[];
-  sitemap?: string | string[];
-  host?: string;
+  rules: RobotsRule[];
+  sitemap: string;
 };
 
 export default function robots(): RobotsConfig {
@@ -186,7 +190,7 @@ export default function robots(): RobotsConfig {
           "Bytespider",
           "ClaudeBot",
         ],
-        disallow: "/",
+        disallow: ["/"],
       },
       {
         // Throttled, not blocked: it feeds Claude's search, a plausible
@@ -195,14 +199,14 @@ export default function robots(): RobotsConfig {
         // distinct pages a day, 42% of ISR writes, because each page was a
         // cold render. A crawler obeys only its most specific group, so it
         // gets the full disallow list again here.
-        userAgent: "Claude-SearchBot",
-        allow: "/",
+        userAgent: ["Claude-SearchBot"],
+        allow: ["/"],
         disallow: DISALLOW,
         crawlDelay: 60,
       },
       {
-        userAgent: "*",
-        allow: "/",
+        userAgent: ["*"],
+        allow: ["/"],
         disallow: DISALLOW,
         crawlDelay: 10,
       },

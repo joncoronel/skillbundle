@@ -86,3 +86,8 @@ export function formatDate(timestamp: number): string {
     timeZone: "UTC",
   });
 }
+
+/** "1 skill", "3 skills"; pass `many` for irregular plurals. */
+export function plural(n: number, one: string, many = `${one}s`): string {
+  return `${n} ${n === 1 ? one : many}`;
+}

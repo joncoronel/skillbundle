@@ -36,11 +36,31 @@
   font-display: swap;
 }
 
+/*
+ * Mono: Google Sans Code, OFL 1.1, licence in src/fonts/OFL-google-sans-code.txt.
+ * The file is the one Google Fonts' CSS serves for the `latin` block (v22,
+ * variable, weights 300 to 800), downloaded Dec 9 2026; the unicode-range is
+ * Google's for that block. Self-hosted so pages don't wait on Google's
+ * stylesheet and visitors' browsers don't contact Google. Not preloaded: the
+ * mono is only for machine strings (DESIGN.md), so not every page sets it.
+ * Other scripts fall back to the system monospace in --font-google-sans-code.
+ */
+@font-face {
+  font-family: "Google Sans Code";
+  src: url("./fonts/google-sans-code-latin.woff2") format("woff2");
+  font-weight: 300 800;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
   --font-app-sans:
     "Allo", "Allo fallback", system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
-  /* Google Sans Code loads from Google Fonts (see __root.tsx). */
   --font-google-sans-code:
     "Google Sans Code", ui-monospace, SFMono-Regular, Menlo, Monaco,
     "Liberation Mono", "DejaVu Sans Mono", "Courier New", monospace;

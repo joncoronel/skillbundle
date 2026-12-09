@@ -7,8 +7,9 @@ import { isSkillPageTag, SITE_TAGS } from "@/lib/cache-tags";
 // (convex/lib/pageRevalidation.ts) calls it.
 //
 // Purges are rate limited at the Free tier on every plan: 5 requests a
-// minute, burst 25, at most 100 tags each. The drain sends up to 200 tags
-// every 10 minutes, so this splits them into calls of 100.
+// minute, burst 25, at most 100 tags each. The drain sends 200 tags a
+// request, so this splits them into calls of 100, and caps a backlog at 8
+// requests (16 purges) per 10-minute tick to stay inside the burst.
 //
 // `{ "all": true }` purges everything, for emergencies: `pnpm purge:<staging|production>`
 // (scripts/purge-workers-cache.mjs). Deploys don't need it, because each

@@ -1,5 +1,3 @@
-"use client";
-
 import { createContext, lazy, Suspense, use, useMemo } from "react";
 import { ClientOnly } from "@tanstack/react-router";
 import Link from "@/components/link";

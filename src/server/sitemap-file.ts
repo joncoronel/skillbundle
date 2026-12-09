@@ -1,4 +1,4 @@
-import { sitemapFileResponse } from "@/lib/sitemap-files";
+import { sitemapFileXml } from "@/lib/sitemap-files";
 import { listingCacheHeaders } from "./cache-headers";
 
 /**
@@ -16,8 +16,7 @@ import { listingCacheHeaders } from "./cache-headers";
  * first request for each file after one pays a walk of its range.
  */
 export async function sitemapFile(id: number): Promise<Response> {
-  const body = await (await sitemapFileResponse(id)).text();
-  return new Response(body, {
+  return new Response(await sitemapFileXml(id), {
     headers: {
       "Content-Type": "application/xml; charset=utf-8",
       ...listingCacheHeaders(null),

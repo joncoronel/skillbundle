@@ -7,7 +7,7 @@
  * Needed absolute wherever nothing resolves a relative URL: the robots.txt
  * `Sitemap:` line and every sitemap `<loc>` (src/server/robots.ts,
  * lib/sitemap-files.ts), canonical and Open Graph URLs
- * (src/lib/page-metadata.ts), and JSON-LD `@id`s (lib/structured-data.ts).
+ * (src/lib/page-head.ts, src/lib/og-meta.ts), and JSON-LD `@id`s (lib/structured-data.ts).
  *
  * Safe in browser code: `VITE_` values are inlined into both the server and
  * the browser bundle, so every import sees the same origin. (On Next this

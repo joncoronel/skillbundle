@@ -1,5 +1,3 @@
-"use client";
-
 import { createContext, use, useCallback, useMemo } from "react";
 import { useQueryStates } from "nuqs";
 import {

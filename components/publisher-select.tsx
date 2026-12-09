@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo, useState } from "react";
 import { hashKey, useQuery } from "@tanstack/react-query";
 import {

@@ -284,11 +284,8 @@ describe("agreement with robots.txt", () => {
   // which is why it passed while the real build shipped 10 `/api/git*` URLs
   // that robots.txt forbids.
   const wildcardDisallows = (() => {
-    const { rules } = robots();
-    const list = Array.isArray(rules) ? rules : [rules];
-    const wildcard = list.find((r) => r.userAgent === "*");
-    const disallow = wildcard?.disallow ?? [];
-    return Array.isArray(disallow) ? disallow : [disallow];
+    const wildcard = robots().rules.find((r) => r.userAgent.includes("*"));
+    return wildcard?.disallow ?? [];
   })();
 
   // Google's matching rules: a prefix match where `*` is any run of characters

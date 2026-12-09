@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useRef } from "react";
 import { useConvexAuth, useMutation } from "convex/react";
 import { useSetAtom } from "jotai";
@@ -13,11 +11,10 @@ import {
   useLocalBundleActions,
   type LocalBundle,
 } from "@/lib/local-bundles";
+import { plural } from "@/lib/utils";
 
 /** The set of left-behind bundles the last toast was about. */
 const SKIPPED_KEY = "skillbundle:import-skipped";
-
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /**
  * Moves bundles saved in this browser into the account on the first signed-in

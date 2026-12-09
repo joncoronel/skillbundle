@@ -1,5 +1,3 @@
-"use client";
-
 /**
  * The accessibility contract shared by the add-skill surfaces.
  *

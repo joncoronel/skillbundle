@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo, useState } from "react";
 import Link from "@/components/link";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
