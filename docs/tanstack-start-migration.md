@@ -536,14 +536,54 @@ clears the whole cache in an emergency.
   function (`src/server/signed-out-repo-match.ts`) behind the same import
   path, sharing `lib/signed-out-repo-match.ts` with the Next action. It reads
   the visitor IP from `CF-Connecting-IP` (on Workers, `x-real-ip` and
-  `x-forwarded-for` are whatever the visitor sends) and has **no bot check**
-  yet: BotID is Vercel-only, Turnstile is the planned replacement, and until
-  then Convex's per-visitor allowance is the only limit. The Worker needs
+  `x-forwarded-for` are whatever the visitor sends). The Worker needs
   `REPO_MATCH_SECRET` (`wrangler secret put`) for it to work.
-  Group C too: `/bundle/$id`, `/settings`, `/dev` and `/dev/add-skill`.
-  Group D too: robots.txt, the sitemaps, the manifest, the icons, every OG
-  image and the analytics proxy (see below). `/api/skills-token` stays on
-  Vercel by design (see "skills.sh tokens after leaving Vercel").
+  - **Bot check: Cloudflare Turnstile (group E),** where Next used Vercel's
+    BotID. Rendered with `@marsidev/react-turnstile`, the React library
+    Cloudflare's docs recommend. `getTurnstileToken()`
+    (`src/lib/turnstile.tsx`) mounts a fresh widget in `<TurnstileHost>`
+    (in the providers) right before each signed-out match, waits for its
+    token and removes it: tokens are single-use and last 300 seconds. Nothing
+    loads until the first signed-out match. `appearance: "interaction-only"`,
+    so most visitors see nothing; when Turnstile wants a click, the host
+    shows the widget in a small card at the bottom ("One quick check before
+    matching your repo.").
+  - The server (`src/server/turnstile.ts`) checks the token with siteverify
+    (secret, token, `CF-Connecting-IP`, 10s timeout) and that its `action`
+    is `repo_match`, before anything is spent. A refusal is Next's
+    `BOT_REFUSED`, which the UI shows as its sign-in prompt; siteverify
+    unreachable returns `SIGNED_OUT_UNAVAILABLE` (same prompt), as Next
+    refused when BotID threw. No `TURNSTILE_SECRET_KEY` means no check, as
+    Next skipped BotID off Vercel, so set it on every real deployment.
+  - Cloudflare's test keys answer siteverify with no `action`
+    (`metadata.result_with_testing_key`), so the action check is skipped
+    for those only. `.env.local` carries the always-pass test pair
+    (`1x0000…AA`); tested locally with it (a match ran), with the
+    force-interactive site key `3x0000…FF` (the card appeared), and with
+    the always-fail secret `2x0000…AA` (refused with `repo_match_bot`).
+  - Errors Cloudflare's client-side error table marks retryable (`300*`,
+    `600*`, `110600`, `110620`, `200500`) are left to Turnstile's own retry,
+    capped by the 60-second wait; any other error gives up at once.
+  - **Tested live on workers.dev (Dec 8 2026):** a signed-out match in a
+    normal browser passed with no visible check and returned results, the
+    Worker logging no Turnstile warning. The in-app browser pane can never
+    pass: Turnstile reports `600010` ("bot behavior detected") because the
+    pane is driven by automation, so its two runs reached the server without
+    a token and were refused with `repo_match_bot`. Test real-key behaviour
+    in a normal browser, not the pane.
+  - **Real keys:** a Turnstile widget in the Cloudflare dashboard (Managed
+    mode) for the deployed hostnames (now `skillbundle.joncorone.workers.dev`
+    and `localhost`). The site key for builds is in `.env.production.local`
+    (gitignored; Vite reads it only for `vite build`, ahead of `.env.local`,
+    so local dev keeps the test keys). Its site key is
+    `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, a build variable baked into the
+    browser bundle (so a deploy built with the test key would run the test
+    widget); its secret is the Worker secret `TURNSTILE_SECRET_KEY`. Add the
+    real domain to the widget's hostnames at the switch.
+    Group C too: `/bundle/$id`, `/settings`, `/dev` and `/dev/add-skill`.
+    Group D too: robots.txt, the sitemaps, the manifest, the icons, every OG
+    image and the analytics proxy (see below). `/api/skills-token` stays on
+    Vercel by design (see "skills.sh tokens after leaving Vercel").
 - **Signed-in pages without a server session (group C).** On Next these
   read the Clerk cookie on the server and rendered per visitor. Here the
   server still never reads a session, so:
@@ -908,13 +948,17 @@ Dec 8 2026 (developers.cloudflare.com/workers/ci-cd/builds/); not set up yet.
   the Polar product IDs, the OpenPanel client ID (empty in `.env.local`, so
   set the real one here or analytics stays off) and the three Typesense
   values. Not `NEXT_PUBLIC_SITE_URL`: builds take `START_SITE_URL` instead,
-  and fail without it. Plus `WORKER_URL` for `keep-previous-assets`.
+  and fail without it. `NEXT_PUBLIC_TURNSTILE_SITE_KEY` must be the real
+  widget's key (locally it lives in `.env.production.local`; a build with
+  the test key would ship the test widget). Plus `WORKER_URL` for
+  `keep-previous-assets`.
   Check the first build's site actually picked them up (`loadEnv` in
   `vite.config.mts` should read the build's environment as well as
   `.env.local`).
 - **Runtime secrets** (Settings > Variables and Secrets, or
   `wrangler secret put`) stay where they are: `GITHUB_TOKEN`,
-  `REVALIDATE_SECRET`, `REPO_MATCH_SECRET`. The build doesn't need them.
+  `REVALIDATE_SECRET`, `REPO_MATCH_SECRET`, `CLERK_SECRET_KEY`,
+  `TURNSTILE_SECRET_KEY`. The build doesn't need them.
 
 **Skipping builds** (the `scripts/vercel-ignore-build.mjs` equivalent):
 Settings > Build > Build watch paths. Include `*`, exclude `*.md`, `tests/*`,

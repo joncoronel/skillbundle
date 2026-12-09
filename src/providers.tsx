@@ -14,6 +14,7 @@ import { TooltipProvider } from "@/components/ui/cubby-ui/tooltip";
 import { AuthStateSync } from "./lib/auth-gates";
 // Starts analytics (screen views) on every page; see the module.
 import "./lib/openpanel";
+import { TurnstileHost } from "./lib/turnstile";
 
 // The provider tree from app/providers.tsx, minus the React Query provider:
 // setupRouterSsrQueryIntegration in src/router.tsx supplies that, so loaders
@@ -55,6 +56,7 @@ export function Providers({
               <AnchoredToastProvider>
                 <TooltipProvider delay={250} closeDelay={250}>
                   {children}
+                  <TurnstileHost />
                 </TooltipProvider>
               </AnchoredToastProvider>
             </ToastProvider>
