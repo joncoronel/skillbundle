@@ -6,7 +6,8 @@ import { AdminOnly, requireSignIn, SignedInOnly } from "~/lib/auth-gates";
 import { staticPageCacheHeaders } from "~/server/cache-headers";
 
 /** Admin add-skill (app/(main)/dev/add-skill/page.tsx on Next). Convex's
- *  admin check behind the form is the boundary; this hides it from others. */
+ *  admin check behind the form is the boundary; `AdminOnly` shows others the
+ *  site's 404, as Next did. */
 export const Route = createFileRoute("/_main/dev/add-skill")({
   staticData: { authGuard: true },
   beforeLoad: requireSignIn,

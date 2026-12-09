@@ -10,6 +10,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { ConvexReactClient } from "convex/react";
 import type { AuthState } from "../lib/auth-gates";
 import { Providers } from "../providers";
+import { RootRouteError } from "../lib/route-errors";
 import { ogImageMeta } from "../lib/og-meta";
 import { SITE_OG_IMAGE } from "@/lib/og/theme";
 import globalsCss from "@/app/globals.css?url";
@@ -72,6 +73,9 @@ export const Route = createRootRouteWithContext<{
   }),
   shellComponent: RootDocument,
   component: RootComponent,
+  // Only for a failure in the providers themselves: the main and auth
+  // layouts have their own (src/lib/route-errors.tsx).
+  errorComponent: RootRouteError,
 });
 
 function RootComponent() {

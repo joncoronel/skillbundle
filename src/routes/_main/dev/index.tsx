@@ -7,9 +7,9 @@ import { staticPageCacheHeaders } from "~/server/cache-headers";
 
 /**
  * The admin sync monitor (app/(main)/dev/page.tsx on Next). Next checked
- * admin on the server (verifyAdmin); here the dashboard's own `isAdmin` check
- * shows "no access" to non-admins, and every query behind it calls
- * `assertAdmin` in Convex, which is the real boundary.
+ * admin on the server (verifyAdmin); here `AdminOnly` shows non-admins the
+ * site's 404, as Next did, and every query behind it calls `assertAdmin` in
+ * Convex, which is the real boundary.
  */
 export const Route = createFileRoute("/_main/dev/")({
   staticData: { authGuard: true },

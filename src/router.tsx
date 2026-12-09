@@ -5,6 +5,7 @@ import { ConvexReactClient } from "convex/react";
 import { ConvexQueryClient } from "@convex-dev/react-query";
 import MainLayout from "@/app/(main)/layout";
 import NotFound from "@/app/(main)/not-found";
+import { DefaultRouteError } from "./lib/route-errors";
 import { routeTree } from "./routeTree.gen";
 import { parsePlainSearch, stringifyPlainSearch } from "./lib/plain-search";
 import type { AuthState } from "./lib/auth-gates";
@@ -53,6 +54,9 @@ export function getRouter() {
     stringifySearch: stringifyPlainSearch,
     // URLs no route matches (including the ones not ported yet). Same page as
     // the (main) layout's 404, in the same chrome.
+    // Every route's error boundary: Next's error.tsx bodies, inside the
+    // layout, with "Try again" re-running the loaders (src/lib/route-errors.tsx).
+    defaultErrorComponent: DefaultRouteError,
     defaultNotFoundComponent: () => (
       <MainLayout>
         <NotFound />

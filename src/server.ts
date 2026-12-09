@@ -1,6 +1,6 @@
 import handler from "@tanstack/react-start/server-entry";
 
-// The Worker's entry: TanStack Start's handler, plus two things.
+// The Worker's entry: TanStack Start's handler, plus four things.
 //
 // 1. `X-Worker-Version` is the deployed version's ID (the CF_VERSION_METADATA
 //    binding in wrangler.jsonc). Workers Cache stores it with each cached
@@ -16,6 +16,19 @@ import handler from "@tanstack/react-start/server-entry";
 //    for a day under the listing policy, so the file stayed "missing" for
 //    everyone long after it existed (seen Dec 8 2026). No-store lets the next
 //    request find it.
+//
+// 3. Nothing is cached unless our code says so. Workers Cache stores a 200
+//    that has no cache headers for 2 hours by default ("Omitting
+//    Cache-Control is not the same as opting out of the cache", Cloudflare's
+//    Workers Cache configuration docs), and a server function that throws
+//    answers 200 with the error in its body. So a response without
+//    `Cloudflare-CDN-Cache-Control` gets `no-store` for the edge. The
+//    browser's Cache-Control is left alone.
+//
+// 4. A 5xx is never cached. A failed render keeps the route's own cache
+//    headers (a listing's "a day", say), and Workers Cache would store it:
+//    it refuses only 206 and 520-526 regardless of headers, and Cloudflare's
+//    docs say to send `no-store` to keep a response out.
 
 type Env = { CF_VERSION_METADATA?: { id: string } };
 
@@ -40,10 +53,19 @@ const entry = {
     const response = await (
       handler.fetch as (r: Request, e: Env, c: unknown) => Promise<Response>
     )(request, env, ctx);
-    if (!version) return response;
-    // A Response's headers can be immutable; copy it to set one.
+    // A Response's headers can be immutable; copy it to set them.
     const out = new Response(response.body, response);
-    out.headers.set("X-Worker-Version", version);
+    if (version) out.headers.set("X-Worker-Version", version);
+    if (!out.headers.has("Cloudflare-CDN-Cache-Control")) {
+      out.headers.set("Cloudflare-CDN-Cache-Control", "no-store");
+      out.headers.set("X-Cache-Policy", "none");
+    }
+    if (out.status >= 500) {
+      out.headers.set("Cloudflare-CDN-Cache-Control", "no-store");
+      out.headers.set("Cache-Control", "no-store");
+      out.headers.set("X-Cache-Policy", "none");
+      out.headers.delete("Cache-Tag");
+    }
     return out;
   },
 };

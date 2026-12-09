@@ -39,6 +39,19 @@
         "3200"
       ],
       "port": 3200
+    },
+    {
+      "name": "start-preview",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "start:preview",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "4173",
+        "--strictPort"
+      ],
+      "port": 4173
     }
   ]
 }

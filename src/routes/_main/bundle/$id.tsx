@@ -41,8 +41,8 @@ export const Route = createFileRoute("/_main/bundle/$id")({
   // Never cached: see uncachedPageHeaders.
   headers: () => uncachedPageHeaders(),
   // Matches generateMetadata on Next. A private or missing bundle (all the
-  // server can see) is "Bundle", not indexed. The OG image route isn't
-  // ported yet (group D), so the image URL 404s until it is.
+  // server can see) is "Bundle", not indexed. The image is the versioned
+  // card from src/routes/(og)/bundle.$id.og.$v.ts.
   head: ({ params, loaderData: meta }) => {
     if (!meta) {
       return {

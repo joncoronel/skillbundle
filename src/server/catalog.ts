@@ -13,33 +13,37 @@ import { listingCacheHeaders } from "./cache-headers";
  * Server data for the catalog pages (home, /official, /skills and each
  * category), one GET call each, cached like the page (see
  * listingCacheHeaders): a hard load runs it in the render, a client
- * navigation fetches it from Workers Cache.
+ * navigation fetches it from Workers Cache. Headers are set only once the
+ * data is in, so a failed read isn't cached (see src/server/listings.ts).
  */
 
 /** Home: the 30 most popular skills the explorer opens on
  *  (app/(main)/page.tsx on Next). */
 export const getHomePopular = createServerFn({ method: "GET" }).handler(
   async () => {
-    setResponseHeaders(new Headers(listingCacheHeaders(HOME_POPULAR_TAG)));
-    return fetchQuery(api.skills.listPopularSkills, {
+    const popular = await fetchQuery(api.skills.listPopularSkills, {
       paginationOpts: { numItems: 30, cursor: null },
     });
+    setResponseHeaders(new Headers(listingCacheHeaders(HOME_POPULAR_TAG)));
+    return popular;
   },
 );
 
 /** /official: the curated publishers. */
 export const getCuratedOwners = createServerFn({ method: "GET" }).handler(
   async () => {
+    const owners = await fetchQuery(api.curated.listCuratedOwners, {});
     setResponseHeaders(new Headers(listingCacheHeaders(SKILL_SYNC_TAG)));
-    return fetchQuery(api.curated.listCuratedOwners, {});
+    return owners;
   },
 );
 
 /** /skills: how many skills each category has (Typesense facet counts). */
 export const getCategoryCounts = createServerFn({ method: "GET" }).handler(
   async () => {
+    const counts = await loadCategoryCounts();
     setResponseHeaders(new Headers(listingCacheHeaders(null)));
-    return loadCategoryCounts();
+    return counts;
   },
 );
 
@@ -53,12 +57,14 @@ export const getCategorySkills = createServerFn({ method: "GET" })
     return slug;
   })
   .handler(async ({ data: slug }) => {
-    setResponseHeaders(new Headers(listingCacheHeaders(null)));
     const category = categoryKeyFromSlug(slug);
-    if (!category) return null;
-    return {
-      category,
-      blurb: categoryBlurb(category),
-      ...(await loadCategorySkills(category)),
-    };
+    const result = category
+      ? {
+          category,
+          blurb: categoryBlurb(category),
+          ...(await loadCategorySkills(category)),
+        }
+      : null;
+    setResponseHeaders(new Headers(listingCacheHeaders(null)));
+    return result;
   });

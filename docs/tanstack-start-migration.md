@@ -626,9 +626,8 @@ clears the whole cache in an emergency.
     Convex again from the browser once Clerk settles, so an owner still sees
     their private bundle (bundles start private). The HTML's title for a private
     bundle is "Bundle" (all the server can know); the page sets the tab title
-    to the name once the browser has it, as Next showed the owner. Not ported
-    yet: the OG image route (`/bundle/$id/og/$version`) that `head()` points
-    at (group D).
+    to the name once the browser has it, as Next showed the owner. Its OG
+    image route (`/bundle/$id/og/$v`) came with group D.
   - **Settings sessions:** the Security tab's list and revoke were Next server
     actions. They are POST server functions now (`src/server/settings.ts`,
     behind the same import path via `src/shims/settings-actions.ts`): the
@@ -636,8 +635,8 @@ clears the whole cache in an emergency.
     `@clerk/backend`'s `verifyToken` (pinned to this site's origin) before
     calling Clerk's API, and revoke checks the session belongs to the caller.
     The Worker needs `CLERK_SECRET_KEY` (`wrangler secret put`).
-  - `/dev` and `/dev/add-skill` show the same "no access" message to a
-    signed-in non-admin as Next does.
+  - `/dev` and `/dev/add-skill` show a signed-in non-admin the site's 404,
+    as Next does (fixed during the e2e work, see "E2E tests").
 - **Files Next serves by convention (group D).** Each is a server route
   that reuses the Next file's own code where it can:
   - **robots.txt** (`src/routes/(meta)/robots[.]txt.ts`) calls
@@ -768,6 +767,27 @@ clears the whole cache in an emergency.
     a skeleton before the bundle's name; Start renders a public bundle on the
     server with its name in the first HTML, so for Start the test asserts the
     heading is already there.
+- **Docs (group E, Dec 8 2026).** docs/architecture.md now describes the
+  Start app. The Next app's guide moved to docs/architecture-next.md, which
+  the 45 files outside `src/` that cite "docs/architecture.md §N" mean;
+  delete it with the Next app.
+  - **Found while writing it: route-level error pages were missing.** Next
+    had `app/(main)/error.tsx`, `app/(auth)/error.tsx` and
+    `app/global-error.tsx`; a throwing loader here showed TanStack's
+    built-in message. Now ported (`src/lib/route-errors.tsx`, the router's
+    `defaultErrorComponent` plus a root `errorComponent`); see
+    docs/architecture.md §14.
+  - **Checking that turned up a cache leak, now fixed.** A failed page
+    render was a 500 that kept the route's own cache headers (a day for a
+    listing). Worse, a GET server function that throws answers **200**
+    with the error in the body, and the listing and catalog functions set
+    their cache headers before reading Convex, so a Convex hiccup could
+    cache an error for a day, and Workers Cache stores even a header-less
+    200 for 2 hours by default. Fixed three ways: server functions set
+    headers only after their data is in; `src/server.ts` sends
+    `Cloudflare-CDN-Cache-Control: no-store` on every 5xx and on any
+    response without that header. Checked on a local production build;
+    the Start e2e suite still passes (59 passed, 6 skipped).
 - **The site's own URL (`SITE_URL`).** Every canonical URL, `og:image`,
   robots.txt and sitemap needs it absolute. Builds read `START_SITE_URL`
   (required, an https origin; in `.env.local`, and a build variable once

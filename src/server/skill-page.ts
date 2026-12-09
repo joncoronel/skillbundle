@@ -47,7 +47,13 @@ export const getSkillPage = createServerFn({ method: "GET" })
         loadWellKnownIndexes(source),
       ]);
     const starsFailed = starsResult === "failed";
+    const preHighlighted = skill?.content
+      ? await highlightMarkdownHast(skill.content)
+      : undefined;
 
+    // Only once everything is in: a server function that throws still
+    // answers 200 (the error is in the body), so headers set earlier would
+    // cache the error for a week. A missing skill (null) is cached, as a 404.
     setResponseHeaders(
       new Headers(
         skillPageCacheHeaders(skillPageTag(source, skillId), {
@@ -56,10 +62,6 @@ export const getSkillPage = createServerFn({ method: "GET" })
       ),
     );
     if (!skill) return null;
-
-    const preHighlighted = skill.content
-      ? await highlightMarkdownHast(skill.content)
-      : undefined;
 
     return {
       skill,

@@ -94,8 +94,26 @@ check its line endings first.
 
 This is a high-level map. The detailed, authoritative guides are:
 
-- **[docs/architecture.md](docs/architecture.md)** — frontend & platform: Next.js 16 static-first rendering + caching, the route inventory (static / ISR / dynamic), the Suspense-default-state pattern, Clerk auth wiring, the provider tree, data-fetching patterns, nuqs URL state, and Polar billing. **Read this before any frontend / rendering / caching / auth work.**
-  Two rules from that guide that are easy to break without noticing, because
+- **[docs/architecture.md](docs/architecture.md)** — the TanStack Start app
+  on Cloudflare Workers (`src/`, the `tanstack-start` branch): whole-page
+  caching in Workers Cache and the four cache policies, purging by tag, the
+  route inventory, loading states (`pendingComponent`), browser-only Clerk
+  and the `beforeLoad` guards, the provider tree, data-fetching patterns, the
+  Next shims, e2e and deploys. **Read this before any frontend / rendering /
+  caching / auth work in `src/`.** Three rules from it that break silently:
+  - **The server never reads a session.** A loader or server function that
+    reads a cookie or token makes its page per-visitor, and it can no longer
+    be cached for everyone. Per-user data loads in the browser over Convex.
+  - **A route's cache headers are set twice,** by its `headers()` and by its
+    server function's `setResponseHeaders`. Change both or neither.
+  - **Restructuring a page means updating its `pendingComponent` in the same
+    change** (§2).
+- **[docs/architecture-next.md](docs/architecture-next.md)** — the Next.js
+  app in `app/`, which production runs until the switch: static-first
+  rendering + caching, the Suspense-default-state pattern, `proxy.ts`, and the
+  rules below. Code comments outside `src/` that cite "docs/architecture.md
+  §N" mean this file. Delete it with the Next app.
+  Rules from that guide that are easy to break without noticing, because
   **direct page loads keep working either way**:
 
 - Catalog pages (`/[org]`, `/[org]/[repo]`, `/site/[source]`) must **not**
@@ -110,21 +128,21 @@ This is a high-level map. The detailed, authoritative guides are:
   the same change.** Nothing catches that drift — the e2e guards assert a shell
   commits instantly, not that it resembles the page — and a stale fallback reads
   to users as the skeleton being replaced by a second, different skeleton rather
-  than as a bug. See docs/architecture.md §2.
+  than as a bug. See docs/architecture-next.md §2.
 - **A section that's expensive on the client usually belongs on the server, not
   behind a deferral.** Deferring keeps the cost and adds a loading phase. Only
   genuinely per-interaction work (e.g. the shiki diff in
   `components/skill-history-row.tsx`) should stay lazy.
 
-`e2e/instant-navigation.spec.ts` guards the first one. See docs/architecture.md
-§1, §14 and §15.
+`e2e/instant-navigation.spec.ts` guards the first one. See
+docs/architecture-next.md §1, §14 and §15.
 
 - **[docs/skill-lifecycle.md](docs/skill-lifecycle.md)** — backend skill pipeline: how skills enter the catalog, the sync / reconcile / curated / duplicate-detection jobs, "seen" + delisting rules, snapshots, and the `needs*` work-set patterns. **Read this before touching the sync or skill-lifecycle code.**
 - **[docs/charts.md](docs/charts.md)** — the three charts and the TanStack Charts integration: how a definition is composed, what the hover overlay owns versus the library, the motion and density rules, and a long list of traps with the measurements behind them. **Read this before touching any chart.**
 
 ### Frontend → backend
 
-ClerkProvider wraps ConvexProviderWithClerk in the root layout (`app/layout.tsx`). Static-first: route shells prerender (CDN), and per-user/interactive data arrives over the authenticated Convex websocket via `useQuery`/`useMutation` (or `useQuery(convexQuery(...))` through TanStack Query). Auth is Clerk, bridged to Convex by JWT; the `proxy.ts` middleware uses an **inverted private-route list** (`/settings`, `/dev`; `/dashboard` is public because signed-out visitors keep bundles in the browser, see docs/architecture.md §9) because the catch-all org routes shadow everything — see docs/architecture.md §3.
+ClerkProvider wraps ConvexProviderWithClerk in the root layout (`app/layout.tsx`). Static-first: route shells prerender (CDN), and per-user/interactive data arrives over the authenticated Convex websocket via `useQuery`/`useMutation` (or `useQuery(convexQuery(...))` through TanStack Query). Auth is Clerk, bridged to Convex by JWT; the `proxy.ts` middleware uses an **inverted private-route list** (`/settings`, `/dev`; `/dashboard` is public because signed-out visitors keep bundles in the browser, see docs/architecture-next.md §9) because the catch-all org routes shadow everything — see docs/architecture-next.md §3. The Start app has no middleware: the same routes are guarded by `beforeLoad` checks on Clerk's browser state (docs/architecture.md §3).
 
 ### Convex backend (`convex/`) at a glance
 
