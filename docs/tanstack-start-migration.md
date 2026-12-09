@@ -1102,10 +1102,10 @@ max-age=0, must-revalidate` for browsers.
 Cloudflare's equivalent of Vercel's Git integration is **Workers Builds**:
 connect the repo, and every push builds and deploys on Cloudflare's machines
 (developers.cloudflare.com/workers/ci-cd/builds/). **Set up Dec 9 2026 for
-the production Worker only**: production branch `tanstack-start` (switch to
-`master` at the merge), preview builds off, build cache on, the 13 build
+the production Worker only**: production branch `master` (it was
+`tanstack-start` until the merge, the same day), preview builds off, build cache on, the 13 build
 variables below, and the watch paths below. The staging Worker is still
-deployed by hand (`pnpm start:deploy:staging`); branch previews are
+deployed by hand (`pnpm deploy:staging`); branch previews are
 deliberately not set up (TODO.md "Branch testing and previews").
 
 - **First build failed on letter case.** `@hugeicons/core-free-icons` 4.3.4's
@@ -1136,8 +1136,8 @@ deliberately not set up (TODO.md "Branch testing and previews").
   `pnpm start:deploy:production` as the deploy command: it builds again, and Cloudflare
   warns about building twice.
 - **Production branch** (Branch control): pushes to it deploy the live
-  Worker. While the migration is on this branch, that would be
-  `tanstack-start`; after the merge, `master`.
+  Worker: `master`, since the merge (Dec 9 2026). It was `tanstack-start`
+  while the migration was on that branch.
 - **Other branches:** only built if "Enable Preview Builds" is on. They get a
   separate preview URL (`npx wrangler preview` by default) and never touch
   production. Note `keep-previous-assets` would carry production's files into
