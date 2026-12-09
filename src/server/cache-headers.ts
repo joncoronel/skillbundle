@@ -5,19 +5,18 @@ import { SKILL_SYNC_TAG } from "@/lib/cache-tags";
  *
  * - `Cloudflare-CDN-Cache-Control` is what Workers Cache obeys, and Cloudflare
  *   strips it before the browser sees it. Fresh for a week, then served stale
- *   for up to 30 days while the Worker refreshes it in the background: the same
- *   lifetime as `cacheLife("weeks")` on Next. Never `s-maxage`, which turns
+ *   for up to 30 days while the Worker refreshes it in the background. Never
+ *   `s-maxage`, which turns
  *   stale-while-revalidate off on Workers.
  * - `Cache-Control` is for the browser: always check back, so a purge shows up
  *   on the next visit.
  * - `Cache-Tag` is what a purge matches (src/routes/api/revalidate.ts). Tags
  *   must be printable ASCII, and an invalid one is dropped silently, so a page
  *   whose tag would not survive is sent without one and relies on its TTL.
- * - `short`: an hour instead of a week, for a page built while one of its
- *   side fetches failed (the GitHub star count). Next gave that fetch its own
- *   one-hour life through `cacheLife`; a whole-page cache can only shorten
- *   the whole page, so the next rebuild retries it. The page itself is fine
- *   to show meanwhile, just without the stars.
+ * - `short`: an hour instead of a week, for a page built while one of its side
+ *   fetches failed (the GitHub star count). A whole-page cache can only shorten
+ *   the whole page, so the next rebuild retries it. The page itself is fine to
+ *   show meanwhile, just without the stars.
  * - `X-Cache-Policy` (`week` or `hour`) says which of the two this response
  *   asked for. Cloudflare strips the header above, so without this nothing
  *   outside the Worker can tell. Cached along with the page, so a HIT shows
@@ -61,18 +60,18 @@ export function staticPageCacheHeaders(): Record<string, string> {
  * Cache headers for a listing page (org, repo, well-known site) and its data
  * call.
  *
- * Listings show install counts, which change every day, so they get Next's
- * `cacheLife("days")`: fresh a day, then served stale up to a week while the
+ * Listings show install counts, which change every day, so they are fresh a
+ * day, then served stale up to a week while the
  * Worker refreshes. They carry the catalog-wide `skill-sync` tag
  * (SKILL_SYNC_TAG), which Convex already pings after the daily sync, curated
  * refreshes and reconciles (convex/lib/revalidate.ts). One purge of that tag
- * clears every listing at once, as it cleared their `'use cache'` entries on
- * Next. Skill pages don't carry it: their install counts load live.
+ * clears every listing at once. Skill pages don't carry it: their install
+ * counts load live.
  *
- * Other catalog pages use the same "day" lifetime with their Next tag, or
+ * Other catalog pages use the same "day" lifetime with their own tag, or
  * none: home is `home-popular` (HOME_POPULAR_TAG), `/official` is
- * `skill-sync`, and the category pages are untagged (Typesense-backed and
- * untagged on Next too, so they simply expire).
+ * `skill-sync`, and the category pages are untagged (Typesense-backed, so
+ * they simply expire).
  */
 export function listingCacheHeaders(
   tag: string | null = SKILL_SYNC_TAG,
@@ -95,9 +94,8 @@ export function listingCacheHeaders(
  * in convex/bundles.ts). A cached copy would keep showing its name,
  * description and skills to anyone with the link until it expired, and
  * stale-while-revalidate stretches that to the first visit after the change,
- * however late. Next never cached the bundle page either (it read the
- * visitor's cookie), so this is the same behaviour, at the cost of one Convex
- * round trip per visit. Purging a per-bundle tag on change was the
+ * however late. So it is never cached, at the cost of one Convex round trip
+ * per visit. Purging a per-bundle tag on change was the
  * alternative; it still leaves a window of seconds and needs Convex to reach
  * the Worker.
  */

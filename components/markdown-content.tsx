@@ -170,10 +170,9 @@ const TableTdOverride: StreamdownComponents["td"] = ({ children, style }) => (
  * rule and the old wrapper's `my-4` disagreed about the value. They do apply
  * despite the element being inline: an image is a replaced element.
  *
- * A raw element and not `next/image`, which is what the lint disable below is
- * for: these are remote images of unknown dimensions, from whatever domain a
- * skill's author chose, and `next/image` needs configured hostnames. `loading`
- * and `decoding` recover most of what it would have given us here, on a
+ * A plain element, not an optimising image component: these are remote
+ * images of unknown dimensions, from whatever domain a skill's author chose.
+ * `loading` and `decoding` recover most of what one would give us here, on a
  * document that can carry dozens of screenshots.
  */
 const ImageOverride: StreamdownComponents["img"] = ({

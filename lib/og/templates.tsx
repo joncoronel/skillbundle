@@ -6,10 +6,10 @@ import { og } from "./theme";
 import { FONT, loadOgFonts } from "./fonts";
 
 /**
- * Building blocks for the generated OG images. Satori (the engine behind
- * `next/og`) supports only flexbox and a subset of CSS, so every multi-child
- * element carries an explicit `display: flex`, all colors are literal sRGB
- * (see `theme.ts`), and long strings are truncated in JS.
+ * Building blocks for the generated OG images. Satori (the layout engine in
+ * lib/og/image-response.ts) supports only flexbox and a subset of CSS, so every
+ * multi-child element carries an explicit `display: flex`, all colors are
+ * literal sRGB (see `theme.ts`), and long strings are truncated in JS.
  *
  * Design system:
  *   - One family carries every role, so the display end is built from weight
@@ -108,34 +108,35 @@ export function BrandHero() {
 }
 
 /**
- * CDN lifetimes for the rendered PNG, in seconds.
+ * Cache lifetimes for the rendered PNG, in seconds.
  *
- * `s-maxage` is a TIME header and nothing tag-invalidates it. `cacheTag` busts
- * the DATA a card was built from; the PNG sitting on the CDN never hears about
- * it. So this value is the window in which a card is allowed to disagree with
- * the skill it describes, and it has to be read as a correctness bound rather
- * than a cost knob.
+ * The lifetime is a TIME bound and nothing tag-invalidates it: OG routes send
+ * no `Cache-Tag` (src/server/og-response.ts), so a purge of the page a card
+ * describes never reaches the PNG sitting in Workers Cache. So this value is
+ * the window in which a card is allowed to disagree with the skill it
+ * describes, and it has to be read as a correctness bound rather than a cost
+ * knob.
  *
  * `DAY` is therefore the ceiling for any card built from Convex data. `YEAR` is
  * only sound for a card whose every input comes from the URL, where a data
  * change arrives as a DIFFERENT url with its own cache entry. It does not cover
  * a change to the card itself (the template, the fonts, the install-command
  * format): that lands under the SAME url and can be served stale for as long as
- * the entry lives.
+ * the entry lives. In practice a deploy ends that, since each deploy starts
+ * the cache empty.
  */
 export const OG_CACHE = { DAY: 86400, YEAR: 31536000 } as const;
 
 /** Build the final PNG with the brand fonts attached. */
 export async function renderOg(
   node: ReactElement,
-  // `cache` adds a CDN cache header, in seconds, and picking the value is the
-  // whole decision — see OG_CACHE above. Use it for the dynamic (`ƒ`) OG routes,
-  // which carry `await params` and so can't be statically optimized at build.
-  // Cache Components forbids the route-level `revalidate` they used to carry, so
-  // we cache the rendered PNG at the CDN instead (render once, serve, revalidate
-  // in the background). The org/repo/source/bundle cards read Convex and take
-  // DAY; the skill card reads nothing and takes YEAR. The static section cards
-  // (`/compare`, etc.) omit it and keep Next's build-time static optimization.
+  // `cache` adds a cache lifetime, in seconds, and picking the value is the
+  // whole decision — see OG_CACHE above. It is written as `s-maxage`, which
+  // src/server/og-response.ts reads and moves to the header Workers Cache
+  // obeys (render once, serve, refresh in the background). The
+  // org/repo/source/bundle cards read Convex and take DAY; the skill card reads
+  // nothing and takes YEAR. The section cards (`/compare`, etc.) omit it and
+  // get og-response.ts's one-week default, since only a deploy changes them.
   opts?: { cache?: number },
 ): Promise<ImageResponse> {
   const fonts = await loadOgFonts();

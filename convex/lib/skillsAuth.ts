@@ -3,27 +3,31 @@
  *
  * skills.sh's documented credential is a Vercel OIDC token, minted per-request
  * inside a Vercel runtime. Our sync runs on Convex crons, which have no Vercel
- * request context, so we can't mint one here. Instead the site exposes a
- * secret-gated relay (`app/api/skills-token/route.ts`) that mints one for us;
+ * request context, so we can't mint one here. While the site ran on Vercel it
+ * exposed a secret-gated relay (`/api/skills-token`) that minted one for us;
  * this module pulls from it, parks the token in `skillsAuthToken`, and hands it
  * to `skillsApi.ts` for the thousands of upstream calls in between.
  *
- * The runtime token lives 2h (measured; the docs' ~12h figure describes the one
+ * THE RELAY IS GONE. The site moved to Cloudflare Workers in Dec 2026, which
+ * can't mint a Vercel OIDC token, so `/api/skills-token` no longer exists. The
+ * code below is kept, but a refresh now fails (or is skipped when the env vars
+ * are unset) and every call runs on the legacy `SKILLS_SH_API_KEY`. /dev shows
+ * that state. Getting OIDC back would need a new way to mint the token.
+ *
+ * The runtime token lived 2h (measured; the docs' ~12h figure describes the one
  * `vercel env pull` writes locally, not the one a deployment mints). An hourly
  * cron refreshes it — see crons.ts.
  *
- * The legacy `SKILLS_SH_API_KEY` (`sk_live_`) stays wired as the fallback. It
- * still works and skills.sh's own 401 body still names it, but it is absent
- * from their docs and returns none of the documented rate-limit headers, so it
- * is not something to build on. OIDC is deliberately the PRIMARY path: a
- * fallback that never executes is a fallback that is broken on the day it is
- * needed. Running OIDC on every sync means a breakage shows up as a bad day,
- * and the day the key is finally retired is a non-event.
+ * The legacy `SKILLS_SH_API_KEY` (`sk_live_`) is the fallback, and now the
+ * path every call takes. It still works and skills.sh's own 401 body still
+ * names it, but it is absent from their docs and returns none of the
+ * documented rate-limit headers, so it is not something to build on. OIDC was
+ * deliberately the PRIMARY path: a fallback that never executes is a fallback
+ * that is broken on the day it is needed.
  *
  * Env (PRODUCTION Convex deployment only, so dev syncs don't hammer the relay):
- *   npx convex env set SKILLS_TOKEN_URL https://skillbundle.dev/api/skills-token --prod
- *   npx convex env set SKILLS_TOKEN_SECRET <secret> --prod
- * SKILLS_TOKEN_SECRET must match the value set on Vercel.
+ *   SKILLS_TOKEN_URL, the relay's URL
+ *   SKILLS_TOKEN_SECRET, which had to match the relay's secret of that name
  */
 
 import type { ActionCtx } from "../_generated/server";
@@ -95,7 +99,8 @@ export async function loadSkillsAuth(ctx: ActionCtx): Promise<SkillsAuth> {
 export type RelayToken = { token: string; expiresAt: number };
 
 /**
- * Ask the site's relay for a fresh OIDC token. Throws with a readable message
+ * Ask the relay for a fresh OIDC token (the relay no longer exists; see the
+ * header, so today this throws). Throws with a readable message
  * on any failure — the caller records it so /dev can show why we're on the key.
  */
 export async function fetchRelayToken(): Promise<RelayToken> {

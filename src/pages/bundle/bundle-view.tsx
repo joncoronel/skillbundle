@@ -103,7 +103,9 @@ export function BundleView({
   // joined the bundle. Separate from the bundle read because it touches the
   // version archive and the audit table, which the roster itself does not need.
   //
-  // Preloaded on the server (see page.tsx) rather than fetched here. As a
+  // Preloaded rather than fetched here: src/server/bundle-page.ts preloads it
+  // for a public bundle, and for a private one the route waits for it before
+  // rendering this (src/routes/_main/bundle/$id.tsx). As a
   // `useQuery` this resolved after the page content had already painted, so the
   // register showed every row as Steady under a "Checking N skills…" line —
   // a second loading phase on a page that had finished loading. It stays a live
@@ -120,10 +122,10 @@ export function BundleView({
     // `markBundleViewed`'s own docstring calls the one thing a monitoring
     // product cannot do.
     //
-    // Preloading closed that hole at the source: `changes` is server-rendered,
-    // so if this page painted at all, the changes were on it. The gate is kept
-    // as a guard rather than deleted — if this ever goes back to a client fetch,
-    // it must not silently start stamping early again.
+    // Preloading closed that hole at the source: `changes` arrives with the
+    // bundle, so if this page painted at all, the changes were on it. The gate
+    // is kept as a guard rather than deleted — if this ever goes back to a
+    // client fetch, it must not silently start stamping early again.
     if (!ownedBundleId || !changesReady) return;
     void markViewed({ bundleId: ownedBundleId });
     // Depends on `changesReady`, NOT on `changes` itself. `usePreloadedQuery`
@@ -316,13 +318,13 @@ export function MetadataItems({ createdAt }: { createdAt: number }) {
   // you compute it. When a list was created is provenance — nobody monitors it,
   // and "8mo ago" is a worse way to say a date you might want to cite.
   //
-  // Not a prerender-hazard fix, and it would be wrong to read it as one: the
-  // register below server-renders `timeAgo` too (both `addedAt` and the change
-  // lines, since their data is preloaded rather than fetched on the client), so
-  // this is not the only clock read on the page. Those stay relative on
-  // purpose — they are the monitoring answer, and the route is request-time
-  // (auth + `io()`), so there is no shared shell for a clock read to poison.
-  // See the `timeAgo` note in lib/utils.ts for where it does bite.
+  // Not a fix for a clock read in cached HTML, and it would be wrong to read it
+  // as one: the register below server-renders `timeAgo` too (both `addedAt` and
+  // the change lines, since their data is preloaded rather than fetched on the
+  // client), so this is not the only clock read on the page. Those stay
+  // relative on purpose — they are the monitoring answer, and the bundle page
+  // is never cached, so a server-rendered clock read never reaches another
+  // visitor. See the `timeAgo` note in lib/utils.ts for where it does bite.
   return (
     <>
       Created{" "}

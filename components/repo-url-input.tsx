@@ -586,7 +586,7 @@ function RepoMatchWall({
 }) {
   const navigate = useNavigate();
   const signIn = () => {
-    // Read here, not via useSearchParams, which would make the page dynamic.
+    // Read here, on click, rather than through a search-param hook.
     const { pathname, search } = window.location;
     void navigate({ href: signInUrl(pathname + search) });
   };

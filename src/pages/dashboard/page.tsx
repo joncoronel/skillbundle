@@ -1,9 +1,10 @@
 import { DashboardContent } from "./dashboard-content";
 import { DashboardMasthead } from "./dashboard-masthead";
 
-// Static and public; DashboardContent switches on client auth. The shell holds
-// no user data, so it prefetches and paints instantly and costs no function
-// invocations. Cold direct loads show the skeleton until Convex connects.
+// The same for everyone and cached whole (the route sends
+// staticPageCacheHeaders); DashboardContent switches on client auth. The page
+// holds no user data, so it can be cached for everyone and paints at once.
+// Cold direct loads show the skeleton until Convex connects.
 
 export default function DashboardPage() {
   return (

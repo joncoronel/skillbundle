@@ -65,8 +65,7 @@ import { skillPageQuery } from "./skill-page-query";
  *   /site/$source/$skillId/... well-known skills, source "example.com"
  *
  * The route files under src/routes only turn their params into a
- * `SkillRef` and pick a breadcrumb. As on Next, where the two trees share
- * components/skill-detail-page.tsx and lib/skill-tab-route.tsx.
+ * `SkillRef` and pick a breadcrumb.
  *
  * All of it reads ONE cached server call (src/server/skill-page.ts) through
  * React Query: the layout's loader fetches it, and the Overview and every tab
@@ -99,8 +98,7 @@ export function skillLayoutHeaders(
 }
 
 /** Breadcrumb trail above the h1: `[label, href]` pairs after Home, then the
- *  skill id. The crumbs are client-side links (the listing pages are ported);
- *  Home stays a plain <a> until the home page is. */
+ *  skill id. The crumbs are client-side links; Home is a plain <a>. */
 export type Crumbs = [label: string, href: string][];
 
 function Frame({ children }: { children: ReactNode }) {
@@ -112,8 +110,7 @@ function Frame({ children }: { children: ReactNode }) {
  * layout's data loads, TanStack shows only this, not the tab's own
  * `pendingComponent`, so it carries the tab body's skeleton too, picked from
  * the destination URL (`location` is the pending one during a navigation).
- * On Next the masthead skeleton and the tab segment's `loading.tsx` showed
- * together; e2e/instant-navigation.spec.ts guards the Overview case.
+ * e2e/instant-navigation.spec.ts guards the Overview case.
  */
 export function SkillLayoutPending() {
   const tab = useRouterState({
@@ -201,7 +198,7 @@ export async function loadSkillOverview(qc: QueryClient, ref: SkillRef) {
     : null;
 }
 
-/** `<head>` for the Overview, matching skillTabMetadata("overview") on Next. */
+/** `<head>` for the Overview. */
 export function skillOverviewHead(
   ref: SkillRef,
   loaderData: Awaited<ReturnType<typeof loadSkillOverview>> | undefined,
@@ -241,8 +238,7 @@ export function SkillOverview({ skillRef: ref }: { skillRef: SkillRef }) {
   );
   if (!data) return null;
 
-  // GitHub skills link to their repo, well-known ones to their site (the two
-  // Next pages passed these as props).
+  // GitHub skills link to their repo, well-known ones to their site.
   const github = isGitHubSource(source);
   return (
     <div className="mt-8" style={LAYOUT_VARS}>
@@ -287,7 +283,7 @@ export async function loadSkillTab(qc: QueryClient, ref: SkillRef, tab: Tab) {
   return { name: data.skill.name };
 }
 
-/** `<head>` for a tab, matching skillTabMetadata on Next. */
+/** `<head>` for a tab. */
 export function skillTabHead(
   tab: Tab,
   ref: SkillRef,
@@ -315,7 +311,7 @@ export function skillTabHead(
   };
 }
 
-/** One tab's body, inside the same error boundary Next's SkillTabPage uses. */
+/** One tab's body, inside its own data error boundary. */
 export function SkillTabBody({
   tab,
   skillRef: ref,
@@ -362,8 +358,7 @@ export function SkillTabBody({
   );
 }
 
-/** The skill card (src/routes/(og)/), on the Overview and every tab, as
- *  `skillTabMetadata` carries it to the tabs on Next. */
+/** The skill card (src/routes/(og)/), on the Overview and every tab. */
 function skillOgImageMeta(ref: SkillRef) {
   return ogImageMeta(
     `${skillHref(ref.source, ref.skillId)}/opengraph-image`,

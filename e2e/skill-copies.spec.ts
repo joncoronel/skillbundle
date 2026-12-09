@@ -41,8 +41,8 @@ test.describe("copies tab", () => {
 
     const rows = page.locator("#copies li");
     // `count()` resolves once and does not retry, so it has to run behind
-    // something that waits: the pane streams in behind the tab's Suspense
-    // boundary, and a bare count raced it.
+    // something that waits: the pane renders only once its data arrives,
+    // and a bare count raced it.
     await expect(rows.first()).toBeVisible();
 
     // Two or more: a copy set is the skill plus at least one other place.

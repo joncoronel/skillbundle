@@ -46,8 +46,8 @@ import type {
  * invalid at computed-value time, so `grid-template-columns` falls back to
  * `none` and every child auto-places into one implicit column. The result is
  * not a subtly wrong layout, it is the sidebar sitting on top of the document —
- * and it only appeared in `loading.tsx`, whose container is a different element
- * that never carried these.
+ * and it only appeared in the loading state, whose container is a different
+ * element that never carried these.
  *
  * Keeping them on the skeleton's own root means it renders correctly wherever
  * it is mounted, so the next component that reuses it cannot reintroduce this.
@@ -66,9 +66,9 @@ export type SkillDetailData = {
 };
 
 /**
- * The Overview body, given its data. Split from `SkillDetailBody` so the
- * TanStack Start route (src/routes, migration branch) renders the same markup
- * from its loader data. Synchronous and free of server-only calls.
+ * The Overview body, given its data: the skill route renders it from its
+ * loader data (src/lib/skill-routes.tsx). Synchronous and free of server-only
+ * calls.
  */
 export function SkillDetailBodyView({
   source,
@@ -95,8 +95,8 @@ export function SkillDetailBodyView({
   const updatedKind = skill.contentUpdatedAt ? "Updated" : "Added";
   const updatedDate = formatDate(skill.contentUpdatedAt ?? skill._creationTime);
 
-  // The section nav is assembled here, on the server, so the whole outline is
-  // in the prerendered HTML: the rail is part of the page's structure, not
+  // The section nav is assembled here, during the server render, so the whole
+  // outline is in the cached HTML: the rail is part of the page's structure, not
   // something that appears once JS lands. Page sections sit at level 0; the
   // SKILL.md's own headings nest under Documentation at level 1+, which is what
   // makes the nav readable as "these are our sections, and that last one is
@@ -141,13 +141,10 @@ export function SkillDetailBodyView({
     // reader sees against the text, and the depth indent runs away into the
     // margin where raggedness costs nothing.
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_var(--skill-side)] lg:gap-x-[var(--skill-gap)]">
-      {/* Structured data. Rendered here rather than in the route's
-          `generateMetadata` because Next's Metadata type has no slot for a
-          JSON-LD script, and here it sits beside the data it describes — this
-          component already awaited the skill row, so the graph costs no extra
-          load. It lands inside the Overview's Suspense boundary, which is fine:
-          a boundary is a streaming position, not a separate response, so the
-          script is in the same HTML document either way.
+      {/* Structured data. Rendered in the body rather than in the route's
+          `head()` so it sits beside the data it describes — this component
+          already has the skill row, so the graph costs no extra load. It is
+          in the same HTML document either way.
 
           The tab routes get none, deliberately. src/server/robots.ts disallows them,
           and describing a page you have asked crawlers not to read is work with
@@ -364,7 +361,8 @@ export function SkillDetailBodyView({
 }
 
 /**
- * The Suspense fallback, and the body of each route's `loading.tsx`.
+ * The Overview's loading skeleton (via `SkillDetailPageLoading` below, the
+ * route's `pendingComponent`).
  *
  * It traces the real page: the lead and the command in column 1, the action and
  * the record panel in the sidebar, then the two sections below. That
@@ -481,14 +479,15 @@ export function SkillDetailPageSkeleton({
   );
 }
 
-// Fallback for the Overview segment's `loading.tsx`. The router shows this
-// under the layout's masthead + tab strip while a not-yet-generated skill is
-// rendered on-demand; once ISR caches the page, repeat visits serve the
-// finished HTML and never hit this. The masthead's own skeleton lives with the
-// layout (SkillMastheadSkeleton) — this covers only the tab body.
+// The Overview route's `pendingComponent`. The router shows it under the
+// layout's masthead + tab strip while a client navigation waits for the
+// page's data; `SkillLayoutPending` (src/lib/skill-routes.tsx) also uses it
+// when the whole skill layout is loading. A hard load gets finished HTML and
+// never shows it. The masthead's own skeleton lives with the layout
+// (SkillMastheadSkeleton) — this covers only the tab body.
 //
-// The placeholder command is a stand-in, not a claim. `loading.tsx` takes no
-// params, so this cannot know which skill it is covering, only that the slot
+// The placeholder command is a stand-in, not a claim. This takes no props,
+// so it cannot know which skill it is covering, only that the slot
 // will hold a 44px box: a command for every GitHub skill and for 128 of 161
 // well-known ones, and the note explaining its absence for the other 33.
 export function SkillDetailPageLoading() {

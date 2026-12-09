@@ -27,14 +27,12 @@ export function formatInstalls(n: number): string {
 /**
  * Relative time like "3w ago". CLIENT-ONLY — see the `Date.now()` below.
  *
- * Calling this from anything that renders on the server (including a client
- * component's SSR pass) reads the clock during the prerender, which under Cache
- * Components is unstable IO. The surrounding subtree then stops being
- * prerenderable. If it sits inside a `<Suspense>`, nothing errors and the build
- * stays green — the boundary just becomes a permanent dynamic hole, only the
- * static shell is persisted, and every cached hit serves the fallback and
- * re-renders on the client. That regression shipped once, on skill detail; see
- * the comment on the `<time>` element in components/skill-history-row.tsx.
+ * Calling this from anything that renders on the server bakes "3h ago" into
+ * HTML that Workers Cache serves for up to a week, so it is wrong within the
+ * hour, and it mismatches the browser's render at hydration
+ * (docs/architecture.md §1, "Cached HTML must be right for a week"). On Next
+ * the same call broke prerendering instead; that regression shipped once, on
+ * skill detail (see the `<time>` element in components/skill-history-row.tsx).
  *
  * Use `formatDate` for anything server-rendered, or swap to relative after
  * hydration.
@@ -76,9 +74,9 @@ export function isOlderThan(timestamp: number, maxAgeMs: number): boolean {
 
 /**
  * Absolute date like "May 30, 2026", formatted in UTC. Deterministic (no
- * `Date.now()`, no client/server timezone drift), so it prerenders into the
- * static shell without a `'use cache'` wrapper or a hydration mismatch — unlike
- * a relative "X ago" string, which is inherently a function of the current time.
+ * `Date.now()`, no client/server timezone drift), so it is safe in cached
+ * server-rendered HTML and causes no hydration mismatch — unlike a relative
+ * "X ago" string, which is inherently a function of the current time.
  */
 export function formatDate(timestamp: number): string {
   return new Date(timestamp).toLocaleDateString("en-US", {

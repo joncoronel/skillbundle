@@ -5,9 +5,8 @@ import { AddSkillForm } from "~/pages/dev/add-skill/add-skill-form";
 import { AdminOnly, requireSignIn, SignedInOnly } from "~/lib/auth-gates";
 import { staticPageCacheHeaders } from "~/server/cache-headers";
 
-/** Admin add-skill (app/(main)/dev/add-skill/page.tsx on Next). Convex's
- *  admin check behind the form is the boundary; `AdminOnly` shows others the
- *  site's 404, as Next did. */
+/** Admin add-skill. Convex's admin check behind the form is the boundary;
+ *  `AdminOnly` shows others the site's 404. */
 export const Route = createFileRoute("/_main/dev/add-skill")({
   staticData: { authGuard: true },
   beforeLoad: requireSignIn,
@@ -33,7 +32,7 @@ function AddSkillPage() {
   );
 }
 
-/** The page's heading and width, as on Next. */
+/** The page's heading and width. */
 function AddSkillFrame({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto max-w-2xl px-4 pt-12 pb-20">

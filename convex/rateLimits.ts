@@ -27,10 +27,11 @@
  * (TODO.md), not to a shared counter here.
  *
  * **The one allowance: signed-out repo matching.** `repoAnalysisAnonymous`
- * deliberately does reach a person: a few free runs, then a sign-in prompt.
- * It is per visitor, keyed by an HMAC of the IP from the site's server action
- * (raw IPs never reach Convex), and charged only for runs that produced
- * results. Free accounts' monthly allowance lives in repoMatchQuota.ts.
+ * deliberately does reach a person: a few free runs, then a sign-in prompt. It
+ * is per visitor, keyed by an HMAC of the IP from the site's server function
+ * (src/server/signed-out-repo-match.ts; raw IPs never reach Convex), and
+ * charged only for runs that produced results. Free accounts' monthly allowance
+ * lives in repoMatchQuota.ts.
  *
  * The component never prunes, so `pruneStale` (daily cron) deletes rows over
  * a week old, which the privacy page promises. That clears every limit, which

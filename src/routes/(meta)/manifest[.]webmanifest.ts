@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import manifest from "~/server/manifest";
 import { staticPageCacheHeaders } from "~/server/cache-headers";
 
-// src/server/manifest.ts, at the URL Next gives it. The root route links it.
+// src/server/manifest.ts at /manifest.webmanifest. The root route links it.
 export const Route = createFileRoute("/(meta)/manifest.webmanifest")({
   server: {
     handlers: {

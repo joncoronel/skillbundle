@@ -5,13 +5,14 @@ import {
   CustomSettingsPageView,
 } from "@/components/auth/settings/custom-settings-page";
 
-// The page is static — auth is enforced by the middleware (proxy.ts) and all
-// tab content is client-rendered (Clerk hooks, Convex queries, and the
-// sessions server action fetched from the Security tab). CustomSettingsPage
-// reads the tab search param (nuqs), which suspends during prerendering — the
-// fallback renders the identical default state (Profile tab, whose content
-// shows its own skeleton until Clerk loads) so the route stays prefetchable
-// and navigation is instant.
+// The page is the same for everyone: the route's `beforeLoad` sends signed-out
+// visitors to sign-in (src/lib/auth-gates.tsx), and all tab content is
+// client-rendered (Clerk hooks, Convex queries, and the sessions server
+// function fetched from the Security tab). CustomSettingsPage reads the tab
+// search param (nuqs). That read suspended during Next's prerender; here the
+// nuqs adapter reads the URL synchronously, so the boundary never suspends.
+// Its fallback renders the identical default state (Profile tab, whose
+// content shows its own skeleton until Clerk loads).
 
 export const metadata: Metadata = {
   title: "Account Settings",

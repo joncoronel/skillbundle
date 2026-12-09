@@ -3,15 +3,12 @@
 import { RouteErrorBody } from "@/components/route-error-body";
 
 /**
- * Segment boundary for the sign-in and sign-up flows.
+ * Error page body for the sign-in and sign-up flows: src/lib/route-errors.tsx
+ * uses it for any route under `/_auth`. A throw during a Clerk render or an
+ * SSO callback lands here, with a route back into the app, because that is
+ * the one flow a user cannot skip.
  *
- * `error.js` wraps only its own segment and children, so `(main)/error.tsx`
- * does not cover this group — without this file a throw during a Clerk render
- * or an SSO callback escaped all the way to `app/global-error.tsx`, which
- * renders its own document with no stylesheet, no header and no route back
- * into the app. That is the wrong surface for the one flow a user cannot skip.
- *
- * `retry()` rather than `reset()`, same reasoning as the `(main)` boundary.
+ * `retry` re-runs the route's loader; src/lib/route-errors.tsx says why.
  */
 export default function AuthError({
   error,
@@ -21,20 +18,21 @@ export default function AuthError({
   retry: () => void;
 }) {
   return (
-    // The landmark is supplied here, unlike `(main)/error.tsx`, because the two
-    // groups own it at different levels: `(main)/layout.tsx` wraps its children
-    // in one, while `(auth)`'s comes from `AuthFrame` — which this replaces.
+    // The landmark is supplied here, unlike src/pages/main-error.tsx, because
+    // the two groups own it at different levels: src/pages/main-layout.tsx
+    // wraps its children in one, while the auth pages get theirs from
+    // `AuthFrame`, which this replaces.
     //
-    // `(auth)/layout.tsx` renders no chrome at all, just a full-height
-    // background, so an auth error has no header, no brand link and no nav —
-    // the only way out is this body's own "Back home" button. Without the
-    // landmark there would be no main region either.
+    // The auth layout (src/pages/auth/layout.tsx) renders no chrome at all,
+    // just a full-height background, so an auth error has no header, no brand
+    // link and no nav — the only way out is this body's own "Back home" button.
+    // Without the landmark there would be no main region either.
     //
     // Deliberately bare: `RouteErrorBody` owns `mx-auto max-w-2xl px-4 pt-24
     // pb-24`, and adding a box here nested `max-w-2xl` inside `max-w-2xl` — the
-    // auth error's text column came out 608px against `(main)`'s 640px, so the
-    // one `<h1>` wrapped differently between the two boundaries. That is the
-    // drift the shared component exists to prevent.
+    // auth error's text column came out 608px against the main group's 640px,
+    // so the one `<h1>` wrapped differently between the two boundaries. That is
+    // the drift the shared component exists to prevent.
     <main>
       <RouteErrorBody
         error={error}

@@ -845,7 +845,7 @@ requests) watches files that publishers change on the order of months. A site sk
 command until the job runs; `npx convex run wellKnown:refreshWellKnownIndexes`
 is the manual path.
 
-Readers: `lib/well-known-index.ts` (server pages, `'use cache'`) and
+Readers: `lib/well-known-index.ts` (server functions behind cached pages) and
 `hooks/use-well-known-indexes.ts` (the bundle page and quick-look sheet, over
 the websocket). Both feed `lib/install-commands.ts`, where an absent entry means
 "render no command" everywhere.

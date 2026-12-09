@@ -6,7 +6,7 @@ import {
   skillLayoutHeaders,
 } from "~/lib/skill-routes";
 
-// A well-known skill page (app/(main)/site/[source]/[skillId]/ on Next). Source is the site's domain.
+// A well-known skill page. Source is the site's domain.
 // Everything else lives in src/lib/skill-routes.tsx, shared by both trees.
 
 type Params = { source: string; skillId: string };

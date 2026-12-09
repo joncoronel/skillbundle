@@ -66,8 +66,9 @@ describe("URL shapes", () => {
   });
 
   test("path segments are encoded, so no slug can break the XML", () => {
-    // Defence in depth beneath the routability filter: Next interpolates `url`
-    // into <loc> unescaped, so raw markup would invalidate the whole file.
+    // Defence in depth beneath the routability filter: Next interpolated
+    // `url` into <loc> unescaped (lib/sitemap-files.ts escapes now), and raw
+    // markup would invalidate the whole file.
     for (const url of urls([{ source: "owner/repo", skillId: "a.b_c-d" }])) {
       expect(url).not.toMatch(/[<>&"]/);
     }

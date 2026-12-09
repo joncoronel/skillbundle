@@ -9,10 +9,9 @@ const SKILL_TAB_SEGMENTS = SKILL_TAB_IDS.filter((tab) => tab !== "overview");
  * `User-agent` group that matches it, so a named group must repeat these.
  */
 const DISALLOW = [
-  // The three route handlers under /api/: `revalidate` (secret-gated,
-  // see app/api/revalidate/route.ts), `skills-token` (mints a skills.sh
-  // token), and `op` (the OpenPanel analytics proxy, see
-  // app/api/op/[...path]/route.ts). None is a crawl target.
+  // The two route handlers under /api/: `revalidate` (secret-gated,
+  // see src/routes/api/revalidate.ts) and `op` (the OpenPanel analytics
+  // proxy, see src/server/openpanel-proxy.ts). Neither is a crawl target.
   //
   // This rule is NOT purely a prefix, contrary to what this comment
   // used to claim. `/[org]` is a root-level catch-all and the catalog
@@ -23,9 +22,9 @@ const DISALLOW = [
   // matter, the fix is to name the two handlers here rather than to
   // weaken the sitemap filter.
   "/api/",
-  // Private routes — the inverted private-route list in proxy.ts. A
-  // crawler hitting them just eats a Clerk redirect. Anchored per the
-  // note on robots() below; the `/x/` half covers /dev/add-skill and
+  // Private and per-user routes (the guarded ones are in
+  // src/lib/auth-gates.tsx). Nothing on them is worth indexing. Anchored
+  // per the note on robots() below; the `/x/` half covers /dev/add-skill and
   // /sign-in/sso-callback.
   "/dashboard$",
   "/dashboard/",
@@ -37,10 +36,11 @@ const DISALLOW = [
   "/sign-in/",
   "/sign-up$",
   "/sign-up/",
-  // Next's own RSC payloads. `<Link>` prefetches fetch the target
-  // route as `?_rsc=<hash>`, and Googlebot renders with JS, so it
-  // fires them exactly like a browser does — one per link that enters
-  // the viewport, on every page it renders.
+  // Next's own RSC payloads, from when the site ran on Next; kept because
+  // Google keeps old URLs in its queue for a while (src/server/robots-txt.ts).
+  // `<Link>` prefetches fetched the target route as `?_rsc=<hash>`, and
+  // Googlebot renders with JS, so it fired them exactly like a browser did,
+  // one per link that entered the viewport, on every page it rendered.
   //
   // Measured in Search Console, 9 Sep - 18 Sep 2026, the period after
   // the sitemap was submitted: **1.16M crawl requests, of which 89%
@@ -82,9 +82,9 @@ const DISALLOW = [
   // 2026-09-18: tab routes were ~60% of the sampled requests that wrote
   // a Vercel ISR entry. The sitemap lists only Overviews, so crawlers
   // reach the tabs by following each skill's tab strip, which turns
-  // ~16k skills into ~64k crawled URLs. Every one of them rewrites
-  // daily, because the morning sync changes the install count they all
-  // render. The tabs add little to search that the Overview doesn't
+  // ~16k skills into ~64k crawled URLs. On Next every one of them was
+  // rewritten daily, because the morning sync changed the install count
+  // they all rendered. The tabs add little to search that the Overview doesn't
   // already carry.
   //
   // Depth-anchored, because a skill can be NAMED like a tab: the
@@ -101,8 +101,8 @@ const DISALLOW = [
 /**
  * Crawler guidance. The site had none before this, which matters more here than
  * on a typical app: the catalog is ~16k skill pages, each one rendered on
- * demand and cached per `'use cache'` entry, so an unguided crawl is a direct
- * bill item (Vercel ISR writes) rather than just load.
+ * demand, so an unguided crawl was a direct bill item on Vercel (ISR writes),
+ * and every cache miss still costs Worker CPU and Convex reads.
  *
  * Deliberately still permissive on the catalog itself. Organic search is the
  * discovery path for this product, so `/[org]`, `/[org]/[repo]` and the skill
@@ -117,8 +117,7 @@ const DISALLOW = [
  * starting "dev". `Allow: /` does not rescue them: longest-match-wins hands the
  * 4-character disallow priority over the 1-character allow. So each private
  * route is written as a pair — `/x$` for the route itself, `/x/` for anything
- * beneath it. (`proxy.ts` documents the same root-catch-all shadowing hazard
- * for the Clerk matcher, which works around it with `(.*)` patterns.)
+ * beneath it.
  *
  * `Crawl-delay` is ignored by Googlebot (it uses its own budget from Search
  * Console) but honoured by Bing and Yandex, so this throttles the secondary
@@ -161,10 +160,10 @@ export default function robots(): RobotsConfig {
         // agent — the audit crawler is usually a different one, but confirm
         // before concluding the tool is broken.
         //
-        // Both are verified crawlers in Vercel's dashboard, so they honour
-        // this. If that ever stops being true, escalate to a Vercel firewall
-        // rule — robots.txt stops the request being made, a firewall rule only
-        // stops it reaching a function.
+        // Both were verified crawlers in Vercel's dashboard, so they honour
+        // this. If that ever stops being true, escalate to a Cloudflare
+        // firewall rule — robots.txt stops the request being made, a firewall
+        // rule only stops it reaching the Worker.
         //
         // Added 2026-10-11 after a bot-driven cost spike (25k ISR writes in
         // 24h, under 100 search referrals). AhrefsBot was 27% of writes, an
@@ -214,7 +213,7 @@ export default function robots(): RobotsConfig {
     // it is the one measured in the block rule above: Googlebot made ONE
     // request to this site in 24h. lib/sitemap-files.ts carries the full argument.
     sitemap: `${SITE_URL}/sitemap.xml`,
-    // Note that the OG image routes (app/**/opengraph-image.tsx, ~16k of them, one per
+    // Note that the OG image routes (src/routes/(og)/, ~16k URLs, one per
     // skill) are deliberately NOT blocked: social preview fetchers need them,
     // and they are advertised in every page's `og:image`. They are the most
     // expensive per-request surface in the catalog, so if crawler load on them

@@ -1,8 +1,9 @@
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
 
 /**
- * Shell for `/bundle/[id]`. This route's whole body is request-time (it reads an
- * auth cookie), so this is what every visitor sees first — it has to be a
+ * Shell for `/bundle/$id`: the route's `pendingComponent`, and what a private
+ * bundle's owner sees while the browser asks Convex for it. The page is never
+ * cached, so this is what visitors often see first — it has to be a
  * believable outline of the real page, not an approximation of an older one.
  *
  * It had drifted badly. It still drew the pre-register bundle page: a Fork/Star

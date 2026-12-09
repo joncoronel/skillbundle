@@ -3,7 +3,7 @@ import Page, { metadata } from "~/pages/terms/page";
 import { headFromMetadata } from "~/lib/page-metadata";
 import { staticPageCacheHeaders } from "~/server/cache-headers";
 
-// The Next page (src/pages/terms/page.tsx), rendered as-is.
+// The page body is src/pages/terms/page.tsx.
 export const Route = createFileRoute("/_main/terms")({
   headers: () => staticPageCacheHeaders(),
   head: () => headFromMetadata(metadata),

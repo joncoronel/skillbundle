@@ -660,7 +660,7 @@ export default defineSchema({
   // Computed by syncCurated from the same curated set that drives the
   // per-skill `curatedOwner` stamp. Reading this table is O(N owners),
   // ~hundreds of rows, instead of O(N curated skills) which today is ~4,400
-  // and growing. The /official page is hour-cached at the Next.js layer,
+  // and growing. The /official page is cached a day in Workers Cache,
   // but on cache miss the previous .collect() of every curated summary was
   // a ~4 KB-per-row read budget hit; this table caps that to ~50 bytes per
   // owner.
@@ -842,9 +842,11 @@ export default defineSchema({
   }),
 
   // Single-row cache for the Vercel OIDC token skills.sh wants (see
-  // convex/skillsAuth.ts). Convex can't mint one itself, so it pulls a fresh
+  // convex/skillsAuth.ts). Convex can't mint one itself, so it pulled a fresh
   // token from the site's /api/skills-token relay hourly (the runtime token
-  // lives 2h) and parks it here for the upstream calls in between.
+  // lives 2h) and parked it here for the upstream calls in between. The relay
+  // existed only on Vercel and is gone since the move to Workers (Dec 2026),
+  // so no new token arrives and the calls use the legacy API key.
   //
   // `token` is a bearer credential: it must never be returned from a public
   // query or logged.

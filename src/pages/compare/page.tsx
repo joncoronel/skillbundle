@@ -3,19 +3,17 @@ import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
 import { CompareContent } from "./compare-content";
 
-// The page is static — the compared skills live in the `skills` search param,
-// read client-side via nuqs, and each column fetches its skill from Convex on
-// the client. Comparison combos are high-cardinality and rarely revisited, so
-// neither per-combo ISR pages nor per-request dynamic renders pay off; the
-// static shell is prefetchable and adding/removing columns is a shallow URL
-// update with no navigation.
+// The page is the same for everyone: the compared skills live in the `skills`
+// search param, read client-side via nuqs, and each column fetches its skill
+// from Convex on the client. Comparison combos are high-cardinality and rarely
+// revisited, so a cached page per combo would not pay off; adding/removing
+// columns is a shallow URL update with no navigation. See "Compare stays a
+// query parameter" in docs/architecture.md.
 
-// Kept fully static so the route stays a CDN-served shell. The OG image is the
-// generic compare card from the colocated `opengraph-image.tsx` (every
-// `?skills=` variant shares it). A per-combo card would mean reading
-// searchParams in generateMetadata, which forces per-request dynamic rendering
-// — a trade-off this high-cardinality, rarely-revisited page deliberately
-// avoids.
+// The OG image is the generic compare card (src/routes/(og)/, set in the
+// route's head()), which every `?skills=` variant shares. A per-combo card
+// would mean a page per combo, which this high-cardinality, rarely-revisited
+// page deliberately avoids.
 export const metadata: Metadata = {
   title: "Compare Skills",
   description: "Compare AI coding assistant skills side by side.",
@@ -25,8 +23,8 @@ export const metadata: Metadata = {
   openGraph: { type: "website", url: "/compare" },
 };
 
-// State-neutral fallback: the columns depend entirely on the search param
-// (unknown at prerender), so this renders the toolbar row plus one panel at
+// State-neutral fallback: the columns depend entirely on the search param,
+// read on the client, so this renders the toolbar row plus one panel at
 // the columns' final height — content subdivides that area in place.
 function CompareFallback() {
   return (
@@ -56,7 +54,7 @@ export default function ComparePage() {
           <CompareContent />
         </Suspense>
       </div>
-      {/* The floating bundle selection bar is mounted by the (main) layout
+      {/* The floating bundle selection bar is mounted by the main layout
           (GlobalBundleBar), so the instance carried over from the discovery
           surfaces persists here. */}
     </div>

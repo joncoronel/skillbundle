@@ -55,13 +55,12 @@ export function CompareContent() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const openPicker = () => setPickerOpen(true);
 
-  // Note: on hard loads, Next's hydration canonicalizes the address bar via
+  // Note: on Next, hydration canonicalized the address bar via
   // URLSearchParams serialization, percent-encoding `/ : ,` into soup until
-  // the next in-page nuqs update rewrites it. A one-time mount
-  // history.replaceState with the readable form was tried and measurably
-  // LOSES the race (the router's canonicalization runs later and overwrites
-  // it), so we don't fight it — the Copy link button below guarantees pretty
-  // shared links instead.
+  // the next in-page nuqs update rewrote it, and a one-time mount
+  // history.replaceState lost that race. The router now writes nuqs's own
+  // encoding (src/lib/plain-search.ts), and the Copy link button below still
+  // builds the readable form itself.
   // Defense-in-depth, mirroring toggleSkillAtom in lib/bundle-selection: the
   // picker disables Add at cap and for already-added skills, but the
   // invariant holds even if a future trigger forgets. A duplicate would also
@@ -232,8 +231,7 @@ export function CompareContent() {
 
 /**
  * Copies an absolute link to the current comparison, always in the readable
- * serialized form (compareHref) — guaranteed pretty regardless of what the
- * address bar shows after Next's hydration canonicalization.
+ * serialized form (compareHref), whatever the address bar shows.
  */
 function CopyComparisonLink({ refs }: { refs: SkillRef[] }) {
   // House clipboard hook (same one CopyButton uses): handles the timed
@@ -508,14 +506,13 @@ function CompareColumn({
   //
   // This hits Convex directly (one call per skill per visitor). If Convex
   // call volume or egress ever becomes a real cost, the escape hatch is a
-  // GET route handler wrapping the already-cached `loadSkill` from
-  // lib/skill-cache.ts (+ s-maxage for CDN hits) and pointing
-  // this queryFn (and the skill detail sheet's) at it — restoring cross-user
-  // caching without changing the page architecture. Deliberately NOT built
-  // today: on Vercel Hobby + Convex Pro, that trades calls against the plan
-  // with 25M/month headroom for invocations against capped free allotments,
-  // and cache misses add a hop vs the already-open Convex websocket. Revisit
-  // only on Vercel Pro + visible Convex costs.
+  // GET server function wrapping `loadSkill` from lib/skill-cache.ts, cached
+  // in Workers Cache like the page data (src/server/cache-headers.ts), and
+  // pointing this queryFn (and the skill detail sheet's) at it, restoring
+  // cross-user caching without changing the page architecture. Deliberately
+  // NOT built today: Convex Pro has 25M calls/month of headroom, and cache
+  // misses add a hop vs the already-open Convex websocket. Revisit only when
+  // Convex costs are visible.
   const { data: skill, isPending } = useQuery({
     ...convexQuery(api.skills.getBySourceAndSkillId, { source, skillId }),
     staleTime: 5 * 60_000,

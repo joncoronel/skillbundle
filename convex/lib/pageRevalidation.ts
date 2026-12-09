@@ -18,8 +18,9 @@
  * cost this exists to remove.
  *
  * A writer that is missed is not stuck forever: every skill-page entry also
- * expires on its own after a week (`cacheLife("weeks")`). Copies (aliases and
- * forks) rely on that timer, since their source chain is itself weekly.
+ * goes stale on its own after a week (`skillPageCacheHeaders` in
+ * src/server/cache-headers.ts) and is rebuilt on a later visit. Copies (aliases
+ * and forks) rely on that timer, since their source chain is itself weekly.
  *
  * One row per tag, so a skill changed several times before the next drain is
  * cleared once. `pageRevalidation:drain` sends the rows.

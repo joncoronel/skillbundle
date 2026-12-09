@@ -6,16 +6,16 @@ import { instant } from "../instant";
  * the storage state produced by e2e/auth.setup.ts.
  *
  * This is functional coverage, not instant-navigation coverage — the two
- * authenticated pages here (`/dashboard`, `/settings`) are already fully static
- * (`○`) shells, because per-user data arrives client-side over the Convex
- * websocket rather than being rendered on the server. So their shells commit
- * instantly by construction; what actually needed testing is that auth works
+ * authenticated pages here (`/dashboard`, `/settings`) have no server data,
+ * because per-user data arrives client-side over the Convex websocket rather
+ * than being rendered on the server. So their shells commit instantly by
+ * construction; what actually needed testing is that auth works
  * end to end and that the client data path resolves.
  */
 
 test("dashboard is reachable when signed in", async ({ page }) => {
   await page.goto("/dashboard");
-  // Signed out, proxy.ts would have redirected to /sign-in.
+  // Lands on /dashboard itself, not a redirect (e.g. to /sign-in).
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.locator("h1")).toContainText("Your setup.");
 });
@@ -50,12 +50,13 @@ test("settings is reachable and defaults to the profile tab", async ({
   await expect(page.locator("h1")).toContainText("Account Settings");
 });
 
-// Tripwires, same idea as the /add and /pricing guards. Both routes are `○`
-// today because auth is enforced by proxy.ts and all user data arrives over the
-// Convex websocket — nothing is read on the server. The realistic future
-// regression is someone deciding to server-render this data (an `await auth()`
-// or a Convex read in the page), which would quietly turn these into blocking
-// routes. Signed-out testing can't cover it: the proxy redirects to /sign-in.
+// Tripwires, same idea as the /add and /pricing guards. Neither route has
+// server data today: auth is checked in the browser (`beforeLoad` on Clerk's
+// state) and all user data arrives over the Convex websocket — nothing is read
+// on the server. The realistic future regression is someone deciding to load
+// this data through a server function, which would quietly turn these into
+// blocking routes. Signed-out testing can't cover /settings: its guard sends
+// signed-out visitors to /sign-in.
 test("settings shell commits with no server data", async ({ page }) => {
   await instant(page, async () => {
     await page.goto("/settings");
@@ -73,7 +74,7 @@ test("dashboard masthead is fully static", async ({ page }) => {
 });
 
 test("signed-in user is not bounced to sign-in", async ({ page }) => {
-  // Guards the proxy.ts private-route list: a regression there (or a broken
+  // Guards the `beforeLoad` route guards: a regression there (or a broken
   // JWT template) sends signed-in users to /sign-in on every protected route.
   for (const route of ["/dashboard", "/settings"]) {
     await page.goto(route);

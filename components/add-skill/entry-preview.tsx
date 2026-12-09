@@ -76,7 +76,7 @@ export function EntryPreview({
           (the repo URL input's status line, the change feed): the reference
           side is the placeholder, the parsed row is the result, and the row
           rises over it as the input resolves. It skips its entrance on first
-          paint, which matters because this markup is prerendered. The
+          paint, which matters because this markup is server-rendered. The
           inactive side is `hidden`, so the sample chips leave the tab order
           while the row is showing and nothing moves focus off the field. */}
       <Crossfade active={reading.frame === "parsed"}>

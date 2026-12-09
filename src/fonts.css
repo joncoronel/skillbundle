@@ -1,6 +1,6 @@
 /*
- * The app's faces for the TanStack Start app. Start has no next/font
- * equivalent, so this is plain @font-face; __root.tsx preloads the sans file.
+ * The app's faces. TanStack Start has no font loader, so this is plain
+ * @font-face; __root.tsx preloads the sans file.
  *
  * Sans: Allo (https://github.com/joshpuckett/allo), OFL 1.1, licence in
  * src/fonts/OFL-allo.txt. One variable file covers weights 400 to 700 and
@@ -12,8 +12,7 @@
  * No manual heading letter-spacing (the :root block below). Allo's optical
  * size tightens large text itself, and src/globals.css's negative tracking on
  * top of it made headings cramped in a side-by-side (Dec 8 2026). The zeros
- * here override Tailwind's theme values for this app only; the Next app,
- * still on Open Runde, keeps them. Unlayered, so they beat `@layer theme`
+ * here override Tailwind's theme values. Unlayered, so they beat `@layer theme`
  * whatever the stylesheet order.
  *
  * Allo's typed arrows stay on: `->` renders as an arrow glyph (its `clig`
@@ -24,8 +23,8 @@
  *
  * "Allo fallback" is generated at build time by fontaine (vite.config.mts):
  * Arial with size-adjust and ascent/descent overrides measured from
- * allo-latin.woff2, so text keeps its size while Allo loads. What next/font
- * did for Open Runde on Next. It is named in --font-app-sans by hand, as
+ * allo-latin.woff2, so text keeps its size while Allo loads. It is named in
+ * --font-app-sans by hand, as
  * fontaine's docs say to when the font is used through a CSS variable.
  * DESIGN.md section 3 explains why Arial and not a local Inter.
  */

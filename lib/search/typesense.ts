@@ -3,7 +3,7 @@
  *
  * Reads the VITE_TYPESENSE_* vars and queries the search endpoint with a
  * search-only key, so search traffic (queries + results) goes browser → Railway
- * → browser and never touches a Vercel function. See docs/search-overhaul.md.
+ * → browser and never touches the Worker. See docs/search-overhaul.md.
  *
  * The search key is search-only (documents:search); exposing it client-side is
  * expected and safe. This module is transport + query building only — the app's
@@ -22,10 +22,11 @@ const SEARCH_KEY = import.meta.env.VITE_TYPESENSE_SEARCH_KEY;
 // The "skills" default only applies in production builds. Dev must set
 // VITE_TYPESENSE_COLLECTION explicitly (e.g. "skills_dev") — a silent
 // fallback here would point a misconfigured dev browser at the prod index.
-// Vercel PREVIEW builds also run NODE_ENV=production and thus inherit the
-// prod default — deliberate: previews should search the real (public,
-// read-only) catalog rather than an empty index. Only local dev, where
-// writes to a dev collection happen, needs the isolation.
+// Every `vite build` (staging included) runs NODE_ENV=production and so
+// inherits the prod default unless its env file sets one — deliberate: a
+// deployed non-production build should search the real (public, read-only)
+// catalog rather than an empty index. Only local dev, where writes to a dev
+// collection happen, needs the isolation.
 const COLLECTION =
   import.meta.env.VITE_TYPESENSE_COLLECTION ??
   (process.env.NODE_ENV === "production" ? "skills" : undefined);
@@ -33,11 +34,12 @@ const COLLECTION =
 /**
  * Is the engine configured at all?
  *
- * Exists for the two `'use cache'` loaders behind `/skills`, which run during
- * PRERENDER. Every other caller runs in a browser where the vars are always
- * inlined, so `requireConfig`'s throw is the right answer for them; at build
- * time it is not, because a build is also what CI runs without these secrets.
- * See `lib/category-skills.ts`.
+ * Exists for the two server-side loaders behind `/skills`
+ * (lib/category-skills.ts, lib/category-counts.ts). Every other caller is a
+ * search box in the browser, where `requireConfig`'s throw is the right
+ * answer; for the loaders it is not, because CI runs the app without these
+ * secrets and the category pages should render empty there. See
+ * `lib/category-skills.ts`.
  */
 export function isTypesenseConfigured(): boolean {
   return Boolean(HOST && SEARCH_KEY && COLLECTION);

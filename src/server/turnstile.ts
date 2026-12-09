@@ -8,9 +8,9 @@
  * - "ok": a human, as far as Turnstile can tell.
  * - "refused": no token, a bad or reused token, or the wrong action.
  * - "unavailable": siteverify couldn't be reached. Treated as a refusal by
- *   the caller, as Next refused when BotID threw on Vercel.
+ *   the caller.
  * - "off": no TURNSTILE_SECRET_KEY on this deployment, so nothing to check
- *   with. The caller proceeds, as Next did off Vercel. Set the secret
+ *   with. The caller proceeds. Set the secret
  *   (`wrangler secret put TURNSTILE_SECRET_KEY`) on every real deployment.
  */
 export type TurnstileOutcome = "ok" | "refused" | "unavailable" | "off";

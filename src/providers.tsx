@@ -16,7 +16,7 @@ import { AuthStateSync } from "./lib/auth-gates";
 import "./lib/openpanel";
 import { TurnstileHost } from "./lib/turnstile";
 
-// The provider tree from app/providers.tsx, minus the React Query provider:
+// The app's provider tree, without a React Query provider:
 // setupRouterSsrQueryIntegration in src/router.tsx supplies that, so loaders
 // and components share one cache.
 //
@@ -35,8 +35,8 @@ export function Providers({
       <ClerkProvider
         publishableKey={import.meta.env.VITE_CLERK_PUBLISHABLE_KEY!}
         afterSignOutUrl="/sign-in"
-        // @clerk/nextjs read NEXT_PUBLIC_CLERK_SIGN_*_URL by itself;
-        // @clerk/react needs them passed.
+        // @clerk/react doesn't read the sign-in/sign-up URLs from the
+        // environment; they have to be passed.
         signInUrl={import.meta.env.VITE_CLERK_SIGN_IN_URL ?? "/sign-in"}
         signUpUrl={import.meta.env.VITE_CLERK_SIGN_UP_URL ?? "/sign-up"}
         // Clerk's own redirects (after sign-in, OAuth callbacks) go through

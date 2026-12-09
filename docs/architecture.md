@@ -3,30 +3,25 @@
 How the app is built: TanStack Start on Cloudflare Workers, Convex as the
 backend and database, Clerk for sign-in.
 
-> **Branch note (Dec 2026).** This describes the `tanstack-start` branch. The
-> Next.js app in `app/` still exists beside it, but production moved to this
-> Start app on Dec 9 2026 (the switch, group F in
-> docs/tanstack-start-migration.md); the Next app is deleted at the merge. The Start
-> app renders most of the Next app's components unchanged, through shims
-> (§16). The Next app's guide is docs/architecture-next.md until the switch;
-> code comments outside `src/` that cite "docs/architecture.md §N" mean that
-> file. Why we moved, what was measured, and the order of the port are in
-> docs/tanstack-start-migration.md; this file is how the result works.
+> This guide describes the app as it runs now. Until Dec 9 2026 SkillBundle
+> was a Next.js app on Vercel; why it moved, what was measured and how the
+> port went are in docs/tanstack-start-migration.md. History appears here
+> only where it explains a decision.
 
 ## Stack
 
-| Layer        | Tech                                                        | Role                                                                    |
-| ------------ | ----------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Frontend     | TanStack Start 1.170 + TanStack Router, React 19            | Server-rendered routes, loaders, server functions, hover preloading     |
-| Build        | Vite 8 + `@cloudflare/vite-plugin`                          | Builds the Worker and the browser bundle; `pnpm start:dev` runs workerd |
-| Hosting      | Cloudflare Workers (Paid) with Workers Cache                | One Worker serves every page; a tiered cache sits in front of it        |
-| Backend + DB | Convex                                                      | Real-time queries, mutations, actions, storage, crons                   |
-| Auth         | Clerk (`@clerk/react`, browser only) + `convex/react-clerk` | Sign-in in the browser, bridged to Convex by JWT                        |
-| Billing      | Polar + `@convex-dev/polar`                                 | Subscription billing via Polar as Merchant of Record                    |
-| Data layer   | TanStack Query + `@convex-dev/react-query`                  | One cache for route loaders and live Convex queries                     |
-| URL state    | nuqs (our own TanStack adapter)                             | Search box, filters, compare list and repo URL in the address bar       |
-| Bot check    | Cloudflare Turnstile (`@marsidev/react-turnstile`)          | Signed-out repo matching only                                           |
-| Analytics    | OpenPanel (`@openpanel/web`)                                | Screen views and a few events, through our own proxy                    |
+| Layer        | Tech                                                        | Role                                                                |
+| ------------ | ----------------------------------------------------------- | ------------------------------------------------------------------- |
+| Frontend     | TanStack Start 1.170 + TanStack Router, React 19            | Server-rendered routes, loaders, server functions, hover preloading |
+| Build        | Vite 8.4 + `@cloudflare/vite-plugin`                        | Builds the Worker and the browser bundle; `pnpm dev` runs workerd   |
+| Hosting      | Cloudflare Workers (Paid) with Workers Cache                | One Worker serves every page; a tiered cache sits in front of it    |
+| Backend + DB | Convex                                                      | Real-time queries, mutations, actions, storage, crons               |
+| Auth         | Clerk (`@clerk/react`, browser only) + `convex/react-clerk` | Sign-in in the browser, bridged to Convex by JWT                    |
+| Billing      | Polar + `@convex-dev/polar`                                 | Subscription billing via Polar as Merchant of Record                |
+| Data layer   | TanStack Query + `@convex-dev/react-query`                  | One cache for route loaders and live Convex queries                 |
+| URL state    | nuqs (our own TanStack adapter)                             | Search box, filters, compare list and repo URL in the address bar   |
+| Bot check    | Cloudflare Turnstile (`@marsidev/react-turnstile`)          | Signed-out repo matching only                                       |
+| Analytics    | OpenPanel (`@openpanel/web`)                                | Screen views and a few events, through our own proxy                |
 
 ### Key dependencies
 
@@ -69,7 +64,7 @@ before relying on memory. Both Start and Workers Cache move quickly.
    page.** On a hard load it runs inside the render. On a client navigation
    the browser calls it over HTTP, and Workers Cache answers that call from
    its own entry with the same lifetime and tag as the page. One purge clears
-   both. This stands in for the cached RSC payload Next used.
+   both.
 4. **Misses are cheap, so we don't fight them.** A cache hit costs one
    Workers request. A miss costs Worker CPU and the Convex reads the page
    needs. There is no per-write fee, so crawler traffic costs close to
@@ -112,9 +107,9 @@ edge treats an entry as fresh; each also serves stale while it refreshes.
 | `/skills`, `/skills/$category`                                                                                                                        | day                       | none (Typesense-backed)    | `getCategoryCounts` / `getCategorySkills`                                                                            |
 | `/pricing`, `/privacy`, `/terms`, `/add`, `/compare`, `/dashboard`, `/bundle/local`, `/settings`, `/dev`, `/dev/add-skill`, sign-in and sign-up pages | week ("static")           | none                       | none; per-user data loads in the browser                                                                             |
 | `/bundle/$id`                                                                                                                                         | **never cached**          | none                       | `getBundlePage` (`src/server/bundle-page.ts`): public bundles only                                                   |
-| `/robots.txt`, `/sitemap.xml`, `/manifest.webmanifest`, icons                                                                                         | week ("static")           | none                       | built from the Next app's `app/robots.ts`, `app/manifest.ts` and the files in `app/`                                 |
-| `/sitemap-0.xml` ... `/sitemap-6.xml`                                                                                                                 | day                       | none                       | `lib/sitemap-files.ts`, unchanged                                                                                    |
-| OG images (`.../opengraph-image`, `/bundle/$id/og/$v`)                                                                                                | year, day or week         | none                       | `lib/og/`, unchanged (see "OG images")                                                                               |
+| `/robots.txt`, `/sitemap.xml`, `/manifest.webmanifest`, icons                                                                                         | week ("static")           | none                       | `src/server/robots.ts`, `src/server/manifest.ts` and the icon files in `src/assets/`                                 |
+| `/sitemap-0.xml` ... `/sitemap-6.xml`                                                                                                                 | day                       | none                       | `lib/sitemap-files.ts`                                                                                               |
+| OG images (`.../opengraph-image`, `/bundle/$id/og/$v`)                                                                                                | year, day or week         | none                       | `lib/og/` (see "OG images")                                                                                          |
 | `/api/revalidate`                                                                                                                                     | POST, not cached          |                            | the purge endpoint (§1, "Purging")                                                                                   |
 | `/api/op/$`                                                                                                                                           | not cached                |                            | OpenPanel beacon proxy                                                                                               |
 
@@ -169,20 +164,21 @@ cache it).
 
 ### Purging
 
-`POST /api/revalidate` (`src/routes/api/revalidate.ts`) keeps the Next route's
-request contract, so Convex needed nothing but a new URL:
+`POST /api/revalidate` (`src/routes/api/revalidate.ts`) is what Convex calls
+to purge. It kept the request contract of the Next app's route, so Convex
+needed no change at the move:
 
 - Shared secret in `x-revalidate-secret`, compared in constant time
   (`lib/shared-secret.ts`). 401 without it, and fail-closed when the Worker
   has no `REVALIDATE_SECRET`.
 - `{"tag": "home-popular" | "skill-sync"}` purges one shared tag;
   `{"tags": [...]}` purges up to 500 skill-page tags, in calls of 100.
-  `{"all": true}` purges everything (`pnpm start:purge:<worker>`, emergencies only).
+  `{"all": true}` purges everything (`pnpm purge:staging` / `pnpm purge:production`, emergencies only).
 - Workers Cache purges always run at the Free-tier rate limit, on every plan:
   5 requests a minute (burst 25), 100 tags each. A failed batch returns 503,
   and the Convex drain keeps it queued and retries.
 
-Who calls it is unchanged from Next:
+Who calls it:
 
 - **Skill pages** carry only their own tag. Convex queues a skill whenever
   something its page shows changes (`convex/lib/pageRevalidation.ts`) and a
@@ -195,14 +191,15 @@ Who calls it is unchanged from Next:
 - **Home** carries `home-popular`, pinged after leaderboard ranks are written.
 
 Which Convex deployment points where: dev Convex's `SITE_REVALIDATE_URL` points
-at the workers.dev Worker; production Convex still points at Vercel until the
-switch. The URL must be the canonical host: the client refuses redirects so
-the secret can't follow one.
+at the workers.dev Worker; production Convex's points at
+`https://skillbundle.dev/api/revalidate`, the production Worker. Each Worker's
+`REVALIDATE_SECRET` matches its Convex deployment's. The URL must be the
+canonical host: the client refuses redirects so the secret can't follow one.
 
 ### When part of a page fails: shorten the whole page
 
-A whole-page cache can't give one piece its own lifetime, as `cacheLife` did
-on Next. The skill page's GitHub star count is the case that forced this:
+A whole-page cache can't give one piece its own lifetime (Next's `cacheLife`
+could). The skill page's GitHub star count is the case that forced this:
 when the fetch fails, `getSkillPage` returns `starsFailed`, and both the page
 and its data call are cached for **an hour** instead of a week, so the next
 rebuild retries GitHub. The Worker has a `GITHUB_TOKEN` so this is rare.
@@ -227,7 +224,7 @@ A cached page is shown to everyone until it is purged or expires. So:
 
 ### Expensive on the client usually means move it to the server
 
-Still true here. The History tab's version list is part of `getSkillPage`,
+The History tab's version list is part of `getSkillPage`,
 cached with the page, rather than a Convex subscription opened in the browser
 for a section most readers never scroll to. Deferring keeps the cost and adds
 a loading phase. Work that is genuinely per-interaction stays lazy: the diff
@@ -243,7 +240,6 @@ serialised. `src/lib/hast-to-react.ts` turns them back in the browser.
 `/bundle/$id` and its data call send `uncachedPageHeaders()` (`no-store`
 everywhere). A bundle's owner can make it private or delete it at any moment,
 and a cached copy would keep showing its contents to anyone with the link.
-Next never cached it either.
 
 The server reads it without a token, so it sees public bundles only and puts
 their name and description in `<head>` for link previews. When the server
@@ -277,26 +273,28 @@ Two POST server functions run per request, never cached:
   a small card only when Turnstile wants a click. Refusals are returned, not
   thrown.
 - **Settings sessions** (`src/server/settings.ts`): the Security tab's list
-  and revoke. The browser sends its Clerk session token, the server verifies
-  it with `@clerk/backend`'s `verifyToken` (pinned to this site's origin)
-  before calling Clerk's API, and revoke checks the session belongs to the
-  caller.
+  and revoke. The components call `getSessions` / `revokeSession` from
+  `src/server/settings-actions.ts`, which attaches the browser's Clerk session
+  token; the server verifies it with `@clerk/backend`'s `verifyToken` (pinned
+  to this site's origin) before calling Clerk's API, and revoke checks the
+  session belongs to the caller.
 
-Both keep the import path the Next components use (`@/app/(main)/actions`,
-`@/app/(main)/settings/actions`), aliased in `vite.config.mts`.
+Components import both directly (`~/server/signed-out-repo-match`,
+`~/server/settings-actions`).
 
-`/api/skills-token` (the Vercel OIDC relay for the skills.sh sync) does **not**
-move: it only works on Vercel. See "skills.sh tokens after leaving Vercel" in
-the migration doc.
+There is no `/api/skills-token`. The Vercel OIDC relay for the skills.sh sync
+only worked on Vercel, so the sync runs on the legacy skills.sh key. See
+"skills.sh tokens after leaving Vercel" in docs/tanstack-start-migration.md.
 
 ### OG images
 
-`next/og` is aliased to `src/shims/next-og.ts`: an `ImageResponse` on Satori's
-standalone build (pinned to 0.29.0, the version `next/og` bundles) and
-`@resvg/resvg-wasm`, both wasm files imported as compiled modules
-(`.wasm?module`), since Workers can't compile wasm from bytes. So every card's
-design in `lib/og/` runs unchanged; only its font loader is swapped
-(`src/shims/og-fonts.ts`).
+`lib/og/image-response.ts` is an `ImageResponse` on Satori's standalone build
+(pinned to 0.29.0, the version Next's `next/og` bundled, so cards render as
+they did there) and `@resvg/resvg-wasm`, both wasm files imported as compiled
+modules (`.wasm?module`), since Workers can't compile wasm from bytes. Every
+card's design lives in `lib/og/`. Their font loader, `lib/og/fonts.ts`, reads
+files from disk, which a Worker has none of, so the `ogFonts` Vite plugin
+swaps it for `src/shims/og-fonts.ts`, which bundles the fonts.
 
 Routes under `src/routes/(og)/` serve each card at its page's path plus
 `/opengraph-image`, and the bundle card at `/bundle/$id/og/$v`.
@@ -315,8 +313,8 @@ for cards that read Convex, a week for section cards. Pages emit their
 - **For a few minutes after a deploy, old and new versions both answer,**
   request by request. Responses carry `X-Worker-Version` (`src/server.ts`) so
   you can tell them apart.
-- **Each deploy carries the previous release's files.** `pnpm start:deploy:*`
-  runs `scripts/keep-previous-assets.mjs` between build and deploy: it
+- **Each deploy carries the previous release's files.** `pnpm deploy:*` (and
+  the Workers Builds build command) runs `scripts/keep-previous-assets.mjs` between build and deploy: it
   downloads whatever the live site's `/asset-manifest.json` lists and the new
   build lacks. So a page from either version finds its JS.
 - **A missing `/assets/` file gets a plain, uncached 404** from `src/server.ts`
@@ -332,8 +330,8 @@ checked on a real deploy.
 
 ### `pendingComponent` is the instant shell
 
-Next gave each route a prebuilt App Shell. Start doesn't; the equivalent is
-each route's `pendingComponent`, shown at once on a client navigation while
+There are no prebuilt shells (Next's App Shells). The instant state is each
+route's `pendingComponent`, shown at once on a client navigation while
 the loader runs (`defaultPendingMs: 0`). Every route with a loader has one,
 except home, whose first-page data is usually already in the React Query
 cache. A hard load never shows it: the server renders the real page.
@@ -357,8 +355,9 @@ change.** Nothing catches the drift: the e2e guards check a shell appears
 instantly, not that it looks like the page. A stale skeleton reads to users
 as one skeleton being replaced by a second, different one.
 
-- Most skeletons are the Next app's own (`*Skeleton` exports beside each
-  `*View`), so both apps share them while Next exists.
+- Most skeletons are exported beside the view they stand in for
+  (`OrgHeaderSkeleton` in `components/listing-pages.tsx`, the tab skeletons
+  beside each tab), so a change to one sits next to the other.
 - **Wrap the type scale, don't hardcode heights.** A bar inside
   `<div className="text-4xl md:text-5xl"><Skeleton className="h-[1em]" /></div>`
   tracks the real line box at every breakpoint.
@@ -367,15 +366,18 @@ as one skeleton being replaced by a second, different one.
   buttons there would shift the page for exactly the visitor the route exists
   for.
 
-### Suspense fallbacks in shared components
+### Leftover Suspense fallbacks
 
-The Next app wrapped every nuqs reader in `<Suspense>` with a fallback that
-drew the page's default state, because `useSearchParams` suspends during
-Next's prerender. In Start the server renders with the real URL and our nuqs
-adapter reads it synchronously, so those boundaries never suspend and their
-fallbacks never show. They stay while the Next app shares the components
-(`*View` presentational components plus a thin nuqs wrapper); they can go
-once Next is deleted.
+On Next, every URL reader sat in a `<Suspense>` whose fallback drew the
+page's default state, because reading search params suspended during the
+prerender. Here the server renders with the real URL and our nuqs adapter
+reads it synchronously, so URL reads never suspend. The home explorer's
+boundary and its static fallback (`ExplorerStaticProvider`) are gone. A few
+remain around URL readers, with default-state fallbacks that should never
+show: `/compare` (`CompareFallback`), `/settings` (the Profile tab view),
+`/bundle/local` (`BundleShell owner`), and the header's active nav link,
+which reads the pathname (`components/header-pill.tsx`). They are harmless; remove one when you next
+touch its page, after checking nothing inside it suspends for another reason.
 
 ---
 
@@ -405,7 +407,7 @@ Clerk ──► POST /clerk-users-webhook ──► Convex HTTP action (Svix-val
 
 ### Route guards: `beforeLoad` on the browser's state
 
-What `proxy.ts` (Clerk middleware) did on Next is done in the router, in
+There is no middleware. Private routes are guarded in the router, in
 `src/lib/auth-gates.tsx`. This is TanStack's documented pattern (the
 "Authentication" how-to and the router context guide):
 
@@ -427,7 +429,7 @@ What `proxy.ts` (Clerk middleware) did on Next is done in the router, in
 - A guarded page renders through `SignedInOnly`, showing its shell until
   Clerk confirms the visitor. `/dev` pages also go through `AdminOnly`, which
   renders the site's 404 to a signed-in non-admin, so the route doesn't admit
-  it exists (as Next's `verifyAdmin()` did).
+  it exists.
 
 **These are convenience, not the security boundary** (TanStack's docs say the
 same of `beforeLoad`). The boundary is Convex (`getCurrentUserOrThrow`,
@@ -435,9 +437,9 @@ ownership checks, `assertAdmin`) and the server functions that verify a Clerk
 token. A guarded page reached signed out shows nothing private, because its
 shell holds no data.
 
-The rule from Next still applies anywhere routes are listed: **allow-list
-the private routes, never exclude-list**, because the catch-all `/$org`
-routes match almost any path. Here that means a guard goes on each private
+One rule applies anywhere routes are listed: **allow-list the private
+routes, never exclude-list**, because the catch-all `/$org` routes match
+almost any path. That means a guard goes on each private
 route explicitly; there is no central matcher to forget.
 
 ### Convex auth config
@@ -483,12 +485,12 @@ export async function getCurrentUserOrThrow(ctx: QueryCtx) {
 
 `identity.subject` is Clerk's `userId`, matched against `users.externalId`.
 
-### Clerk configuration in the Start app
+### Clerk configuration
 
-- `@clerk/nextjs` imports in shared components are aliased to `@clerk/react`
-  (same hooks). `@clerk/react` doesn't read `NEXT_PUBLIC_CLERK_SIGN_*_URL`,
-  so `src/providers.tsx` passes the sign-in and sign-up URLs, plus
-  `routerPush` / `routerReplace` so Clerk's redirects stay client-side.
+- Components import Clerk's hooks from `@clerk/react`. `src/providers.tsx`
+  passes `ClerkProvider` the publishable key and the sign-in and sign-up
+  URLs (`VITE_CLERK_*`), plus `routerPush` / `routerReplace` so Clerk's
+  redirects stay client-side.
 - Sign-in uses custom forms (`useSignIn` / `useSignUp`), not Clerk's prebuilt
   components.
 - The Worker has `CLERK_SECRET_KEY`, used only by `src/server/settings.ts`.
@@ -541,16 +543,16 @@ src/routes/__root.tsx   (shellComponent: <html>, <head> with HeadContent, fonts,
                                 ├─ {routes}
                                 └─ <TurnstileHost />   (§1, signed-out repo match)
 
-src/routes/_main.tsx  └─ app/(main)/layout.tsx (header, <main>, footer, GlobalBundleBar)
-src/routes/_auth.tsx  └─ app/(auth)/layout.tsx
+src/routes/_main.tsx  └─ src/pages/main-layout.tsx (header, <main>, footer, GlobalBundleBar)
+src/routes/_auth.tsx  └─ src/pages/auth/layout.tsx
 ```
 
 Notes:
 
 - **Analytics** starts from `src/lib/openpanel.ts`, imported by the providers:
   one `OpenPanel` instance (production builds with a client id only), screen
-  views only, events through `/api/op`. `track()` in `lib/analytics.ts` is
-  aliased to `src/shims/analytics.ts`, which sends through that instance.
+  views only, events through `/api/op`. `track()` in `lib/analytics.ts` sends
+  named events through that instance.
 - **`ThemeProvider disableTransitionOnChange`**: next-themes briefly applies
   `* { transition: none !important }` while setting the theme class,
   including at hydration. Anything animating in the first frames after
@@ -571,7 +573,7 @@ elsewhere prefer the Convex hook (§7).
 
 ## 6. Layout, header and landmarks
 
-The main layout is the Next app's `app/(main)/layout.tsx`, reused as-is by
+The main layout is `src/pages/main-layout.tsx`, rendered by
 `src/routes/_main.tsx`. It renders the skip link, the header, **one**
 `<main id="main-content" tabIndex={-1}>` around the page, the footer and the
 bundle bar.
@@ -586,8 +588,8 @@ bundle bar.
   layout.
 - Not-found pages render inside the main layout too: `_main.tsx`'s
   `notFoundComponent` for a missing skill or org, and the router's
-  `defaultNotFoundComponent` for a URL no route matches (on Next that one got
-  a bare 404 with no header).
+  `defaultNotFoundComponent` for a URL no route matches. Both render
+  `src/pages/not-found.tsx`.
 
 **Header auth UI is client-only** (`HeaderAuthClient`): Log in / Sign up after
 hydration for signed-out visitors, the user menu for signed-in ones. It has to
@@ -684,25 +686,26 @@ export const Route = createFileRoute("/_main/$org/")({
   is cacheable, so junk input should fail fast rather than fill the cache.
 - A loader that finds nothing throws `notFound()`, which renders the 404
   inside the main layout.
-- `head()` builds metadata from loader data. Pages ported from Next with a
-  static `metadata` export use `headFromMetadata` (`src/lib/next-metadata.ts`)
-  so titles, canonicals and Open Graph tags stay identical.
+- `head()` builds metadata from loader data. Pages whose head data doesn't
+  depend on the loader declare a static `metadata` export beside their body
+  in `src/pages/` (home, `/official` and `/skills` keep only a `metadata.ts`
+  there), and the route's `head()` converts it with `headFromMetadata`
+  (`src/lib/page-metadata.ts`, which defines its own `Metadata` type).
 
 ### Server-side Convex reads are never authenticated
 
-Shared loaders in `lib/` (`lib/skill-cache.ts`, `lib/source-skills.ts`, ...)
-import `fetchQuery` from `convex/nextjs`, aliased to
-`src/shims/convex-nextjs.ts`, a `ConvexHttpClient` that **ignores any
-`{ token }` option**. Every server read is what a signed-out visitor may see.
-That is deliberate (§1, rule 2), not a missing feature.
-
-Their `'use cache'` directives and `cacheLife` / `cacheTag` calls are inert
-here (`src/shims/next-cache.ts`); the whole page is the unit of caching.
+Server code (server functions, and shared loaders in `lib/` such as
+`lib/skill-cache.ts` and `lib/source-skills.ts`) reads Convex through
+`lib/convex-server.ts`: `fetchQuery`, `fetchAction` and `preloadQuery` over
+one `ConvexHttpClient`, which **ignores any `{ token }` option**. Every server
+read is what a signed-out visitor may see. That is deliberate (§1, rule 2),
+not a missing feature. There is no per-function cache either: the whole page
+is the unit of caching.
 
 ### Client queries over the Convex websocket
 
-Per-user and live data, as before. `undefined` covers both "auth in flight"
-and "loading":
+Per-user and live data. `undefined` covers both "auth in flight" and
+"loading":
 
 ```tsx
 const bundles = useQuery(api.bundles.listByUser); // convex/react
@@ -720,9 +723,9 @@ Two flavours coexist:
 
 ### Preloaded bundle data
 
-The bundle page's server function returns `Preloaded` values (the shim's
-`preloadQuery`), and `BundleView` turns them into live subscriptions with
-`usePreloadedQuery`, as on Next. When the server saw nothing, the route packs
+The bundle page's server function returns `Preloaded` values
+(`preloadQuery` from `lib/convex-server.ts`), and `BundleView` turns them
+into live subscriptions with `usePreloadedQuery`. When the server saw nothing, the route packs
 the browser's own results into the same shape (`preloaded()` in
 `src/routes/_main/bundle/$id.tsx`) so one component renders both.
 
@@ -803,7 +806,7 @@ const [refs, setRefs] = useQueryState("skills", compareSkillsParser);
 setRefs(next.length > 0 ? next : null); // null removes the param
 ```
 
-Two Start-specific pieces:
+Two pieces specific to TanStack Router:
 
 - **Our own adapter** (`src/shims/nuqs-adapter.tsx`, on nuqs's documented
   custom-adapter API). The stock `nuqs/adapters/tanstack-router` navigates
@@ -820,7 +823,7 @@ The server renders with the real URL, so a page loaded with `?q=x` comes back
 already showing that state. Note that each distinct query string is its own
 Workers Cache entry.
 
-Cosmetic, same as Next: on some full loads the address bar ends up
+Cosmetic: on some full loads the address bar ends up
 percent-encoded until the next in-page update. Harmless. The compare page's
 "Copy link" builds links with `compareHref()`, so shared URLs are readable
 regardless.
@@ -922,7 +925,7 @@ queries need no Clerk API calls. For profile changes, use Clerk's `useUser()`.
 
 ## 14. Error handling
 
-Next's three error files, on TanStack Router (`src/lib/route-errors.tsx`):
+Three layers, the route ones in `src/lib/route-errors.tsx`:
 
 | Layer  | Where                                                          | Catches                                 | Keeps visible                   |
 | ------ | -------------------------------------------------------------- | --------------------------------------- | ------------------------------- |
@@ -936,12 +939,13 @@ Next's three error files, on TanStack Router (`src/lib/route-errors.tsx`):
   boundary, inside its parent layout, which is what keeps the header. A
   boundary on the `_main` layout would never see the error (the page's
   default catches it first), and if it did, it would replace the layout too.
-- `DefaultRouteError` renders Next's own bodies: `app/(main)/error.tsx`
-  normally, `app/(auth)/error.tsx` (which supplies its own `<main>`) when the
-  failing route is under `/_auth`. Both use `components/route-error-body.tsx`.
+- `DefaultRouteError` renders one of two bodies: `src/pages/main-error.tsx`
+  normally (the main layout supplies `<main>`), `src/pages/auth/error.tsx`
+  (which supplies its own `<main>`) when the failing route is under `/_auth`.
+  Both use `components/route-error-body.tsx`.
 - **"Try again" is `router.invalidate()`, not the boundary's `reset()`.**
   TanStack's docs: `reset()` only clears the boundary and does not re-run the
-  loader that failed. Next's `retry()` vs `reset()` again. The error pages
+  loader that failed. The error pages
   also reset React Query's error boundary on mount (TanStack's router + Query
   guide), since pages read data with `useSuspenseQuery`.
 - **A failed page render is a 500 and is never cached** (§1, "The cache
@@ -954,8 +958,9 @@ Next's three error files, on TanStack Router (`src/lib/route-errors.tsx`):
   the call; navigating away recovers. Not triggered: the `/_auth` branch and
   the root page (no realistic way to make them fail on demand).
 
-- **`DataErrorBoundary`** is built on `catchError` from `next/error`, aliased
-  to `src/shims/next-error.tsx`. Its `retry()` calls `router.invalidate()`
+- **`DataErrorBoundary`** is built on `catchError` from
+  `components/catch-error.tsx` (the call shape of Next's `next/error`
+  helper, which it was written against). Its `retry()` calls `router.invalidate()`
   (re-running the route loaders) and then resets the boundary. The skill page
   wraps the Overview and each tab body in one. A boundary is only worth
   adding where the throwing component sits inside it; a loader's failure
@@ -966,20 +971,30 @@ Next's three error files, on TanStack Router (`src/lib/route-errors.tsx`):
 
 ## 15. E2E tests
 
-Playwright over `e2e/**/*.spec.ts`, against a production build on port 3100.
+Playwright over `e2e/**/*.spec.ts`, against the staging build on port 3100.
 **`tests/` is vitest; `e2e/` is Playwright.** The globs keep the runners apart.
 
 ```bash
-pnpm e2e:start    # the Start build (playwright.start.config.ts)
-pnpm e2e          # the Next build, which CI runs until the switch
-pnpm e2e:ui       # Playwright UI (Next config)
+pnpm e2e          # build staging, serve it, run the suite
+pnpm e2e:ui       # the same, in Playwright's UI
 ```
 
-`playwright.start.config.ts` sets `E2E_APP=start`, reuses the base config and
-swaps the web server for `pnpm start:build:staging && pnpm start:preview
---host 127.0.0.1 --port 3100 --strictPort` (staging: dev Convex, never
-production). At the switch, fold it into
-`playwright.config.ts` and delete the Next branches.
+`playwright.config.ts` is the only config. Its web server is
+`pnpm build:staging && pnpm preview --host 127.0.0.1 --port 3100
+--strictPort`: the staging build (dev Convex, Clerk's dev instance), never
+production, because the signed-in tests write data. `--host 127.0.0.1`
+because on Windows `vite preview` otherwise listens on `::1` only. Set
+`E2E_BASE_URL` to run against a server that is already up instead.
+
+CI (`.github/workflows/test.yml`) runs the suite on Node 24 after lint,
+typecheck and unit tests. It is the only job that builds the app, so it is
+also what catches a broken build. The job sets the staging build's `VITE_`
+values in its environment from repository secrets (`E2E_CONVEX_URL`,
+`E2E_CLERK_PUBLISHABLE_KEY`, the `E2E_TYPESENSE_*` values) plus public test
+values (Turnstile's always-pass site key, placeholder Polar ids), and gives
+`CLERK_SECRET_KEY` to the run step only. Without `E2E_CONVEX_URL` and
+`E2E_CLERK_SECRET_KEY` it skips with a notice; without Typesense the
+category specs skip and the run summary warns.
 
 ### What the specs guard
 
@@ -996,18 +1011,18 @@ production). At the switch, fold it into
   reachable and resolving their data, no bounce to sign-in, `/dev` showing
   the 404 to non-admins).
 
-### `instant()` on Start
+### `instant()`
 
-The specs import `instant()` from `e2e/instant.ts`, which picks the app from
-`E2E_APP`. On Next it is `@next/playwright`'s, which pauses a navigation at
-its static shell. On Start it **holds every `/_serverFn/` request** (loaders
-and hover preloads) for the length of the callback, then releases them. So
-anything asserted inside appeared without route data: on a click, that is the
-route's `pendingComponent`; on a full load, the server-rendered HTML.
+The specs import `instant()` from `e2e/instant.ts`. It **holds every
+`/_serverFn/` request** (loaders and hover preloads) for the length of the
+callback, then releases them (held, not aborted, so nothing renders an error
+boundary). So anything asserted inside appeared without route data: on a
+click, that is the route's `pendingComponent`; on a full load, the
+server-rendered HTML. It keeps the contract of `@next/playwright`'s
+`instant()`, which the suite used on Next.
 
-One test differs by app: the public bundle page. Next streamed a skeleton
-before the name; Start renders a public bundle's name in the first HTML, so
-the Start branch asserts the heading is already there.
+The public bundle page renders the bundle's name in the first HTML, so its
+test asserts the heading is already there rather than a skeleton.
 
 ### Signed-in tests
 
@@ -1015,7 +1030,10 @@ The `setup` and `chromium-authed` projects only register when
 `CLERK_SECRET_KEY` is an `sk_test_` key. Sign-in uses Clerk's test identities
 (any address containing `+clerk_test`, fixed code `424242`), and the test user
 is found or created through `@clerk/backend`. `playwright.config.ts` parses
-`.env.local` itself, since the Playwright process gets nothing otherwise.
+`.env.local` (local secrets such as `CLERK_SECRET_KEY`) and
+`.env.staging.local` (the build's `VITE_` values) itself, since the
+Playwright process gets nothing otherwise. Values already in the environment
+win, so CI is unaffected.
 
 Optional variables for data dev may lack: `E2E_BUNDLE_ID`,
 `E2E_HISTORY_PATH`, `E2E_ADMIN=1`. Without them the matching tests skip.
@@ -1035,31 +1053,51 @@ Things that bite:
 
 ---
 
-## 16. Shims: Next imports in shared components
+## 16. How the code is organised
 
-The Start app renders the Next app's components unchanged. `vite.config.mts`
-aliases each Next-only import to a small shim that covers only what this app
-uses. **Replace them with direct imports once Next is gone.**
+Two path aliases: `~/` is `src/`, `@/` is the repo root.
 
-| Import                          | Goes to                               | Does                                                                                                                |
-| ------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `next/link`                     | `src/shims/next-link.tsx`             | TanStack `Link`; `href` strings or objects, `onNavigate`                                                            |
-| `next/navigation`               | `src/shims/next-navigation.ts`        | `usePathname`, `useSearchParams`, `useRouter`, `notFound`, `redirect`, `useSelectedLayoutSegment` (skill tabs only) |
-| `next/cache`                    | `src/shims/next-cache.ts`             | no-ops: the page is the unit of caching                                                                             |
-| `next/error`                    | `src/shims/next-error.tsx`            | `catchError` with `retry` via `router.invalidate()`                                                                 |
-| `next/dynamic`                  | `src/shims/next-dynamic.tsx`          | `React.lazy`                                                                                                        |
-| `next/og`                       | `src/shims/next-og.ts`                | `ImageResponse` on Satori + resvg wasm                                                                              |
-| `convex/nextjs`                 | `src/shims/convex-nextjs.ts`          | unauthenticated `fetchQuery` / `fetchAction` / `preloadQuery`                                                       |
-| `server-only`                   | `src/shims/server-only.ts`            | empty                                                                                                               |
-| `@clerk/nextjs`                 | `@clerk/react`                        | same hooks, browser only                                                                                            |
-| `esm-env/browser`               | `src/shims/esm-env-browser.ts`        | checks `window`: Workers resolve the `browser` export condition                                                     |
-| `@/app/(main)/actions`          | `src/server/signed-out-repo-match.ts` | server function in place of the server action                                                                       |
-| `@/app/(main)/settings/actions` | `src/shims/settings-actions.ts`       | server functions in place of the server actions                                                                     |
-| `@/lib/deployment-env`          | `src/shims/deployment-env.ts`         | "production" is any build                                                                                           |
-| `@/lib/analytics`               | `src/shims/analytics.ts`              | `track()` through the OpenPanel instance                                                                            |
-| `./fonts` inside `lib/og/`      | `src/shims/og-fonts.ts`               | OG fonts bundled, no `node:fs` (the `ogFonts` Vite plugin)                                                          |
+- **`src/routes/`** holds TanStack Router's file routes: loaders, `head()`,
+  `headers()`, `pendingComponent`.
+- **`src/pages/`** holds page bodies the routes render (they were the Next
+  app's `app/` pages): the layouts (`main-layout.tsx`, `auth/layout.tsx`),
+  the error bodies (`main-error.tsx`, `auth/error.tsx`), `not-found.tsx`,
+  and one folder per page. A page's static head data is its `metadata`
+  export, converted by `headFromMetadata` (§8). A page's share card, when it
+  has its own, is an `opengraph-image.tsx` beside it, served by a route in
+  `src/routes/(og)/`. Home, `/official` and `/skills` render shared
+  components from their routes, so their folders hold only `metadata.ts`
+  (and `/official`'s share card).
+- **`src/server/`** holds server functions and server-only helpers.
+- **`components/`, `lib/`, `hooks/`** hold the shared code, used directly by
+  routes and pages.
 
-`~/` is `src/`; `@/` is the repo root, as on Next.
+What replaced the Next APIs the shared code was written against:
+
+| Need                   | Use                                                                                                           |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Links                  | `components/link.tsx`: TanStack Router's `Link` for `href` strings built at runtime, with `onNavigate`        |
+| Navigation and params  | TanStack Router's hooks directly (`useNavigate`, `useLocation`, ...), and `throw notFound()` in loaders       |
+| Data error boundary    | `catchError` in `components/catch-error.tsx`, `retry` via `router.invalidate()` (§14)                         |
+| Share images           | `lib/og/image-response.ts`: `ImageResponse` on Satori + resvg wasm (§1, "OG images")                          |
+| Convex from the server | `lib/convex-server.ts`: unauthenticated `fetchQuery` / `fetchAction` / `preloadQuery` (§8)                    |
+| Server actions         | server functions the components import directly: `src/server/signed-out-repo-match.ts`, `settings-actions.ts` |
+| "Is this a deploy?"    | `IS_PRODUCTION_DEPLOYMENT` in `lib/deployment-env.ts`, which is `import.meta.env.PROD`: any build, not dev    |
+| Analytics events       | `track()` in `lib/analytics.ts`, through the OpenPanel instance in `src/lib/openpanel.ts`                     |
+| Server-only files      | `import "@tanstack/react-start/server-only"`: a production build fails if browser code imports one (§17)      |
+
+Three small shims remain in `src/shims/`, wired in `vite.config.mts` or
+imported directly:
+
+- **`esm-env-browser.ts`**, aliased from `esm-env/browser`. number-flow uses
+  it to tell browser from server, and Workers resolve the `browser` export
+  condition, so on the server it said "browser". The shim checks for a real
+  DOM.
+- **`og-fonts.ts`**, swapped in for `lib/og/`'s `./fonts` by the `ogFonts`
+  Vite plugin: the OG fonts bundled into the Worker instead of read with
+  `node:fs` (§1, "OG images").
+- **`nuqs-adapter.tsx`**, our nuqs adapter for TanStack Router (§10),
+  imported by `src/providers.tsx`.
 
 ---
 
@@ -1072,16 +1110,16 @@ There are two Workers, built from the same code (`wrangler.jsonc`):
 | `skillbundle` (staging)  | dev Convex, Clerk's dev instance | skillbundle.joncorone.workers.dev (and start.skillbundle.dev)             |
 | `skillbundle-production` | production Convex and Clerk      | skillbundle.dev (since Dec 9 2026), and preview.skillbundle.dev (noindex) |
 
-| Command                        | Does                                                                   |
-| ------------------------------ | ---------------------------------------------------------------------- |
-| `pnpm start:dev`               | Vite dev server in workerd, port 3200 (`.env.development.local`)       |
-| `pnpm start:build:staging`     | Staging build (`.env.staging.local`)                                   |
-| `pnpm start:build:production`  | Production build (`.env.production.local`)                             |
-| `pnpm start:preview`           | Serves the last build locally                                          |
-| `pnpm start:deploy:staging`    | Build, carry the previous release's files, `wrangler deploy` (staging) |
-| `pnpm start:deploy:production` | The same for the production Worker                                     |
-| `pnpm start:purge:<worker>`    | Purge that Worker's whole cache (emergencies)                          |
-| `npx convex deploy`            | Convex still deploys separately, by hand                               |
+| Command                                        | Does                                                                   |
+| ---------------------------------------------- | ---------------------------------------------------------------------- |
+| `pnpm dev`                                     | Vite dev server in workerd, port 3200 (`.env.development.local`)       |
+| `pnpm build:staging`                           | Staging build (`.env.staging.local`)                                   |
+| `pnpm build:production`                        | Production build (`.env.production.local`)                             |
+| `pnpm preview`                                 | Serves the last build locally                                          |
+| `pnpm deploy:staging`                          | Build, carry the previous release's files, `wrangler deploy` (staging) |
+| `pnpm deploy:production`                       | The same for the production Worker                                     |
+| `pnpm purge:staging` / `pnpm purge:production` | Purge that Worker's whole cache (emergencies)                          |
+| `npx convex dev` / `npx convex deploy`         | Convex runs and deploys separately; production deploys are by hand     |
 
 **Environment variables** follow TanStack Start's and Cloudflare's docs. The
 full notes are at the top of `vite.config.mts`.
@@ -1099,13 +1137,23 @@ full notes are at the top of `vite.config.mts`.
   Cloudflare environments and Vite modes" in Cloudflare's docs).
 - **`.env` and `.env.local` may hold no `VITE_` or `CLOUDFLARE_` value.**
   Vite reads them in every mode, so a dev value there would reach production
-  wherever the production file lacks that key. `.env.local` keeps the Next
-  app's `NEXT_PUBLIC_*` settings until the Next app is deleted.
-- **The build refuses to run** if a `VITE_` value the code reads is unset
-  (only the OpenPanel id may be empty, outside production, which turns
-  analytics off), if `.env`/`.env.local` hold public values, or if a
-  production build has a dev Clerk key, a Turnstile test key or the wrong
-  Worker. Collected from the source, so there is no list to keep current.
+  wherever the production file lacks that key. `.env.local` holds only local
+  secrets: `CLERK_SECRET_KEY` for the signed-in e2e tests,
+  `TURNSTILE_SECRET_KEY` (the always-pass test key) for the dev server, and
+  the like.
+- **The build refuses to run** if a `VITE_` value the code reads is unset,
+  if `.env`/`.env.local` hold public values, or if a production build has a
+  dev Clerk key, a Turnstile test key or the wrong Worker. The names are
+  collected from the source, so there is no list to keep current. Outside
+  production a few may be empty (`OPTIONAL_OUTSIDE_PRODUCTION` in
+  `vite.config.mts`): the OpenPanel id, which turns analytics off, and the
+  three Typesense values, without which search reports itself unconfigured
+  (CI's e2e job relies on that when its Typesense secrets are absent).
+- **Vite is 8.4.2 (rolldown 1.4.0) and must stay at least that.** Fourteen
+  `lib/` files carry `import "@tanstack/react-start/server-only"`, so a
+  production build fails if browser code imports one. On older Vite
+  (8.0.11, rolldown 1.0.0-rc.18) that check crashed the build instead of
+  reporting (TODO.md, "Server-only protection").
 - **Worker secrets** (`wrangler secret put <NAME> --name <worker>`), set on
   each Worker: `REVALIDATE_SECRET`, `REPO_MATCH_SECRET`, `CLERK_SECRET_KEY`,
   `TURNSTILE_SECRET_KEY`, `GITHUB_TOKEN`. No `VITE_` prefix.
@@ -1117,9 +1165,9 @@ full notes are at the top of `vite.config.mts`.
   under the 10 MB Workers Paid limit.
 - **Deploying from GitHub** (Workers Builds) is on for the production
   Worker: a push to the production branch builds and deploys it, with the
-  public `VITE_` values as Cloudflare build variables and watch paths that
-  replace `scripts/vercel-ignore-build.mjs`. Staging is still deployed by
-  hand. Details: "Deploying from GitHub" in docs/tanstack-start-migration.md.
+  public `VITE_` values as Cloudflare build variables, and build watch paths
+  that skip pushes changing only docs, tests or tooling. Staging is deployed
+  by hand. Details: "Deploying from GitHub" in docs/tanstack-start-migration.md.
 
 ---
 
@@ -1134,14 +1182,14 @@ src/
   fonts.css                 # Allo @font-face (fontaine adds "Allo fallback")
   routes/
     __root.tsx              # document, head (fonts, icons, site OG card)
-    _main.tsx               # app/(main)/layout.tsx + not-found
-    _auth.tsx               # app/(auth)/layout.tsx
+    _main.tsx               # src/pages/main-layout.tsx + not-found
+    _auth.tsx               # src/pages/auth/layout.tsx
     _main/
       index.tsx official.tsx skills/       # catalog pages, day cache
       $org/ site/$source/                   # listings (day, skill-sync) and skill pages (week, per-skill tag)
       bundle/$id.tsx                         # never cached; browser re-query for private bundles
       settings.tsx dev/                      # beforeLoad guards, SignedInOnly / AdminOnly
-      compare.tsx dashboard.tsx add.tsx ...  # Next pages rendered as-is, static week cache
+      compare.tsx dashboard.tsx add.tsx ...  # bodies in src/pages/, static week cache
     _auth/                  # sign-in, reset, sign-up, SSO callbacks
     (og)/                   # OG image server routes
     (meta)/                 # robots, sitemaps, manifest, icons
@@ -1151,30 +1199,32 @@ src/
     cache-headers.ts        # the four cache policies; read before changing any lifetime
     skill-page.ts listings.ts catalog.ts bundle-page.ts   # GET server functions (page data)
     signed-out-repo-match.ts turnstile.ts settings.ts     # POST server functions
-    og-response.ts highlight-hast.ts openpanel-proxy.ts sitemap-file.ts static-file.ts robots-txt.ts
+    settings-actions.ts     # what the settings components call; attaches the Clerk session token
+    og-response.ts highlight-hast.ts openpanel-proxy.ts sitemap-file.ts sitemap-index.ts
+    static-file.ts robots-txt.ts robots.ts manifest.ts
   lib/
     auth-gates.tsx          # AuthState, requireSignIn, redirectIfSignedIn, AuthStateSync, SignedInOnly, AdminOnly
     route-errors.tsx        # DefaultRouteError (router default), RootRouteError (§14)
     skill-routes.tsx        # everything both skill URL shapes share, incl. SkillLayoutPending
     skill-page-query.ts listing-queries.ts catalog-queries.ts   # queryOptions per server function
-    next-metadata.ts listing-head.ts og-meta.ts                 # head() builders
+    page-metadata.ts listing-head.ts og-meta.ts                 # head() builders
     plain-search.ts hast-to-react.ts openpanel.ts turnstile.tsx
-  shims/                    # §16
+  pages/                    # page bodies, layouts, error bodies, not-found (§16)
+  shims/                    # esm-env-browser, og-fonts, nuqs-adapter (§16)
+  assets/                   # favicon, icon, apple-icon (served from (meta)/ routes)
 
-app/                        # the Next app (production until Dec 9 2026); layouts,
-                            # pages and components the Start routes render as-is
-components/ lib/ hooks/     # shared by both apps
-convex/                     # unchanged by the port, apart from the purge URL
+components/ lib/ hooks/     # shared code
+convex/                     # backend; see docs/skill-lifecycle.md
 e2e/
-  instant.ts                # instant() for Next (@next/playwright) and Start (holds /_serverFn/)
-  instant-navigation.spec.ts landmarks.spec.ts skill-history.spec.ts
+  instant.ts                # instant(): holds /_serverFn/ requests (§15)
+  instant-navigation.spec.ts landmarks.spec.ts skill-history.spec.ts ...
   auth.setup.ts authenticated/
-playwright.config.ts        # Next build; playwright.start.config.ts for Start
-vite.config.mts             # env modes and build checks (§17), aliases (§16), fontaine, Cloudflare + Start plugins
+playwright.config.ts        # e2e against the staging build on 127.0.0.1:3100
+vite.config.mts             # env modes and build checks (§17), aliases and ogFonts (§16), fontaine, Cloudflare + Start plugins
 .env.production             # committed: CLOUDFLARE_ENV=production, nothing else
 src/vite-env.d.ts           # types for the VITE_ values
 wrangler.jsonc              # staging Worker + `production` environment, Workers Cache on
 scripts/
   keep-previous-assets.mjs  # carries the previous release's files into each deploy
-  purge-workers-cache.mjs   # pnpm start:purge:<worker>
+  purge-workers-cache.mjs   # pnpm purge:staging / purge:production
 ```

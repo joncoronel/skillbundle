@@ -8,8 +8,8 @@ import { getSafeRedirectUrl, signInUrl } from "@/components/auth/shared";
 import NotFound from "~/pages/not-found";
 
 /**
- * What proxy.ts (Clerk middleware) does on Next, done in the router, since
- * the Start app never reads a session on the server.
+ * Route guards for private and auth pages, run in the router, since the
+ * app never reads a session on the server.
  *
  * TanStack's documented pattern ("Authentication" how-to, router context
  * guide): the sign-in state lives in the router context, routes check it in
@@ -50,8 +50,8 @@ export function requireSignIn({ context, location }: GuardArgs) {
 }
 
 /** `beforeLoad` for /sign-in, /sign-up and the reset page: signed in goes
- *  where the form would send you (`redirect_url`, else home). proxy.ts always
- *  sent you home; following `redirect_url` instead means that signing in on
+ *  where the form would send you (`redirect_url`, else home). Following
+ *  `redirect_url` rather than always going home means that signing in on
  *  the page, which also re-runs this check, agrees with the form's own
  *  redirect rather than racing it to a different page. */
 export function redirectIfSignedIn({
@@ -109,11 +109,11 @@ export function SignedInOnly({
   return isLoaded && isSignedIn ? children : fallback;
 }
 
-/** /dev pages: what Next's `verifyAdmin()` does. A signed-in non-admin gets
+/** /dev pages: admins only. A signed-in non-admin gets
  *  the site's 404 ("Not in the index.") in place of the whole page, heading
  *  included, so the route doesn't admit it exists (e2e/authenticated/
  *  dev.spec.ts guards this). `fallback` is the page's shell while the check
- *  runs, as Next streamed the header and a skeleton first. Convex enforces
+ *  runs. Convex enforces
  *  it anyway (`assertAdmin` in convex/devStats.ts). */
 export function AdminOnly({
   children,

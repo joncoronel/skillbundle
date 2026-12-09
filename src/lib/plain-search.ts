@@ -1,5 +1,5 @@
 /**
- * Search params as plain strings, the way Next and the browser treat them.
+ * Search params as plain strings, the way the browser treats them.
  *
  * TanStack Router's default parser JSON-decodes each value (`?page=2` becomes
  * the number 2, `?x=true` a boolean) and its serializer JSON-encodes values

@@ -22,8 +22,8 @@ import { CATEGORY_KEYS, type CategoryKey } from "@/convex/lib/categories";
 export async function loadCategoryCounts(): Promise<
   Record<CategoryKey, number>
 > {
-  // Zeroes when the engine is absent. The production case throws at module
-  // scope in lib/typesense-required.ts, which nothing here can catch.
+  // Zeroes when the engine is absent. Only staging and dev builds can be
+  // (a production build without Typesense fails; lib/typesense-required.ts).
   if (!TYPESENSE_AVAILABLE) {
     return Object.fromEntries(CATEGORY_KEYS.map((key) => [key, 0])) as Record<
       CategoryKey,

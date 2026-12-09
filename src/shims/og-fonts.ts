@@ -5,9 +5,9 @@ import boldUrl from "@/assets/og/OpenRunde-Bold.otf?inline";
 import monoUrl from "@/assets/og/GeistMono-Regular.ttf?inline";
 
 /**
- * lib/og/fonts.ts for the Start app (swapped in by the `ogFonts` plugin in
- * vite.config.mts). Same faces, same API. Next reads the files from disk;
- * a Worker has no disk, so they are bundled into the Worker as base64 and
+ * Stands in for lib/og/fonts.ts (swapped in by the `ogFonts` plugin in
+ * vite.config.mts). Same faces, same API. lib/og/fonts.ts reads the files from
+ * disk; a Worker has no disk, so they are bundled into the Worker as base64 and
  * decoded on the first OG render of an isolate, not at startup, so other
  * requests don't pay for it.
  */

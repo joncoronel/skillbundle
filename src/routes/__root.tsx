@@ -33,8 +33,8 @@ export const Route = createRootRouteWithContext<{
           "Find the right AI coding skills and stay on top of the ones you use",
       },
       { name: "twitter:card", content: "summary_large_image" },
-      // The site-wide card (app/opengraph-image.tsx). A page with its own
-      // sets these again, and the deepest route's tags win.
+      // The site-wide card (src/routes/(og)/opengraph-image.ts). A page with
+      // its own sets these again, and the deepest route's tags win.
       ...ogImageMeta(SITE_OG_IMAGE.url, SITE_OG_IMAGE.alt),
     ],
     links: [
@@ -59,7 +59,7 @@ export const Route = createRootRouteWithContext<{
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@300..800&display=swap",
       },
-      // The files Next serves from app/ by convention, with the tags it adds.
+      // Icons and the web manifest.
       { rel: "icon", href: "/favicon.ico", sizes: "any" },
       { rel: "icon", href: "/icon.svg", type: "image/svg+xml", sizes: "any" },
       {

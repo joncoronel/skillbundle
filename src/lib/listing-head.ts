@@ -1,9 +1,9 @@
 import { SITE_URL } from "@/lib/site-url";
 import { ogImageMeta } from "./og-meta";
 
-/** `<head>` for a listing page, matching the Next pages' generateMetadata.
- *  `imageAlt` is set for pages that have their own OG card, served at the
- *  page's path plus `/opengraph-image`; others keep the site-wide card. */
+/** `<head>` for a listing page. `imageAlt` is set for pages that have their own
+ *  OG card, served at the page's path plus `/opengraph-image`; others keep the
+ *  site-wide card. */
 export function listingHead(
   title: string,
   description: string,

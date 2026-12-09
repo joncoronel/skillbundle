@@ -129,7 +129,8 @@ export function HeaderPill() {
         </Link>
 
         {/* The fallback is the real links, not a skeleton — the only thing
-            unknown while this suspends is which one is current. See NavLinks. */}
+            that was unknown while this suspended (on Next) was which one is
+            current. See NavLinks. */}
         <Suspense fallback={<NavLinks activeHref={null} />}>
           <ActiveNavLinks />
         </Suspense>
@@ -217,9 +218,11 @@ export function HeaderPill() {
  * the panel open over a route it no longer described. They still stay: clicking
  * the current page's own link changes no pathname, so this effect won't fire.
  *
- * Must live here, not in `HeaderPill`: `useLocation({ select: (l) => l.pathname })` suspends while a
- * dynamic-param route's App Shell is generated, so calling it one level up would
- * pull the whole pill out of the static shell.
+ * Lives here, not in `HeaderPill`, behind its own <Suspense>: on Next the
+ * pathname read suspended while a dynamic-param route's App Shell was
+ * generated, and one level up it would have pulled the whole pill out of the
+ * static shell. TanStack's `useLocation` does not suspend, so that boundary is
+ * inert now.
  */
 function ActiveMenuLinks({ onNavigate }: { onNavigate: () => void }) {
   const pathname = useLocation({ select: (l) => l.pathname });

@@ -70,16 +70,17 @@ export default function MainLayout({
       {/* Outside <main> on purpose: `contentinfo` is its own landmark, and
           nesting it inside the main landmark takes that away.
           `e2e/landmarks.spec.ts` asserts exactly one <main>, which this must
-          not become part of. No <Suspense> needed — it is fully static, so it
-          ships in every route's prerendered shell rather than streaming in
-          after it, which is also what makes the legal links crawlable. */}
+          not become part of. No <Suspense> needed: it is fully static, so it
+          is in every page's server-rendered HTML, which is also what makes the
+          legal links crawlable. */}
       <SiteFooter />
 
       {/* Lives in the layout (not per page) so the same instance — and its
           open/collapsed state — persists across home ↔ compare navigations.
-          GlobalBundleBar reads usePathname() to gate visibility, which suspends
-          during a dynamic route's App Shell, so it sits behind <Suspense>; the
-          bar self-hides on an empty selection, so the null fallback is correct. */}
+          GlobalBundleBar reads the pathname to gate visibility. It sits behind
+          <Suspense> because that read suspended on Next; useLocation does not,
+          so the fallback never shows. The bar self-hides on an empty
+          selection, so the null fallback is correct either way. */}
       <Suspense fallback={null}>
         <GlobalBundleBar />
       </Suspense>

@@ -14,11 +14,9 @@ import type { WellKnownIndexes } from "@/lib/install-commands";
  * round trip there would buy nothing. Callers can hand this any source rather
  * than branching first.
  *
- * `'use cache'` for the same reason loadSourceSkills has it: it isolates
- * `fetchQuery`'s no-store fetch behind a cache boundary so the route still
- * prerenders, and keys on (function identity + args) so `generateMetadata` and
- * the page body share one entry. Tagged "skill-sync" so a manual sync ping
- * refreshes it; the underlying table only changes weekly.
+ * Not cached on its own: it runs inside the listing and skill-page server
+ * functions (src/server/listings.ts, src/server/skill-page.ts), and the
+ * cached page carries the answer. The underlying table only changes weekly.
  */
 export async function loadWellKnownIndexes(
   source: string,

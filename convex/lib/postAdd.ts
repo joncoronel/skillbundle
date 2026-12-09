@@ -9,8 +9,8 @@
  *
  *      This step lives HERE, ahead of step 3, rather than in the callers,
  *      because its whole value is in the ordering: step 3 publishes whatever
- *      the row holds at that moment, and loadSkill then caches that on
- *      cacheLife("weeks"). Seed after the bust and you publish the empty
+ *      the row holds at that moment, and the next render caches that page in
+ *      Workers Cache for a week. Seed after the bust and you publish the empty
  *      version and sit on it. When it was the callers' job, exactly one of the
  *      two did it — the GitHub-only add kept shipping the bug this chain
  *      exists to prevent, and a comment here claimed it had nothing to seed.
@@ -30,7 +30,8 @@
  *      clearing this one page right away (pageRevalidation:clearNow) instead
  *      of waiting for the 10-minute cron is what makes it show up within
  *      seconds. "skill-sync" covers the
- *      repo and org listing pages. Best-effort: both no-op in dev.
+ *      repo and org listing pages. Best-effort: both no-op on a deployment
+ *      without SITE_REVALIDATE_URL.
  *
  *      When step 2 later writes this row's first real content, it publishes
  *      again from inside that write's own transaction

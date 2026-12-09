@@ -82,9 +82,11 @@ export function ResetPasswordForm() {
   const [resendCount, setResendCount] = React.useState(0);
   const { countdown, startTimer, resetTimer } = useResendTimer();
 
-  // Cache Components keeps this route mounted via React Activity, so state
-  // survives navigating away and back. Clear it on hide — the password matters
-  // most here, but a half-finished reset returning mid-flow is wrong too.
+  // Clear the form when it unmounts — the password matters most here, but a
+  // half-finished reset returning mid-flow is wrong too. Written for Next,
+  // whose Cache Components kept routes mounted (hidden) via React Activity so
+  // state survived navigating away and back. TanStack Router unmounts the
+  // route, so this is now a safety net rather than the only reset.
   React.useLayoutEffect(() => {
     return () => {
       setStep("email");

@@ -14,9 +14,6 @@ import type { Page, Route } from "@playwright/test";
  * Held, not aborted: an aborted loader would render the error boundary,
  * which is not what a slow network looks like. Live Convex queries and other
  * fetches are not held.
- *
- * (Written to the contract of `@next/playwright`'s `instant()`, which the
- * suite used against the Next app.)
  */
 export async function instant(
   page: Page,

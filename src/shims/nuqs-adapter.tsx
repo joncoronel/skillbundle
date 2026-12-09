@@ -15,7 +15,7 @@ import {
  * repo rejected its own sample) and, on routes with a dynamic segment, can
  * append a second query string. Both are open upstream as of nuqs 2.10.3:
  * https://github.com/47ng/nuqs/issues/1602 and /1590. This adapter writes the
- * finished URL (nuqs's own `renderQueryString`, the encoding Next got) straight
+ * finished URL (nuqs's own `renderQueryString`) straight
  * to the router's history, which commits it as is; the router then re-reads it
  * through `parsePlainSearch` (src/lib/plain-search.ts).
  *

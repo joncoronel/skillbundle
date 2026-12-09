@@ -1,10 +1,9 @@
 import type { BackendSession } from "@/components/auth/settings/sessions-tab";
 import { getSessionsFn, revokeSessionFn } from "../server/settings";
 
-// `@/app/(main)/settings/actions` (Next server actions) on Workers: the same
-// two functions, same call shape, so the settings components import them
-// unchanged through the alias in vite.config.mts. Each sends the signed-in
-// user's Clerk session token along, which src/server/settings.ts verifies.
+// The settings page's two calls, as the settings components
+// (components/auth/settings/) import them. Each sends the signed-in user's
+// Clerk session token along, which src/server/settings.ts verifies.
 
 type ClerkGlobal = {
   session?: { getToken: () => Promise<string | null> } | null;

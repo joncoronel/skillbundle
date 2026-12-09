@@ -5,13 +5,12 @@ import { preloadQuery, preloadedQueryResult } from "@/lib/convex-server";
 import { api } from "@/convex/_generated/api";
 
 /**
- * A bundle page's server data (app/(main)/bundle/[id]/page.tsx on Next).
+ * A bundle page's server data.
  *
- * Read WITHOUT the visitor's sign-in (the Start app never reads a session on
+ * Read WITHOUT the visitor's sign-in (the app never reads a session on
  * the server), so it is what a signed-out visitor may see: a public bundle,
  * or null for a private or missing one. The page tells those apart in the
- * browser, where Convex has the Clerk token (see the route). Next read it
- * with the token and rendered uncached instead.
+ * browser, where Convex has the Clerk token (see the route).
  *
  * Never cached (`uncachedPageHeaders`): making a bundle private or deleting
  * it must take effect on the next visit.

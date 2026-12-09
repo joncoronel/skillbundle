@@ -1027,9 +1027,8 @@ doing at the time:
   compare in the same session; a cold load or a first navigation never shows it.
 
 - **The page's own fallback is a third layer and deliberately generic.**
-  `CompareFallback` in `app/(main)/compare/page.tsx` is the prerendered static
-  shell — `?skills=` is unknown at build time, so `CompareContent` sits behind
-  Suspense. It cannot take the chart's silhouette because it also covers the
+  `CompareFallback` in `src/pages/compare/page.tsx` is the Suspense fallback
+  around `CompareContent`, which reads `?skills=` from the URL. It cannot take the chart's silhouette because it also covers the
   empty state, where there is no chart. It is not a duplicate of the chart's
   loading state; it is the shell that precedes it.
 

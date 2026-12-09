@@ -65,7 +65,7 @@ export function SkillExplorer(props: SkillExplorerProps) {
  * debounced effective query, ActiveCatalogResults fetches under the same key,
  * and nothing is reported back up through effects. Anything that reads
  * Date.now() during render (the Typesense infinite query) still mounts only
- * when a search is active — never in the prerendered idle state.
+ * when a search is active — never in the server-rendered idle state.
  */
 export function SkillExplorerView({
   initialPopularSkills,

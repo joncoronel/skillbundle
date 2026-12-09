@@ -42,9 +42,10 @@ export function SignInForm() {
   const { countdown, startTimer, resetTimer } = useResendTimer();
   const navigate = useNavigate();
 
-  // Cache Components keeps this route mounted via React Activity on navigation,
-  // which otherwise preserves input values and transient auth state between
-  // visits. Clear everything when the route becomes hidden.
+  // Clear everything when the form unmounts, so no input value or transient
+  // auth state can survive into a later visit. Written for Next, whose Cache
+  // Components kept routes mounted (hidden) via React Activity; TanStack Router
+  // unmounts the route, so this is now a safety net rather than the only reset.
   React.useLayoutEffect(() => {
     return () => {
       setEmail("");

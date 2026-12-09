@@ -30,10 +30,10 @@ import { cn, formatDate } from "@/lib/utils";
 /**
  * The interactive half of the History section.
  *
- * Split out from skill-history.tsx so the list itself can be a Server Component:
- * the rows are the only part that needs state (open/collapsed, which version to
- * compare against), and keeping them here lets the surrounding timeline render
- * on the server and land in the page's cached HTML.
+ * Split out from skill-history.tsx (a Server Component on Next, now plain
+ * markup): the rows are the only part that needs state (open/collapsed, which
+ * version to compare against), and keeping them here lets the surrounding
+ * timeline render on the server and land in the page's cached HTML.
  */
 
 /**
@@ -41,8 +41,9 @@ import { cn, formatDate } from "@/lib/utils";
  * second @shikijs/core (see the header of skill-history-diff.tsx), and only
  * matters once someone expands a row.
  *
- * Deliberately NOT `next/dynamic`. Its `loading` fallback renders for at least
- * one frame on first mount even when the module is already in the registry, so
+ * Deliberately NOT a lazy component with a loading fallback (Next's
+ * `next/dynamic` was tried first). Its fallback rendered for at least one
+ * frame on first mount even when the module was already in the registry, so
  * preloading could never remove the "Loading diff" flash — the row opened, then
  * the diff appeared underneath it a beat later. Holding the resolved module in
  * state instead means the component is in hand *before* anything opens, and the
@@ -360,20 +361,19 @@ export function HistoryRow({
             </span>
           )}
           {/* Absolute, via formatDate, and this is load-bearing rather than a
-              style preference: `timeAgo` reads `Date.now()`, and these rows now
-              render on the server (see the header of skill-history.tsx).
+              style preference: `timeAgo` reads `Date.now()`, and these rows
+              render on the server (see the header of skill-history.tsx), into
+              HTML that Workers Cache serves for up to a week. A relative time
+              there is wrong within the hour and mismatches the browser's
+              render at hydration (docs/architecture.md §1, "Cached HTML must
+              be right for a week").
 
-              Under Cache Components that read is unstable IO, so the whole
-              SkillDetailBody subtree stops being prerenderable — and because the
-              body already sits inside a `<Suspense>`, nothing errors. The hole
-              is simply legal and permanent: Vercel persists only the static
-              shell, and every cached hit serves the skeleton and re-renders the
-              content on the client. Measured on preview deployments that
-              differed by this call alone: the cached HTML went from 366 KB with
-              the body to 231 KB without it.
+              On Next the same call silently dropped the whole body out of the
+              cached HTML (366 KB with it, 231 KB without, measured on preview
+              deployments that differed by this call alone).
 
               lib/utils.ts says the same thing from the other side — formatDate
-              is deterministic "so it prerenders into the static shell".
+              is deterministic, so it is safe in cached server-rendered HTML.
 
               If relative times are ever wanted back here, they have to come from
               a client-side swap after hydration; they cannot be rendered on the
@@ -602,9 +602,9 @@ function DiffUnavailable({ onRetry }: { onRetry: () => void }) {
 
 /** Label for a lookback option: when it was, plus its version where declared. */
 function rangeLabel(v: VersionEntry) {
-  // formatDate, not timeAgo, for the same prerender reason as the row's <time>
-  // above: these labels are built during render, and the select's trigger shows
-  // the current one in the server HTML.
+  // formatDate, not timeAgo, for the same reason as the row's <time> above
+  // (cached server HTML): these labels are built during render, and the
+  // select's trigger shows the current one in the server HTML.
   return v.frontmatterVersion
     ? `${formatDate(v.changedAt)} · ${v.frontmatterVersion}`
     : formatDate(v.changedAt);

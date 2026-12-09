@@ -256,7 +256,8 @@ test("fetchSkillDetailBatch consumes the queue and populates content", async () 
 //
 // Both exist for the same failure: an add writes a row, the content chain fills
 // it in seconds to minutes later, and anything rendered in between is a skill
-// page with an install count and no SKILL.md — cached on cacheLife("weeks").
+// page with an install count and no SKILL.md — cached for a week in Workers
+// Cache.
 // ---------------------------------------------------------------------------
 
 /** A row in the state an add leaves it: name + installs, nothing else. */

@@ -6,7 +6,7 @@ import {
   skillLayoutHeaders,
 } from "~/lib/skill-routes";
 
-// A GitHub skill page (app/(main)/[org]/[repo]/[skillId]/ on Next). Source is `org/repo`.
+// A GitHub skill page. Source is `org/repo`.
 // Everything else lives in src/lib/skill-routes.tsx, shared by both trees.
 
 type Params = { org: string; repo: string; skillId: string };

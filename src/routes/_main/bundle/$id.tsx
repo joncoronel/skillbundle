@@ -13,7 +13,7 @@ import { ogImageMeta } from "~/lib/og-meta";
 import { uncachedPageHeaders } from "~/server/cache-headers";
 
 /**
- * A bundle (app/(main)/bundle/[id]/page.tsx on Next).
+ * A bundle.
  *
  * The server reads without the visitor's sign-in (src/server/bundle-page.ts),
  * so it sees public bundles only. Bundles are private by default, so "the
@@ -40,9 +40,9 @@ export const Route = createFileRoute("/_main/bundle/$id")({
   },
   // Never cached: see uncachedPageHeaders.
   headers: () => uncachedPageHeaders(),
-  // Matches generateMetadata on Next. A private or missing bundle (all the
-  // server can see) is "Bundle", not indexed. The image is the versioned
-  // card from src/routes/(og)/bundle.$id.og.$v.ts.
+  // A private or missing bundle (all the server can see) is "Bundle", not
+  // indexed. The image is the versioned card from
+  // src/routes/(og)/bundle.$id.og.$v.ts.
   head: ({ params, loaderData: meta }) => {
     if (!meta) {
       return {
@@ -64,7 +64,7 @@ export const Route = createFileRoute("/_main/bundle/$id")({
         { property: "og:description", content: description },
         { property: "og:type", content: "website" },
         { property: "og:url", content: url },
-        // Next's openGraph.images: the versioned card, alt = the name.
+        // The versioned card, alt = the name.
         ...ogImageMeta(`/bundle/${params.id}/og/${meta.version}`, meta.name),
         ...(meta.isPublic ? [] : [{ name: "robots", content: "noindex" }]),
       ],
@@ -118,7 +118,7 @@ function SignedInBundle({ urlId }: { urlId: string }) {
   );
 }
 
-/** The tab title Next gave a bundle its owner can see. `head()` only knows
+/** The tab title for a bundle its owner can see. `head()` only knows
  *  what the server saw, which is "Bundle" for a private one (it reads
  *  without the visitor's sign-in); this sets the name once the browser has
  *  it, and puts the old title back on leaving, because the router only

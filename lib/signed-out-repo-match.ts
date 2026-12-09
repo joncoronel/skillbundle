@@ -17,11 +17,9 @@ import { visitorKey } from "@/lib/visitor-key";
  * and turn Convex's refusals into results. It goes through the site because
  * the allowance is per IP, and Convex can't see the IP.
  *
- * Shared by the Next server action (app/(main)/actions.ts, BotID plus Vercel's
- * x-real-ip) and the TanStack Start server function
- * (src/server/signed-out-repo-match.ts, Cloudflare's CF-Connecting-IP). Each
- * caller owns the two things that differ by host: the bot check and where the
- * IP comes from.
+ * Called by the server function in src/server/signed-out-repo-match.ts, which
+ * owns the two things that depend on the host: the bot check and where the IP
+ * comes from (Cloudflare's CF-Connecting-IP).
  */
 
 /** Errors are masked in production, so refusals are returned, not thrown. */

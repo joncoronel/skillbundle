@@ -60,7 +60,8 @@ export function SkillStatsTabView({
   );
 }
 
-/** Suspense fallback and `loading.tsx` body for the Stats tab. */
+/** The Stats tab's loading skeleton: its route's `pendingComponent`, and the
+ *  tab body in `SkillLayoutPending` (src/lib/skill-routes.tsx). */
 export function SkillStatsTabSkeleton() {
   return (
     <SkillSection

@@ -102,8 +102,9 @@ export default function PrivacyPage() {
           the README. We never request write access. On a free account we record
           which repositories you matched this month, to count the monthly
           allowance. Without an account, we count your runs against a one-way
-          hash of your IP address, never the address itself, and Vercel&apos;s
-          bot protection checks that the request came from a real browser.
+          hash of your IP address, never the address itself, and
+          Cloudflare&apos;s bot protection checks that the request came from a
+          real browser.
         </p>
       </LegalSection>
 

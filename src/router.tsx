@@ -44,19 +44,19 @@ export function getRouter() {
     defaultPreload: "intent",
     // Loader data is cached by React Query; let it decide freshness.
     defaultPreloadStaleTime: 0,
-    // Show a route's skeleton at once rather than after Start's 1s default.
-    // This is what today's instant App Shell feels like.
+    // Show a route's skeleton at once rather than after Start's 1s default,
+    // so a navigation responds immediately.
     defaultPendingMs: 0,
     defaultPendingMinMs: 0,
     scrollRestoration: true,
-    // Plain-string search params, as on Next (see src/lib/plain-search.ts).
+    // Plain-string search params (see src/lib/plain-search.ts).
     parseSearch: parsePlainSearch,
     stringifySearch: stringifyPlainSearch,
-    // Every route's error boundary: Next's error.tsx bodies, inside the
+    // Every route's error boundary: the error page bodies, inside the
     // layout, with "Try again" re-running the loaders (src/lib/route-errors.tsx).
     defaultErrorComponent: DefaultRouteError,
-    // URLs no route matches (including the ones not ported yet). Same page as
-    // the (main) layout's 404, in the same chrome.
+    // URLs no route matches. Same page as the main layout's 404, in the same
+    // chrome.
     defaultNotFoundComponent: () => (
       <MainLayout>
         <NotFound />

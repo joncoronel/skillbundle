@@ -2,8 +2,8 @@ import type { SkillTab } from "@/lib/skill-urls";
 
 /**
  * Per-tab wording for the skill tab routes: the word in the <title>, the meta
- * description, and the error boundary's label. Shared by the Next routes
- * (lib/skill-tab-route.tsx) and the TanStack Start ones (src/routes).
+ * description, and the error boundary's label. Used by the skill tab routes
+ * in src/routes.
  */
 export const TAB_COPY: Record<
   Exclude<SkillTab, "overview">,

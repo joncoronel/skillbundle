@@ -11,8 +11,11 @@ export function visitorKey(ip: string, secret: string): string {
 }
 
 /**
- * The client IP as Vercel reports it (Vercel overwrites both headers, so they
- * can't be spoofed there). Off Vercel every request shares "unknown".
+ * The client IP as Vercel reported it (Vercel overwrote both headers, so they
+ * couldn't be spoofed there). Nothing in the app calls this any more: on
+ * Workers a visitor controls both headers, so
+ * src/server/signed-out-repo-match.ts reads CF-Connecting-IP instead. Only
+ * tests/visitor-key.test.ts uses it.
  */
 export function clientIp(headers: Headers): string {
   const real = headers.get("x-real-ip")?.trim();

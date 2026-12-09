@@ -4,8 +4,8 @@ import { headFromMetadata } from "~/lib/page-metadata";
 import { staticPageCacheHeaders } from "~/server/cache-headers";
 import { redirectIfSignedIn } from "~/lib/auth-gates";
 
-// Already signed in leaves (proxy.ts's isAuthRoute rule): see redirectIfSignedIn.
-// The Next page (src/pages/auth/sign-in/page.tsx), rendered as-is.
+// Already signed in leaves: see redirectIfSignedIn.
+// The page body is src/pages/auth/sign-in/page.tsx.
 export const Route = createFileRoute("/_auth/sign-in/")({
   staticData: { authGuard: true },
   beforeLoad: redirectIfSignedIn,

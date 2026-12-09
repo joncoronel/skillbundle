@@ -2,8 +2,8 @@ import { useSyncExternalStore } from "react";
 import { Turnstile } from "@marsidev/react-turnstile";
 
 /**
- * Cloudflare Turnstile for signed-out Match repo, the Workers replacement for
- * Vercel's BotID (app/(main)/actions.ts on Next). Rendered with
+ * Cloudflare Turnstile for signed-out Match repo (it replaced Vercel's BotID
+ * when the app moved to Workers). Rendered with
  * `@marsidev/react-turnstile`, the React library Cloudflare's docs recommend.
  *
  * `getTurnstileToken()` is called right before each signed-out match

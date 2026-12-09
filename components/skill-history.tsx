@@ -5,7 +5,7 @@ import { SKILL_VERSION_LIMIT } from "@/lib/skill-copies";
 import { HistoryRow, type VersionEntry } from "@/components/skill-history-row";
 
 /**
- * The History section — a Server Component.
+ * The History section — rendered on the server into the cached page.
  *
  * Previously this deferred itself behind an IntersectionObserver and then
  * opened a Convex websocket subscription to fetch its own data. That existed to
@@ -14,15 +14,16 @@ import { HistoryRow, type VersionEntry } from "@/components/skill-history-row";
  * problem, but deferring only moved it.
  *
  * The data is now loaded by `loadSkillRelations` in lib/skill-cache.ts, in the
- * same `Promise.all` as the rest of the page and behind the same `'use cache'`
- * entry, tagged per skill and cleared when a new version is archived. That solves the original concern more
- * completely — there is no subscription at all now, deferred or otherwise — and
- * removes the two consequences of the old approach: a second spinner after the
- * page had already loaded, and the layout shift as this section went from an
- * empty placeholder, to a spinner, to a full list.
+ * same `Promise.all` as the rest of the page (`getSkillPage`,
+ * src/server/skill-page.ts), and cached with it under the skill's own tag,
+ * which is cleared when a new version is archived. That solves the original
+ * concern more completely — there is no subscription at all now, deferred or
+ * otherwise — and removes the two consequences of the old approach: a second
+ * spinner after the page had already loaded, and the layout shift as this
+ * section went from an empty placeholder, to a spinner, to a full list.
  *
- * It also stops costing a Convex call per reader; the list is now cached with
- * the page and served from the CDN.
+ * It also stops costing a Convex call per reader; the list is cached with the
+ * page and served from Workers Cache.
  *
  * `versions` is a prop rather than fetched here so the awaits stay in one place
  * and this section can't accidentally serialise behind the rest of the body.

@@ -183,14 +183,14 @@ describe("nav id matches the rendered heading id", () => {
 });
 
 /**
- * A SKILL.md is third-party text and these routes PRERENDER, so a heading that
- * throws here fails the build, not one request. `String.fromCodePoint` used to
- * be called on whatever the entity regex captured: `&#99999999;` threw
- * `RangeError` and took the page down, and `&#0;` decoded to the NUL that
- * delimits the inline-code placeholders, which spliced `undefined` into the
- * title. Both now go through micromark's own decoder, which the renderer also
- * uses, so the disallowed ranges land on U+FFFD exactly as the rendered heading
- * does.
+ * A SKILL.md is third-party text and the skill page renders this outline on the
+ * server, so a heading that throws here takes down the whole page.
+ * `String.fromCodePoint` used to be called on whatever the entity regex
+ * captured: `&#99999999;` threw `RangeError` and took the page down, and `&#0;`
+ * decoded to the NUL that delimits the inline-code placeholders, which spliced
+ * `undefined` into the title. Both now go through micromark's own decoder,
+ * which the renderer also uses, so the disallowed ranges land on U+FFFD exactly
+ * as the rendered heading does.
  */
 describe("hostile numeric character references", () => {
   const hostile = [

@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { sourceOgImage } from "@/lib/og/images";
 import { ogResponse } from "~/server/og-response";
 
-// app/(main)/site/[source]/opengraph-image.tsx
+// The share card for a well-known site's page.
 export const Route = createFileRoute("/(og)/site/$source/opengraph-image")({
   server: {
     handlers: {

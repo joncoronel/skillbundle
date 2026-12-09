@@ -16,43 +16,48 @@ ideas get lost in chat.
 
 ## Commands
 
-- `pnpm dev` — Start Next.js dev server
-- `pnpm build` — Production build
-- `pnpm lint` — Run ESLint
+- `pnpm dev` — Vite dev server in workerd, port 3200 (`.env.development.local`)
+- `pnpm build:staging` / `pnpm build:production` — build the staging
+  Worker (workers.dev, dev Convex) or the production Worker (skillbundle.dev)
+- `pnpm preview` — serve the last build locally
+- `pnpm deploy:staging` / `pnpm deploy:production` — build and deploy by
+  hand. Production normally deploys from GitHub (Cloudflare Workers Builds);
+  see docs/architecture.md §17
+- `pnpm purge:staging` / `pnpm purge:production` — purge a Worker's whole
+  cache (emergencies)
+- `pnpm lint` — ESLint
+- `pnpm typecheck` — TypeScript
 - `pnpm test` — Unit tests (vitest, `tests/**/*.test.ts` — Convex backend logic)
-- `pnpm e2e` / `pnpm e2e:ui` — Playwright (`e2e/**/*.spec.ts`): instant-navigation,
-  landmark, share-metadata, floating-bar-clearance and skill-page guards signed
-  out, plus signed-in functional coverage in `e2e/authenticated/`
-- `pnpm e2e:start` — the same suite against the TanStack Start staging build
-  (`tanstack-start` branch; see docs/tanstack-start-migration.md)
-- `pnpm start:dev` / `start:deploy:staging` / `start:deploy:production` — the
-  Start app on Cloudflare Workers: dev server, the workers.dev Worker (dev
-  Convex), the production Worker. docs/architecture.md §17.
-- `npx convex dev` — Start Convex dev server (runs alongside Next.js dev)
-- `npx convex deploy` — Deploy Convex functions to production
+- `pnpm e2e` / `pnpm e2e:ui` — Playwright (`e2e/**/*.spec.ts`) against the
+  staging build: instant-navigation, landmark, share-metadata,
+  floating-bar-clearance and skill-page guards signed out, plus signed-in
+  functional coverage in `e2e/authenticated/`
+- `npx convex dev` — Start Convex dev server (runs alongside `pnpm dev`)
+- `npx convex deploy` — Deploy Convex functions to production (manual;
+  pushes to GitHub don't deploy Convex)
 
 Both `pnpm dev` and `npx convex dev` must be running during local development.
 
-**`pnpm build` needs a reachable Convex deployment.** Every `generateStaticParams`
-calls `fetchQuery` (via `lib/representative-params.ts`), and prerendering those
-paths runs the `'use cache'` loaders. A fresh clone without `.env.local` cannot
-build. The hardcoded fallbacks in `representative-params.ts` harden _param
-selection_, not the render.
+**Each build reads its own env file.** `.env.development.local`,
+`.env.staging.local` or `.env.production.local`, and the build stops with a
+message if a public value the code uses is missing, if `.env.local` holds a
+`VITE_` value, or if a production build has a dev key. docs/architecture.md
+§17 and the notes at the top of `vite.config.mts`.
 
-**Docs-, test- and tooling-only pushes do not deploy.** `vercel.json` runs
-`scripts/vercel-ignore-build.mjs`, which skips the Vercel build when every file
-changed since the last successful deploy is `*.md`, or is under `tests/`, `e2e/`,
-`plans/`, `reviews/` or `.github/`, or is a test-runner config. Each deploy
-resets the ISR cache, so this saves real money. If the app ever reads a `.md`
-file or imports from one of those folders, narrow that script's match first, or
-the change will never ship. `convex/` changes still build.
+**Docs-, test- and tooling-only pushes do not deploy.** Workers Builds' build
+watch paths (Cloudflare dashboard → the production Worker → Settings → Build)
+skip a push when every changed file is `*.md`, or is under `tests/`, `e2e/`,
+`plans/` or `reviews/` or `.github/`. If the app ever reads a `.md` file or
+imports from one of those folders, narrow those paths first, or the change
+will never ship. `convex/` changes still build (but Convex itself deploys by
+hand).
 
 **Two test suites, deliberately non-overlapping.** `pnpm test` is vitest over
-`tests/**/*.test.ts`; `pnpm e2e` is Playwright over `e2e/**/*.spec.ts`, against a
-production build on port 3100. Don't put one kind of test in the other's
-directory — the globs are what keep the runners apart. `pnpm check` is
-format:check + lint + typecheck + unit tests; e2e is separate because it builds
-the app.
+`tests/**/*.test.ts`; `pnpm e2e` is Playwright over `e2e/**/*.spec.ts`,
+against the staging build served by `vite preview` on port 3100. Don't put
+one kind of test in the other's directory — the globs are what keep the
+runners apart. `pnpm check` is format:check + lint + typecheck + unit tests;
+e2e is separate because it builds the app.
 
 **Formatting is gated, so run `pnpm format` before committing.** Prettier owns
 every file except `components/ui/cubby-ui/`, which is vendored through
@@ -61,8 +66,8 @@ reverted by the next component update and break the gate on arrival.
 `components/charts/` used to be excluded for the same reason; it is now our own
 code (see Charts below) and is formatted like everything else.
 
-**`shadcn add @cubby-ui/style` needs a manual pass over `app/globals.css`
-afterwards, every time.** `app/globals.css` is NOT in `.prettierignore`, so the
+**`shadcn add @cubby-ui/style` needs a manual pass over `src/globals.css`
+afterwards, every time.** `src/globals.css` is NOT in `.prettierignore`, so the
 installer's four-space output fails `format:check` — run `pnpm format`. It also
 runs an update-theme pass that echoes every non-color variable back into
 `@theme inline` as `--x: var(--x)`. Those are inert (a self-reference is a cycle,
@@ -82,9 +87,11 @@ check its line endings first.
 
 ## Tech Stack
 
-- **Framework:** Next.js 16 (App Router) with React 19
+- **Framework:** TanStack Start (TanStack Router) with React 19, built with
+  Vite 8 and deployed to Cloudflare Workers (Workers Cache in front)
 - **Backend:** Convex (database, serverless functions, cron jobs)
-- **Auth:** Clerk (JWT-based, synced to Convex via webhooks)
+- **Auth:** Clerk, in the browser only (JWT to Convex; users synced to Convex
+  via webhooks)
 - **Styling:** Tailwind CSS v4 with OKLch color system
 - **Package manager:** pnpm
 - **UI components:** Custom library in `components/ui/cubby-ui/` built on Radix UI and Base UI primitives. Component docs available at https://www.cubby-ui.dev/llms.txt
@@ -97,60 +104,51 @@ check its line endings first.
 
 This is a high-level map. The detailed, authoritative guides are:
 
-- **[docs/architecture.md](docs/architecture.md)** — the TanStack Start app
-  on Cloudflare Workers (`src/`, the `tanstack-start` branch): whole-page
+- **[docs/architecture.md](docs/architecture.md)** — the app: whole-page
   caching in Workers Cache and the four cache policies, purging by tag, the
   route inventory, loading states (`pendingComponent`), browser-only Clerk
-  and the `beforeLoad` guards, the provider tree, data-fetching patterns, the
-  Next shims, e2e and deploys. **Read this before any frontend / rendering /
-  caching / auth work in `src/`.** Four rules from it that break silently:
+  and the `beforeLoad` guards, the provider tree, data-fetching patterns,
+  errors, e2e, env files and deploys. **Read this before any frontend /
+  rendering / caching / auth work.** Rules from it that break silently:
   - **The server never reads a session.** A loader or server function that
     reads a cookie or token makes its page per-visitor, and it can no longer
     be cached for everyone. Per-user data loads in the browser over Convex.
   - **A route's cache headers are set twice,** by its `headers()` and by its
     server function's `setResponseHeaders`. Change both or neither.
   - **Restructuring a page means updating its `pendingComponent` in the same
-    change** (§2).
+    change** (§2). Nothing catches that drift: the e2e guards assert a
+    skeleton commits instantly, not that it resembles the page, and a stale
+    one reads to users as one skeleton replaced by a different one.
   - **Public values are `import.meta.env.VITE_*`, one env file per Vite
     mode** (`.env.development.local` / `.env.staging.local` /
     `.env.production.local`). Never put a `VITE_` value in `.env.local`:
     Vite reads it in every mode, so it would reach production. Secrets have
     no prefix and are Worker secrets (§17).
-- **[docs/architecture-next.md](docs/architecture-next.md)** — the Next.js
-  app in `app/`, which production ran until the Dec 9 2026 switch: static-first
-  rendering + caching, the Suspense-default-state pattern, `proxy.ts`, and the
-  rules below. Code comments outside `src/` that cite "docs/architecture.md
-  §N" mean this file. Delete it with the Next app.
-  Rules from that guide that are easy to break without noticing, because
-  **direct page loads keep working either way**:
-
-- Catalog pages (`/[org]`, `/[org]/[repo]`, `/site/[source]`) must **not**
-  `await params` above their `<Suspense>` boundaries. Doing so empties the
-  route's shared App Shell and makes every client navigation into it blocking.
-  Keep the page component synchronous and pass the `params` promise down.
-- Error handling has three layers (`app/global-error.tsx`,
-  `app/(main)/error.tsx`, `components/data-error-boundary.tsx`). Use the
-  innermost one that fits rather than adding `try/catch` inside a Server
-  Component — that swallows the error and loses `retry()`.
-- **Restructuring a page means updating its `loading.tsx` / Suspense fallback in
-  the same change.** Nothing catches that drift — the e2e guards assert a shell
-  commits instantly, not that it resembles the page — and a stale fallback reads
-  to users as the skeleton being replaced by a second, different skeleton rather
-  than as a bug. See docs/architecture-next.md §2.
-- **A section that's expensive on the client usually belongs on the server, not
-  behind a deferral.** Deferring keeps the cost and adds a loading phase. Only
-  genuinely per-interaction work (e.g. the shiki diff in
-  `components/skill-history-row.tsx`) should stay lazy.
-
-`e2e/instant-navigation.spec.ts` guards the first one. See
-docs/architecture-next.md §1, §14 and §15.
-
+  - **Server-only files say so:** `import "@tanstack/react-start/server-only"`
+    makes a production build fail if browser code imports the file. Needs
+    Vite 8.4.2 or newer (TODO.md "Server-only protection").
+  - **A section that's expensive on the client usually belongs on the server,
+    not behind a deferral.** Deferring keeps the cost and adds a loading
+    phase. Only genuinely per-interaction work (e.g. the shiki diff in
+    `components/skill-history-row.tsx`) should stay lazy.
+- **[docs/tanstack-start-migration.md](docs/tanstack-start-migration.md)** —
+  the move from Next.js on Vercel to this app (Dec 2026): what was measured,
+  the switch, and what was decided along the way. History, not a guide.
 - **[docs/skill-lifecycle.md](docs/skill-lifecycle.md)** — backend skill pipeline: how skills enter the catalog, the sync / reconcile / curated / duplicate-detection jobs, "seen" + delisting rules, snapshots, and the `needs*` work-set patterns. **Read this before touching the sync or skill-lifecycle code.**
 - **[docs/charts.md](docs/charts.md)** — the three charts and the TanStack Charts integration: how a definition is composed, what the hover overlay owns versus the library, the motion and density rules, and a long list of traps with the measurements behind them. **Read this before touching any chart.**
 
 ### Frontend → backend
 
-ClerkProvider wraps ConvexProviderWithClerk in the root layout (`app/layout.tsx`). Static-first: route shells prerender (CDN), and per-user/interactive data arrives over the authenticated Convex websocket via `useQuery`/`useMutation` (or `useQuery(convexQuery(...))` through TanStack Query). Auth is Clerk, bridged to Convex by JWT; the `proxy.ts` middleware uses an **inverted private-route list** (`/settings`, `/dev`; `/dashboard` is public because signed-out visitors keep bundles in the browser, see docs/architecture-next.md §9) because the catch-all org routes shadow everything — see docs/architecture-next.md §3. The Start app has no middleware: the same routes are guarded by `beforeLoad` checks on Clerk's browser state (docs/architecture.md §3).
+ClerkProvider wraps ConvexProviderWithClerk in `src/providers.tsx`. Pages are
+rendered on the Worker and cached whole for everyone in Workers Cache; route
+data comes from GET server functions (`src/server/`, through React Query),
+and per-user/interactive data arrives in the browser over the authenticated
+Convex websocket via `useQuery`/`useMutation` (or
+`useQuery(convexQuery(...))` through TanStack Query). Auth is Clerk in the
+browser only, bridged to Convex by JWT. There is no middleware: private
+routes (`/settings`, `/dev`; `/dashboard` is public because signed-out
+visitors keep bundles in the browser) are guarded by `beforeLoad` checks on
+Clerk's browser state (docs/architecture.md §3).
 
 ### Convex backend (`convex/`) at a glance
 
@@ -164,7 +162,7 @@ Tables (`schema.ts`), grouped by concern:
 Modules, grouped by concern:
 
 - **Skill sync & lifecycle:** `skills.ts` (sync pipeline + catalog queries), `reconcile.ts`, `curated.ts` / `curatedRefresh.ts`, `duplicates.ts`, `audits.ts`, `crons.ts`, plus `lib/*` helpers (`detailRefresh`, `skillHealth`, `source`, `appDay`, `pagination`, `github`, `skillsApi`, `embeddings`, `aiFloor` — the 500-install floor for embedding and Jev tagging). Documented in docs/skill-lifecycle.md.
-- **Leaderboards & discovery:** `leaderboards.ts` (trending/hot), `recommendations.ts` (repo-fingerprint matching, plus the signed-out `analyzeRepoAnonymous` the site's server action calls), `repoMatchQuota.ts` (the free plan's monthly repo-match allowance; who is metered how is `repoMatchMeter` in `lib/repo-match.ts`), `tags.ts` (category tagging with TypeSafe's Jev model; the category list is `lib/categories.ts`, what each category means to the model is `lib/categoryDefinitions.ts`).
+- **Leaderboards & discovery:** `leaderboards.ts` (trending/hot), `recommendations.ts` (repo-fingerprint matching, plus the signed-out `analyzeRepoAnonymous` the site's server function calls), `repoMatchQuota.ts` (the free plan's monthly repo-match allowance; who is metered how is `repoMatchMeter` in `lib/repo-match.ts`), `tags.ts` (category tagging with TypeSafe's Jev model; the category list is `lib/categories.ts`, what each category means to the model is `lib/categoryDefinitions.ts`).
 - **Well-known sources:** `wellKnown.ts` (weekly probe of each well-known domain's skills index, at the root and under a fixed set of base paths). Read its header before touching any `npx skills add` string — the command for a well-known source is not derivable from the source, and the obvious form is one the CLI resolves to a GitHub repo.
 - **Version archive & monitoring:** `skillVersions.ts` (read + write API over the change archive; `freshness.ts` decides which SKILL.mds to re-check).
 - **Bundles & social:** `bundles.ts`.
@@ -245,21 +243,3 @@ names in the SKILL.md, and Jev judges which ones the skill is actually about.
   prose for `backfillArchiveBaselines`, and nothing at all outside its own file
   for `backfillNeedsRepoResolution`. No single place says which are retirable,
   which is exactly what the rule above fixes.
-
-<!-- BEGIN:nextjs-agent-rules -->
-
-## This is NOT the Next.js you know
-
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
-
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
-
-<!-- END:nextjs-agent-rules -->
-
-<!-- BEGIN:nextjs-agent-upgrade -->
-
-## Next.js upgrade reminders
-
-Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
-
-<!-- END:nextjs-agent-upgrade -->

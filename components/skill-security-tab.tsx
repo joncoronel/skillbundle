@@ -123,7 +123,8 @@ export function SkillSecurityTabView({
   );
 }
 
-/** Suspense fallback and `loading.tsx` body for the Security tab. */
+/** The Security tab's loading skeleton: its route's `pendingComponent`, and the
+ *  tab body in `SkillLayoutPending` (src/lib/skill-routes.tsx). */
 export function SkillSecurityTabSkeleton() {
   return (
     <SkillSection

@@ -15,7 +15,7 @@ import { sourceListingQuery } from "~/lib/listing-queries";
 import { listingHead, plural } from "~/lib/listing-head";
 import { listingCacheHeaders } from "~/server/cache-headers";
 
-/** A well-known site's skills (app/(main)/site/[source]/page.tsx on Next). */
+/** A well-known site's skills. */
 export const Route = createFileRoute("/_main/site/$source/")({
   loader: async ({ context, params }) => {
     const data = await context.queryClient.ensureQueryData(

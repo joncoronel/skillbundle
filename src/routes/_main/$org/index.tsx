@@ -13,9 +13,8 @@ import { listingHead, plural } from "~/lib/listing-head";
 import { listingCacheHeaders } from "~/server/cache-headers";
 
 /**
- * An org's repos (app/(main)/[org]/page.tsx on Next). Also what any
- * top-level URL with no route of its own lands on; an org with no skills is a
- * 404, as on Next.
+ * An org's repos. Also what any top-level URL with no route of its own
+ * lands on; an org with no skills is a 404.
  */
 export const Route = createFileRoute("/_main/$org/")({
   loader: async ({ context, params }) => {

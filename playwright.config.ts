@@ -105,7 +105,7 @@ export default defineConfig({
       : []),
   ],
   // The staging build (dev Convex, Clerk's development instance), served by
-  // `vite preview` in workerd with Workers Cache emulated locally. Never the
+  // `vite preview` in workerd. Never the
   // production build: the signed-in tests write data. `--host 127.0.0.1`:
   // preview otherwise listens on ::1 only on Windows, and Playwright waits on
   // 127.0.0.1.

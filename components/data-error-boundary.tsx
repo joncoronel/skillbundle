@@ -16,10 +16,11 @@ import { useErrorReport } from "@/hooks/use-error-report";
  * Place it *around* an existing `<Suspense>`, not inside it, so the boundary
  * covers both the fallback and the resolved children.
  *
- * `retry()` re-fetches and re-renders the boundary's children, including any
- * Server Components — which is the whole point here, since the failure mode is
- * a Convex read throwing on the server. (`reset()` would only clear client
- * state and re-render the same failed tree.)
+ * `retry()` re-runs the route loaders (`router.invalidate()`, in
+ * components/catch-error.tsx) and then re-renders the boundary's children —
+ * which is the whole point here, since the failure mode is a Convex read
+ * failing. (`reset()` would only clear the boundary and re-render the same
+ * failed data.)
  *
  * Note the unusual fallback signature: `(props, errorInfo)` — two positional
  * arguments, not one props object.
@@ -34,10 +35,9 @@ function DataErrorFallback(
       : undefined;
 
   // A hook here is legal despite the unusual `(props, errorInfo)` signature.
-  // `catchError` wraps this function in a real component
-  // (`const Fallback = ({props, errorInfo}) => fallback(props, errorInfo)` in
-  // next/dist/client/components/catch-error.js) and renders it as JSX, so this
-  // call happens during that component's render, in stable order.
+  // `catchError` wraps this function in a real component (`FallbackView` in
+  // components/catch-error.tsx) and renders it as JSX, so this call happens
+  // during that component's render, in stable order.
   //
   // `label` is the boundary identity rather than the error text: it is a
   // hard-coded string from the call site ("this skill's history"), so it is

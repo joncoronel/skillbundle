@@ -13,16 +13,15 @@ import { skillPageCacheHeaders } from "./cache-headers";
  * On a hard load it runs inside the page render. On a client navigation the
  * browser calls it over HTTP as a GET, and that response carries the same
  * cache headers and tag as the page, so Workers Cache serves both and one
- * purge clears both. That is the stand-in for Next's cached RSC payload.
+ * purge clears both.
  *
  * Install counts, rank and the sparkline are not here: they load live in the
- * browser (hooks/use-live-insights.ts), as they do on Next.
+ * browser (hooks/use-live-insights.ts).
  *
  * `wellKnown` is the site's skills-index probe result, which decides whether a
  * well-known skill's Overview can show an install command (convex/wellKnown.ts
- * explains why it can't be derived). Empty for GitHub sources. On Next it had
- * its own "days" lifetime under the catalog-wide skill-sync tag; here it lives
- * as long as the page (a week). The probe runs weekly, so that is no worse.
+ * explains why it can't be derived). Empty for GitHub sources. It lives as
+ * long as the page (a week); the probe runs weekly, so that is fresh enough.
  *
  * `starsFailed` tells the route to cache the page for an hour rather than a
  * week, so a failed GitHub call is retried soon (see cache-headers.ts). It is
@@ -97,7 +96,7 @@ async function loadStars(source: string): Promise<number | null | "failed"> {
     const res = await fetch(`https://api.github.com/repos/${path}`, {
       headers: {
         Accept: "application/vnd.github+json",
-        // GitHub rejects requests without one; Next's fetch sent its own.
+        // GitHub rejects requests without one.
         "User-Agent": "skillbundle",
         ...(process.env.GITHUB_TOKEN
           ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` }

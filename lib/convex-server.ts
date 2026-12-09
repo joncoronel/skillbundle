@@ -15,7 +15,8 @@ import type { Preloaded } from "convex/react";
 // Never authenticated: a `{ token }` option is ignored. The server never
 // reads a session (pages are cached for everyone), so every server read is
 // what a signed-out visitor may see. Signed-in data loads in the browser,
-// where Convex has the Clerk token. See docs/architecture.md §3.
+// where Convex has the Clerk token. See docs/architecture.md §8,
+// "Server-side Convex reads are never authenticated".
 
 let client: ConvexHttpClient | undefined;
 function convex() {

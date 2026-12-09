@@ -5,9 +5,10 @@
  *
  * Auth: every call takes a `SkillsAuth` from `loadSkillsAuth(ctx)` (see
  * lib/skillsAuth.ts), which carries BOTH credentials. The documented one is a
- * Vercel OIDC token relayed in from the site; the legacy `SKILLS_SH_API_KEY` is
- * the fallback. This module reads no environment of its own, so what a call
- * sends is fully determined by the object handed to it.
+ * Vercel OIDC token, which came from a relay on the site while it ran on
+ * Vercel; the legacy `SKILLS_SH_API_KEY` is the fallback, and since the relay
+ * went away it is what calls use. This module reads no environment of its own,
+ * so what a call sends is fully determined by the object handed to it.
  *
  * There is no unauthenticated tier. Measured Aug 2026: the listing, search,
  * detail and curated endpoints all 401 with `authentication_required` when

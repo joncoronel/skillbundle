@@ -57,7 +57,8 @@ export function SkillHistoryTabView({
   );
 }
 
-/** Suspense fallback and `loading.tsx` body for the History tab. */
+/** The History tab's loading skeleton: its route's `pendingComponent`, and the
+ *  tab body in `SkillLayoutPending` (src/lib/skill-routes.tsx). */
 export function SkillHistoryTabSkeleton() {
   return (
     <div className="mt-8">

@@ -3,9 +3,8 @@ import { cache } from "cloudflare:workers";
 import { secretsMatch } from "@/lib/shared-secret";
 import { isSkillPageTag, SITE_TAGS } from "@/lib/cache-tags";
 
-// app/api/revalidate/route.ts on Workers: same request contract, so the
-// Convex drain (convex/lib/pageRevalidation.ts) needs no change beyond the
-// URL. Instead of clearing Next's cache it purges Workers Cache by tag.
+// Purges Workers Cache by tag. The Convex drain
+// (convex/lib/pageRevalidation.ts) calls it.
 //
 // Purges are rate limited at the Free tier on every plan: 5 requests a
 // minute, burst 25, at most 100 tags each. The drain sends up to 200 tags

@@ -6,8 +6,8 @@ import { headFromMetadata } from "~/lib/page-metadata";
 import { staticPageCacheHeaders } from "~/server/cache-headers";
 
 /**
- * Account settings (src/pages/settings/page.tsx on Next, rendered as is).
- * Signed out goes to sign-in, as proxy.ts did. The session list and revoke
+ * Account settings (the page body is src/pages/settings/page.tsx).
+ * Signed out goes to sign-in. The session list and revoke
  * run through src/server/settings.ts, which verifies the Clerk token. The
  * shell is the same for everyone, so it's cached like other static pages.
  */
@@ -31,8 +31,8 @@ function Settings() {
   );
 }
 
-/** The page frame with the profile tab's static view, as the Next page's
- *  own Suspense fallback draws it. */
+/** The page frame with the profile tab's static view, as the page's own
+ *  Suspense fallback draws it. */
 function SettingsShell() {
   return (
     <div className="mx-auto max-w-4xl px-4 pt-12 pb-20">

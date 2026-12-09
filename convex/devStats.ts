@@ -106,7 +106,7 @@ export const getSyncStats = query({
  * that got refused.
  *
  * Returns no token material — the cached token is a bearer credential carrying
- * our Vercel team and project identity.
+ * the identity of the Vercel team and project that minted it.
  */
 export const getSkillsAuthStatus = query({
   args: {},

@@ -2,14 +2,14 @@ import { expect, test } from "@playwright/test";
 import { instant } from "../instant";
 
 /**
- * `/dev` and `/dev/add-skill` — the only `◐` routes behind auth.
+ * `/dev` and `/dev/add-skill`, the admin-only routes.
  *
  * Two things are worth guarding here, and only one of them needs an admin.
  *
- * The gate itself is the security-relevant half: `verifyAdmin()` calls
- * `notFound()` rather than redirecting, so a signed-in non-admin is not even
- * told the route exists. That is testable with the ordinary test user and runs
- * on every CI job.
+ * The gate itself is the security-relevant half: `AdminOnly`
+ * (src/lib/auth-gates.tsx) renders the site's 404 rather than redirecting, so a
+ * signed-in non-admin is not even told the route exists. That is testable with
+ * the ordinary test user and runs on every CI job.
  *
  * The admin view needs the test user's address in Convex's `ADMIN_EMAILS`,
  * which is a deployment config change, so it is opt-in via E2E_ADMIN=1 rather
@@ -25,12 +25,12 @@ test.describe("admin gate", () => {
 
       await page.goto(route);
 
-      // Signed in, so this must NOT be the middleware's sign-in redirect —
+      // Signed in, so this must NOT be the `beforeLoad` sign-in redirect —
       // that would mean the route was gated by auth rather than by admin.
       await expect(page).not.toHaveURL(/\/sign-in/);
 
-      // notFound(), not a 403 or an empty dashboard: the route does not
-      // acknowledge it exists. Guards against verifyAdmin() being softened to
+      // The 404, not a 403 or an empty dashboard: the route does not
+      // acknowledge it exists. Guards against `AdminOnly` being softened to
       // a redirect or an inline "not authorised" panel.
       await expect(page.locator("h1")).toContainText("Not in the index.");
     });
@@ -43,8 +43,9 @@ test.describe("admin view", () => {
   test("/dev commits its shell before the admin check resolves", async ({
     page,
   }) => {
-    // The gate is a server call behind <Suspense>, so the skeleton belongs to
-    // the shell — this is what stops the whole route blocking on Convex.
+    // The admin check is a Convex query in the browser (`AdminOnly`), and
+    // the page draws its skeleton until it answers, so the route never
+    // blocks on Convex.
     //
     // Assert the fallback specifically. `main, body` was useless: <body> is
     // visible on literally every response, including an empty shell or a 404,

@@ -1,10 +1,8 @@
 import { staticPageCacheHeaders } from "./cache-headers";
 
 /**
- * A file the Next app serves from `app/` by convention (favicon.ico,
- * icon.svg, apple-icon.png). They stay there for Next, which refuses a
- * same-named file in `public/`, so the Start app bundles them (`?inline`)
- * and serves them from a route. Cached like a static page.
+ * A file bundled from src/assets (`?inline`) and served from a route
+ * (favicon.ico, icon.svg, apple-icon.png). Cached like a static page.
  */
 export function staticFile(dataUrl: string, contentType: string): Response {
   const base64 = dataUrl.slice(dataUrl.indexOf(",") + 1);

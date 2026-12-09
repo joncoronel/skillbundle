@@ -11,8 +11,8 @@ export const contentType = OG_CONTENT_TYPE;
  *
  * This card was still selling "unlimited bundles" — a cap that no longer
  * exists — and auto-detection as the thing Pro buys, while the page beside it
- * had been rewritten to the watched-skills pitch. A static section card is
- * baked at build, so the wrong copy ships until someone notices. lib/plans.ts
+ * had been rewritten to the watched-skills pitch. A section card changes only
+ * with a deploy, so the wrong copy ships until someone notices. lib/plans.ts
  * states the standing rule that pricing copy changes in the same commit as the
  * gates; deriving it is how that rule stops depending on anyone remembering.
  */

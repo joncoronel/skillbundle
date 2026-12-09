@@ -15,8 +15,8 @@ import { listingHead } from "~/lib/listing-head";
 import { listingCacheHeaders } from "~/server/cache-headers";
 
 /**
- * One category's landing page (app/(main)/skills/[category]/page.tsx on
- * Next): its 60 most installed skills from Typesense. Untagged, a day.
+ * One category's landing page: its 60 most installed skills from
+ * Typesense. Untagged, a day.
  */
 export const Route = createFileRoute("/_main/skills/$category")({
   loader: async ({ context, params }) => {
@@ -27,7 +27,6 @@ export const Route = createFileRoute("/_main/skills/$category")({
     return { category: data.category, found: data.found, blurb: data.blurb };
   },
   headers: () => listingCacheHeaders(null),
-  // Matches generateMetadata on Next.
   head: ({ loaderData }) => {
     if (!loaderData) return {};
     const label = CATEGORY_LABELS[loaderData.category];

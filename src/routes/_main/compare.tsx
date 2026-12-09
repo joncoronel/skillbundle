@@ -4,7 +4,7 @@ import { headFromMetadata } from "~/lib/page-metadata";
 import { ogImageMeta } from "~/lib/og-meta";
 import { staticPageCacheHeaders } from "~/server/cache-headers";
 
-// The Next page (src/pages/compare/page.tsx), rendered as-is.
+// The page body is src/pages/compare/page.tsx.
 export const Route = createFileRoute("/_main/compare")({
   headers: () => staticPageCacheHeaders(),
   head: () => {

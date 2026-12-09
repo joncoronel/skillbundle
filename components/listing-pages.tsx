@@ -34,10 +34,9 @@ import { ownerHref, sourceHref } from "@/lib/skill-urls";
 /**
  * The markup of the three listing pages, given their data: an org's repos
  * (`/[org]`), a repo's skills (`/[org]/[repo]`) and a well-known site's skills
- * (`/site/[source]`). Split out of the Next pages so the TanStack Start routes
- * (src/routes, migration branch) render the same thing. The Next pages keep
- * their own loading and Suspense layout; see their headers for why the header
- * and the list are separate boundaries there.
+ * (`/site/[source]`). The routes in src/routes/_main/ supply the data, the
+ * loading state (`pendingComponent`, from the skeletons here) and the head
+ * tags.
  *
  * Every skeleton here is drawn to the resolved layout, so nothing shifts when
  * the data lands. Change a view, change its skeleton in the same commit.

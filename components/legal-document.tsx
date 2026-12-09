@@ -10,7 +10,7 @@ import { PROSE_LINK_CLASSES, PROSE_TOKEN_CLASSES } from "@/lib/prose-classes";
  * exists to display UNTRUSTED third-party SKILL.md files, so it drags in
  * Streamdown, shiki and the rehype hardening pipeline — several hundred KB of
  * client JS to render text that this repo wrote and that never changes. Static
- * JSX ships zero. Both routes prerender completely.
+ * JSX ships zero. Both routes are cached whole as static pages.
  *
  * The typographic tokens come from `lib/prose-classes.ts`, shared with the
  * SKILL.md renderer so a legal page and a skill page read as the same document

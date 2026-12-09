@@ -480,9 +480,10 @@ export const refreshWellKnownIndexes = internalAction({
  * command" — every reader treats it that way.
  *
  * Public because the bundle page and the quick-look sheet are client islands
- * and read it over the websocket; the site pages read it through a `'use cache'`
- * loader on the server. GitHub sources are dropped rather than rejected: the
- * bundle page passes whatever a bundle holds, and mixed bundles are normal.
+ * and read it over the websocket; the site pages read it on the server
+ * (lib/well-known-index.ts) inside their cached server functions. GitHub
+ * sources are dropped rather than rejected: the bundle page passes whatever a
+ * bundle holds, and mixed bundles are normal.
  */
 export const wellKnownSkillNames = query({
   args: { sources: v.array(v.string()) },

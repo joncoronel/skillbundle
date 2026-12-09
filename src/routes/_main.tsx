@@ -2,12 +2,11 @@ import { createFileRoute, Outlet } from "@tanstack/react-router";
 import MainLayout from "~/pages/main-layout";
 import NotFound from "~/pages/not-found";
 
-// The (main) group's chrome: skip link, header, <main>, footer, bundle bar.
-// Reused as-is from the Next app; it is plain React apart from next/link and
-// next/navigation, which the shims cover.
+// The main layout's chrome: skip link, header, <main>, footer, bundle bar.
+// The layout itself is src/pages/main-layout.tsx.
 //
-// `notFoundComponent` puts the site's 404 inside that chrome, as Next's
-// src/pages/not-found.tsx does, for a skill or tab that doesn't exist.
+// `notFoundComponent` puts the site's 404 (src/pages/not-found.tsx) inside
+// that chrome, for a skill or tab that doesn't exist.
 export const Route = createFileRoute("/_main")({
   component: () => (
     <MainLayout>

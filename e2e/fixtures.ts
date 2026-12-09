@@ -4,21 +4,17 @@
  *
  * Two strategies, deliberately:
  *
- * - **Pinned** values for direct page loads. These reuse the same slugs
- *   `lib/representative-params.ts` falls back to, so they are already
- *   load-bearing elsewhere in the app.
- *
- *   They are NOT necessarily the params Next prerenders. `representativeGitHubSkill()`
- *   returns the live top-popular skill and only falls back to these, so a test
- *   here must assert what the route's *shell* contains, never content that only
- *   exists in one URL's own prerender — otherwise it goes red the day the
- *   catalog reshuffles, against a route that is working fine.
+ * - **Pinned** values for direct page loads. These are long-lived catalog
+ *   entries (they were the Next app's fallback build params), but the catalog
+ *   can still reshuffle, so a test here must assert what the route's *shell*
+ *   contains, never content specific to one skill — otherwise it goes red the
+ *   day the catalog changes, against a route that is working fine.
  * - **Discovered** values for client navigations — the specs read a real link
  *   off a listing page and click it, which mirrors the actual user path and
  *   can't rot when the catalog changes.
  */
 
-/** GitHub-sourced skill. Matches `GITHUB_FALLBACK` in lib/representative-params.ts. */
+/** GitHub-sourced skill. */
 const GITHUB_SKILL = {
   org: "vercel-labs",
   repo: "skills",
@@ -29,7 +25,7 @@ export const GITHUB_SKILL_PATH = `/${GITHUB_SKILL.org}/${GITHUB_SKILL.repo}/${GI
 export const GITHUB_REPO_PATH = `/${GITHUB_SKILL.org}/${GITHUB_SKILL.repo}`;
 export const GITHUB_ORG_PATH = `/${GITHUB_SKILL.org}`;
 
-/** Well-known (dotted-domain) source. Matches `WELL_KNOWN_FALLBACK`. */
+/** Well-known (dotted-domain) source. */
 const WELL_KNOWN = {
   source: "open.feishu.cn",
 } as const;

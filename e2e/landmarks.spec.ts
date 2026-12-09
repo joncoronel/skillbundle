@@ -16,7 +16,7 @@ import {
  * It exists because the silent case already shipped — `/[org]`, `/[org]/[repo]`
  * and `/site/[source]` ran for months with no landmark at all and nothing caught
  * it. A separate file from instant-navigation.spec.ts on purpose: that one is
- * the §1 shell-timing guard and is documented as such, this is a document-
+ * the shell-timing guard and is documented as such, this is a document-
  * structure contract that happens to need the same routes.
  *
  * Two rules the assertions follow:
@@ -26,10 +26,10 @@ import {
  *   spec's rule is about `<main>` elements that are not hidden.
  * - Assert TWICE, before and after the network settles. `toHaveCount` resolves
  *   on its first passing poll, and every one of these routes already has its
- *   `<main>` in the static shell, so a single early assertion would pass even if
- *   a client-only subtree mounted a second one during hydration. Note that
- *   waiting for `h1` would not have caught this: on `/compare` the heading is in
- *   the shell too.
+ *   `<main>` in the server-rendered HTML, so a single early assertion would
+ *   pass even if a client-only subtree mounted a second one during hydration.
+ *   Note that waiting for `h1` would not have caught this: on `/compare` the
+ *   heading is in the first HTML too.
  */
 
 /** Routes under `(main)`, where the layout supplies the landmark. */

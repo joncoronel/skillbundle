@@ -23,12 +23,11 @@ import {
 } from "./templates";
 
 /**
- * High-level OG image builders, one per surface. Data-backed builders fetch
- * through `'use cache'` loaders so the underlying `fetchQuery` (which forces
- * `no-store`) is cached rather than re-hitting Convex on every crawl. The
- * rendered PNG itself is cached at the CDN via the Cache-Control header in
- * `renderOg` (lib/og/templates.tsx) — that's what keeps images from
- * regenerating on every link, independent of these data loaders.
+ * High-level OG image builders, one per surface. Data-backed builders read
+ * Convex through the small loaders below, once per render. What keeps images
+ * from regenerating (and re-reading Convex) on every link is the rendered
+ * PNG's cache entry: `renderOg` (lib/og/templates.tsx) states a lifetime and
+ * src/server/og-response.ts hands it to Workers Cache.
  *
  * The skill card is the exception and the cheapest surface here BECAUSE it is:
  * it reads nothing, so its PNG is not pinned to the lifetime of any row and
@@ -43,16 +42,17 @@ import {
 
 // ── Cached loaders ──────────────────────────────────────────────────────────
 
-// The loaders below are local: each is specific to one OG surface, and none has
-// a second consumer to share with. The skill card has none at all any more — it
+// The loaders below are plain Convex reads, not cached on their own: the PNG
+// they feed is. Each is specific to one OG surface, and none has a second
+// consumer to share with. The skill card has none at all any more — it
 // draws from the URL, which is what buys it OG_CACHE.YEAR. See skillOgImage.
 
-// Keyed by (urlId, version): `version` is the bundle's updatedAt, passed only
-// so it becomes part of the cache key (`'use cache'` keys on the args). A new
-// version → a fresh entry → the next render reflects the edit; an unchanged
-// version is served from cache. The 1-day cacheLife is a backstop for install
-// counts that drift via the daily sync without bumping updatedAt. Public
-// bundles only (no auth token) — private ones return null → brand fallback.
+// `version` is the bundle's updatedAt. It is unused here: on Next it was part
+// of this loader's cache key. The bundle card's URL (`/bundle/$id/og/$v`)
+// carries it now, so an edit gets a fresh URL and a fresh cache entry, and the
+// card's 1-day lifetime is a backstop for install counts that drift via the
+// daily sync without bumping updatedAt. Public bundles only (no auth token) —
+// private ones return null → brand fallback.
 async function loadBundle(urlId: string, version: string) {
   void version;
   return fetchQuery(api.bundles.getByUrlId, { urlId });
@@ -167,8 +167,8 @@ export function sectionOgImage({
  * the skill's description, install count, curated-owner tag and audit verdict,
  * all read from Convex. Two reasons they went, Sep 2026:
  *
- *   - The description was already duplicated. `skillTabMetadata` in
- *     lib/skill-tab-route.tsx sets `openGraph.description`, and every unfurler
+ *   - The description was already duplicated. The skill routes' head tags
+ *     (src/lib/skill-routes.tsx) set `og:description`, and every unfurler
  *     prints that as text beside the image, so the card was spending a satori
  *     pass redrawing a sentence Slack and X were about to show anyway.
  *   - Anything read from Convex caps the PNG at `OG_CACHE.DAY`, because

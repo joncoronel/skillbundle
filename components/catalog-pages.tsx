@@ -35,9 +35,8 @@ import {
 
 /**
  * The markup of /official, /skills and /skills/[category], given their data.
- * Split out of the Next pages (which may only export Next's page fields) so
- * the TanStack Start routes render the same thing. The Next pages keep their
- * own loading, Suspense layout and metadata.
+ * The routes in src/routes/_main/ supply the data, the loading state
+ * (`pendingComponent`, from the skeletons here) and the head tags.
  *
  * Every skeleton is drawn to the resolved layout. Change a view, change its
  * skeleton in the same commit.
@@ -339,7 +338,7 @@ export function CategoryHeaderView({
 }
 
 /**
- * The header's shape, for the shared App Shell.
+ * The header's shape, for the route's `pendingComponent`.
  *
  * Two crumbs of this breadcrumb are REAL, not placeholders: "Home" and
  * "Categories" are fixed for every page in this route, so only the third is a

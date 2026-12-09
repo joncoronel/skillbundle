@@ -14,7 +14,7 @@ import { sourceListingQuery } from "~/lib/listing-queries";
 import { listingHead, plural } from "~/lib/listing-head";
 import { listingCacheHeaders } from "~/server/cache-headers";
 
-/** A GitHub repo's skills (app/(main)/[org]/[repo]/page.tsx on Next). */
+/** A GitHub repo's skills. */
 export const Route = createFileRoute("/_main/$org/$repo/")({
   loader: async ({ context, params }) => {
     const data = await context.queryClient.ensureQueryData(

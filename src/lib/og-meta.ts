@@ -2,10 +2,10 @@ import { SITE_URL } from "@/lib/site-url";
 import { OG_CONTENT_TYPE, OG_SIZE } from "@/lib/og/theme";
 
 /**
- * The tags Next adds for an `opengraph-image` file: `og:image` with its alt,
- * type and size, and the same picture as `twitter:image` (Next falls back to
- * the Open Graph image when a page sets no Twitter one). `path` is the image
- * route (src/routes/(og)/), relative to the site.
+ * The tags for a page's OG card: `og:image` with its alt, type and size, and
+ * the same picture as `twitter:image` (the tags Next emitted for an
+ * `opengraph-image` file, kept so shared links look the same). `path` is the
+ * image route (src/routes/(og)/), relative to the site.
  *
  * The root route sets the site-wide card; a page that has its own sets this
  * again, and the router keeps the deepest route's tag of each name.

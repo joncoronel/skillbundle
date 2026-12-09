@@ -3,12 +3,9 @@
  * components that render the same lists.
  *
  * These live in `lib/` rather than beside the components on purpose. Both are
- * plain functions/strings with no React in them, and the listing pages that
- * need them are Server Components — putting them in a `"use client"` module
- * makes calling them from a page a build-time error ("Attempted to call
- * rowPositionClassName() from the server but it is on the client"). That is not
- * a type error, so `pnpm lint`/`typecheck` pass and only `next build` catches
- * it. Keep this file free of `"use client"` and of React imports.
+ * plain functions/strings with no React in them. (On Next the listing pages
+ * that used them were Server Components, which can't call a function from a
+ * `"use client"` module.) Keep this file free of React imports.
  */
 
 /**
@@ -16,10 +13,10 @@
  *
  * Each of `/[org]`, `/[org]/[repo]` and `/site/[source]` renders its title
  * twice: once as the real `<h1>` and once as the Skeleton standing in for it
- * while `params` resolves. Those two have to agree exactly or the heading
- * changes size when it lands — and under Partial Prefetching the skeleton is
- * the shared App Shell, so that swap is the first thing every client navigation
- * into those routes shows.
+ * in the route's `pendingComponent`. Those two have to agree exactly or the
+ * heading changes size when it lands — and the skeleton is what a client
+ * navigation into those routes shows first, so that swap is the first thing
+ * the reader sees.
  */
 export const LISTING_TITLE_SCALE = "text-display-sm";
 

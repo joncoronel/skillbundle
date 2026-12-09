@@ -6,10 +6,9 @@ import { AdminOnly, requireSignIn, SignedInOnly } from "~/lib/auth-gates";
 import { staticPageCacheHeaders } from "~/server/cache-headers";
 
 /**
- * The admin sync monitor (app/(main)/dev/page.tsx on Next). Next checked
- * admin on the server (verifyAdmin); here `AdminOnly` shows non-admins the
- * site's 404, as Next did, and every query behind it calls `assertAdmin` in
- * Convex, which is the real boundary.
+ * The admin sync monitor. `AdminOnly` shows non-admins the site's 404, and
+ * every query behind it calls `assertAdmin` in Convex, which is the real
+ * boundary.
  */
 export const Route = createFileRoute("/_main/dev/")({
   staticData: { authGuard: true },
@@ -36,7 +35,7 @@ function DevPage() {
   );
 }
 
-/** The page's heading and width, as on Next. */
+/** The page's heading and width. */
 function DevFrame({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto max-w-6xl px-4 pt-12 pb-20">
@@ -53,7 +52,7 @@ function DevFrame({ children }: { children: ReactNode }) {
   );
 }
 
-/** Same blocks as DashboardSkeleton in the Next page (which can't export it). */
+/** Placeholder blocks in the dashboard's layout. */
 function DashboardSkeleton() {
   return (
     <div className="space-y-6">

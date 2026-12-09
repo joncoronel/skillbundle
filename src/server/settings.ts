@@ -4,12 +4,11 @@ import { createClerkClient, verifyToken } from "@clerk/backend";
 import type { BackendSession } from "@/components/auth/settings/sessions-tab";
 
 /**
- * The settings page's two server actions on Workers
- * (app/(main)/settings/actions.ts on Next): list your active sessions, and
+ * The settings page's two server functions: list your active sessions, and
  * revoke one. They need Clerk's secret key, so they run on the server.
  *
- * The Start app reads no session cookie on the server, so the browser sends
- * its Clerk session token in the call (src/shims/settings-actions.ts), and
+ * The app reads no session cookie on the server, so the browser sends its
+ * Clerk session token in the call (src/server/settings-actions.ts), and
  * this verifies it before doing anything: signature via Clerk's JWKS, and
  * `azp` (the site the token was issued on) must be this request's own origin,
  * so a token minted on another site is refused. POST, so never cached.

@@ -14,7 +14,7 @@ import { FontaineTransform } from "fontaine";
 const root = fileURLToPath(new URL(".", import.meta.url));
 const shim = (name: string) => `${root}src/shims/${name}`;
 
-// The Start dev server's port. Not 3000: that is the Next dev server's.
+// The dev server's port. (3200 dates from when the Next dev server held 3000.)
 const DEV_PORT = 3200;
 
 // Environment variables, as TanStack Start's and Cloudflare's docs lay them
@@ -58,11 +58,11 @@ export default defineConfig(({ command, mode }) => {
     plugins: [
       everyPublicValueSet(),
       ogFonts(),
-      // The metric-matched fallback next/font made on Next: an "Allo
-      // fallback" face, Arial with size-adjust and ascent/descent overrides
-      // measured from the font file at build time, so text keeps its size
-      // while Allo loads. Arial, as DESIGN.md section 3 rules. Font `src`
-      // values in src/fonts.css are relative to it.
+      // A metric-matched fallback for Allo: an "Allo fallback" face, Arial with
+      // size-adjust and ascent/descent overrides measured from the font file at
+      // build time, so text keeps its size while Allo loads. Arial, as
+      // DESIGN.md section 3 rules. Font `src` values in src/fonts.css are
+      // relative to it.
       FontaineTransform.vite({
         fallbacks: ["Arial"],
         resolvePath: (path) => `${root}src/${path.replace(/^\.\//, "")}`,

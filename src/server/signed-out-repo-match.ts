@@ -12,12 +12,11 @@ import { getTurnstileToken, TURNSTILE_ACTION } from "~/lib/turnstile";
 import { verifyTurnstile } from "./turnstile";
 
 /**
- * Signed-out repo matching on Workers (app/(main)/actions.ts on Next). A POST
- * server function, so it is never cached.
+ * Signed-out repo matching. A POST server function, so it is never cached.
  *
  * Bots are screened with Cloudflare Turnstile before anything is spent
- * (src/lib/turnstile.tsx in the browser, ./turnstile.ts here), where Next
- * used Vercel's BotID. The refusal is Next's: BOT_REFUSED, which the Match
+ * (src/lib/turnstile.tsx in the browser, ./turnstile.ts here). The refusal
+ * is BOT_REFUSED, which the Match
  * repo UI turns into its sign-in prompt. Convex's per-visitor allowance
  * still applies on top.
  *
@@ -49,9 +48,8 @@ const analyzeRepoSignedOutFn = createServerFn({ method: "POST" })
     return runSignedOutRepoMatch(data.repoUrl, ip || "unknown");
   });
 
-/** Same call shape as the Next server action, so components import this
- *  through the `@/app/(main)/actions` alias in vite.config.mts unchanged.
- *  Gets a fresh Turnstile token first, in the browser. */
+/** What the Match repo UI calls (components/repo-url-input.tsx). Gets a
+ *  fresh Turnstile token first, in the browser. */
 export async function analyzeRepoSignedOut(
   repoUrl: string,
 ): Promise<SignedOutRepoMatch> {

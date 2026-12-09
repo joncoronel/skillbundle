@@ -46,11 +46,11 @@ export function SignUpForm() {
     ...(resendError ? [resendError] : []),
   ];
 
-  // Cache Components keeps this route mounted via React Activity on
-  // navigation, which otherwise preserves form input values and transient
-  // auth state between visits. Reset everything when the route becomes hidden
-  // so returning to it is a fresh experience (the resend timer cleans up its
-  // own interval).
+  // Reset everything when the form unmounts so returning to it is a fresh
+  // experience (the resend timer cleans up its own interval). Written for
+  // Next, whose Cache Components kept routes mounted (hidden) via React
+  // Activity; TanStack Router unmounts the route, so this is now a safety net
+  // rather than the only reset.
   React.useLayoutEffect(() => {
     return () => {
       setEmail("");

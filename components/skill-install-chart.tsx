@@ -110,7 +110,7 @@ const HOVER_MARKERS = [
  * sidebar shows the sparkline and opens this on demand.
  *
  * Kept in its own file (the heavy bar path) so it only ships to the skill page,
- * never the compare page — and so it can be swapped to `next/dynamic` later,
+ * never the compare page — and so it can be swapped to a lazy import later,
  * loading on dialog-open, without touching the sparkline.
  */
 export function InstallChart({ insights }: { insights: SkillInsights }) {

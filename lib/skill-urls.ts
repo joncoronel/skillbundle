@@ -33,7 +33,7 @@ export function isGitHubSource(source: string): boolean {
  * TODO.md, "Search: the indexing gap".
  *
  * `/skills` shadows a GitHub org literally named `skills`, the same root
- * catch-all hazard `src/server/robots.ts`, `proxy.ts` and `RESERVED_ROOT_SEGMENTS` in
+ * catch-all hazard `src/server/robots.ts` and `RESERVED_ROOT_SEGMENTS` in
  * `lib/sitemap-entries.ts` each document a face of. It is added to that set in
  * the same change, so the sitemap never advertises a URL this route shadows.
  */
@@ -68,11 +68,8 @@ export const categoryHref = (key: CategoryKey): string =>
  * The home page's Category filter param key, and the URL that applies it.
  *
  * Defined here and imported BY `lib/search-params.ts`, not the other way
- * round: that module instantiates nuqs parsers at module scope and is
- * therefore client-only, so a Server Component importing it fails `next build`
- * with "Attempted to call parseAsStringLiteral() from the server" — not a type
- * error, so `pnpm check` passes and only the build catches it.
- * `lib/listing-styles.ts` carries the same warning for the same reason.
+ * round: that module instantiates nuqs parsers at module scope. (On Next that
+ * made it client-only, and a Server Component importing it failed the build.)
  *
  * One direction of import means one spelling of `cat`, so there is nothing to
  * keep in sync.

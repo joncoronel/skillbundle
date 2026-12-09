@@ -1,10 +1,9 @@
 import robots, { type RobotsRule } from "~/server/robots";
 
 /**
- * robots.txt from the Next app's own `robots()` (src/server/robots.ts, where every
- * rule and its measurements live), written out as Next writes it
- * (`resolveRobots` in next/dist/build/webpack/loaders/metadata/
- * resolve-route-data.js).
+ * robots.txt from `robots()` (src/server/robots.ts, where every rule and its
+ * measurements live), written out in the format Next used (its
+ * `resolveRobots`), so the file did not change when the app left Next.
  *
  * One addition: `/_serverFn/`, TanStack Start's data calls, joins every
  * group that has a disallow list. They are what `?_rsc=` was on Next: a

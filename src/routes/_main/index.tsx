@@ -27,7 +27,7 @@ function Home() {
   const { data } = useSuspenseQuery(homePopularQuery());
   return (
     <div className="mx-auto max-w-6xl px-4">
-      {/* Site-level structured data, as on Next: the SearchAction here is
+      {/* Site-level structured data: the SearchAction here is
           what can earn a sitelinks search box under a branded result. */}
       <JsonLd data={siteLd()} />
       <SkillExplorer initialPopularSkills={data} />

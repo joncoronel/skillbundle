@@ -46,7 +46,7 @@ const SHELL_TIMEOUT = 15_000;
  * Convex, so they are the only ones whose content depends on a secret the e2e
  * job may not have. Unset => the client-navigation spec skips, the way the
  * bundle spec skips on a missing `E2E_BUNDLE_ID`, instead of failing for a
- * reason unrelated to the commit. The pages still BUILD without it (the
+ * reason unrelated to the commit. The pages still RENDER without it (the
  * loaders return empty, see lib/category-skills.ts); what is missing is rows.
  *
  * Only the CLIENT-NAVIGATION spec needs this. The hub's shell test asserts
@@ -58,9 +58,8 @@ test.describe("initial load", () => {
   test("/ serves its hero in the shell", async ({ page }) => {
     await instant(page, async () => {
       await page.goto("/");
-      // The Suspense fallback renders the real default no-params state
-      // (see docs/architecture.md §2), so the hero is prerendered HTML
-      // rather than a skeleton.
+      // A hard load renders the real page on the server, so the hero is in
+      // the first HTML rather than behind a skeleton.
       await expect(page.locator("h1")).toContainText(
         "Find the right skills. Stay on top of them.",
       );
@@ -93,20 +92,19 @@ test.describe("initial load", () => {
       await expect(
         page.getByText("Skills published by the companies and organizations"),
       ).toBeVisible();
-      // The publisher rows are in the shell too, not just the header:
-      // `loadCuratedOwners` is `'use cache'` with `cacheLife("days")`, and
-      // cached content whose `stale` is >= 5 minutes is included in the
-      // route's App Shell. So the whole list prerenders.
+      // The publisher rows are in the first HTML too, not just the header:
+      // `getCuratedOwners` is the route's server data, so a hard load renders
+      // the whole list on the server.
       await expect(
         page.getByRole("link", { name: /\d+ repos?\b/ }).first(),
       ).toBeVisible();
     });
   });
 
-  // /add and /pricing are fully static (`○`) today, so these pass trivially.
-  // That's the point: they're cheap tripwires. If someone adds an uncached
-  // Convex read or a cookie check to either page, it silently stops being
-  // static and these start failing.
+  // /add and /pricing have no server data today, so these pass trivially.
+  // That's the point: they're cheap tripwires. If someone moves either page's
+  // content behind a server-function call made from the browser, these start
+  // failing.
   test("/add serves its header in the shell", async ({ page }) => {
     await instant(page, async () => {
       await page.goto("/add");
@@ -139,17 +137,14 @@ test.describe("initial load", () => {
 
   test("/skills serves its header and tiles in the shell", async ({ page }) => {
     // NOT skipped without Typesense: the hub renders all 28 tiles at zero, so
-    // the h1 and the Frontend tile are there either way. This is the only new
-    // route whose grid sits behind a Suspense boundary, so it is the one most
-    // worth guarding against a regression into blocking.
+    // the h1 and the Frontend tile are there either way.
     await instant(page, async () => {
       await page.goto("/skills");
       await expect(page.locator("h1")).toContainText("Skills by category");
-      // The tiles too, not just the header. `loadCategoryCounts` is
-      // `'use cache'` with `cacheLife("days")`, and cached content whose
-      // `stale` is >= 5 minutes lands in the App Shell — the same reason
-      // /official's publisher rows are asserted above. If someone makes the
-      // counts request-time, this goes red.
+      // The tiles too, not just the header. `getCategoryCounts` is the
+      // route's server data, so a hard load renders the tiles on the server,
+      // the same reason /official's publisher rows are asserted above. If
+      // someone moves the counts to a fetch from the browser, this goes red.
       await expect(page.getByRole("link", { name: /^Frontend/ })).toBeVisible();
     });
   });
@@ -159,19 +154,15 @@ test.describe("initial load", () => {
   }) => {
     await instant(page, async () => {
       await page.goto(GITHUB_SKILL_PATH);
-      // The shell this route has: the masthead skeleton (which draws the
-      // tab strip's labels as real text) plus the Overview segment's
-      // `loading.tsx`. The masthead's breadcrumb, h1 and tab hrefs are URL
-      // data behind their Suspense boundary, so they are NOT asserted —
-      // an earlier version of this test asserted the h1 and silently
-      // depended on GITHUB_SKILL_PATH being the representative param
-      // `generateStaticParams` picked. It would have gone red on a healthy
-      // route the day the catalog shifted.
+      // A hard load renders the real page on the server. The masthead's
+      // breadcrumb and h1 are skill-specific, so they are NOT asserted: an
+      // earlier version of this test asserted the h1 and would have gone red
+      // on a healthy route the day the pinned skill left the catalog.
       //
-      // Both strings are unique to the Overview segment's skeleton: the
-      // "Documentation" heading and its "SKILL.md" meta. The tab labels
-      // are deliberately NOT asserted here; they come from the masthead
-      // skeleton, which renders whether or not this segment's shell does.
+      // Both strings belong to the Overview, in the real page and in its
+      // skeleton alike: the "Documentation" heading and its "SKILL.md" meta.
+      // The tab labels are deliberately NOT asserted here; the masthead
+      // draws them whether or not the Overview renders.
       await expect(
         page.locator("*:visible", { hasText: /^Documentation$/ }).first(),
       ).toBeVisible();
@@ -206,17 +197,13 @@ test.describe("initial load", () => {
   }) => {
     await instant(page, async () => {
       await page.goto(GITHUB_ORG_PATH);
-      // Deliberately NOT asserting the <h1>: it renders `{org}` from
-      // `await params`, which is URL data and so cannot live in this
-      // route's shared App Shell. The column headers appear in both
-      // OrgListSkeleton and the real list, so they are genuine shell
-      // content and survive a shared-shell prefetch.
-      // NOT asserting an absent <h1> here, even though this route's header
-      // skeleton has none. GITHUB_ORG_PATH is the pinned representative, so
-      // Next prerendered this exact URL and a direct load serves that
-      // prerender — params resolved and all. The shared App Shell is only
-      // what a *client* navigation commits, which is where the shell tripwire
-      // lives (see the client-navigation block below).
+      // The column headers appear in both OrgListSkeleton and the real
+      // list, so they hold whichever one is on screen.
+      // NOT asserting an absent <h1> here, even though this route's
+      // pendingComponent has none. A direct load renders the real page on
+      // the server, h1 and all; the pendingComponent only shows on a
+      // *client* navigation, which is where the shell tripwire lives (see
+      // the client-navigation block below).
       await expect(page.getByText("Source", { exact: true })).toBeVisible();
       await expect(page.getByText("Installs", { exact: true })).toBeVisible();
     });
@@ -259,9 +246,9 @@ test.describe("client navigation", () => {
     await instant(page, async () => {
       await publisher.click();
       await page.waitForURL((url) => url.pathname === href);
-      // `:visible` for the same reason as the sibling tests: Cache Components
-      // keeps the outgoing route mounted under <Activity>, so an unscoped
-      // locator can match the page being navigated away from.
+      // `:visible` so an unscoped locator can't match the page being
+      // navigated away from while any of it is still in the DOM. (On Next,
+      // Cache Components kept the outgoing route mounted under <Activity>.)
       await expect(
         page.locator("span:visible", { hasText: /^Source$/ }).first(),
       ).toBeVisible({ timeout: SHELL_TIMEOUT });
@@ -271,36 +258,35 @@ test.describe("client navigation", () => {
 
       // The suite's tripwire, and it has to be a *client* navigation.
       //
-      // `instant()` sets a cookie the testing API reads, and that API is only
-      // compiled in when the build ran with E2E=1. Point the suite at a
-      // deployment via E2E_BASE_URL, or let `reuseExistingServer` adopt a
-      // `pnpm start` built without it, and the cookie is inert. Every positive
-      // assertion in this file is equally true of a fully loaded page, so they
-      // would all still pass and report green.
+      // Every positive assertion in this file is equally true of a fully
+      // loaded page. If `instant()` stopped holding anything (say its
+      // server-function URL pattern no longer matched, or the data was
+      // already in the React Query cache), they would all still pass and
+      // report green.
       //
-      // An absent <h1> can: it is `{org}` from `await params`, so it lives in
-      // no shared App Shell and only arrives when the server resumes.
+      // An absent <h1> can catch that: the h1 is `{org}` from the loaded
+      // page, and the route's pendingComponent draws none, so it only
+      // arrives once the held request is released.
       //
       // The wait is load-bearing, and this was wrong once without it. A bare
       // `toHaveCount(0)` is satisfied by "has not rendered yet", which is true
-      // in BOTH modes for the first instant after `waitForURL` — verified by
-      // running this suite against a build without E2E=1, where it passed
-      // happily. Holding for a beat first is what separates them: with the lock
-      // engaged the resume never happens, so the h1 is still absent; without
-      // it, the navigation has long since completed and the h1 is on screen.
+      // whether or not anything is held for the first instant after
+      // `waitForURL` — verified (on the Next app) by running this suite with
+      // the hold inert, where it passed happily. Holding for a beat first is
+      // what separates them: with the hold engaged the data never arrives, so
+      // the h1 is still absent; without it, the navigation has long since
+      // completed and the h1 is on screen.
       await page.waitForTimeout(1500);
       await expect(page.locator("h1:visible")).toHaveCount(0);
     });
 
-    // ...and the URL data still arrives once the resume completes.
+    // ...and the h1 arrives once the held requests are released.
     await expect(page.locator("h1:visible")).toBeVisible();
   });
 
-  // `/site/[source]` is the third route the params-into-Suspense split was
-  // applied to, and it had no guard of either kind. Its shell is NOT
-  // interchangeable with `/[org]`'s: the column header is "Skill", the loader
-  // and `generateStaticParams` source differ, and the route is reached by a
-  // different link shape on `/official`.
+  // `/site/[source]` needs its own guard. Its shell is NOT interchangeable
+  // with `/[org]`'s: the column header is "Skill", the loader differs, and the
+  // route is reached by a different link shape on `/official`.
   test("/official -> /site/[source] commits its shell instantly", async ({
     page,
   }) => {
@@ -326,13 +312,12 @@ test.describe("client navigation", () => {
     });
   });
 
-  // The deepest hop of the primary traversal. A skill page's breadcrumb and
-  // title are URL data behind the layout's masthead Suspense boundary, so the
-  // shell a client navigation commits is the masthead skeleton (tab labels as
-  // real text) plus the Overview segment's `loading.tsx`. This asserts that
-  // shell commits with real structure — the "Documentation" heading and its
-  // "SKILL.md" meta, which only the Overview skeleton renders — rather than
-  // the navigation blocking.
+  // The deepest hop of the primary traversal. The shell a client navigation
+  // into a skill page commits is `SkillLayoutPending`
+  // (src/lib/skill-routes.tsx): the masthead skeleton (tab labels as real text)
+  // plus the Overview's skeleton. This asserts that shell commits with real
+  // structure — the "Documentation" heading and its "SKILL.md" meta, which only
+  // the Overview skeleton renders — rather than the navigation blocking.
   test("/[org]/[repo] -> skill detail commits its shell instantly", async ({
     page,
   }) => {
@@ -356,9 +341,10 @@ test.describe("client navigation", () => {
   });
 
   // Switching tabs must feel like tabs: the layout (masthead + strip) persists
-  // and only the region below the strip changes, with the tab segment's
-  // `loading.tsx` committing instantly. The History skeleton's section heading
-  // and provenance line are real text — neither depends on the skill's data.
+  // and only the region below the strip changes. Every tab reads the page's
+  // one React Query entry, so the switch fetches nothing and History renders
+  // at once. Its section heading and provenance line are real text — neither
+  // depends on the skill's data.
   test("skill overview -> history tab commits its shell instantly", async ({
     page,
   }) => {
@@ -402,10 +388,9 @@ test.describe("client navigation", () => {
       await tile.click();
       await page.waitForURL((url) => url.pathname === href);
 
-      // What the shared App Shell holds: the two fixed breadcrumb crumbs and
-      // the list's column headers. `:visible` because Cache Components keeps
-      // the outgoing route mounted under <Activity>, so an unscoped locator
-      // can match /skills itself.
+      // What the route's pendingComponent draws: the two fixed breadcrumb
+      // crumbs and the list's column headers. `:visible` so an unscoped
+      // locator can't match /skills itself (see the /[org] test).
       await expect(
         page.locator("a:visible", { hasText: /^Categories$/ }).first(),
       ).toBeVisible({ timeout: SHELL_TIMEOUT });
@@ -414,12 +399,13 @@ test.describe("client navigation", () => {
       ).toBeVisible({ timeout: SHELL_TIMEOUT });
 
       // The tripwire, and the assertion this route's FIRST guard was missing.
-      // That one asserted the h1 on a direct load, where the URL is known and
-      // the page renders correctly whether or not a shared shell exists — so
-      // it stayed green while every client navigation into a category blocked.
+      // That one asserted the h1 on a direct load, where the page renders
+      // correctly whether or not a navigation shell exists — so it stayed
+      // green while every client navigation into a category blocked.
       //
-      // The h1 is `{label} skills` derived from `await params`, so it lives in
-      // no shared shell and must be absent while the navigation is held. The
+      // The h1 is `{label} skills` from the loaded page, and the
+      // pendingComponent draws none, so it must be absent while the
+      // navigation is held. The
       // wait before asserting is load-bearing for the same reason the /[org]
       // test documents: a bare toHaveCount(0) is also satisfied by "has not
       // rendered yet".
@@ -427,7 +413,7 @@ test.describe("client navigation", () => {
       await expect(page.locator("h1:visible")).toHaveCount(0);
     });
 
-    // ...and the URL data still arrives once the resume completes.
+    // ...and the h1 arrives once the held requests are released.
     await expect(page.locator("h1:visible")).toContainText("Frontend skills");
   });
 
@@ -451,9 +437,8 @@ test.describe("client navigation", () => {
       // The repo listing's column header is "Skill" (the org listing's is
       // "Source") — asserting the wrong one passes against the stale page.
       //
-      // `:visible` matters: Cache Components keeps the previous route mounted
-      // but hidden via <Activity> rather than unmounting it, so an unscoped
-      // locator happily matches the outgoing page's DOM and reports "hidden".
+      // `:visible` matters: an unscoped locator could match the outgoing
+      // page's DOM and report "hidden" (see the /[org] test).
       await expect(
         page.locator("span:visible", { hasText: /^Skill$/ }).first(),
       ).toBeVisible({ timeout: SHELL_TIMEOUT });

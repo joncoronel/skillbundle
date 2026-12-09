@@ -37,8 +37,8 @@ const deleteBundleHandle = createAlertDialogHandle<{
 }>();
 
 export function DashboardContent() {
-  // Client-fetched over the root layout's Convex websocket — the route is
-  // static (see page.tsx). Both queries are live subscriptions (what
+  // Client-fetched over the app's Convex websocket: the page itself is the
+  // same for everyone (see page.tsx). Both queries are live subscriptions (what
   // usePreloadedQuery degraded to after its first frame anyway), and the
   // optimistic updates below write to the same client cache these read from.
   //
@@ -64,8 +64,8 @@ export function DashboardContent() {
   // `feed` is deliberately NOT in this gate. It is the heaviest of the three
   // (it fans out over every watched skill), and AND-ing it here made every
   // dashboard visit pay the slowest query's latency for the whole page —
-  // against docs/architecture.md's Suspense-default-state principle, which says
-  // a surface paints its meaningful default and lets slower islands fill in.
+  // against the rule that a surface paints its meaningful default and lets
+  // slower islands fill in.
   // ChangeFeed owns its own pending state.
   if (isLoading) return <DashboardSkeleton />;
   // Signed out: the bundles saved in this browser.

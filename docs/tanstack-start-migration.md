@@ -565,6 +565,33 @@ Worker's whole cache in an emergency.
   branch the Next app no longer works (it reads `NEXT_PUBLIC_*`), so its
   CI checks fail here until the Next app is deleted; production on Vercel
   builds from `master` and is unaffected. Details: architecture.md §17.
+- **The Next app removed (Dec 9 2026), before the merge into `master`.** In
+  three stages: the files only Next used (the Next routes, `proxy.ts`,
+  `next.config.ts`, `vercel.json`, the Vercel build-skip script); the
+  `app/` files the Start routes rendered, moved to `src/pages/`; then every
+  `next/*` import, the shims and the Next packages. Notes for whoever
+  wonders where something went:
+  - `next/link` became `components/link.tsx`; `next/navigation` became
+    TanStack Router's own hooks; the other shims moved next to their users
+    (`lib/convex-server.ts`, `lib/og/image-response.ts`,
+    `components/catch-error.tsx`). Only non-Next shims remain in
+    `src/shims/`. docs/architecture.md describes the result.
+  - Dead Next code went with it: `'use cache'` and `cacheLife`, the async
+    server-component page wrappers, `LinkPending` (could never show on
+    Start), `lib/auth.ts`. The home, official and skills pages keep only
+    their `metadata.ts`.
+  - Scripts lost the `start:` prefix (`pnpm dev`, `build:staging`,
+    `build:production`, `preview`, `deploy:*`, `purge:*`, `e2e`), so the
+    Workers Builds build command became
+    `pnpm build:production && node scripts/keep-previous-assets.mjs`.
+  - Vite went to 8.4.2 (rolldown 1.4.0): on 8.0.11 TanStack Start's
+    server-only marker ran the build out of memory. Fourteen `lib/` files
+    now carry it; see TODO.md "Server-only protection".
+  - ESLint keeps the same plugins and findings without `eslint-config-next`.
+    `playwright.config.ts` is the Start config; CI runs on Node 24 with the
+    `VITE_` names.
+  - Still installed: Next 16.5.0, only as an optional peer of `nuqs`, which
+    pnpm keeps resolving. Nothing imports it.
 - **The switch (Dec 9 2026).** skillbundle.dev serves the production Worker.
   Vercel had paused the project (spend limit, since about Dec 7 22:20 UTC),
   so the site was already down. Steps: deleted the two DNS-only A records
