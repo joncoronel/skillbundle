@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import SettingsPage, { metadata } from "~/pages/settings/page";
 import { CustomSettingsPageView } from "@/components/auth/settings/custom-settings-page";
 import { requireSignIn, SignedInOnly } from "~/lib/auth-gates";
-import { headFromMetadata } from "~/lib/next-metadata";
+import { headFromMetadata } from "~/lib/page-metadata";
 import { staticPageCacheHeaders } from "~/server/cache-headers";
 
 /**

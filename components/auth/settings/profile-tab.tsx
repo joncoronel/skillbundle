@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@clerk/react";
 import {
   Avatar,
   AvatarImage,

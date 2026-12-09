@@ -1,15 +1,33 @@
-import type { Metadata } from "next";
 import { SITE_URL } from "@/lib/site-url";
 
 /**
- * Turns a Next page's static `metadata` export into a TanStack Router
- * `head()` result, so ported pages keep their exact titles, descriptions,
- * robots rules, canonicals and Open Graph tags without retyping them.
- *
- * Covers only the fields this app's static pages use: title (string or
- * `{ absolute }`), description, robots, alternates.canonical and openGraph
- * (type, url, title, description, images). Relative URLs are made absolute
- * against SITE_URL, as Next's metadataBase does in app/layout.tsx.
+ * A page's static head data: what each page's `metadata` export declares and
+ * `headFromMetadata` turns into its route's `head()`. The shape follows
+ * Next's `Metadata` (the pages were written against it), narrowed to the
+ * fields used here, so a field the converter would ignore is a type error
+ * rather than a silent omission.
+ */
+export type Metadata = {
+  /** A string, or `{ absolute }` for a title used verbatim. */
+  title?: string | { absolute: string };
+  description?: string;
+  robots?: string | { index?: boolean; follow?: boolean };
+  alternates?: { canonical?: string | URL };
+  openGraph?: {
+    type?: string;
+    url?: string | URL;
+    title?: string;
+    description?: string;
+    images?: OgImage | OgImage[];
+  };
+};
+
+type OgImage = string | { url: string | URL; alt?: string };
+
+/**
+ * Turns a page's `metadata` into a TanStack Router `head()` result: title,
+ * description, robots, canonical and Open Graph tags. Relative URLs are made
+ * absolute against SITE_URL.
  */
 export function headFromMetadata(m: Metadata) {
   const meta: Record<string, string>[] = [];
@@ -43,15 +61,7 @@ export function headFromMetadata(m: Metadata) {
     links.push({ rel: "canonical", href: abs(canonical) });
   }
 
-  const og = m.openGraph as
-    | {
-        type?: string;
-        url?: string | URL;
-        title?: string;
-        description?: string;
-        images?: unknown;
-      }
-    | undefined;
+  const og = m.openGraph;
   if (og) {
     if (og.type) meta.push({ property: "og:type", content: og.type });
     if (og.url) meta.push({ property: "og:url", content: abs(og.url) });
@@ -64,9 +74,7 @@ export function headFromMetadata(m: Metadata) {
       : og.images
         ? [og.images]
         : [];
-    for (const img of images as (
-      string | { url: string | URL; alt?: string }
-    )[]) {
+    for (const img of images) {
       const url = typeof img === "string" ? img : img.url;
       meta.push({ property: "og:image", content: abs(url) });
       if (typeof img !== "string" && img.alt)

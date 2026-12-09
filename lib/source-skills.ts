@@ -1,8 +1,6 @@
-import "server-only";
-import { cacheLife, cacheTag } from "next/cache";
-import { fetchQuery } from "convex/nextjs";
+import "@tanstack/react-start/server-only";
+import { fetchQuery } from "@/lib/convex-server";
 import { api } from "@/convex/_generated/api";
-import { SKILL_SYNC_TAG } from "@/lib/cache-tags";
 
 // Shared loader for the two source-directory routes — the GitHub repo page
 // (`/[org]/[repo]`) and the well-known source page (`/site/[source]`). Both list
@@ -18,9 +16,6 @@ import { SKILL_SYNC_TAG } from "@/lib/cache-tags";
 // newly-added skill is missing from its directory (or the source 404s) for up to a
 // day even though the detail page already renders.
 export async function loadSourceSkills(source: string) {
-  "use cache";
-  cacheLife("days");
-  cacheTag(SKILL_SYNC_TAG);
   const skills = await fetchQuery(api.skills.listBySource, { source });
   const visible = skills
     .filter((s) => !s.isDelisted)

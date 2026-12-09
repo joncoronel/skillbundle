@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useId, useMemo, useState } from "react";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import Link from "@/components/link";
+import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useConvexAuth } from "convex/react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { convexQuery } from "@convex-dev/react-query";
@@ -62,7 +62,9 @@ const inlineLink =
  * stored entries as arguments. No share control: that needs an account.
  */
 export function LocalBundleView() {
-  const id = useSearchParams().get("id");
+  const id = useLocation({
+    select: (l) => new URLSearchParams(l.searchStr).get("id"),
+  });
   const bundles = useLocalBundles();
   const current = id ? bundles?.find((b) => b.id === id) : undefined;
 
@@ -83,7 +85,7 @@ export function LocalBundleView() {
 
 function LocalBundleLoaded({ bundle }: { bundle: LocalBundle }) {
   const actions = useLocalBundleActions();
-  const router = useRouter();
+  const navigate = useNavigate();
   const { isAuthenticated } = useConvexAuth();
   const [editingSkills, setEditingSkills] = useState(false);
 
@@ -255,7 +257,7 @@ function LocalBundleLoaded({ bundle }: { bundle: LocalBundle }) {
                       <Button
                         variant="destructive"
                         onClick={() => {
-                          router.push("/dashboard");
+                          void navigate({ href: "/dashboard" });
                           actions.remove(bundle.id);
                         }}
                       >

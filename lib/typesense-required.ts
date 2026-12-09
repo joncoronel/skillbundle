@@ -1,4 +1,4 @@
-import "server-only";
+import "@tanstack/react-start/server-only";
 import { isTypesenseConfigured } from "@/lib/search/typesense";
 import { IS_PRODUCTION_DEPLOYMENT } from "@/lib/deployment-env";
 

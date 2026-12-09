@@ -1,7 +1,5 @@
-import "server-only";
-import type { MetadataRoute } from "next";
-import { cacheLife } from "next/cache";
-import { fetchQuery } from "convex/nextjs";
+import "@tanstack/react-start/server-only";
+import { fetchQuery } from "@/lib/convex-server";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "@/convex/_generated/api";
 import { CATALOG_MAX_ROWS, maxIterForRows } from "@/convex/lib/pagination";
@@ -11,6 +9,7 @@ import {
   buildSitemapEntries,
   SITEMAP_FILES,
   SITEMAP_MIN_INSTALLS,
+  type SitemapEntry,
   type SitemapSkillRow,
 } from "@/lib/sitemap-entries";
 
@@ -234,10 +233,8 @@ async function loadSitemapRows(
   toSource: string | undefined,
   maxPages: number,
 ): Promise<SitemapSkillRow[]> {
-  "use cache";
   // No cacheTag — the header explains why the timer is the right invalidator
   // here and a tag is not.
-  cacheLife("days");
 
   const rows: SitemapSkillRow[] = [];
   let cursor: string | null = null;
@@ -335,7 +332,7 @@ const XML_ESCAPES: Record<string, string> = {
  * serializer (see lib/sitemap-entries.ts): the URLs are already
  * percent-encoded, so this is a second layer, not the only one.
  */
-export function toUrlsetXml(entries: MetadataRoute.Sitemap): string {
+export function toUrlsetXml(entries: SitemapEntry[]): string {
   const escape = (s: string) => s.replace(/[&<>"']/g, (c) => XML_ESCAPES[c]);
   const urls = entries.map(({ url, lastModified }) => {
     const lastmod =
@@ -379,7 +376,7 @@ export async function sitemapFileResponse(id: number): Promise<Response> {
 async function catalogEntries(
   fromSource: string | undefined,
   toSource: string | undefined,
-): Promise<MetadataRoute.Sitemap> {
+): Promise<SitemapEntry[]> {
   // Outside production only the first catalog file walks, and only
   // NON_PRODUCTION_PAGES of it: enough to review the XML on a preview and run
   // the cursor path, without previews paying for the other files' reads (they

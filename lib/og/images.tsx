@@ -1,6 +1,5 @@
-import "server-only";
-import { cacheLife } from "next/cache";
-import { fetchQuery } from "convex/nextjs";
+import "@tanstack/react-start/server-only";
+import { fetchQuery } from "@/lib/convex-server";
 import { api } from "@/convex/_generated/api";
 import { formatInstalls } from "@/lib/utils";
 import {
@@ -55,15 +54,11 @@ import {
 // counts that drift via the daily sync without bumping updatedAt. Public
 // bundles only (no auth token) — private ones return null → brand fallback.
 async function loadBundle(urlId: string, version: string) {
-  "use cache";
-  cacheLife("days");
   void version;
   return fetchQuery(api.bundles.getByUrlId, { urlId });
 }
 
 async function loadSourceCounts(source: string) {
-  "use cache";
-  cacheLife("days");
   const skills = await fetchQuery(api.skills.listBySource, { source });
   const visible = skills.filter((s) => !s.isDelisted);
   return {
@@ -73,8 +68,6 @@ async function loadSourceCounts(source: string) {
 }
 
 async function loadOrg(org: string) {
-  "use cache";
-  cacheLife("days");
   return fetchQuery(api.skills.listRepoAggregatesByOrg, { org });
 }
 

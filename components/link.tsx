@@ -6,40 +6,28 @@ import {
 } from "react";
 import { Link as RouterLink } from "@tanstack/react-router";
 
-// `next/link` on TanStack Router. Takes Next's `href` (a string or a
-// `{ pathname, query, hash }` object) and hands TanStack its `to`, `search` and
-// `hash`. External and protocol links render a plain <a>.
-
-type UrlObject = {
-  pathname?: string;
-  query?: Record<string, string | number | boolean | undefined>;
-  hash?: string;
-};
+/**
+ * The app's link: TanStack Router's <Link> for an `href` string built at
+ * runtime ("/owner/repo/skill?tab=x#y"), which is how every component here
+ * makes its links (lib/skill-urls.ts and friends). The string is split into
+ * the router's `to`, `search` and `hash`. External and protocol links
+ * (https:, mailto:, //host) render a plain <a>.
+ *
+ * Paths aren't checked against the route tree, since they are built from
+ * data. Preloading follows the router's default (`defaultPreload: "intent"`
+ * in src/router.tsx): on hover, focus or touch.
+ */
 
 type Props = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
-  href: string | UrlObject;
-  prefetch?: boolean | "auto" | null;
-  replace?: boolean;
-  scroll?: boolean;
-  /** Next's onNavigate: runs when the router is about to handle the click (a
-   *  plain left click, not ctrl/cmd/shift or a new tab). Calling
-   *  `preventDefault` on its event cancels the navigation. */
+  href: string;
+  /** Runs when the router is about to handle the click (a plain left click,
+   *  not ctrl/cmd/shift or a new tab). Calling `preventDefault` on its event
+   *  cancels the navigation. */
   onNavigate?: (event: { preventDefault: () => void }) => void;
   children?: ReactNode;
 };
 
-function parseHref(href: string | UrlObject) {
-  if (typeof href !== "string") {
-    const search: Record<string, string> = {};
-    for (const [k, v] of Object.entries(href.query ?? {})) {
-      if (v !== undefined) search[k] = String(v);
-    }
-    return {
-      to: href.pathname ?? ".",
-      search,
-      hash: href.hash?.replace(/^#/, ""),
-    };
-  }
+function parseHref(href: string) {
   const hashAt = href.indexOf("#");
   const hash = hashAt >= 0 ? href.slice(hashAt + 1) : undefined;
   const beforeHash = hashAt >= 0 ? href.slice(0, hashAt) : href;
@@ -55,7 +43,7 @@ function parseHref(href: string | UrlObject) {
 const isExternal = (href: string) => /^([a-z][a-z0-9+.-]*:|\/\/)/i.test(href);
 
 const Link = forwardRef<HTMLAnchorElement, Props>(function Link(
-  { href, prefetch, replace, scroll, onNavigate, onClick, children, ...rest },
+  { href, onNavigate, onClick, children, ...rest },
   ref,
 ) {
   const handleClick = (e: MouseEvent<HTMLAnchorElement>) => {
@@ -71,7 +59,7 @@ const Link = forwardRef<HTMLAnchorElement, Props>(function Link(
     if (opensElsewhere) return;
     onNavigate({ preventDefault: () => e.preventDefault() });
   };
-  if (typeof href === "string" && isExternal(href)) {
+  if (isExternal(href)) {
     return (
       <a ref={ref} href={href} onClick={handleClick} {...rest}>
         {children}
@@ -82,14 +70,9 @@ const Link = forwardRef<HTMLAnchorElement, Props>(function Link(
   return (
     <RouterLink
       ref={ref}
-      // String paths aren't checked against the route tree here; the shared
-      // components build hrefs at runtime.
       to={to as never}
       search={search as never}
       hash={hash}
-      replace={replace}
-      resetScroll={scroll !== false}
-      preload={prefetch === false ? false : undefined}
       onClick={handleClick}
       {...rest}
     >
@@ -99,8 +82,3 @@ const Link = forwardRef<HTMLAnchorElement, Props>(function Link(
 });
 
 export default Link;
-
-/** Next's per-link pending state. Not wired up yet: always idle. */
-export function useLinkStatus() {
-  return { pending: false };
-}

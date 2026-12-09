@@ -193,7 +193,6 @@ const ImageOverride: StreamdownComponents["img"] = ({
   // Named props rather than a spread, matching the overrides above: the props
   // react-markdown passes include its own `node` (the hast element), which has
   // no business on a DOM node.
-  // eslint-disable-next-line @next/next/no-img-element
   <img
     src={src}
     alt={alt}

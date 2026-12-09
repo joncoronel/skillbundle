@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/components/link";
+import { useNavigate } from "@tanstack/react-router";
 import { useAction, useConvexAuth } from "convex/react";
 import { ConvexError } from "convex/values";
 import { api } from "@/convex/_generated/api";
@@ -91,7 +91,7 @@ export function AddSkillFlow({
    */
   variant?: "default" | "elevated";
 }) {
-  const router = useRouter();
+  const navigate = useNavigate();
   const { isAuthenticated, isLoading: authLoading } = useConvexAuth();
   const addManually = useAction(api.skills.addSkillManuallyPublic);
   const previewGitHub = useAction(api.githubOnly.previewGitHubSkillPublic);
@@ -294,7 +294,7 @@ export function AddSkillFlow({
     // signed-in user.
     if (signedOut) {
       const path = window.location.pathname + window.location.search;
-      router.push(signInUrl(path));
+      void navigate({ href: signInUrl(path) });
       return;
     }
     if (authLoading || !isAuthenticated) return;
@@ -332,7 +332,7 @@ export function AddSkillFlow({
             type: "button" as const,
             onClick: () => {
               const path = window.location.pathname + window.location.search;
-              router.push(signInUrl(path));
+              void navigate({ href: signInUrl(path) });
             },
           }
         : { type: "submit" as const, ...submitProps })}

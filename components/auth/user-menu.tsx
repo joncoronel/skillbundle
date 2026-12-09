@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useUser, useClerk } from "@clerk/nextjs";
-import Link from "next/link";
+import { useUser, useClerk } from "@clerk/react";
+import Link from "@/components/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   DashboardSquare01Icon,

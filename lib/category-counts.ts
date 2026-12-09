@@ -1,5 +1,4 @@
-import "server-only";
-import { cacheLife } from "next/cache";
+import "@tanstack/react-start/server-only";
 import { listFacetCounts } from "@/lib/search/typesense";
 import { TYPESENSE_AVAILABLE } from "@/lib/typesense-required";
 import { CATEGORY_KEYS, type CategoryKey } from "@/convex/lib/categories";
@@ -23,9 +22,6 @@ import { CATEGORY_KEYS, type CategoryKey } from "@/convex/lib/categories";
 export async function loadCategoryCounts(): Promise<
   Record<CategoryKey, number>
 > {
-  "use cache";
-  cacheLife("days");
-
   // Zeroes when the engine is absent. The production case throws at module
   // scope in lib/typesense-required.ts, which nothing here can catch.
   if (!TYPESENSE_AVAILABLE) {

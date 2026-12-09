@@ -1,5 +1,5 @@
-import "server-only";
-import { fetchAction } from "convex/nextjs";
+import "@tanstack/react-start/server-only";
+import { fetchAction } from "@/lib/convex-server";
 import { ConvexError } from "convex/values";
 import { api } from "@/convex/_generated/api";
 import type { AnalyzeRepoResult } from "@/convex/recommendations";

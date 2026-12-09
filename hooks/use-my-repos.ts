@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useConvex, useConvexAuth } from "convex/react";
 import { ConvexError } from "convex/values";
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@clerk/react";
 import { api } from "@/convex/_generated/api";
 import type { ListMyReposResult, MyRepo } from "@/convex/githubAccount";
 import { useUserPlan } from "@/hooks/use-user-plan";

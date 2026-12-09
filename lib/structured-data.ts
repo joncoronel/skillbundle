@@ -1,14 +1,9 @@
-import "server-only";
 import { SITE_URL } from "./site-url";
 import { skillHref, sourceHref, ownerHref } from "./skill-urls";
 import { sourceOwner } from "./seo";
 
 /**
  * schema.org graphs for the catalog pages. Rendered by `components/json-ld.tsx`.
- *
- * `server-only` because `SITE_URL` is — see the note on that module for why an
- * accidental client import would silently resolve every `@id` here to
- * localhost.
  *
  * ── Absolute URLs, always ─────────────────────────────────────────────────
  *

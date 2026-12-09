@@ -1,6 +1,6 @@
 "use client";
 
-import { useSignIn, useSignUp } from "@clerk/nextjs";
+import { useSignIn, useSignUp } from "@clerk/react";
 import { Button } from "@/components/ui/cubby-ui/button";
 import { getSafeRedirectUrl, oauthProviderLabel } from "./shared";
 

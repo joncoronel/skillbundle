@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import Link from "@/components/link";
+import { useLocation } from "@tanstack/react-router";
 import { Button } from "@/components/ui/cubby-ui/button";
 
 export default function NotFound() {
-  const pathname = usePathname();
+  const pathname = useLocation({ select: (l) => l.pathname });
 
   return (
     <div className="mx-auto max-w-2xl px-4 pt-24 pb-24">

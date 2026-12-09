@@ -1,5 +1,4 @@
-import "server-only";
-import { cacheLife } from "next/cache";
+import "@tanstack/react-start/server-only";
 import { searchSkills } from "@/lib/search/typesense";
 import type { SkillHit } from "@/lib/search/typesense";
 import type { SkillData } from "@/components/skill-card";
@@ -100,9 +99,6 @@ function toSkillData(hit: SkillHit): SkillData {
 }
 
 export async function loadCategorySkills(category: CategoryKey) {
-  "use cache";
-  cacheLife("days");
-
   if (!TYPESENSE_AVAILABLE) {
     console.warn("[category-skills] Typesense not configured; no skills.");
     return { found: 0, skills: [] as SkillData[] };

@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useConvexAuth, useMutation } from "convex/react";
 import { useSetAtom } from "jotai";
-import { useRouter } from "next/navigation";
+import { useNavigate } from "@tanstack/react-router";
 import { api } from "@/convex/_generated/api";
 import { toast } from "@/components/ui/cubby-ui/toast/toast";
 import { useHydrated } from "@/hooks/use-hydrated";
@@ -31,7 +31,7 @@ export function LocalBundleImporter() {
   const importBundles = useMutation(api.bundles.importLocalBundles);
   const { removeMany } = useLocalBundleActions();
   const setSettled = useSetAtom(importSettledAtom);
-  const router = useRouter();
+  const navigate = useNavigate();
   const started = useRef(false);
 
   useEffect(() => {
@@ -89,7 +89,8 @@ export function LocalBundleImporter() {
       if (here.pathname === "/bundle/local") {
         const id = here.searchParams.get("id");
         const moved = imported.find((i) => bundles[i.index].id === id);
-        if (moved) router.replace(`/bundle/${moved.urlId}`);
+        if (moved)
+          void navigate({ href: `/bundle/${moved.urlId}`, replace: true });
       }
     }
 
@@ -111,7 +112,7 @@ export function LocalBundleImporter() {
     importBundles,
     removeMany,
     setSettled,
-    router,
+    navigate,
   ]);
 
   return null;

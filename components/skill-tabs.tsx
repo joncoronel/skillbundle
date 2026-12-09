@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useSelectedLayoutSegment } from "next/navigation";
+import Link from "@/components/link";
+import { useLocation } from "@tanstack/react-router";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/cubby-ui/tabs";
 import { cn } from "@/lib/utils";
 import { skillTabHref } from "@/lib/skill-urls";
@@ -18,22 +18,15 @@ import { skillTabHref } from "@/lib/skill-urls";
  * with two deliberate departures from the usual composition:
  *
  *   - Each trigger renders as a `<Link>` (`nativeButton={false}`), so a click
- *     is a real navigation the router prefetches. `value` is controlled by
- *     `useSelectedLayoutSegment()` — the child segment mounted under the skill
- *     layout, `null` on Overview — so the indicator slides when the ROUTE
- *     changes, not when Base UI thinks a tab was picked. `activateOnFocus` is
- *     off for the same reason: arrow keys move focus between the links, Enter
- *     follows one, and Base UI never activates a tab the router hasn't.
+ *     is a real navigation the router preloads. `value` is controlled by the
+ *     current path's last segment (`history`, `stats`, … or the skill itself
+ *     on Overview), so the indicator slides when the ROUTE changes, not when
+ *     Base UI thinks a tab was picked. `activateOnFocus` is off for the same
+ *     reason: arrow keys move focus between the links, Enter follows one, and
+ *     Base UI never activates a tab the router hasn't.
  *   - There are no `TabsPanels`, and no entrance on the content. The panel is
  *     whatever page the router renders below, arriving through its own
- *     `loading.tsx`; a fade on top of that was tried and cut.
- *
- * Neither input is URL data read on the client: `base` comes from the server
- * (the masthead that awaits `params` inside the layout's Suspense boundary),
- * and the selected segment is router tree state. It used to read
- * `usePathname()`, which tripped Next's instant validation in dev — a pathname
- * is only known at runtime, so a Client Component reading it outside
- * `<Suspense>` is a blocking route.
+ *     `pendingComponent`; a fade on top of that was tried and cut.
  */
 const SKILL_TABS = [
   { slug: "overview", label: "Overview" },
@@ -59,10 +52,10 @@ const ALL_TABS = [...SKILL_TABS, COPIES_TAB];
 
 type SkillTabSlug = (typeof ALL_TABS)[number]["slug"];
 
-/** The active tab for a selected layout segment: a known slug, else Overview,
- *  whose segment never matches one. */
-function activeSkillTab(segment: string | null): SkillTabSlug {
-  return ALL_TABS.find((t) => t.slug === segment)?.slug ?? "overview";
+/** The active tab for the path's last segment: a tab slug, else Overview (on
+ *  Overview the last segment is the skill id). */
+function activeSkillTab(lastSegment: string): SkillTabSlug {
+  return ALL_TABS.find((t) => t.slug === lastSegment)?.slug ?? "overview";
 }
 
 export function SkillTabs({
@@ -76,7 +69,11 @@ export function SkillTabs({
   hasCopies: boolean;
   className?: string;
 }) {
-  const active = activeSkillTab(useSelectedLayoutSegment());
+  const active = activeSkillTab(
+    useLocation({
+      select: (l) => l.pathname.split("/").filter(Boolean).at(-1) ?? "",
+    }),
+  );
   const tabs = hasCopies ? ALL_TABS : SKILL_TABS;
 
   return (

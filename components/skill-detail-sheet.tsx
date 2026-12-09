@@ -1,8 +1,8 @@
 "use client";
 
-import { createContext, use, useMemo } from "react";
-import Link from "next/link";
-import dynamic from "next/dynamic";
+import { createContext, lazy, Suspense, use, useMemo } from "react";
+import { ClientOnly } from "@tanstack/react-router";
+import Link from "@/components/link";
 import { useQuery } from "@tanstack/react-query";
 import { convexQuery } from "@convex-dev/react-query";
 import { LabeledSection } from "@/components/labeled-section";
@@ -41,23 +41,24 @@ import { SkillAuditSection } from "@/components/skill-audit-section";
 import { skillHref } from "@/lib/skill-urls";
 
 // Streamdown + shiki are heavy and only render after the user opens a sheet,
-// so keep them out of the discovery list's initial JS payload.
-const MarkdownContent = dynamic(
-  () =>
-    import("@/components/markdown-content").then((m) => ({
-      default: m.MarkdownContent,
-    })),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="space-y-3">
-        <Skeleton className="h-4 w-3/4" />
-        <Skeleton className="h-4 w-full" />
-        <Skeleton className="h-4 w-5/6" />
-      </div>
-    ),
-  },
+// so keep them out of the discovery list's initial JS payload, and off the
+// server: a sheet opened from the URL shows the skeleton in the server render
+// (<ClientOnly>) and loads the renderer in the browser.
+const MarkdownContent = lazy(() =>
+  import("@/components/markdown-content").then((m) => ({
+    default: m.MarkdownContent,
+  })),
 );
+
+function MarkdownSkeleton() {
+  return (
+    <div className="space-y-3">
+      <Skeleton className="h-4 w-3/4" />
+      <Skeleton className="h-4 w-full" />
+      <Skeleton className="h-4 w-5/6" />
+    </div>
+  );
+}
 
 export type SkillDetailHandle = ReturnType<typeof createSheetHandle<SkillData>>;
 
@@ -271,9 +272,13 @@ function SkillDetailBody({ skill }: { skill: SkillData }) {
       />
       {content && (
         <LabeledSection label="Documentation" as="h3">
-          <MarkdownContent baseUrl={baseUrl} surface="card">
-            {content}
-          </MarkdownContent>
+          <ClientOnly fallback={<MarkdownSkeleton />}>
+            <Suspense fallback={<MarkdownSkeleton />}>
+              <MarkdownContent baseUrl={baseUrl} surface="card">
+                {content}
+              </MarkdownContent>
+            </Suspense>
+          </ClientOnly>
         </LabeledSection>
       )}
       {!content && !skill.description && (

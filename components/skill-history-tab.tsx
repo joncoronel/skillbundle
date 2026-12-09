@@ -1,50 +1,18 @@
-import "server-only";
-import { notFound } from "next/navigation";
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
 import { SkillSection } from "@/components/skill-section";
 import { SkillHistory } from "@/components/skill-history";
 import { SkillTabEmpty } from "@/components/skill-tab-empty";
 import { BundleToggleButton } from "@/components/bundle-toggle-button";
-import { loadSkill, loadSkillRelations } from "@/lib/skill-cache";
+import type { loadSkillRelations } from "@/lib/skill-cache";
 
 /**
- * The History tab's body. The timeline itself is unchanged from when it was a
- * section of the overview (components/skill-history.tsx, including its
- * `id="history"` anchor, which the e2e history spec selects by); what changed
- * is the address — a SKILL.md runs to tens of KB, so as an inline section the
- * timeline and the document were always fighting for the same column. As a tab
- * it gets the full reading measure and its own URL to link to.
- *
- * Data comes through the same `'use cache'` loaders as the Overview, so this
- * tab shares the Overview's cache entries rather than adding its own.
- */
-export async function SkillHistoryTab({
-  source,
-  skillId,
-}: {
-  source: string;
-  skillId: string;
-}) {
-  const [skill, relations] = await Promise.all([
-    loadSkill(source, skillId),
-    loadSkillRelations(source, skillId),
-  ]);
-  if (!skill) notFound();
-
-  return (
-    <SkillHistoryTabView
-      source={source}
-      skillId={skillId}
-      name={skill.name}
-      versions={relations.versions}
-    />
-  );
-}
-
-/**
- * The History tab given its data. Split from `SkillHistoryTab` so the
- * TanStack Start route (src/routes, migration branch) renders the same markup
- * from its loader data.
+ * The History tab's body, given its data (src/lib/skill-routes.tsx loads it).
+ * The timeline itself is unchanged from when it was a section of the overview
+ * (components/skill-history.tsx, including its `id="history"` anchor, which
+ * the e2e history spec selects by); what changed is the address — a SKILL.md
+ * runs to tens of KB, so as an inline section the timeline and the document
+ * were always fighting for the same column. As a tab it gets the full reading
+ * measure and its own URL to link to.
  */
 export function SkillHistoryTabView({
   source,

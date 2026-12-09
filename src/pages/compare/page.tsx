@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata } from "~/lib/page-metadata";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
 import { CompareContent } from "./compare-content";

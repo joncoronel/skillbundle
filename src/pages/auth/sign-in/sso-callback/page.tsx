@@ -1,4 +1,4 @@
-import { AuthenticateWithRedirectCallback } from "@clerk/nextjs";
+import { AuthenticateWithRedirectCallback } from "@clerk/react";
 import { AuthFrame, AuthPendingBody } from "@/components/auth/auth-frame";
 
 export default function SignInSSOCallbackPage() {

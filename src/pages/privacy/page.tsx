@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
-import Link from "next/link";
+import type { Metadata } from "~/lib/page-metadata";
+import Link from "@/components/link";
 import { LegalDocument, LegalSection } from "@/components/legal-document";
 import { OPERATOR, SUBPROCESSORS, SUPPORT_EMAIL } from "@/lib/legal";
 import { SITE_OG_IMAGE } from "@/lib/og/theme";

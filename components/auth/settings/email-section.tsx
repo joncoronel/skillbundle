@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { useUser, useReverification } from "@clerk/nextjs";
-import { isReverificationCancelledError } from "@clerk/nextjs/errors";
+import { useUser, useReverification } from "@clerk/react";
+import { isReverificationCancelledError } from "@clerk/react/errors";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Add01Icon, MoreHorizontalIcon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/cubby-ui/button";

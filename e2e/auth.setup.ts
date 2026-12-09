@@ -33,7 +33,7 @@ const TEST_EMAIL =
 
 setup("authenticate", async ({ page }) => {
   const secretKey = process.env.CLERK_SECRET_KEY;
-  const publishableKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
+  const publishableKey = process.env.VITE_CLERK_PUBLISHABLE_KEY;
 
   setup.skip(
     !secretKey || !publishableKey,

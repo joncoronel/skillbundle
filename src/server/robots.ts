@@ -1,4 +1,3 @@
-import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/site-url";
 import { SKILL_TAB_IDS } from "@/lib/skill-urls";
 
@@ -125,7 +124,21 @@ const DISALLOW = [
  * Console) but honoured by Bing and Yandex, so this throttles the secondary
  * crawlers without costing anything in Google.
  */
-export default function robots(): MetadataRoute.Robots {
+/** One group of robots.txt rules. */
+export type RobotsRule = {
+  userAgent?: string | string[];
+  allow?: string | string[];
+  disallow?: string | string[];
+  crawlDelay?: number;
+};
+
+export type RobotsConfig = {
+  rules: RobotsRule | RobotsRule[];
+  sitemap?: string | string[];
+  host?: string;
+};
+
+export default function robots(): RobotsConfig {
   return {
     rules: [
       {

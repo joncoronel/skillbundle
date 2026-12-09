@@ -8,12 +8,14 @@ import {
 import { convexToJson, jsonToConvex } from "convex/values";
 import type { Preloaded } from "convex/react";
 
-// `convex/nextjs` reads over HTTP. Same here, without Next's fetch options.
+// Convex reads from server code (server functions, loaders, OG images), over
+// HTTP with one shared ConvexHttpClient. The function names and shapes
+// follow Convex's `convex/nextjs` helpers, which this replaced.
 //
-// Never authenticated: a `{ token }` option is ignored. The Start app never
-// reads a session on the server (pages are cached for everyone), so every
-// server read is what a signed-out visitor may see. Signed-in data loads in
-// the browser, where Convex has the Clerk token.
+// Never authenticated: a `{ token }` option is ignored. The server never
+// reads a session (pages are cached for everyone), so every server read is
+// what a signed-out visitor may see. Signed-in data loads in the browser,
+// where Convex has the Clerk token. See docs/architecture.md §3.
 
 let client: ConvexHttpClient | undefined;
 function convex() {
@@ -37,7 +39,7 @@ export function fetchAction<A extends FunctionReference<"action">>(
   return convex().action(action, ...(args as [A["_args"]]));
 }
 
-/** As convex/nextjs: the query's result, packed for `usePreloadedQuery`. */
+/** The query's result, packed for `usePreloadedQuery`. */
 export async function preloadQuery<Q extends FunctionReference<"query">>(
   query: Q,
   ...args: ArgsAndOptions<Q, object>
@@ -50,7 +52,7 @@ export async function preloadQuery<Q extends FunctionReference<"query">>(
   } as Preloaded<Q>;
 }
 
-/** As convex/nextjs: the value inside a preloaded query, for server code. */
+/** The value inside a preloaded query, for server code. */
 export function preloadedQueryResult<Q extends FunctionReference<"query">>(
   preloaded: Preloaded<Q>,
 ): FunctionReturnType<Q> {

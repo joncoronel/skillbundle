@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { ConvexError } from "convex/values";
-import { useRouter } from "next/navigation";
+import { useNavigate } from "@tanstack/react-router";
 import { api } from "@/convex/_generated/api";
 import {
   Dialog,
@@ -46,7 +46,7 @@ export function SaveBundleDialog({ handle }: SaveBundleDialogProps) {
   const selectedSkills = useSelectedSkills();
   const { clearAll } = useBundleActions();
   const createBundle = useMutation(api.bundles.createBundle);
-  const router = useRouter();
+  const navigate = useNavigate();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [saving, setSaving] = useState(false);
@@ -98,7 +98,7 @@ export function SaveBundleDialog({ handle }: SaveBundleDialogProps) {
     setName("");
     setDescription("");
     handle.close();
-    router.push(href);
+    void navigate({ href: href });
   }
 
   async function handleSave() {

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { instant, isStart } from "./instant";
+import { instant } from "./instant";
 import {
   BUNDLE_ID,
   GITHUB_ORG_PATH,
@@ -11,23 +11,17 @@ import {
 /**
  * Instant-navigation guards.
  *
- * `instant(page, fn)` pauses the navigation at its static shell for the
- * duration of `fn`, so anything asserted *inside* the callback must have been
- * available without waiting on the network. Anything asserted *after* the
- * callback is allowed to stream in.
+ * `instant(page, fn)` holds every route-data request (server functions) for
+ * the duration of `fn` (see e2e/instant.ts), so anything asserted *inside* the
+ * callback must have been available without waiting on route data. Anything
+ * asserted *after* the callback is allowed to stream in.
  *
- * Two rules the helper imposes, both load-bearing:
+ * On a client navigation, `waitForURL` before asserting. Assertions on
+ * shared selectors (`h1`, column headers) would otherwise match the *source*
+ * page and pass for the wrong reason.
  *
- * 1. Pass `{ baseURL }` when `page.goto()` is the first navigation of a test —
- *    the helper needs an origin to scope its cookie to before the document is
- *    requested.
- * 2. On a client navigation, `waitForURL` before asserting. Assertions on
- *    shared selectors (`h1`, column headers) would otherwise match the
- *    *source* page and pass for the wrong reason.
- *
- * These run against a production build, not `next dev` — Next does no
- * prefetching in dev, so there would be no prefetched shell to pause at. See
- * `webServer` in playwright.config.ts.
+ * These run against the staging build served by `vite preview`, not the dev
+ * server. See `webServer` in playwright.config.ts.
  *
  * Selector note: this app's cubby-ui `Button render={<Link/>}` pattern produces
  * elements with role=button that navigate like links. Nav items and the skill
@@ -35,8 +29,6 @@ import {
  * are real anchors. Assertions below reflect the actual accessibility tree, not
  * what the JSX looks like.
  */
-
-const baseURL = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3100";
 
 /**
  * Generous timeout for assertions made *inside* an `instant()` scope.
@@ -60,71 +52,55 @@ const SHELL_TIMEOUT = 15_000;
  * Only the CLIENT-NAVIGATION spec needs this. The hub's shell test asserts
  * tiles that render at zero, so it runs either way.
  */
-const TYPESENSE_CONFIGURED = Boolean(process.env.NEXT_PUBLIC_TYPESENSE_HOST);
+const TYPESENSE_CONFIGURED = Boolean(process.env.VITE_TYPESENSE_HOST);
 
 test.describe("initial load", () => {
   test("/ serves its hero in the shell", async ({ page }) => {
-    await instant(
-      page,
-      async () => {
-        await page.goto("/");
-        // The Suspense fallback renders the real default no-params state
-        // (see docs/architecture.md §2), so the hero is prerendered HTML
-        // rather than a skeleton.
-        await expect(page.locator("h1")).toContainText(
-          "Find the right skills. Stay on top of them.",
-        );
-      },
-      { baseURL },
-    );
+    await instant(page, async () => {
+      await page.goto("/");
+      // The Suspense fallback renders the real default no-params state
+      // (see docs/architecture.md §2), so the hero is prerendered HTML
+      // rather than a skeleton.
+      await expect(page.locator("h1")).toContainText(
+        "Find the right skills. Stay on top of them.",
+      );
+    });
   });
 
   test("/compare serves its header in the shell", async ({ page }) => {
-    await instant(
-      page,
-      async () => {
-        await page.goto("/compare");
-        await expect(page.locator("h1")).toContainText("Compare.");
-        await expect(
-          page.getByText("Installs, rank, audits, and docs side by side"),
-        ).toBeVisible();
-      },
-      { baseURL },
-    );
+    await instant(page, async () => {
+      await page.goto("/compare");
+      await expect(page.locator("h1")).toContainText("Compare.");
+      await expect(
+        page.getByText("Installs, rank, audits, and docs side by side"),
+      ).toBeVisible();
+    });
   });
 
   test("/dashboard serves its masthead in the shell", async ({ page }) => {
     // Public since signed-out bundles live in the browser. The shell holds no
     // user data either way; the masthead is what must not wait on auth.
-    await instant(
-      page,
-      async () => {
-        await page.goto("/dashboard");
-        await expect(page.locator("h1")).toContainText("Your setup.");
-      },
-      { baseURL },
-    );
+    await instant(page, async () => {
+      await page.goto("/dashboard");
+      await expect(page.locator("h1")).toContainText("Your setup.");
+    });
   });
 
   test("/official serves its header in the shell", async ({ page }) => {
-    await instant(
-      page,
-      async () => {
-        await page.goto("/official");
-        await expect(page.locator("h1")).toContainText("Official.");
-        await expect(
-          page.getByText("Skills published by the companies and organizations"),
-        ).toBeVisible();
-        // The publisher rows are in the shell too, not just the header:
-        // `loadCuratedOwners` is `'use cache'` with `cacheLife("days")`, and
-        // cached content whose `stale` is >= 5 minutes is included in the
-        // route's App Shell. So the whole list prerenders.
-        await expect(
-          page.getByRole("link", { name: /\d+ repos?\b/ }).first(),
-        ).toBeVisible();
-      },
-      { baseURL },
-    );
+    await instant(page, async () => {
+      await page.goto("/official");
+      await expect(page.locator("h1")).toContainText("Official.");
+      await expect(
+        page.getByText("Skills published by the companies and organizations"),
+      ).toBeVisible();
+      // The publisher rows are in the shell too, not just the header:
+      // `loadCuratedOwners` is `'use cache'` with `cacheLife("days")`, and
+      // cached content whose `stale` is >= 5 minutes is included in the
+      // route's App Shell. So the whole list prerenders.
+      await expect(
+        page.getByRole("link", { name: /\d+ repos?\b/ }).first(),
+      ).toBeVisible();
+    });
   });
 
   // /add and /pricing are fully static (`○`) today, so these pass trivially.
@@ -132,43 +108,33 @@ test.describe("initial load", () => {
   // Convex read or a cookie check to either page, it silently stops being
   // static and these start failing.
   test("/add serves its header in the shell", async ({ page }) => {
-    await instant(
-      page,
-      async () => {
-        await page.goto("/add");
-        await expect(page.locator("h1")).toContainText("Add a skill.");
-        await expect(
-          page.getByText("Paste its skills.sh link or its GitHub repo"),
-        ).toBeVisible();
-        // The page's own content, not just its header. The two assertions above
-        // predate the redesign and cover the one part that never had a reason
-        // to leave the shell, so they would stay green if the entry preview or
-        // the outcomes list were moved behind a hydration flag.
-        await expect(page.getByText("appears here as you paste")).toBeVisible();
-        await expect(
-          page.getByText("On skills.sh", { exact: true }),
-        ).toBeVisible();
-      },
-      { baseURL },
-    );
+    await instant(page, async () => {
+      await page.goto("/add");
+      await expect(page.locator("h1")).toContainText("Add a skill.");
+      await expect(
+        page.getByText("Paste its skills.sh link or its GitHub repo"),
+      ).toBeVisible();
+      // The page's own content, not just its header. The two assertions above
+      // predate the redesign and cover the one part that never had a reason
+      // to leave the shell, so they would stay green if the entry preview or
+      // the outcomes list were moved behind a hydration flag.
+      await expect(page.getByText("appears here as you paste")).toBeVisible();
+      await expect(
+        page.getByText("On skills.sh", { exact: true }),
+      ).toBeVisible();
+    });
   });
 
   test("/pricing serves its header and plans in the shell", async ({
     page,
   }) => {
-    await instant(
-      page,
-      async () => {
-        await page.goto("/pricing");
-        await expect(page.locator("h1")).toContainText(
-          "Watch for free. Pay for scale.",
-        );
-        await expect(
-          page.getByText("security warnings included"),
-        ).toBeVisible();
-      },
-      { baseURL },
-    );
+    await instant(page, async () => {
+      await page.goto("/pricing");
+      await expect(page.locator("h1")).toContainText(
+        "Watch for free. Pay for scale.",
+      );
+      await expect(page.getByText("security warnings included")).toBeVisible();
+    });
   });
 
   test("/skills serves its header and tiles in the shell", async ({ page }) => {
@@ -176,53 +142,43 @@ test.describe("initial load", () => {
     // the h1 and the Frontend tile are there either way. This is the only new
     // route whose grid sits behind a Suspense boundary, so it is the one most
     // worth guarding against a regression into blocking.
-    await instant(
-      page,
-      async () => {
-        await page.goto("/skills");
-        await expect(page.locator("h1")).toContainText("Skills by category");
-        // The tiles too, not just the header. `loadCategoryCounts` is
-        // `'use cache'` with `cacheLife("days")`, and cached content whose
-        // `stale` is >= 5 minutes lands in the App Shell — the same reason
-        // /official's publisher rows are asserted above. If someone makes the
-        // counts request-time, this goes red.
-        await expect(
-          page.getByRole("link", { name: /^Frontend/ }),
-        ).toBeVisible();
-      },
-      { baseURL },
-    );
+    await instant(page, async () => {
+      await page.goto("/skills");
+      await expect(page.locator("h1")).toContainText("Skills by category");
+      // The tiles too, not just the header. `loadCategoryCounts` is
+      // `'use cache'` with `cacheLife("days")`, and cached content whose
+      // `stale` is >= 5 minutes lands in the App Shell — the same reason
+      // /official's publisher rows are asserted above. If someone makes the
+      // counts request-time, this goes red.
+      await expect(page.getByRole("link", { name: /^Frontend/ })).toBeVisible();
+    });
   });
 
   test("skill detail serves title and actions in the shell", async ({
     page,
   }) => {
-    await instant(
-      page,
-      async () => {
-        await page.goto(GITHUB_SKILL_PATH);
-        // The shell this route has: the masthead skeleton (which draws the
-        // tab strip's labels as real text) plus the Overview segment's
-        // `loading.tsx`. The masthead's breadcrumb, h1 and tab hrefs are URL
-        // data behind their Suspense boundary, so they are NOT asserted —
-        // an earlier version of this test asserted the h1 and silently
-        // depended on GITHUB_SKILL_PATH being the representative param
-        // `generateStaticParams` picked. It would have gone red on a healthy
-        // route the day the catalog shifted.
-        //
-        // Both strings are unique to the Overview segment's skeleton: the
-        // "Documentation" heading and its "SKILL.md" meta. The tab labels
-        // are deliberately NOT asserted here; they come from the masthead
-        // skeleton, which renders whether or not this segment's shell does.
-        await expect(
-          page.locator("*:visible", { hasText: /^Documentation$/ }).first(),
-        ).toBeVisible();
-        await expect(
-          page.locator("*:visible", { hasText: /^SKILL\.md$/ }).first(),
-        ).toBeVisible();
-      },
-      { baseURL },
-    );
+    await instant(page, async () => {
+      await page.goto(GITHUB_SKILL_PATH);
+      // The shell this route has: the masthead skeleton (which draws the
+      // tab strip's labels as real text) plus the Overview segment's
+      // `loading.tsx`. The masthead's breadcrumb, h1 and tab hrefs are URL
+      // data behind their Suspense boundary, so they are NOT asserted —
+      // an earlier version of this test asserted the h1 and silently
+      // depended on GITHUB_SKILL_PATH being the representative param
+      // `generateStaticParams` picked. It would have gone red on a healthy
+      // route the day the catalog shifted.
+      //
+      // Both strings are unique to the Overview segment's skeleton: the
+      // "Documentation" heading and its "SKILL.md" meta. The tab labels
+      // are deliberately NOT asserted here; they come from the masthead
+      // skeleton, which renders whether or not this segment's shell does.
+      await expect(
+        page.locator("*:visible", { hasText: /^Documentation$/ }).first(),
+      ).toBeVisible();
+      await expect(
+        page.locator("*:visible", { hasText: /^SKILL\.md$/ }).first(),
+      ).toBeVisible();
+    });
   });
 
   test("skill history tab serves its section server-rendered", async ({
@@ -248,42 +204,34 @@ test.describe("initial load", () => {
   test("org listing serves its column headers in the shell", async ({
     page,
   }) => {
-    await instant(
-      page,
-      async () => {
-        await page.goto(GITHUB_ORG_PATH);
-        // Deliberately NOT asserting the <h1>: it renders `{org}` from
-        // `await params`, which is URL data and so cannot live in this
-        // route's shared App Shell. The column headers appear in both
-        // OrgListSkeleton and the real list, so they are genuine shell
-        // content and survive a shared-shell prefetch.
-        // NOT asserting an absent <h1> here, even though this route's header
-        // skeleton has none. GITHUB_ORG_PATH is the pinned representative, so
-        // Next prerendered this exact URL and a direct load serves that
-        // prerender — params resolved and all. The shared App Shell is only
-        // what a *client* navigation commits, which is where the shell tripwire
-        // lives (see the client-navigation block below).
-        await expect(page.getByText("Source", { exact: true })).toBeVisible();
-        await expect(page.getByText("Installs", { exact: true })).toBeVisible();
-      },
-      { baseURL },
-    );
+    await instant(page, async () => {
+      await page.goto(GITHUB_ORG_PATH);
+      // Deliberately NOT asserting the <h1>: it renders `{org}` from
+      // `await params`, which is URL data and so cannot live in this
+      // route's shared App Shell. The column headers appear in both
+      // OrgListSkeleton and the real list, so they are genuine shell
+      // content and survive a shared-shell prefetch.
+      // NOT asserting an absent <h1> here, even though this route's header
+      // skeleton has none. GITHUB_ORG_PATH is the pinned representative, so
+      // Next prerendered this exact URL and a direct load serves that
+      // prerender — params resolved and all. The shared App Shell is only
+      // what a *client* navigation commits, which is where the shell tripwire
+      // lives (see the client-navigation block below).
+      await expect(page.getByText("Source", { exact: true })).toBeVisible();
+      await expect(page.getByText("Installs", { exact: true })).toBeVisible();
+    });
   });
 
   test("source listing serves its column headers in the shell", async ({
     page,
   }) => {
-    await instant(
-      page,
-      async () => {
-        await page.goto(WELL_KNOWN_SOURCE_PATH);
-        // "Skill", not "Source" — this route's header differs from `/[org]`'s,
-        // which is exactly why the org guards do not cover it.
-        await expect(page.getByText("Skill", { exact: true })).toBeVisible();
-        await expect(page.getByText("Installs", { exact: true })).toBeVisible();
-      },
-      { baseURL },
-    );
+    await instant(page, async () => {
+      await page.goto(WELL_KNOWN_SOURCE_PATH);
+      // "Skill", not "Source" — this route's header differs from `/[org]`'s,
+      // which is exactly why the org guards do not cover it.
+      await expect(page.getByText("Skill", { exact: true })).toBeVisible();
+      await expect(page.getByText("Installs", { exact: true })).toBeVisible();
+    });
   });
 });
 
@@ -439,7 +387,7 @@ test.describe("client navigation", () => {
   test("/skills -> a category commits its shell instantly", async ({
     page,
   }) => {
-    test.skip(!TYPESENSE_CONFIGURED, "NEXT_PUBLIC_TYPESENSE_HOST not set");
+    test.skip(!TYPESENSE_CONFIGURED, "VITE_TYPESENSE_HOST not set");
     await page.goto("/skills");
 
     // Discovered, not pinned: click a real tile so the test follows the user
@@ -519,43 +467,15 @@ test.describe("bundle route", () => {
   test("public bundle commits a shell before its data", async ({ page }) => {
     test.skip(!BUNDLE_ID, "E2E_BUNDLE_ID not set");
 
-    if (isStart) {
-      // On Start the Worker renders a public bundle on the server with the
-      // bundle in it (src/server/bundle-page.ts), so the first HTML already
-      // holds its heading: there is no skeleton stage to see. Held server
-      // functions prove it needed no client fetch to get there.
-      await instant(
-        page,
-        async () => {
-          await page.goto(`/bundle/${BUNDLE_ID}`);
-          await expect(page.locator("h1")).toBeVisible({
-            timeout: SHELL_TIMEOUT,
-          });
-        },
-        { baseURL },
-      );
-      return;
-    }
-
-    await instant(
-      page,
-      async () => {
-        await page.goto(`/bundle/${BUNDLE_ID}`);
-        // Something `loading.tsx` itself draws. The brand link used to stand
-        // here, but `AppHeader` renders it on every route from the layout, so
-        // it was visible whether or not this route committed a shell of its
-        // own — it proved nothing.
-        await expect(
-          page.locator('[data-slot="skeleton"]').first(),
-        ).toBeVisible();
-        // The bundle's own name is Convex data behind the boundary, so it
-        // must not be in the shell.
-        await expect(page.locator("h1")).toHaveCount(0);
-      },
-      { baseURL },
-    );
-
-    // ...and it must arrive once the request-time render completes.
-    await expect(page.locator("h1")).toBeVisible();
+    // The Worker renders a public bundle on the server with the bundle in
+    // it (src/server/bundle-page.ts), so the first HTML already holds its
+    // heading: there is no skeleton stage to see. Held server functions prove
+    // it needed no client fetch to get there.
+    await instant(page, async () => {
+      await page.goto(`/bundle/${BUNDLE_ID}`);
+      await expect(page.locator("h1")).toBeVisible({
+        timeout: SHELL_TIMEOUT,
+      });
+    });
   });
 });

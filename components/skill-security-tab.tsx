@@ -1,5 +1,3 @@
-import "server-only";
-import { notFound } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/cubby-ui/button";
@@ -11,7 +9,7 @@ import {
   AuditReportList,
   worstAuditStatus,
 } from "@/components/skill-audit-section";
-import { loadAudits, loadSkill } from "@/lib/skill-cache";
+import type { loadAudits } from "@/lib/skill-cache";
 import { formatDate } from "@/lib/utils";
 import { externalSkillUrl } from "@/lib/skill-urls";
 
@@ -27,31 +25,9 @@ import { externalSkillUrl } from "@/lib/skill-urls";
  * itself the answer a maintainer came for. The empty state says which of the
  * two reasons applies: the partners have not got to it, or they cannot,
  * because the skill is not on skills.sh at all.
+ *
+ * Given its data; src/lib/skill-routes.tsx loads it.
  */
-export async function SkillSecurityTab({
-  source,
-  skillId,
-}: {
-  source: string;
-  skillId: string;
-}) {
-  const [skill, audits] = await Promise.all([
-    loadSkill(source, skillId),
-    loadAudits(source, skillId),
-  ]);
-  if (!skill) notFound();
-
-  return (
-    <SkillSecurityTabView
-      source={source}
-      skillId={skillId}
-      isGitHubOnly={skill.isGitHubOnly ?? false}
-      audits={audits}
-    />
-  );
-}
-
-/** The Security tab given its data; shared with the TanStack Start route. */
 export function SkillSecurityTabView({
   source,
   skillId,

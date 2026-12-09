@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { useLocation } from "@tanstack/react-router";
 import { BundleBar } from "@/components/bundle-bar";
 
 // The bar belongs on every browse/discovery surface — anywhere a user can find
@@ -36,7 +36,7 @@ function isBrowseRoute(pathname: string): boolean {
  * Navigating to a reserved (non-browse) route unmounts it (state resets).
  */
 export function GlobalBundleBar() {
-  const pathname = usePathname();
+  const pathname = useLocation({ select: (l) => l.pathname });
   if (!isBrowseRoute(pathname)) return null;
   return <BundleBar />;
 }

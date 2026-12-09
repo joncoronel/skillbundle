@@ -5,9 +5,9 @@ import yogaWasm from "satori/yoga.wasm?module";
 import resvgWasm from "@resvg/resvg-wasm/index_bg.wasm?module";
 
 /**
- * `next/og`'s ImageResponse for the Start app, so lib/og/ (every card's
- * design) runs unchanged. Same pipeline as Next's: Satori lays the element out
- * as SVG, resvg turns that into a PNG.
+ * ImageResponse for the share images (lib/og/ holds every card's design):
+ * Satori lays the element out as SVG, resvg turns that into a PNG. Same API
+ * and pipeline as Next's `next/og`, which the cards were first built on.
  *
  * Workers can't compile WebAssembly from bytes at runtime, which is how
  * Satori's default build and `@vercel/og` load theirs. So this uses Satori's
@@ -15,8 +15,8 @@ import resvgWasm from "@resvg/resvg-wasm/index_bg.wasm?module";
  * compiled modules (`.wasm?module`), the documented Workers way. They are
  * initialised once per isolate, on the first render.
  *
- * Satori is pinned to 0.29.0, the version next/og bundles (@vercel/og
- * 1.0.1), so cards render as they do on Next. Newer standalone builds also
+ * Satori is pinned to 0.29.0, the version next/og bundled (@vercel/og
+ * 1.0.1), so cards render as they did on Next. Newer standalone builds also
  * read `self.location.href` on load, which Workers don't have.
  *
  * Covers what lib/og/ uses: width, height, fonts, headers and status. No

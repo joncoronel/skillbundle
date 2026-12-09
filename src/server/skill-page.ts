@@ -79,11 +79,16 @@ export type SkillPageData = NonNullable<
 >;
 
 /**
- * `loadStars` from components/skill-detail-page.tsx. `null` means no repo (a
- * well-known source), which is permanent; `"failed"` means GitHub didn't
- * answer (rate limit, 5xx, network), which the page caches only briefly.
- * `isSafeSkillRef` above rejects dot segments, which encodeURIComponent would
- * leave alone.
+ * GitHub star count for the repo behind a skill, fetched only for skills
+ * someone views (as part of the page, which Workers Cache then keeps for a
+ * week). Set GITHUB_TOKEN to lift GitHub's 60/hr unauthenticated limit to
+ * 5000/hr.
+ *
+ * `null` means no repo (a well-known source), which is permanent; `"failed"`
+ * means GitHub didn't answer (rate limit, 5xx, network), which the page
+ * caches only for an hour so the stars come back soon. `isSafeSkillRef` above
+ * rejects dot segments, which encodeURIComponent would leave alone, so the
+ * request can't climb out of `/repos/`.
  */
 async function loadStars(source: string): Promise<number | null | "failed"> {
   if (!source.includes("/")) return null;

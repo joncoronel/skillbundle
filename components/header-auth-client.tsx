@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useAuth } from "@clerk/nextjs";
+import Link from "@/components/link";
+import { useAuth } from "@clerk/react";
 import { UserMenu } from "@/components/auth/user-menu";
 import { Button } from "@/components/ui/cubby-ui/button";
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";

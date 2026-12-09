@@ -1,9 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { useSignIn } from "@clerk/nextjs";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useSignIn } from "@clerk/react";
+import Link from "@/components/link";
+import { useNavigate } from "@tanstack/react-router";
 import { Input } from "@/components/ui/cubby-ui/input";
 import { useResendTimer } from "@/hooks/use-resend-timer";
 import { track } from "@/lib/analytics";
@@ -40,7 +40,7 @@ export function SignInForm() {
   // sent — track it so the heading doesn't claim "we sent a code".
   const [sendFailed, setSendFailed] = React.useState(false);
   const { countdown, startTimer, resetTimer } = useResendTimer();
-  const router = useRouter();
+  const navigate = useNavigate();
 
   // Cache Components keeps this route mounted via React Activity on navigation,
   // which otherwise preserves input values and transient auth state between
@@ -80,7 +80,7 @@ export function SignInForm() {
         // email code first. Tracking at `submit` instead would count the second
         // kind before it succeeded.
         track("signin_completed");
-        navigateAfterAuth(router, decorateUrl);
+        navigateAfterAuth((href) => void navigate({ href }), decorateUrl);
       },
     });
   };

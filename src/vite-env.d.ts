@@ -14,9 +14,10 @@ interface ImportMetaEnv {
   readonly VITE_OPENPANEL_CLIENT_ID?: string;
   readonly VITE_POLAR_PRO_MONTHLY_PRODUCT_ID: string;
   readonly VITE_POLAR_PRO_YEARLY_PRODUCT_ID: string;
-  readonly VITE_TYPESENSE_HOST: string;
-  readonly VITE_TYPESENSE_SEARCH_KEY: string;
-  readonly VITE_TYPESENSE_COLLECTION: string;
+  // Empty outside production when search isn't configured (CI).
+  readonly VITE_TYPESENSE_HOST?: string;
+  readonly VITE_TYPESENSE_SEARCH_KEY?: string;
+  readonly VITE_TYPESENSE_COLLECTION?: string;
 }
 
 interface ImportMeta {

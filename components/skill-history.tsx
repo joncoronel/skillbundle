@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { SkillSection } from "@/components/skill-section";
 import { formatDate } from "@/lib/utils";
-import { SKILL_VERSION_LIMIT } from "@/lib/skill-cache";
+import { SKILL_VERSION_LIMIT } from "@/lib/skill-copies";
 import { HistoryRow, type VersionEntry } from "@/components/skill-history-row";
 
 /**

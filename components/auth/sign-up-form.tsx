@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { useSignUp, useAuth } from "@clerk/nextjs";
-import { useRouter } from "next/navigation";
+import { useSignUp, useAuth } from "@clerk/react";
+import { useNavigate } from "@tanstack/react-router";
 import { Input } from "@/components/ui/cubby-ui/input";
 import { useResendTimer } from "@/hooks/use-resend-timer";
 import { track } from "@/lib/analytics";
@@ -34,7 +34,7 @@ export function SignUpForm() {
   const [resendError, setResendError] = React.useState<string | null>(null);
   const [advancedToVerify, setAdvancedToVerify] = React.useState(false);
   const { countdown, startTimer, resetTimer } = useResendTimer();
-  const router = useRouter();
+  const navigate = useNavigate();
 
   const emailError = errors?.fields?.emailAddress;
   const passwordError = errors?.fields?.password;
@@ -110,7 +110,7 @@ export function SignUpForm() {
           // actually exist rather than forms that were submitted. The gap
           // between the two is the drop-off worth seeing.
           track("signup_completed");
-          navigateAfterAuth(router, decorateUrl);
+          navigateAfterAuth((href) => void navigate({ href }), decorateUrl);
         },
       });
     }

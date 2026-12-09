@@ -1,6 +1,6 @@
 // Carries the live release's JS/CSS/font files into the new build, so both
 // releases' files are served while a deploy switches over. Run between
-// `vite build` and `wrangler deploy` (pnpm start:deploy:staging, start:deploy:production).
+// `vite build` and `wrangler deploy` (pnpm deploy:staging, deploy:production).
 //
 // Why: for a while after a deploy, requests land on the old and the new
 // Worker version at random (measured Dec 8 2026). A page from one release can

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/link";
 import { Button } from "@/components/ui/cubby-ui/button";
 import { useErrorReport } from "@/hooks/use-error-report";
 

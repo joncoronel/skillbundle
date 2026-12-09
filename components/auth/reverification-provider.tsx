@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useUser, useSession } from "@clerk/nextjs";
+import { useUser, useSession } from "@clerk/react";
 import { Button } from "@/components/ui/cubby-ui/button";
 import {
   Dialog,

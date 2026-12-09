@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import Page, { metadata } from "~/pages/auth/sign-in/reset/page";
-import { headFromMetadata } from "~/lib/next-metadata";
+import { headFromMetadata } from "~/lib/page-metadata";
 import { staticPageCacheHeaders } from "~/server/cache-headers";
 import { redirectIfSignedIn } from "~/lib/auth-gates";
 

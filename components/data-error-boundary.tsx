@@ -1,6 +1,6 @@
 "use client";
 
-import { catchError, type ErrorInfo } from "next/error";
+import { catchError, type ErrorInfo } from "@/components/catch-error";
 import { Button } from "@/components/ui/cubby-ui/button";
 import { useErrorReport } from "@/hooks/use-error-report";
 

@@ -1,17 +1,56 @@
 import { defineConfig, globalIgnores } from "eslint/config";
-import nextVitals from "eslint-config-next/core-web-vitals";
-import nextTs from "eslint-config-next/typescript";
+import tseslint from "typescript-eslint";
+import react from "eslint-plugin-react";
+import reactHooks from "eslint-plugin-react-hooks";
+import jsxA11y from "eslint-plugin-jsx-a11y";
+import importPlugin from "eslint-plugin-import";
+import globals from "globals";
 
+// The rule set Next's `eslint-config-next` (core-web-vitals + typescript)
+// gave this repo until the Next app was removed (Dec 2026), minus Next's own
+// plugin: React's recommended rules, React Hooks' (with the React Compiler
+// rules), the same jsx-a11y and import picks, and typescript-eslint's
+// recommended rules. Same plugin versions, so the same findings.
 const eslintConfig = defineConfig([
-  ...nextVitals,
-  ...nextTs,
-  // Override default ignores of eslint-config-next.
+  {
+    name: "skillbundle/react",
+    files: ["**/*.{js,jsx,mjs,ts,tsx,mts,cts}"],
+    plugins: {
+      react,
+      "react-hooks": reactHooks,
+      import: importPlugin,
+      "jsx-a11y": jsxA11y,
+    },
+    languageOptions: {
+      parser: tseslint.parser,
+      parserOptions: { sourceType: "module" },
+      globals: { ...globals.browser, ...globals.node },
+    },
+    settings: { react: { version: "detect" } },
+    rules: {
+      ...react.configs.recommended.rules,
+      ...reactHooks.configs.recommended.rules,
+      "import/no-anonymous-default-export": "warn",
+      "react/no-unknown-property": "off",
+      "react/react-in-jsx-scope": "off",
+      "react/prop-types": "off",
+      "react/jsx-no-target-blank": "off",
+      "jsx-a11y/alt-text": ["warn", { elements: ["img"] }],
+      "jsx-a11y/aria-props": "warn",
+      "jsx-a11y/aria-proptypes": "warn",
+      "jsx-a11y/aria-unsupported-elements": "warn",
+      "jsx-a11y/role-has-required-aria-props": "warn",
+      "jsx-a11y/role-supports-aria-props": "warn",
+    },
+  },
+  ...tseslint.configs.recommended,
+  {
+    rules: {
+      "@typescript-eslint/no-unused-vars": "warn",
+      "@typescript-eslint/no-unused-expressions": "warn",
+    },
+  },
   globalIgnores([
-    // Default ignores of eslint-config-next:
-    ".next/**",
-    "out/**",
-    "build/**",
-    "next-env.d.ts",
     // Node build/utility scripts (CommonJS, run outside the app bundle).
     "scripts/**",
     // Vendored bklit chart components, installed-as-source via the @bklit shadcn
@@ -22,20 +61,10 @@ const eslintConfig = defineConfig([
     "components/charts/**",
     // TanStack Router's generated route tree.
     "src/routeTree.gen.ts",
-    // TanStack Start / Cloudflare build output and local state.
+    // Build output and local state.
     "dist/**",
     ".wrangler/**",
   ]),
-  // The TanStack Start app (migration branch). Next's page rules don't apply:
-  // it has its own <head>, and links to routes not yet ported must be plain
-  // <a> until they exist.
-  {
-    files: ["src/**"],
-    rules: {
-      "@next/next/no-head-element": "off",
-      "@next/next/no-html-link-for-pages": "off",
-    },
-  },
 ]);
 
 export default eslintConfig;

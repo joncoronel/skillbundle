@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { useUser, useReverification } from "@clerk/nextjs";
-import { isReverificationCancelledError } from "@clerk/nextjs/errors";
+import { useUser, useReverification } from "@clerk/react";
+import { isReverificationCancelledError } from "@clerk/react/errors";
 import { Button } from "@/components/ui/cubby-ui/button";
 import { Input } from "@/components/ui/cubby-ui/input";
 import { Label } from "@/components/ui/cubby-ui/label";

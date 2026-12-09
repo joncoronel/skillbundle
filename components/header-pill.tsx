@@ -1,8 +1,8 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import Link from "@/components/link";
+import { useLocation } from "@tanstack/react-router";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon, Menu01Icon } from "@hugeicons/core-free-icons";
 import { LogoMark } from "@/components/brand-mark";
@@ -217,12 +217,12 @@ export function HeaderPill() {
  * the panel open over a route it no longer described. They still stay: clicking
  * the current page's own link changes no pathname, so this effect won't fire.
  *
- * Must live here, not in `HeaderPill`: `usePathname()` suspends while a
+ * Must live here, not in `HeaderPill`: `useLocation({ select: (l) => l.pathname })` suspends while a
  * dynamic-param route's App Shell is generated, so calling it one level up would
  * pull the whole pill out of the static shell.
  */
 function ActiveMenuLinks({ onNavigate }: { onNavigate: () => void }) {
-  const pathname = usePathname();
+  const pathname = useLocation({ select: (l) => l.pathname });
 
   useEffect(() => {
     onNavigate();

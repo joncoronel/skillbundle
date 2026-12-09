@@ -218,6 +218,31 @@ Run against the live home page. Each was tested, not reasoned about.
   rest is spread across app chunks. Not actioned; revisit only if a real user
   complains about load time.
 
+### Server-only protection: done, after a Vite upgrade (Dec 2026)
+
+Resolved Dec 9 2026; kept as a record. Fourteen `lib/` files carry TanStack
+Start's `import "@tanstack/react-start/server-only"` (Next's
+`import "server-only"` had been a no-op shim on Start), so a production
+build fails if browser code ever imports one:
+`category-blurb`, `category-counts`, `category-skills`, `og/fonts`,
+`og/images`, `og/templates`, `shared-secret`, `signed-out-repo-match`,
+`sitemap-files`, `skill-cache`, `source-skills`, `typesense-required`,
+`visitor-key`, `well-known-index`.
+
+- **On Vite 8.0.11 (rolldown 1.0.0-rc.18) the marker crashed the build**
+  instead of reporting: `lib/site-url.ts` alone grew it to 20 GB, and it
+  took an agent session down. Vite 8.4.2 (rolldown 1.4.0) reports the same
+  case in seconds as "Import denied in client environment", with the import
+  chain. Don't downgrade Vite below that.
+- **Not marked, on purpose:** `lib/site-url.ts` and `lib/structured-data.ts`
+  are browser code (route `head()` and the home page's JSON-LD). Both hold
+  nothing secret.
+- **`lib/skill-cache.ts` was split:** its pure helpers (`copyCount`,
+  `hasSkillCopies`, `SKILL_VERSION_LIMIT`) moved to `lib/skill-copies.ts`
+  for the browser, leaving the server loaders marked.
+- Adding a marker: add it, run `pnpm build:staging`; a denial names the
+  importer chain.
+
 ### Branch testing and previews; dev Convex has a stale catalog (Dec 2026)
 
 **Decided Dec 9 2026: no automatic branch previews for now.** Branches are

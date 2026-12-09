@@ -1,4 +1,4 @@
-import "server-only";
+import "@tanstack/react-start/server-only";
 import type { CategoryKey } from "@/convex/lib/categories";
 // Server only: the ~11 KB of definitions must never reach a browser bundle.
 // That file's header says "server-only" but does not enforce it; this module

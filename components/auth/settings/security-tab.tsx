@@ -1,6 +1,6 @@
 "use client";
 
-import { useUser } from "@clerk/nextjs";
+import { useUser } from "@clerk/react";
 import { useQuery } from "@tanstack/react-query";
 import { getSessions } from "~/server/settings-actions";
 import { Button } from "@/components/ui/cubby-ui/button";

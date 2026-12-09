@@ -1,5 +1,4 @@
-import type { MetadataRoute } from "next";
-import robots from "~/server/robots";
+import robots, { type RobotsRule } from "~/server/robots";
 
 /**
  * robots.txt from the Next app's own `robots()` (src/server/robots.ts, where every
@@ -17,7 +16,7 @@ import robots from "~/server/robots";
 export function robotsTxt(): string {
   const data = robots();
   const rules = (Array.isArray(data.rules) ? data.rules : [data.rules]).map(
-    (rule): MetadataRoute.Robots["rules"] & object =>
+    (rule): RobotsRule =>
       Array.isArray(rule.disallow)
         ? { ...rule, disallow: [...rule.disallow, "/_serverFn/"] }
         : rule,
@@ -26,10 +25,7 @@ export function robotsTxt(): string {
     v === undefined ? [] : Array.isArray(v) ? v : [v];
 
   let out = "";
-  for (const rule of rules as Exclude<
-    MetadataRoute.Robots["rules"],
-    unknown[]
-  >[]) {
+  for (const rule of rules) {
     for (const agent of list(rule.userAgent ?? "*"))
       out += `User-Agent: ${agent}\n`;
     for (const path of list(rule.allow)) out += `Allow: ${path}\n`;

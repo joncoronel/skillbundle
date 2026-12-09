@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import Page, { metadata } from "~/pages/compare/page";
-import { headFromMetadata } from "~/lib/next-metadata";
+import { headFromMetadata } from "~/lib/page-metadata";
 import { ogImageMeta } from "~/lib/og-meta";
 import { staticPageCacheHeaders } from "~/server/cache-headers";
 

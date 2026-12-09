@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata } from "~/lib/page-metadata";
 import { ResetPasswordForm } from "@/components/auth/reset-password-form";
 
 /**

@@ -4,15 +4,15 @@ import { SkillExplorer } from "@/components/skill-explorer";
 import { JsonLd } from "@/components/json-ld";
 import { siteLd } from "@/lib/structured-data";
 import { HOME_POPULAR_TAG } from "@/lib/cache-tags";
-import { metadata } from "~/pages/home/page";
+import { metadata } from "~/pages/home/metadata";
 import { homePopularQuery } from "~/lib/catalog-queries";
-import { headFromMetadata } from "~/lib/next-metadata";
+import { headFromMetadata } from "~/lib/page-metadata";
 import { listingCacheHeaders } from "~/server/cache-headers";
 
 /**
- * The home page (src/pages/home/page.tsx on Next): the skill explorer, opened on
- * the 30 most popular skills. Search, filters and further pages load in the
- * browser (Typesense and Convex), as on Next. Cached a day under
+ * The home page: the skill explorer, opened on the 30 most popular skills.
+ * Search, filters and further pages load in the browser (Typesense and
+ * Convex). Cached a day under
  * `home-popular`, which Convex pings after the daily sync.
  */
 export const Route = createFileRoute("/_main/")({

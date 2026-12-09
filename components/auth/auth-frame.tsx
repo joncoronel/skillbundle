@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import * as React from "react";
 import { LogoMark } from "@/components/brand-mark";
 import { Card, CardContent, CardFooter } from "@/components/ui/cubby-ui/card";

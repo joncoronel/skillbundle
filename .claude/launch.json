@@ -34,7 +34,7 @@
       "name": "start",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": [
-        "start:dev",
+        "dev",
         "--port",
         "3200"
       ],
@@ -44,7 +44,7 @@
       "name": "start-preview",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": [
-        "start:preview",
+        "preview",
         "--host",
         "127.0.0.1",
         "--port",

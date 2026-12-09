@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import Link from "@/components/link";
+import { useLocation } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 
 /**
@@ -26,11 +26,11 @@ export const NAV_ITEMS = [
   menuOnly?: boolean;
 }[];
 
-// `usePathname()` suspends while the App Shell for a dynamic-param route is
+// `useLocation({ select: (l) => l.pathname })` suspends while the App Shell for a dynamic-param route is
 // generated (the pathname isn't known yet). The <Suspense> that makes this safe
 // lives in header-pill.tsx, next to the fallback it needs.
 export function ActiveNavLinks() {
-  return <NavLinks activeHref={usePathname()} />;
+  return <NavLinks activeHref={useLocation({ select: (l) => l.pathname })} />;
 }
 
 /**

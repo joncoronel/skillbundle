@@ -1,4 +1,4 @@
-import { isClerkAPIResponseError } from "@clerk/nextjs/errors";
+import { isClerkAPIResponseError } from "@clerk/react/errors";
 export { cn } from "cn";
 
 export function getInitials(

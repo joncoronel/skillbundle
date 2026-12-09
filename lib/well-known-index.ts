@@ -1,8 +1,6 @@
-import "server-only";
-import { cacheLife, cacheTag } from "next/cache";
-import { fetchQuery } from "convex/nextjs";
+import "@tanstack/react-start/server-only";
+import { fetchQuery } from "@/lib/convex-server";
 import { api } from "@/convex/_generated/api";
-import { SKILL_SYNC_TAG } from "@/lib/cache-tags";
 import { isGitHubSource } from "@/lib/skill-urls";
 import type { WellKnownIndexes } from "@/lib/install-commands";
 
@@ -25,9 +23,6 @@ import type { WellKnownIndexes } from "@/lib/install-commands";
 export async function loadWellKnownIndexes(
   source: string,
 ): Promise<WellKnownIndexes> {
-  "use cache";
-  cacheLife("days");
-  cacheTag(SKILL_SYNC_TAG);
   if (isGitHubSource(source)) return {};
   return await fetchQuery(api.wellKnown.wellKnownSkillNames, {
     sources: [source],

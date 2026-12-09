@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata } from "~/lib/page-metadata";
 import { FREE_WATCHED_SKILLS, PLANS } from "@/lib/plans";
 import { PricingCards } from "./pricing-cards";
 import { PricingFaq } from "./pricing-faq";

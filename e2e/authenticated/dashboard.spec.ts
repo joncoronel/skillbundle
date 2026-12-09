@@ -13,8 +13,6 @@ import { instant } from "../instant";
  * end to end and that the client data path resolves.
  */
 
-const baseURL = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3100";
-
 test("dashboard is reachable when signed in", async ({ page }) => {
   await page.goto("/dashboard");
   // Signed out, proxy.ts would have redirected to /sign-in.
@@ -25,15 +23,11 @@ test("dashboard is reachable when signed in", async ({ page }) => {
 test("dashboard shell commits before the websocket resolves", async ({
   page,
 }) => {
-  await instant(
-    page,
-    async () => {
-      await page.goto("/dashboard");
-      // The masthead is static, so it must be painted with no server data.
-      await expect(page.locator("h1")).toContainText("Your setup.");
-    },
-    { baseURL },
-  );
+  await instant(page, async () => {
+    await page.goto("/dashboard");
+    // The masthead is static, so it must be painted with no server data.
+    await expect(page.locator("h1")).toContainText("Your setup.");
+  });
 });
 
 test("dashboard resolves its Convex data without erroring", async ({
@@ -63,27 +57,19 @@ test("settings is reachable and defaults to the profile tab", async ({
 // or a Convex read in the page), which would quietly turn these into blocking
 // routes. Signed-out testing can't cover it: the proxy redirects to /sign-in.
 test("settings shell commits with no server data", async ({ page }) => {
-  await instant(
-    page,
-    async () => {
-      await page.goto("/settings");
-      await expect(page.locator("h1")).toContainText("Account Settings");
-    },
-    { baseURL },
-  );
+  await instant(page, async () => {
+    await page.goto("/settings");
+    await expect(page.locator("h1")).toContainText("Account Settings");
+  });
 });
 
 test("dashboard masthead is fully static", async ({ page }) => {
-  await instant(
-    page,
-    async () => {
-      await page.goto("/dashboard");
-      await expect(page.locator("h1")).toContainText("Your setup.");
-      // Prose beside the title, so a partial shell doesn't pass this.
-      await expect(page.locator("main p").first()).toBeVisible();
-    },
-    { baseURL },
-  );
+  await instant(page, async () => {
+    await page.goto("/dashboard");
+    await expect(page.locator("h1")).toContainText("Your setup.");
+    // Prose beside the title, so a partial shell doesn't pass this.
+    await expect(page.locator("main p").first()).toBeVisible();
+  });
 });
 
 test("signed-in user is not bounced to sign-in", async ({ page }) => {

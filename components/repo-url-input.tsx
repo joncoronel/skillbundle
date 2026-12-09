@@ -5,8 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 import { convexQuery } from "@convex-dev/react-query";
 import { useConvex, useConvexAuth } from "convex/react";
 import { ConvexError } from "convex/values";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/components/link";
+import { useNavigate } from "@tanstack/react-router";
 import { convexErrorMessage } from "@/lib/convex-error";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -584,11 +584,11 @@ function RepoMatchWall({
   kind: RepoMatchWallKind;
   onTryExample: () => void;
 }) {
-  const router = useRouter();
+  const navigate = useNavigate();
   const signIn = () => {
     // Read here, not via useSearchParams, which would make the page dynamic.
     const { pathname, search } = window.location;
-    router.push(signInUrl(pathname + search));
+    void navigate({ href: signInUrl(pathname + search) });
   };
 
   const copy: Record<RepoMatchWallKind, { title: string; body: string }> = {

@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeaders } from "@tanstack/react-start/server";
-import { fetchQuery } from "convex/nextjs";
+import { fetchQuery } from "@/lib/convex-server";
 import { api } from "@/convex/_generated/api";
 import { loadSourceSkills } from "@/lib/source-skills";
 import { loadWellKnownIndexes } from "@/lib/well-known-index";

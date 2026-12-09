@@ -1,8 +1,5 @@
-import "server-only";
-import Link from "next/link";
-import { notFound } from "next/navigation";
-import { Suspense, type CSSProperties } from "react";
-import { cacheLife } from "next/cache";
+import Link from "@/components/link";
+import type { CSSProperties } from "react";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { GitCompareIcon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/cubby-ui/button";
@@ -12,10 +9,7 @@ import {
   InstallCommandUnavailable,
 } from "@/components/install-command-block";
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
-import {
-  highlightMarkdownCode,
-  type PreHighlightedCode,
-} from "@/lib/highlight-markdown-code";
+import type { PreHighlightedCode } from "@/lib/highlight-markdown-code";
 import { compareHref } from "@/lib/compare";
 import { cn, formatDate } from "@/lib/utils";
 import { extractOutline, normalizeOutline } from "@/lib/markdown-outline";
@@ -30,124 +24,16 @@ import { SkillDocument, SkillDocumentMeta } from "@/components/skill-document";
 import { BundleToggleButton } from "@/components/bundle-toggle-button";
 import { skillHref } from "@/lib/skill-urls";
 import { isCategoryKey } from "@/convex/lib/categories";
-import {
-  buildSkillInstallCommand,
-  uncoveredReason,
-  type UncoveredReason,
-  type WellKnownIndexes,
-} from "@/lib/install-commands";
-import { DataErrorBoundary } from "@/components/data-error-boundary";
+import type { UncoveredReason } from "@/lib/install-commands";
 import { JsonLd } from "@/components/json-ld";
 import { skillBreadcrumbLd, skillLd } from "@/lib/structured-data";
 import { RecordInstallsSkeleton } from "@/components/skill-record";
-import {
-  copyCount,
+import { copyCount } from "@/lib/skill-copies";
+import type {
   loadAudits,
   loadSkill,
   loadSkillRelations,
 } from "@/lib/skill-cache";
-
-// The skill loaders (`loadSkill`, `loadAudits`, `loadSkillRelations`) live in
-// lib/skill-cache.ts, shared by this Overview and the tab routes. Only
-// `loadStars` stays here: the Overview is its one caller.
-//
-// GitHub star count for the repo behind a skill. Fetched lazily (only for
-// viewed skills) rather than by a sync over thousands of repos.
-// GitHub sources only (source is "owner/repo"); well-known sources have no repo.
-// Set GITHUB_TOKEN to lift GitHub's 60/hr unauthenticated limit to 5000/hr.
-//
-// Untagged, so the cacheLife below is the whole mechanism — nothing in this
-// system writes star counts; the loader calls GitHub directly. Keyed by
-// `source`, not by skill, so every skill in a repo shares one entry.
-//
-// THREE different lifetimes, because `'use cache'` persists a failure exactly
-// like a success and this loader has three outcomes that mean different things:
-//
-//   no repo   — a well-known source has no GitHub repo, ever. Structural, so
-//               "max" (30d revalidate / 365d expire) rather than re-deciding
-//               it on a timer.
-//   a count   — "weeks" (7d revalidate / 30d expire), so a star count can read
-//               up to 30 days stale in the tail. Fine: it is decorative and
-//               drifts slowly, and each refresh is a live GitHub call, so
-//               stretching it cuts rate-limit pressure as much as cache writes.
-//   a failure — a 403 from the 60/hr unauthenticated ceiling (GITHUB_TOKEN is
-//               optional, so that is a supported setup), a 5xx, a dropped
-//               socket, or a malformed body. Must NOT inherit the long life:
-//               `null` hides the whole Stars section, the entry is keyed by
-//               repo so one 403 would blank it for every skill in that repo,
-//               and nothing can revalidate an untagged entry before a new
-//               build.
-//
-//               "hours" (1h revalidate / 24h expire), NOT "minutes". The
-//               dominant failure above is the hourly rate limit, and a 60s
-//               retry would re-request each viewed repo ~60 times per hour
-//               while the limit is tripped — contradicting the very argument
-//               made for the long life one line up. An hour matches the reset
-//               window and still recovers ~168x faster than "weeks". The cost
-//               is that a transient blip also hides the section for up to an
-//               hour, which for a decorative number is the better trade.
-//
-// Conditional cacheLife across branches is the documented pattern for exactly
-// this ("cache briefly when an item is missing but likely available later").
-export async function loadStars(source: string): Promise<number | null> {
-  "use cache";
-  if (!source.includes("/")) {
-    cacheLife("max");
-    return null;
-  }
-  try {
-    // What actually keeps this on the /repos endpoint is `SAFE_SEGMENT` in
-    // lib/install-commands.ts rejecting exact dot segments — the route only
-    // renders once `buildSkillInstallCommand` returns non-null, which runs that
-    // check. encodeURIComponent is belt-and-braces for the rest of the charset
-    // and does NOT cover the dot case: `.` is unreserved, so it re-emits ".."
-    // unchanged and `/repos/../x` would still collapse onto `/x`, with the
-    // token attached. Do not treat this line as the guard.
-    const path = source.split("/").map(encodeURIComponent).join("/");
-    const res = await fetch(`https://api.github.com/repos/${path}`, {
-      headers: {
-        Accept: "application/vnd.github+json",
-        ...(process.env.GITHUB_TOKEN
-          ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` }
-          : {}),
-      },
-    });
-    if (!res.ok) {
-      cacheLife("hours");
-      return null;
-    }
-    const data = (await res.json()) as { stargazers_count?: unknown };
-    if (typeof data.stargazers_count !== "number") {
-      cacheLife("hours");
-      return null;
-    }
-    cacheLife("weeks");
-    return data.stargazers_count;
-  } catch {
-    cacheLife("hours");
-    return null;
-  }
-}
-
-// shiki reads `Date.now()` internally, which can't be baked into a prerender.
-// The highlight is deterministic and expensive, so caching it (keyed by content)
-// freezes that read and keeps the skill body in the static shell.
-//
-// "max", not "days": the cache key IS the content and the transform is pure, so
-// re-running on a timer can only ever reproduce the same bytes. On "days" that
-// meant re-running shiki and rewriting an identical entry every 24h for every
-// viewed skill; "max" stretches that to a 30-day revalidate (365-day expire).
-// Not "never" — no `'use cache'` profile is, and entries are keyed by build ID
-// anyway, so every deploy resets them. On a frequently-deployed app the real
-// ceiling here is deploy cadence, not cacheLife.
-//
-// The content-keying also means aliases and forks (which this app explicitly
-// tracks, see loadSkillRelations) share a single entry rather than one each.
-async function highlightSkillContent(content: string) {
-  "use cache";
-  cacheLife("max");
-  return highlightMarkdownCode(content);
-}
 
 /**
  * The two-column geometry, as variables because the masthead's right padding
@@ -170,108 +56,6 @@ export const LAYOUT_VARS = {
   "--skill-side": "17rem",
   "--skill-gap": "2.5rem",
 } as CSSProperties;
-
-type SkillDetailPageProps = {
-  source: string;
-  skillId: string;
-  // The map, not a finished command: this component needs it twice, once for
-  // the command and once for the reason there isn't one.
-  wellKnown: WellKnownIndexes;
-  externalUrl: string;
-  externalIcon: IconSvgElement;
-  externalLabel: string;
-};
-
-/**
- * The Overview tab's content. The page frame — container, breadcrumb, h1, tab
- * strip — moved up into each skill route's `layout.tsx` when the page grew its
- * History / Stats / Security tab routes, so this component starts below the
- * tabs and owns only the two-column overview body.
- */
-export function SkillDetailPage({
-  source,
-  skillId,
-  wellKnown,
-  externalUrl,
-  externalIcon,
-  externalLabel,
-}: SkillDetailPageProps) {
-  const installCommand = buildSkillInstallCommand(source, skillId, wellKnown);
-  return (
-    <div className="mt-8" style={LAYOUT_VARS}>
-      {/* Boundary sits around the Suspense, not inside it, so it covers the
-          fallback too. The layout's masthead and tab strip stay rendered if
-          the body fails — the page remains navigable. */}
-      <DataErrorBoundary label="this skill">
-        <Suspense
-          fallback={<SkillDetailPageSkeleton installCommand={installCommand} />}
-        >
-          <SkillDetailBody
-            source={source}
-            skillId={skillId}
-            installCommand={installCommand}
-            noCommandReason={uncoveredReason(source, wellKnown)}
-            externalUrl={externalUrl}
-            externalIcon={externalIcon}
-            externalLabel={externalLabel}
-          />
-        </Suspense>
-      </DataErrorBoundary>
-    </div>
-  );
-}
-
-async function SkillDetailBody({
-  source,
-  skillId,
-  installCommand,
-  noCommandReason,
-  externalUrl,
-  externalIcon,
-  externalLabel,
-}: {
-  source: string;
-  skillId: string;
-  installCommand: string | null;
-  noCommandReason: UncoveredReason;
-  externalUrl: string;
-  externalIcon: IconSvgElement;
-  externalLabel: string;
-}) {
-  const [skill, audits, relations, stars] = await Promise.all([
-    loadSkill(source, skillId),
-    loadAudits(source, skillId),
-    loadSkillRelations(source, skillId),
-    loadStars(source),
-  ]);
-
-  if (!skill) {
-    notFound();
-  }
-
-  const { copies } = relations;
-
-  const preHighlighted = skill.content
-    ? await highlightSkillContent(skill.content)
-    : undefined;
-
-  return (
-    <SkillDetailBodyView
-      source={source}
-      skillId={skillId}
-      installCommand={installCommand}
-      noCommandReason={noCommandReason}
-      externalUrl={externalUrl}
-      externalIcon={externalIcon}
-      externalLabel={externalLabel}
-      skill={skill}
-      audits={audits}
-      copies={copies}
-      stars={stars}
-      preHighlighted={preHighlighted}
-    />
-  );
-}
 
 export type SkillDetailData = {
   skill: NonNullable<Awaited<ReturnType<typeof loadSkill>>>;

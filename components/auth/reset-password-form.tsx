@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { useSignIn } from "@clerk/nextjs";
-import { useRouter } from "next/navigation";
+import { useSignIn } from "@clerk/react";
+import { useNavigate } from "@tanstack/react-router";
 import { Input } from "@/components/ui/cubby-ui/input";
 import {
   TransitionPanel,
@@ -63,7 +63,7 @@ const STEP_ORDER: Step[] = ["email", "code", "password"];
 
 export function ResetPasswordForm() {
   const { signIn, errors } = useSignIn();
-  const router = useRouter();
+  const navigate = useNavigate();
 
   const [step, setStep] = React.useState<Step>("email");
   const [email, setEmail] = React.useState("");
@@ -216,7 +216,7 @@ export function ResetPasswordForm() {
     await signIn.finalize({
       navigate: ({ session, decorateUrl }) => {
         if (session?.currentTask) return;
-        navigateAfterAuth(router, decorateUrl);
+        navigateAfterAuth((href) => void navigate({ href }), decorateUrl);
       },
     });
   };

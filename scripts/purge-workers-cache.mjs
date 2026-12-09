@@ -1,4 +1,4 @@
-// Purges the whole Workers Cache. Run by hand: `pnpm start:purge:staging` or `start:purge:production`.
+// Purges the whole Workers Cache. Run by hand: `pnpm purge:staging` or `purge:production`.
 //
 // Not part of deploys. A deploy already starts the cache empty: each Worker
 // version keys its own entries (measured Dec 8 2026, see
@@ -10,7 +10,7 @@
 // itself once the rollout finishes.
 //
 // Needs WORKER_URL (e.g. https://skillbundle.joncorone.workers.dev) and
-// REVALIDATE_SECRET (the Worker's secret of the same name). `pnpm start:purge:<staging|production>`
+// REVALIDATE_SECRET (the Worker's secret of the same name). `pnpm purge:<staging|production>`
 // reads them from .env.local and .env.staging.local, or .env.production.local;
 // values already in the environment win.
 

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata } from "~/lib/page-metadata";
 import { SITE_OG_IMAGE } from "@/lib/og/theme";
 
 import { AddSkillFlow } from "@/components/add-skill/add-skill-flow";

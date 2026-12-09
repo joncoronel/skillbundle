@@ -1,8 +1,10 @@
 import { Component, type ReactNode } from "react";
 import { useRouter } from "@tanstack/react-router";
 
-// `catchError` from `next/error`: wraps a `(props, { error, retry })` fallback
-// in an error boundary. `retry` re-runs the route loaders, then re-renders.
+// `catchError` wraps a `(props, { error, retry })` fallback in an error
+// boundary: `retry` re-runs the route loaders, then re-renders. Same call
+// shape as Next's `next/error` helper, which DataErrorBoundary was written
+// against.
 
 export type ErrorInfo = {
   error: unknown;

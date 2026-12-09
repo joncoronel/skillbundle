@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { GithubIcon } from "@hugeicons/core-free-icons";
 import { JsonLd } from "@/components/json-ld";
@@ -18,7 +18,6 @@ import {
   LISTING_TITLE_SCALE,
   rowPositionClassName,
 } from "@/lib/listing-styles";
-import { LinkPending } from "@/components/link-pending";
 import { CatalogSkillList } from "@/components/catalog-skill-list";
 import {
   InstallCommandBlock,
@@ -230,7 +229,6 @@ export function OrgListView({
                   className="inline-flex items-center gap-1.5 text-sm font-semibold hover:underline"
                 >
                   <span>{repo.repo}</span>
-                  <LinkPending />
                 </Link>
                 <span className="text-xs text-muted-foreground tabular-nums">
                   {repo.skillCount} skill{repo.skillCount === 1 ? "" : "s"}

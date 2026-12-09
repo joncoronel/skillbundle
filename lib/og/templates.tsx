@@ -1,6 +1,6 @@
-import "server-only";
+import "@tanstack/react-start/server-only";
 import type { ReactElement, ReactNode } from "react";
-import { ImageResponse } from "next/og";
+import { ImageResponse } from "@/lib/og/image-response";
 import { OG_SIZE } from "./theme";
 import { og } from "./theme";
 import { FONT, loadOgFonts } from "./fonts";

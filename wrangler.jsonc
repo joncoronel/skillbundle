@@ -19,11 +19,11 @@
   "observability": { "enabled": true },
 
   // The top level above is staging: the workers.dev Worker, on dev Convex
-  // and Clerk's development instance (`pnpm start:deploy:staging`, values in
+  // and Clerk's development instance (`pnpm deploy:staging`, values in
   // .env.staging.local).
   //
   // `production` is a separate Worker, `skillbundle-production`
-  // (`pnpm start:deploy:production`, values in .env.production.local). The
+  // (`pnpm deploy:production`, values in .env.production.local). The
   // build picks this environment because the committed .env.production sets
   // CLOUDFLARE_ENV=production (env notes in vite.config.mts). Its own
   // secrets, its own cache. It serves skillbundle.dev (since the switch,

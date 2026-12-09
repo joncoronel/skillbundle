@@ -1,4 +1,3 @@
-import type { MetadataRoute } from "next";
 import {
   isSafeCommandSkillId,
   isSafeCommandSource,
@@ -12,6 +11,9 @@ import {
   sourceHref,
 } from "@/lib/skill-urls";
 import { CATEGORY_KEYS } from "@/convex/lib/categories";
+
+/** One `<url>` in a sitemap file. */
+export type SitemapEntry = { url: string; lastModified?: Date };
 
 /**
  * Turns the flat skill list into the full URL set for `lib/sitemap-files.ts`.
@@ -296,7 +298,7 @@ export function buildSitemapEntries(
   rows: readonly SitemapSkillRow[],
   baseUrl: string,
   { sitePages = true }: { sitePages?: boolean } = {},
-): MetadataRoute.Sitemap {
+): SitemapEntry[] {
   // Keyed on the finished path, so the `/site/` decision is made once per row
   // by `lib/skill-urls.ts` and never re-derived. Insertion order is the
   // caller's, and Map preserves it.
@@ -304,7 +306,7 @@ export function buildSitemapEntries(
   const orgPaths = new Map<string, number | undefined>();
   let catalogLastModified: number | undefined;
 
-  const skillEntries: MetadataRoute.Sitemap = [];
+  const skillEntries: SitemapEntry[] = [];
 
   const entry = (path: string, lastModified: number | undefined) => ({
     url: absoluteUrl(baseUrl, path),

@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import type { QueryClient } from "@tanstack/react-query";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { notFound, Outlet, useRouterState } from "@tanstack/react-router";
@@ -38,7 +38,7 @@ import {
 } from "@/components/skill-copies-live";
 import { DataErrorBoundary } from "@/components/data-error-boundary";
 import { SkillDetailPageLoading } from "@/components/skill-detail-page";
-import { copyCount, hasSkillCopies } from "@/lib/skill-cache";
+import { copyCount, hasSkillCopies } from "@/lib/skill-copies";
 import { skillPageTag } from "@/lib/cache-tags";
 import {
   buildSkillInstallCommand,

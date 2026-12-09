@@ -1,15 +1,13 @@
-import "server-only";
-import { notFound } from "next/navigation";
 import { SkillSection } from "@/components/skill-section";
 import {
   SkillStatsLive,
   StatsFiguresSkeleton,
 } from "@/components/skill-stats-live";
 import { SkillTabEmpty } from "@/components/skill-tab-empty";
-import { loadSkill } from "@/lib/skill-cache";
 
 /**
- * The Stats tab's body: the full install history chart, promoted from the
+ * The Stats tab's body, given its data (src/lib/skill-routes.tsx loads it):
+ * the full install history chart, promoted from the
  * dialog the record card used to open. The dialog capped it at 672px and made
  * it a detour; here it gets the whole page width and a URL.
  *
@@ -25,26 +23,6 @@ import { loadSkill } from "@/lib/skill-cache";
  * than a "should I depend on this" one, which is exactly what makes it belong
  * here and not there.
  */
-export async function SkillStatsTab({
-  source,
-  skillId,
-}: {
-  source: string;
-  skillId: string;
-}) {
-  const skill = await loadSkill(source, skillId);
-  if (!skill) notFound();
-
-  return (
-    <SkillStatsTabView
-      source={source}
-      skillId={skillId}
-      isGitHubOnly={skill.isGitHubOnly ?? false}
-    />
-  );
-}
-
-/** The Stats tab given its data; shared with the TanStack Start route. */
 export function SkillStatsTabView({
   source,
   skillId,

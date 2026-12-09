@@ -16,7 +16,6 @@ import { instant } from "../instant";
  * than assumed. Without it those tests skip instead of failing.
  */
 
-const baseURL = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3100";
 const IS_ADMIN = process.env.E2E_ADMIN === "1";
 
 test.describe("admin gate", () => {
@@ -51,16 +50,12 @@ test.describe("admin view", () => {
     // visible on literally every response, including an empty shell or a 404,
     // so the test could only ever pass trivially — or blow up on a strict-mode
     // violation if the page grew a <main>.
-    await instant(
-      page,
-      async () => {
-        await page.goto("/dev");
-        await expect(
-          page.locator('[data-slot="skeleton"]').first(),
-        ).toBeVisible();
-      },
-      { baseURL },
-    );
+    await instant(page, async () => {
+      await page.goto("/dev");
+      await expect(
+        page.locator('[data-slot="skeleton"]').first(),
+      ).toBeVisible();
+    });
   });
 
   test("/dev renders stats for an admin", async ({ page }) => {

@@ -8,9 +8,8 @@ import viteReact from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { FontaineTransform } from "fontaine";
 
-// TanStack Start on Cloudflare Workers (migration branch; see
-// docs/tanstack-start-migration.md). The Next app under `app/` still exists
-// beside this and is the reference until each route is ported.
+// TanStack Start on Cloudflare Workers. How the app is built, cached and
+// deployed: docs/architecture.md.
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const shim = (name: string) => `${root}src/shims/${name}`;
@@ -48,36 +47,9 @@ export default defineConfig(({ command, mode }) => {
   return {
     resolve: {
       alias: [
-        // Next APIs the shared components import. Each shim maps the one
-        // thing this app uses onto TanStack Router, so components port
-        // without edits. Replace with direct imports once Next is gone.
-        { find: /^next\/link$/, replacement: shim("next-link.tsx") },
-        { find: /^next\/navigation$/, replacement: shim("next-navigation.ts") },
-        { find: /^next\/cache$/, replacement: shim("next-cache.ts") },
-        { find: /^next\/error$/, replacement: shim("next-error.tsx") },
-        { find: /^next\/dynamic$/, replacement: shim("next-dynamic.tsx") },
-        { find: /^server-only$/, replacement: shim("server-only.ts") },
-        { find: /^convex\/nextjs$/, replacement: shim("convex-nextjs.ts") },
-        // Clerk is client-only here: pages are cached for everyone, so the
-        // server never reads a session. `@clerk/react` has the same hooks.
-        {
-          find: /^@clerk\/nextjs\/errors$/,
-          replacement: "@clerk/react/errors",
-        },
-        { find: /^@clerk\/nextjs$/, replacement: "@clerk/react" },
+        // number-flow's `esm-env/browser` says "browser" on the server, since
+        // Workers resolve with the browser condition; see the shim.
         { find: /^esm-env\/browser$/, replacement: shim("esm-env-browser.ts") },
-        // `next/og`'s ImageResponse on Satori + resvg WebAssembly, and the
-        // OG fonts without node:fs, so lib/og/ runs unchanged.
-        { find: /^next\/og$/, replacement: shim("next-og.ts") },
-        // "Production" means a Vercel production deployment there; here,
-        // any build, since every build is a deploy.
-        {
-          find: /^@\/lib\/deployment-env$/,
-          replacement: shim("deployment-env.ts"),
-        },
-        // Analytics through the `@openpanel/web` instance, not Next's
-        // `window.op` script tag (src/lib/openpanel.ts).
-        { find: /^@\/lib\/analytics$/, replacement: shim("analytics.ts") },
         { find: /^@\//, replacement: root },
         { find: /^~\//, replacement: `${root}src/` },
       ],
@@ -154,9 +126,16 @@ function checkBuildEnv(mode: string) {
  *  break only in the browser (the Polar IDs nearly shipped that way, Dec 9
  *  2026). Collects the names from our own source before Vite replaces them,
  *  so there is no list to keep up to date. */
-/** Analytics is off outside production (src/lib/openpanel.ts makes no
- *  instance without a client id), so only production must set it. */
-const OPTIONAL_OUTSIDE_PRODUCTION = ["VITE_OPENPANEL_CLIENT_ID"];
+/** Values only production must set. Analytics is off without a client id
+ *  (src/lib/openpanel.ts), and search reports itself unconfigured without
+ *  Typesense (lib/search/typesense.ts, lib/typesense-required.ts), which CI's
+ *  e2e job relies on when its Typesense secrets are absent. */
+const OPTIONAL_OUTSIDE_PRODUCTION = [
+  "VITE_OPENPANEL_CLIENT_ID",
+  "VITE_TYPESENSE_HOST",
+  "VITE_TYPESENSE_SEARCH_KEY",
+  "VITE_TYPESENSE_COLLECTION",
+];
 
 function everyPublicValueSet(): Plugin {
   const used = new Set<string>();

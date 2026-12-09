@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useNavigate } from "@tanstack/react-router";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Cancel01Icon,
@@ -38,7 +38,7 @@ const saveBundleDialogHandle = createSaveBundleDialogHandle();
 export function BundleBar() {
   const selectedSkills = useSelectedSkills();
   const { clearAll, removeSkill, replaceSelection } = useBundleActions();
-  const router = useRouter();
+  const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
   const [expanded, setExpanded] = useState(false);
   // A selection can hold well-known skills, whose command depends on what
@@ -249,14 +249,14 @@ export function BundleBar() {
                   className={cn(canCompare && "ml-auto")}
                   disabled={!canCompare}
                   onClick={() => {
-                    router.push(
-                      compareHref(
+                    void navigate({
+                      href: compareHref(
                         selectedSkills.map((s) => ({
                           source: s.source,
                           skillId: s.skillId,
                         })),
                       ),
-                    );
+                    });
                   }}
                   leadingIcon={
                     <HugeiconsIcon

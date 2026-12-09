@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "@/convex/_generated/api";
 import {
@@ -11,7 +11,6 @@ import {
 } from "@/components/ui/cubby-ui/breadcrumbs";
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
 import { CatalogSkillList } from "@/components/catalog-skill-list";
-import { LinkPending } from "@/components/link-pending";
 import { JsonLd } from "@/components/json-ld";
 import type { SkillData } from "@/components/skill-card";
 import { breadcrumbLd, itemListLd } from "@/lib/structured-data";
@@ -109,7 +108,6 @@ export function OfficialOwnersView({ owners }: { owners: CuratedOwners }) {
                 <span className="truncate text-sm font-semibold">
                   {owner.owner}
                 </span>
-                <LinkPending />
               </span>
               <span className="ml-auto flex shrink-0 items-baseline gap-3 text-xs text-muted-foreground tabular-nums">
                 <span>

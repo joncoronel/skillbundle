@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata } from "~/lib/page-metadata";
 import { SignInForm } from "@/components/auth/sign-in-form";
 
 export const metadata: Metadata = {

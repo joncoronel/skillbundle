@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeaders } from "@tanstack/react-start/server";
-import { fetchQuery } from "convex/nextjs";
+import { fetchQuery } from "@/lib/convex-server";
 import { api } from "@/convex/_generated/api";
 import { HOME_POPULAR_TAG, SKILL_SYNC_TAG } from "@/lib/cache-tags";
 import { loadCategoryCounts } from "@/lib/category-counts";
@@ -17,8 +17,7 @@ import { listingCacheHeaders } from "./cache-headers";
  * data is in, so a failed read isn't cached (see src/server/listings.ts).
  */
 
-/** Home: the 30 most popular skills the explorer opens on
- *  (src/pages/home/page.tsx on Next). */
+/** Home: the 30 most popular skills the explorer opens on. */
 export const getHomePopular = createServerFn({ method: "GET" }).handler(
   async () => {
     const popular = await fetchQuery(api.skills.listPopularSkills, {

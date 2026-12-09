@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useCallback, useId } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Copy01Icon, Download04Icon } from "@hugeicons/core-free-icons";
 import { Checkbox } from "@/components/ui/cubby-ui/checkbox";
