@@ -14,7 +14,7 @@ import { parseCheckoutRequest } from "./lib/checkout";
 // Product IDs are read from env so each environment uses its own Polar
 // products without hardcoding: dev/local → sandbox IDs, prod → production IDs.
 // Set POLAR_PRO_MONTHLY_PRODUCT_ID / POLAR_PRO_YEARLY_PRODUCT_ID on each Convex
-// deployment. The frontend mirrors these as NEXT_PUBLIC_* in pricing-content.tsx.
+// deployment. The frontend mirrors these as VITE_* in pricing-content.tsx.
 const products = {
   proMonthly: process.env.POLAR_PRO_MONTHLY_PRODUCT_ID!,
   proYearly: process.env.POLAR_PRO_YEARLY_PRODUCT_ID!,

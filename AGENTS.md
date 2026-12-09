@@ -23,8 +23,11 @@ ideas get lost in chat.
 - `pnpm e2e` / `pnpm e2e:ui` — Playwright (`e2e/**/*.spec.ts`): instant-navigation,
   landmark, share-metadata, floating-bar-clearance and skill-page guards signed
   out, plus signed-in functional coverage in `e2e/authenticated/`
-- `pnpm e2e:start` — the same suite against the TanStack Start build
+- `pnpm e2e:start` — the same suite against the TanStack Start staging build
   (`tanstack-start` branch; see docs/tanstack-start-migration.md)
+- `pnpm start:dev` / `start:deploy:staging` / `start:deploy:production` — the
+  Start app on Cloudflare Workers: dev server, the workers.dev Worker (dev
+  Convex), the production Worker. docs/architecture.md §17.
 - `npx convex dev` — Start Convex dev server (runs alongside Next.js dev)
 - `npx convex deploy` — Deploy Convex functions to production
 
@@ -100,7 +103,7 @@ This is a high-level map. The detailed, authoritative guides are:
   route inventory, loading states (`pendingComponent`), browser-only Clerk
   and the `beforeLoad` guards, the provider tree, data-fetching patterns, the
   Next shims, e2e and deploys. **Read this before any frontend / rendering /
-  caching / auth work in `src/`.** Three rules from it that break silently:
+  caching / auth work in `src/`.** Four rules from it that break silently:
   - **The server never reads a session.** A loader or server function that
     reads a cookie or token makes its page per-visitor, and it can no longer
     be cached for everyone. Per-user data loads in the browser over Convex.
@@ -108,6 +111,11 @@ This is a high-level map. The detailed, authoritative guides are:
     server function's `setResponseHeaders`. Change both or neither.
   - **Restructuring a page means updating its `pendingComponent` in the same
     change** (§2).
+  - **Public values are `import.meta.env.VITE_*`, one env file per Vite
+    mode** (`.env.development.local` / `.env.staging.local` /
+    `.env.production.local`). Never put a `VITE_` value in `.env.local`:
+    Vite reads it in every mode, so it would reach production. Secrets have
+    no prefix and are Worker secrets (§17).
 - **[docs/architecture-next.md](docs/architecture-next.md)** — the Next.js
   app in `app/`, which production runs until the switch: static-first
   rendering + caching, the Suspense-default-state pattern, `proxy.ts`, and the

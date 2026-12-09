@@ -17,10 +17,10 @@ import { Turnstile } from "@marsidev/react-turnstile";
  * Turnstile wants a click, the host shows the widget in a small card at the
  * bottom of the screen until it is solved.
  *
- * Without a site key (NEXT_PUBLIC_TURNSTILE_SITE_KEY) there is no widget and
+ * Without a site key (VITE_TURNSTILE_SITE_KEY) there is no widget and
  * no token; the server then refuses only if it has a secret to check with.
  */
-const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 /** What the server checks the token's `action` against. */
 export const TURNSTILE_ACTION = "repo_match";
 /** Give up after this long (an unsolved interactive check, a blocked script). */

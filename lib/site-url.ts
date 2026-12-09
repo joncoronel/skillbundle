@@ -8,7 +8,7 @@
  * `app/layout.tsx` is the third, and it owns `metadataBase`.
  *
  * The fallback chain, in order:
- *   1. `NEXT_PUBLIC_SITE_URL` — the real domain, set explicitly.
+ *   1. `VITE_SITE_URL` — the real domain, set explicitly.
  *   2. `VERCEL_PROJECT_PRODUCTION_URL` — the *production* deployment's domain,
  *      not the per-deploy `VERCEL_URL`. Preview builds resolve this to the
  *      production host on purpose: a preview must never advertise its own
@@ -16,7 +16,7 @@
  *   3. localhost, for dev.
  *
  * `server-only`, and that is a correctness guard rather than a style choice.
- * Only `NEXT_PUBLIC_`-prefixed variables are inlined into the client bundle, so
+ * Only `VITE_` variables are inlined into the client bundle, so
  * in a Client Component `VERCEL_PROJECT_PRODUCTION_URL` reads `undefined` and
  * this module silently resolves to localhost — the same import returning a
  * different origin depending on where it lands. Nothing imports it from the
@@ -26,7 +26,7 @@ import "server-only";
 import { IS_PRODUCTION_DEPLOYMENT } from "./deployment-env";
 
 const rawSiteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ??
+  import.meta.env.VITE_SITE_URL ??
   (process.env.VERCEL_PROJECT_PRODUCTION_URL
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
     : "http://localhost:3000");
@@ -45,9 +45,10 @@ export const SITE_URL = rawSiteUrl.replace(/\/+$/, "");
  * A wrong origin here has no symptom anyone would notice: every page renders
  * normally, and the damage is confined to two files nobody opens — a robots.txt
  * advertising a sitemap on the wrong host, and ~18.7k `<loc>` entries pointing
- * at one. `.env.example` ships `NEXT_PUBLIC_SITE_URL=http://localhost:3000`, so
- * a copied env file is the realistic way it happens, and it would shadow the
- * Vercel fallback that otherwise makes this self-configuring. Nothing in
+ * at one. A copied env file holding a localhost value is the realistic way it
+ * happens, and it would shadow the Vercel fallback that otherwise makes this
+ * self-configuring. (The Start build also refuses a non-https
+ * `VITE_SITE_URL`; see vite.config.mts.) Nothing in
  * `pnpm check` or the test suite reads this module.
  *
  * Gated on production so local builds, `pnpm build`, and preview deployments are
@@ -57,7 +58,7 @@ export const SITE_URL = rawSiteUrl.replace(/\/+$/, "");
  */
 if (IS_PRODUCTION_DEPLOYMENT && !SITE_URL.startsWith("https://")) {
   throw new Error(
-    `NEXT_PUBLIC_SITE_URL must be an https origin in production (got "${SITE_URL}"). ` +
+    `VITE_SITE_URL must be an https origin in production (got "${SITE_URL}"). ` +
       `robots.txt and sitemap.xml embed it absolutely, so a wrong value makes both inert.`,
   );
 }

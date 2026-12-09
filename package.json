@@ -17,10 +17,13 @@
     "e2e:ui": "playwright test --ui",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
     "start:dev": "vite dev",
-    "start:build": "vite build",
+    "start:build:staging": "vite build --mode staging",
+    "start:build:production": "vite build --mode production",
     "start:preview": "vite preview",
-    "start:deploy": "vite build && node --env-file-if-exists=.env.local scripts/keep-previous-assets.mjs && wrangler deploy",
-    "start:purge": "node --env-file-if-exists=.env.local scripts/purge-workers-cache.mjs",
+    "start:deploy:staging": "vite build --mode staging && node --env-file-if-exists=.env.local --env-file-if-exists=.env.staging.local scripts/keep-previous-assets.mjs && wrangler deploy",
+    "start:deploy:production": "vite build --mode production && node --env-file=.env.production.local scripts/keep-previous-assets.mjs && wrangler deploy",
+    "start:purge:staging": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.staging.local scripts/purge-workers-cache.mjs",
+    "start:purge:production": "node --env-file=.env.production.local scripts/purge-workers-cache.mjs",
     "e2e:start": "playwright test -c playwright.start.config.ts"
   },
   "dependencies": {

@@ -1,6 +1,6 @@
 // Carries the live release's JS/CSS/font files into the new build, so both
 // releases' files are served while a deploy switches over. Run between
-// `vite build` and `wrangler deploy` (pnpm start:deploy).
+// `vite build` and `wrangler deploy` (pnpm start:deploy:staging, start:deploy:production).
 //
 // Why: for a while after a deploy, requests land on the old and the new
 // Worker version at random (measured Dec 8 2026). A page from one release can
@@ -19,7 +19,7 @@
 //
 // Fetches from the live site rather than a saved local copy, so it works the
 // same from a laptop and from Workers Builds, whose clean machines keep no
-// previous build output. Needs WORKER_URL (read from .env.local locally; a
+// previous build output. Needs WORKER_URL (read from the env files locally; a
 // build variable in Workers Builds). Never fails the deploy: on any problem
 // it warns and ships the new build alone.
 

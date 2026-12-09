@@ -519,9 +519,47 @@ week of `vercel usage` data comes in.
 
 The Start app lives in `src/` beside the Next app, which stays the reference
 until each route is ported. `pnpm start:dev` runs it in workerd through the
-Cloudflare Vite plugin. `pnpm start:deploy` builds, carries the previous
-release's files (see "Version skew" below) and deploys; `pnpm start:purge`
-clears the whole cache in an emergency.
+Cloudflare Vite plugin. `pnpm start:deploy:staging` and
+`pnpm start:deploy:production` build, carry the previous release's files
+(see "Version skew" below) and deploy; `pnpm start:purge:<worker>` clears a
+Worker's whole cache in an emergency.
+
+- **Two Workers and the env layout (Dec 9 2026).** `skillbundle` is staging
+  (workers.dev, dev Convex, Clerk's development instance);
+  `skillbundle-production` is `wrangler.jsonc`'s `production` environment,
+  on production Convex and Clerk, serving preview.skillbundle.dev for the
+  cutover rehearsal. Public values were renamed from `process.env.NEXT_PUBLIC_*`
+  to `import.meta.env.VITE_*`, and each Vite mode has its own file
+  (`.env.development.local`, `.env.staging.local`, `.env.production.local`),
+  as TanStack Start's and Cloudflare's docs lay out; a committed
+  `.env.production` holds only `CLOUDFLARE_ENV=production`. `.env.local`
+  may no longer hold `VITE_` values, because Vite reads it in every mode.
+  The build refuses a missing public value, a dev key in production and the
+  wrong Worker; it was the Polar product IDs, read by the reused Next pricing
+  page, that showed a hand-kept list of values would miss some. On this
+  branch the Next app no longer works (it reads `NEXT_PUBLIC_*`), so its
+  CI checks fail here until the Next app is deleted; production on Vercel
+  builds from `master` and is unaffected. Details: architecture.md §17.
+- **Cutover rehearsal on preview.skillbundle.dev (Dec 9 2026).** The
+  production Worker, deployed with `pnpm start:deploy:production`, on
+  production Convex (`amicable-guanaco-901`) and production Clerk. Checked:
+  every page type answers 200 with its cache policy and `X-Robots-Tag:
+noindex`; canonical URLs, `og:url`, sitemaps and `og:image` name
+  skillbundle.dev; share images render; a second request is a HIT; a tag
+  purge with the Worker's secret answers 200 and empties that page (a wrong
+  secret gets 401); the signed-out e2e suite passes (the share-metadata
+  specs checked by hand, as the test machine's DNS still cached the
+  subdomain as missing). Checked by hand, once all five Worker secrets
+  were set: a real Google sign-in on production Clerk, and the signed-out
+  Match repo check through Turnstile. Signed-in e2e can't run there:
+  Clerk's `+clerk_test` accounts exist only on the development instance.
+  - **Analytics only on the site's own host.** OpenPanel refuses events
+    from preview.skillbundle.dev ("Invalid cors or secret"; the project
+    allows skillbundle.dev), and the refused request never completed in
+    Chromium, so every page waiting on "networkidle" timed out.
+    `src/lib/openpanel.ts` now starts analytics only when the page's host
+    is `VITE_SITE_URL`'s, which also keeps preview and test visits out of
+    the numbers.
 
 - **Ported:** the root document, the `(main)` layout and its 404 page (both
   reused as-is), and both kinds of skill page with all five tabs (Overview,
@@ -749,8 +787,9 @@ clears the whole cache in an emergency.
     because of it. Don't hand-tune a second face for headings: DESIGN.md
     rules out hand-written metrics.
 - **E2E tests (group E).** `pnpm e2e:start` runs the existing Playwright
-  suite against the Start production build (`playwright.start.config.ts`:
-  `start:build`, then `start:preview` on 127.0.0.1:3100). `pnpm e2e` still
+  suite against the Start staging build (`playwright.start.config.ts`:
+  `start:build:staging`, then `start:preview` on 127.0.0.1:3100; never
+  production, since the signed-in tests write data). `pnpm e2e` still
   targets the Next app, which is what CI runs until the switch; then fold the
   Start config into `playwright.config.ts` and delete the Next branches.
   - **`instant()` for Start** (`e2e/instant.ts`): the specs import it from
@@ -803,9 +842,9 @@ clears the whole cache in an emergency.
     response without that header. Checked on a local production build;
     the Start e2e suite still passes (59 passed, 6 skipped).
 - **The site's own URL (`SITE_URL`).** Every canonical URL, `og:image`,
-  robots.txt and sitemap needs it absolute. Builds read `START_SITE_URL`
-  (required, an https origin; in `.env.local`, and a build variable once
-  Workers Builds deploys); the dev server uses its own address, now on port
+  robots.txt and sitemap needs it absolute. Builds read `VITE_SITE_URL` from
+  the mode's file (required, an https origin; `START_SITE_URL` until Dec 9
+  2026, and a build variable once Workers Builds deploys); the dev server uses its own address, now on port
   3200 by default. Before this, builds took `.env.local`'s
   `NEXT_PUBLIC_SITE_URL`, the Next dev server's `http://localhost:3000`, so
   every deployed canonical and og URL pointed there.
@@ -907,7 +946,7 @@ max-age=0, must-revalidate` for browsers.
       request that reaches the Worker (meaning the file isn't there) with a
       plain `no-store` 404, so the next request can find it.
     - **Each deploy carries the previous release's files** (Cloudflare's own
-      recommended fix). `pnpm start:deploy` runs
+      recommended fix). `pnpm start:deploy:*` runs
       `scripts/keep-previous-assets.mjs` between build and deploy: every
       release publishes its own file list at `/asset-manifest.json`, and the
       next build downloads whatever it lacks from the live site and ships it
@@ -935,9 +974,9 @@ max-age=0, must-revalidate` for browsers.
         fetched from the version that built the page. Only two versions can
         be in a deployment, and the rule's allowed-ID list must be kept in
         sync. Overkill until gradual deployments are in use.
-  - **Emergency purge:** `pnpm start:purge` (`POST /api/revalidate
-{"all": true}`, reading `WORKER_URL` and `REVALIDATE_SECRET` from
-    `.env.local`). Not part of deploys.
+  - **Emergency purge:** `pnpm start:purge:<worker>` (`POST /api/revalidate
+{"all": true}`, reading `WORKER_URL` and `REVALIDATE_SECRET` from the
+    env files). Not part of deploys.
   - **Not kept across deploys, on purpose:** old builds' JS files 404 after a
     deploy (checked), so a page cached across versions would load broken.
     Every page is rebuilt on its first visit after a deploy, as on Vercel,
@@ -983,18 +1022,18 @@ max-age=0, must-revalidate` for browsers.
 
 ### Deploying from GitHub (Workers Builds), when we stop deploying by hand
 
-Today the Worker is deployed by hand with `pnpm start:deploy`. Cloudflare's
+Today the Workers are deployed by hand with `pnpm start:deploy:<worker>`. Cloudflare's
 equivalent of Vercel's Git integration is **Workers Builds**: connect the
 repo, and every push builds and deploys on Cloudflare's machines. Researched
 Dec 8 2026 (developers.cloudflare.com/workers/ci-cd/builds/); not set up yet.
 
 **Setup** (Worker > Settings > Builds > Connect):
 
-- **Worker name** in the dashboard must match `"name": "skillbundle"` in
-  `wrangler.jsonc`, or the build fails.
-- **Build command:** `pnpm start:build && node scripts/keep-previous-assets.mjs`.
+- **Worker name** in the dashboard must match the Worker being built
+  (`skillbundle-production` for production), or the build fails.
+- **Build command:** `pnpm start:build:production && node scripts/keep-previous-assets.mjs`.
   **Deploy command:** `npx wrangler deploy` (the default). Not
-  `pnpm start:deploy` as the deploy command: it builds again, and Cloudflare
+  `pnpm start:deploy:production` as the deploy command: it builds again, and Cloudflare
   warns about building twice.
 - **Production branch** (Branch control): pushes to it deploy the live
   Worker. While the migration is on this branch, that would be
@@ -1009,19 +1048,11 @@ Dec 8 2026 (developers.cloudflare.com/workers/ci-cd/builds/); not set up yet.
 **Variables, in two places:**
 
 - **Build variables** (Settings > Build > Build variables and secrets) are
-  only visible to the build. Vite bakes every `NEXT_PUBLIC_*` value into the
-  browser bundle at build time, so each one in `.env.local` must be set
-  here: the Convex URLs, the Clerk publishable key and sign-in/up URLs,
-  the Polar product IDs, the OpenPanel client ID (empty in `.env.local`, so
-  set the real one here or analytics stays off) and the three Typesense
-  values. Not `NEXT_PUBLIC_SITE_URL`: builds take `START_SITE_URL` instead,
-  and fail without it. `NEXT_PUBLIC_TURNSTILE_SITE_KEY` must be the real
-  widget's key (locally it lives in `.env.production.local`; a build with
-  the test key would ship the test widget). Plus `WORKER_URL` for
-  `keep-previous-assets`.
-  Check the first build's site actually picked them up (`loadEnv` in
-  `vite.config.mts` should read the build's environment as well as
-  `.env.local`).
+  only visible to the build. Vite writes every `VITE_*` value into the
+  site's code at build time, so each one in `.env.production.local` must be
+  set here, with `CLOUDFLARE_ENV` coming from the committed
+  `.env.production`. The build names any that is missing, so the first
+  build is the check. Plus `WORKER_URL` for `keep-previous-assets`.
 - **Runtime secrets** (Settings > Variables and Secrets, or
   `wrangler secret put`) stay where they are: `GITHUB_TOKEN`,
   `REVALIDATE_SECRET`, `REPO_MATCH_SECRET`, `CLERK_SECRET_KEY`,
@@ -1048,7 +1079,7 @@ A push with 0 changed files, or 3000+ files or 20+ commits, always builds.
 
 ### Spike measurements (Dec 8 2026, `skillbundle.joncorone.workers.dev`)
 
-Deployed with `pnpm start:deploy` against the **dev** Convex deployment, which
+Deployed with `pnpm start:deploy` (now `start:deploy:staging`) against the **dev** Convex deployment, which
 has the real catalog. Timings are from one machine on a home connection.
 
 | Request                                    | Cache miss    | Cache hit   |

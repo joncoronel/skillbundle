@@ -18,14 +18,15 @@ const baseURL = process.env.E2E_BASE_URL ?? `http://127.0.0.1:${PORT}`;
 
 export default defineConfig({
   ...base,
-  // The production build, served by `vite preview` in workerd: what deploys,
-  // with Workers Cache emulated locally. Builds need START_SITE_URL
-  // (.env.local). `--host 127.0.0.1`: preview otherwise listens on ::1 only
+  // The staging build (dev Convex, Clerk's development instance; values in
+  // .env.staging.local), served by `vite preview` in workerd with Workers
+  // Cache emulated locally. Never the production build: the signed-in tests
+  // write data. `--host 127.0.0.1`: preview otherwise listens on ::1 only
   // on Windows, and Playwright waits on 127.0.0.1.
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
-        command: `pnpm start:build && pnpm start:preview --host 127.0.0.1 --port ${PORT} --strictPort`,
+        command: `pnpm start:build:staging && pnpm start:preview --host 127.0.0.1 --port ${PORT} --strictPort`,
         url: baseURL,
         reuseExistingServer: !process.env.CI,
         timeout: 300_000,

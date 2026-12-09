@@ -11,8 +11,8 @@ import { parsePlainSearch, stringifyPlainSearch } from "./lib/plain-search";
 import type { AuthState } from "./lib/auth-gates";
 
 export function getRouter() {
-  const url = process.env.NEXT_PUBLIC_CONVEX_URL;
-  if (!url) throw new Error("Missing NEXT_PUBLIC_CONVEX_URL");
+  const url = import.meta.env.VITE_CONVEX_URL;
+  if (!url) throw new Error("Missing VITE_CONVEX_URL");
 
   // One set of clients per router, so a server render never shares a cache
   // with another request.

@@ -4,6 +4,6 @@ import { OpenPanel } from "@openpanel/nextjs";
 // handlers or the proxy). Page views are handled client-side by the
 // OpenPanelComponent in app/layout.tsx.
 export const opServer = new OpenPanel({
-  clientId: process.env.NEXT_PUBLIC_OPENPANEL_CLIENT_ID!,
+  clientId: import.meta.env.VITE_OPENPANEL_CLIENT_ID!,
   clientSecret: process.env.OPENPANEL_CLIENT_SECRET!,
 });

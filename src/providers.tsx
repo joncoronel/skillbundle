@@ -33,12 +33,12 @@ export function Providers({
   return (
     <NuqsAdapter>
       <ClerkProvider
-        publishableKey={process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY!}
+        publishableKey={import.meta.env.VITE_CLERK_PUBLISHABLE_KEY!}
         afterSignOutUrl="/sign-in"
-        // @clerk/nextjs read these from NEXT_PUBLIC_CLERK_SIGN_*_URL by
-        // itself; @clerk/react needs them passed.
-        signInUrl={process.env.NEXT_PUBLIC_CLERK_SIGN_IN_URL ?? "/sign-in"}
-        signUpUrl={process.env.NEXT_PUBLIC_CLERK_SIGN_UP_URL ?? "/sign-up"}
+        // @clerk/nextjs read NEXT_PUBLIC_CLERK_SIGN_*_URL by itself;
+        // @clerk/react needs them passed.
+        signInUrl={import.meta.env.VITE_CLERK_SIGN_IN_URL ?? "/sign-in"}
+        signUpUrl={import.meta.env.VITE_CLERK_SIGN_UP_URL ?? "/sign-up"}
         // Clerk's own redirects (after sign-in, OAuth callbacks) go through
         // the router instead of a full page load.
         routerPush={(to) => router.navigate({ href: to })}

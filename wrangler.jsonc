@@ -17,4 +17,30 @@
   // cache empty (measured Dec 8 2026). A miss costs only CPU, not a write fee.
   "cache": { "enabled": true },
   "observability": { "enabled": true },
+
+  // The top level above is staging: the workers.dev Worker, on dev Convex
+  // and Clerk's development instance (`pnpm start:deploy:staging`, values in
+  // .env.staging.local).
+  //
+  // `production` is a separate Worker, `skillbundle-production`
+  // (`pnpm start:deploy:production`, values in .env.production.local). The
+  // build picks this environment because the committed .env.production sets
+  // CLOUDFLARE_ENV=production (env notes in vite.config.mts). Its own
+  // secrets, its own cache. It serves
+  // preview.skillbundle.dev for the cutover rehearsal; at the switch,
+  // skillbundle.dev joins these routes.
+  "env": {
+    "production": {
+      "name": "skillbundle-production",
+      "workers_dev": false,
+      "routes": [
+        { "pattern": "preview.skillbundle.dev", "custom_domain": true },
+      ],
+      // Bindings aren't inherited from the top level; the rest is repeated
+      // so the two Workers can't drift.
+      "version_metadata": { "binding": "CF_VERSION_METADATA" },
+      "cache": { "enabled": true },
+      "observability": { "enabled": true },
+    },
+  },
 }

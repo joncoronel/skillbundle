@@ -14,13 +14,20 @@ import { OpenPanel } from "@openpanel/web";
  *   this module so it starts on every page.
  * - Same options as app/layout.tsx on Next: screen views only. The SDK turns
  *   on only the tracking options passed in.
- * - Production builds with a client id only, as on Next. Elsewhere there is
- *   no instance and `track()` does nothing. Not `disabled: true`: that queues
- *   events in memory rather than dropping them.
+ * - Production builds with a client id only, as on Next, and only on the
+ *   site's own host (VITE_SITE_URL). The production Worker also serves
+ *   preview.skillbundle.dev, which OpenPanel refuses ("Invalid cors or
+ *   secret": the project allows skillbundle.dev), and preview and test visits
+ *   don't belong in the numbers anyway. Elsewhere there is no instance and
+ *   `track()` does nothing. Not `disabled: true`: that queues events in
+ *   memory rather than dropping them.
  */
-const clientId = process.env.NEXT_PUBLIC_OPENPANEL_CLIENT_ID;
+const clientId = import.meta.env.VITE_OPENPANEL_CLIENT_ID;
+const onSiteHost =
+  typeof window !== "undefined" &&
+  window.location.host === new URL(import.meta.env.VITE_SITE_URL).host;
 
 export const op =
-  import.meta.env.PROD && clientId
+  import.meta.env.PROD && clientId && onSiteHost
     ? new OpenPanel({ clientId, apiUrl: "/api/op", trackScreenViews: true })
     : null;

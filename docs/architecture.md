@@ -176,7 +176,7 @@ request contract, so Convex needed nothing but a new URL:
   has no `REVALIDATE_SECRET`.
 - `{"tag": "home-popular" | "skill-sync"}` purges one shared tag;
   `{"tags": [...]}` purges up to 500 skill-page tags, in calls of 100.
-  `{"all": true}` purges everything (`pnpm start:purge`, emergencies only).
+  `{"all": true}` purges everything (`pnpm start:purge:<worker>`, emergencies only).
 - Workers Cache purges always run at the Free-tier rate limit, on every plan:
   5 requests a minute (burst 25), 100 tags each. A failed batch returns 503,
   and the Convex drain keeps it queued and retries.
@@ -314,7 +314,7 @@ for cards that read Convex, a week for section cards. Pages emit their
 - **For a few minutes after a deploy, old and new versions both answer,**
   request by request. Responses carry `X-Worker-Version` (`src/server.ts`) so
   you can tell them apart.
-- **Each deploy carries the previous release's files.** `pnpm start:deploy`
+- **Each deploy carries the previous release's files.** `pnpm start:deploy:*`
   runs `scripts/keep-previous-assets.mjs` between build and deploy: it
   downloads whatever the live site's `/asset-manifest.json` lists and the new
   build lacks. So a page from either version finds its JS.
@@ -975,8 +975,9 @@ pnpm e2e:ui       # Playwright UI (Next config)
 ```
 
 `playwright.start.config.ts` sets `E2E_APP=start`, reuses the base config and
-swaps the web server for `pnpm start:build && pnpm start:preview --host
-127.0.0.1 --port 3100 --strictPort`. At the switch, fold it into
+swaps the web server for `pnpm start:build:staging && pnpm start:preview
+--host 127.0.0.1 --port 3100 --strictPort` (staging: dev Convex, never
+production). At the switch, fold it into
 `playwright.config.ts` and delete the Next branches.
 
 ### What the specs guard
@@ -1063,27 +1064,54 @@ uses. **Replace them with direct imports once Next is gone.**
 
 ## 17. Building and deploying
 
-| Command              | Does                                                         |
-| -------------------- | ------------------------------------------------------------ |
-| `pnpm start:dev`     | Vite dev server in workerd, port 3200                        |
-| `pnpm start:build`   | Production build (needs `START_SITE_URL`)                    |
-| `pnpm start:preview` | Serves the build locally                                     |
-| `pnpm start:deploy`  | Build, carry the previous release's files, `wrangler deploy` |
-| `pnpm start:purge`   | Purge the whole Workers Cache (emergencies)                  |
-| `npx convex deploy`  | Convex still deploys separately, by hand                     |
+There are two Workers, built from the same code (`wrangler.jsonc`):
 
-- **`START_SITE_URL`** is the site's own https origin, required for builds:
-  canonical URLs, `og:image`, robots.txt and the sitemaps need it absolute.
-  The dev server uses its own address. (The Next app's
-  `NEXT_PUBLIC_SITE_URL` in `.env.local` is the Next dev server's, so it is
-  not used.)
-- **`NEXT_PUBLIC_*` values are baked in at build time** (`define` in
-  `vite.config.mts`), so components read `process.env.NEXT_PUBLIC_*` as on
-  Next. `.env.production.local` (gitignored) holds the real Turnstile site
-  key for builds; `.env.local` keeps Cloudflare's test keys for dev.
-- **Worker secrets** (`wrangler secret put`): `REVALIDATE_SECRET`,
-  `REPO_MATCH_SECRET`, `CLERK_SECRET_KEY`, `TURNSTILE_SECRET_KEY`,
-  `GITHUB_TOKEN`.
+| Worker                   | Data and sign-in                 | Address                                                          |
+| ------------------------ | -------------------------------- | ---------------------------------------------------------------- |
+| `skillbundle` (staging)  | dev Convex, Clerk's dev instance | skillbundle.joncorone.workers.dev (and start.skillbundle.dev)    |
+| `skillbundle-production` | production Convex and Clerk      | preview.skillbundle.dev now; skillbundle.dev joins at the switch |
+
+| Command                        | Does                                                                   |
+| ------------------------------ | ---------------------------------------------------------------------- |
+| `pnpm start:dev`               | Vite dev server in workerd, port 3200 (`.env.development.local`)       |
+| `pnpm start:build:staging`     | Staging build (`.env.staging.local`)                                   |
+| `pnpm start:build:production`  | Production build (`.env.production.local`)                             |
+| `pnpm start:preview`           | Serves the last build locally                                          |
+| `pnpm start:deploy:staging`    | Build, carry the previous release's files, `wrangler deploy` (staging) |
+| `pnpm start:deploy:production` | The same for the production Worker                                     |
+| `pnpm start:purge:<worker>`    | Purge that Worker's whole cache (emergencies)                          |
+| `npx convex deploy`            | Convex still deploys separately, by hand                               |
+
+**Environment variables** follow TanStack Start's and Cloudflare's docs. The
+full notes are at the top of `vite.config.mts`.
+
+- **Public values are `VITE_*`,** read with `import.meta.env.VITE_*`
+  (typed in `src/vite-env.d.ts`). Vite writes them into the code at build
+  time, so they are visible to anyone: never put a secret in one.
+- **One Vite mode per Worker, one file per mode:** `.env.development.local`,
+  `.env.staging.local`, `.env.production.local` (all gitignored). Each sets
+  `VITE_SITE_URL`, the site's own https origin (canonical URLs, `og:image`,
+  robots.txt, sitemaps); the dev server uses its own address.
+- **`.env.production` is committed** and holds only
+  `CLOUDFLARE_ENV=production`. That is how a production build targets the
+  production Worker: the Cloudflare Vite plugin reads it ("Combining
+  Cloudflare environments and Vite modes" in Cloudflare's docs).
+- **`.env` and `.env.local` may hold no `VITE_` or `CLOUDFLARE_` value.**
+  Vite reads them in every mode, so a dev value there would reach production
+  wherever the production file lacks that key. `.env.local` keeps the Next
+  app's `NEXT_PUBLIC_*` settings until the Next app is deleted.
+- **The build refuses to run** if a `VITE_` value the code reads is unset
+  (only the OpenPanel id may be empty, outside production, which turns
+  analytics off), if `.env`/`.env.local` hold public values, or if a
+  production build has a dev Clerk key, a Turnstile test key or the wrong
+  Worker. Collected from the source, so there is no list to keep current.
+- **Worker secrets** (`wrangler secret put <NAME> --name <worker>`), set on
+  each Worker: `REVALIDATE_SECRET`, `REPO_MATCH_SECRET`, `CLERK_SECRET_KEY`,
+  `TURNSTILE_SECRET_KEY`, `GITHUB_TOKEN`. No `VITE_` prefix.
+- **`WORKER_URL` and `REVALIDATE_SECRET`** in the mode files are for the
+  deploy and purge scripts only; Vite ignores names without the prefix.
+- **The e2e suite builds staging,** never production: the signed-in tests
+  write data.
 - **Size:** the Worker is about 5.8 MB gzipped (resvg is about 1 MB),
   under the 10 MB Workers Paid limit.
 - **Deploying from GitHub** (Workers Builds) is researched but not set up:
@@ -1139,9 +1167,11 @@ e2e/
   instant-navigation.spec.ts landmarks.spec.ts skill-history.spec.ts
   auth.setup.ts authenticated/
 playwright.config.ts        # Next build; playwright.start.config.ts for Start
-vite.config.mts             # aliases (§16), START_SITE_URL, fontaine, Cloudflare + Start plugins
-wrangler.jsonc              # Worker name, nodejs_compat, version metadata, Workers Cache on
+vite.config.mts             # env modes and build checks (§17), aliases (§16), fontaine, Cloudflare + Start plugins
+.env.production             # committed: CLOUDFLARE_ENV=production, nothing else
+src/vite-env.d.ts           # types for the VITE_ values
+wrangler.jsonc              # staging Worker + `production` environment, Workers Cache on
 scripts/
   keep-previous-assets.mjs  # carries the previous release's files into each deploy
-  purge-workers-cache.mjs   # pnpm start:purge
+  purge-workers-cache.mjs   # pnpm start:purge:<worker>
 ```

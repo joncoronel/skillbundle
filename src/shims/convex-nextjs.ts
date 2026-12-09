@@ -17,8 +17,8 @@ import type { Preloaded } from "convex/react";
 
 let client: ConvexHttpClient | undefined;
 function convex() {
-  const url = process.env.NEXT_PUBLIC_CONVEX_URL;
-  if (!url) throw new Error("Missing NEXT_PUBLIC_CONVEX_URL");
+  const url = import.meta.env.VITE_CONVEX_URL;
+  if (!url) throw new Error("Missing VITE_CONVEX_URL");
   client ??= new ConvexHttpClient(url);
   return client;
 }

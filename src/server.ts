@@ -1,6 +1,6 @@
 import handler from "@tanstack/react-start/server-entry";
 
-// The Worker's entry: TanStack Start's handler, plus four things.
+// The Worker's entry: TanStack Start's handler, plus five things.
 //
 // 1. `X-Worker-Version` is the deployed version's ID (the CF_VERSION_METADATA
 //    binding in wrangler.jsonc). Workers Cache stores it with each cached
@@ -29,8 +29,17 @@ import handler from "@tanstack/react-start/server-entry";
 //    headers (a listing's "a day", say), and Workers Cache would store it:
 //    it refuses only 206 and 520-526 regardless of headers, and Cloudflare's
 //    docs say to send `no-store` to keep a response out.
+//
+// 5. Only the site's own host is indexed. The production Worker is built
+//    for https://skillbundle.dev but also serves preview.skillbundle.dev
+//    (wrangler.jsonc), with the same pages; `X-Robots-Tag: noindex` keeps
+//    that copy out of search. The cache key includes the host, so the
+//    header never reaches skillbundle.dev's cached pages.
 
 type Env = { CF_VERSION_METADATA?: { id: string } };
+
+// The build's own origin (VITE_SITE_URL, from the mode's env file).
+const SITE_HOST = new URL(import.meta.env.VITE_SITE_URL!).host;
 
 const entry = {
   async fetch(request: Request, env: Env, ctx: unknown) {
@@ -38,7 +47,7 @@ const entry = {
 
     // asset-manifest.json too: it's a build file (scripts/keep-previous-
     // assets.mjs), and the first deploy's fetch of it finds none.
-    const path = new URL(request.url).pathname;
+    const { pathname: path, host } = new URL(request.url);
     if (path.startsWith("/assets/") || path === "/asset-manifest.json") {
       return new Response("Not found", {
         status: 404,
@@ -56,6 +65,7 @@ const entry = {
     // A Response's headers can be immutable; copy it to set them.
     const out = new Response(response.body, response);
     if (version) out.headers.set("X-Worker-Version", version);
+    if (host !== SITE_HOST) out.headers.set("X-Robots-Tag", "noindex");
     if (!out.headers.has("Cloudflare-CDN-Cache-Control")) {
       out.headers.set("Cloudflare-CDN-Cache-Control", "no-store");
       out.headers.set("X-Cache-Policy", "none");

@@ -57,10 +57,9 @@ import { solidSurface } from "@/lib/cubby-ui/elevated";
 import { track } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 
-const PRO_MONTHLY_PRODUCT_ID =
-  process.env.NEXT_PUBLIC_POLAR_PRO_MONTHLY_PRODUCT_ID!;
-const PRO_YEARLY_PRODUCT_ID =
-  process.env.NEXT_PUBLIC_POLAR_PRO_YEARLY_PRODUCT_ID!;
+const PRO_MONTHLY_PRODUCT_ID = import.meta.env
+  .VITE_POLAR_PRO_MONTHLY_PRODUCT_ID!;
+const PRO_YEARLY_PRODUCT_ID = import.meta.env.VITE_POLAR_PRO_YEARLY_PRODUCT_ID!;
 
 type Cycle = "monthly" | "yearly";
 
@@ -515,7 +514,7 @@ function ProCheckout({ cycle }: { cycle: Cycle }) {
 /**
  * The upgrade button. Calls `api.polar.generateCheckoutLink` itself instead of
  * going through `@convex-dev/polar/react`'s `CheckoutLink`, because that
- * component has no error path: a refused checkout (the NEXT_PUBLIC_ product ids
+ * component has no error path: a refused checkout (the VITE_ product ids
  * not matching the Convex ones, or the billing rate limit) did nothing on
  * click. A separate component so its hooks sit above ProCheckout's early
  * returns.

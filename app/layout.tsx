@@ -119,7 +119,7 @@ export default function RootLayout({
         </div>
         {process.env.NODE_ENV === "production" && (
           <OpenPanelComponent
-            clientId={process.env.NEXT_PUBLIC_OPENPANEL_CLIENT_ID!}
+            clientId={import.meta.env.VITE_OPENPANEL_CLIENT_ID!}
             trackScreenViews={true}
             apiUrl="/api/op"
             scriptUrl="/api/op/s"

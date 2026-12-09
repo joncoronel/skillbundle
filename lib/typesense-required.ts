@@ -25,7 +25,7 @@ if (IS_PRODUCTION_DEPLOYMENT && !isTypesenseConfigured()) {
   throw new Error(
     "Typesense is not configured on a production deployment. The /skills " +
       "category pages prerender from it, so this build would ship 28 empty " +
-      "landing pages. Set NEXT_PUBLIC_TYPESENSE_HOST / _SEARCH_KEY / _COLLECTION.",
+      "landing pages. Set VITE_TYPESENSE_HOST / _SEARCH_KEY / _COLLECTION.",
   );
 }
 
