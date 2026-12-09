@@ -437,20 +437,24 @@ describe("split into files", () => {
 describe("sitemap file routes", () => {
   test("every file in SITEMAP_FILES has a route that serves it, and no extra ones exist", async () => {
     const { readdirSync, readFileSync } = await import("node:fs");
-    const dirs = readdirSync("app").filter((d) => /^sitemap-\d+\.xml$/.test(d));
-    expect(dirs.sort()).toEqual(
-      SITEMAP_FILES.map((_, id) => `sitemap-${id}.xml`).sort(),
+    // TanStack file routes: src/routes/(meta)/sitemap-<id>[.]xml.ts.
+    const routesDir = "src/routes/(meta)";
+    const files = readdirSync(routesDir).filter((f) =>
+      /^sitemap-\d+\[\.\]xml\.ts$/.test(f),
+    );
+    expect(files.sort()).toEqual(
+      SITEMAP_FILES.map((_, id) => `sitemap-${id}[.]xml.ts`).sort(),
     );
     // Each route must serve its own id, not a copy-pasted neighbour's.
-    for (const dir of dirs) {
-      const id = dir.match(/\d+/)![0];
-      expect(readFileSync(`app/${dir}/route.ts`, "utf8")).toContain(
-        `sitemapFileResponse(${id})`,
-      );
+    for (const file of files) {
+      const id = file.match(/\d+/)![0];
+      const source = readFileSync(`${routesDir}/${file}`, "utf8");
+      expect(source).toContain(`"/(meta)/sitemap-${id}.xml"`);
+      expect(source).toContain(`sitemapFile(${id})`);
     }
   });
 
-  test("the XML escapes what Next's serializer would not", async () => {
+  test("the XML escapes special characters in URLs", async () => {
     const { toUrlsetXml } = await import("../lib/sitemap-files");
     const xml = toUrlsetXml([
       { url: `${BASE}/a?b=1&c=<2>`, lastModified: new Date(JAN) },
