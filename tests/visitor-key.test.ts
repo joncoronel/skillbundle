@@ -4,7 +4,7 @@
 // suite's default, for convex-test) does not provide.
 
 import { describe, expect, test } from "vitest";
-import { clientIp, normalizeIp, visitorKey } from "../lib/visitor-key";
+import { normalizeIp, visitorKey } from "../lib/visitor-key";
 
 describe("normalizeIp", () => {
   test("IPv4 stays whole", () => {
@@ -34,20 +34,6 @@ describe("normalizeIp", () => {
 
   test("unparseable input passes through lowercased", () => {
     expect(normalizeIp("NOT:AN:IP")).toBe("not:an:ip");
-  });
-});
-
-describe("clientIp", () => {
-  test("prefers x-real-ip, then the first x-forwarded-for hop", () => {
-    expect(
-      clientIp(
-        new Headers({ "x-real-ip": "1.1.1.1", "x-forwarded-for": "2.2.2.2" }),
-      ),
-    ).toBe("1.1.1.1");
-    expect(
-      clientIp(new Headers({ "x-forwarded-for": "2.2.2.2, 10.0.0.1" })),
-    ).toBe("2.2.2.2");
-    expect(clientIp(new Headers())).toBe("unknown");
   });
 });
 

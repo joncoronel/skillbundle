@@ -39,28 +39,8 @@ export function SignInForm() {
   // The send-failure path lands on the verify screen without a code actually
   // sent — track it so the heading doesn't claim "we sent a code".
   const [sendFailed, setSendFailed] = React.useState(false);
-  const { countdown, startTimer, resetTimer } = useResendTimer();
+  const { countdown, startTimer } = useResendTimer();
   const navigate = useNavigate();
-
-  // Clear everything when the form unmounts, so no input value or transient
-  // auth state can survive into a later visit. Written for Next, whose Cache
-  // Components kept routes mounted (hidden) via React Activity; TanStack Router
-  // unmounts the route, so this is now a safety net rather than the only reset.
-  React.useLayoutEffect(() => {
-    return () => {
-      setEmail("");
-      setPassword("");
-      setCode("");
-      setVerifying(false);
-      setFlowError(null);
-      setSendFailed(false);
-      // Reset the resend countdown too: its interval is cleaned up on hide, but
-      // the number would otherwise survive frozen — and the send-failure path
-      // doesn't restart it, so a revisit could show a dead, permanently
-      // disabled "resend code (N)".
-      resetTimer();
-    };
-  }, [resetTimer]);
 
   const identifierError = errors?.fields?.identifier;
   const passwordError = errors?.fields?.password;

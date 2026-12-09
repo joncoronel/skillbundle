@@ -31,8 +31,8 @@ function Settings() {
   );
 }
 
-/** The page frame with the profile tab's static view, as the page's own
- *  Suspense fallback draws it. */
+/** The page frame with the profile tab's static view, drawn while Clerk
+ *  loads. */
 function SettingsShell() {
   return (
     <div className="mx-auto max-w-4xl px-4 pt-12 pb-20">

@@ -1,6 +1,9 @@
 import "@tanstack/react-start/server-only";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import regularUrl from "@/assets/og/OpenRunde-Regular.otf?inline";
+import mediumUrl from "@/assets/og/OpenRunde-Medium.otf?inline";
+import semiboldUrl from "@/assets/og/OpenRunde-Semibold.otf?inline";
+import boldUrl from "@/assets/og/OpenRunde-Bold.otf?inline";
+import monoUrl from "@/assets/og/GeistMono-Regular.ttf?inline";
 
 /**
  * Fonts for `ImageResponse`. Satori needs the raw font bytes (ttf/otf/woff —
@@ -30,43 +33,52 @@ import { join } from "node:path";
  * Google Fonts as woff2, so matching it here needs a source these files do
  * not have.
  *
- * In the Worker this file is never loaded: the `ogFonts` plugin in
- * vite.config.mts swaps every `./fonts` import under lib/og/ for
- * src/shims/og-fonts.ts, which bundles the same files (a Worker has no disk
- * to read them from). Keep the two exports' shapes in step.
- *
- * The reads here are kicked off once at module load (not on first render),
- * and the single shared promise is reused across every render in the
- * process.
+ * A Worker has no disk, so the files are bundled into it as base64
+ * (`?inline`) and decoded on the first OG render of an isolate, not at
+ * startup, so other requests don't pay for it. (Until Dec 2026 this file read
+ * them from disk for Next, and a Vite plugin swapped in a bundled copy.)
  */
 type OgFont = {
   name: string;
-  data: ArrayBuffer | Buffer;
+  data: ArrayBuffer;
   weight: 400 | 500 | 600 | 700;
   style: "normal";
 };
 
-const assetPath = (file: string) => join(process.cwd(), "assets", "og", file);
+function decode(dataUrl: string): ArrayBuffer {
+  const bytes = Uint8Array.from(
+    atob(dataUrl.slice(dataUrl.indexOf(",") + 1)),
+    (c) => c.charCodeAt(0),
+  );
+  return bytes.buffer;
+}
 
-const fontsPromise: Promise<OgFont[]> = (async () => {
-  const [regular, medium, semibold, bold, mono] = await Promise.all([
-    readFile(assetPath("OpenRunde-Regular.otf")),
-    readFile(assetPath("OpenRunde-Medium.otf")),
-    readFile(assetPath("OpenRunde-Semibold.otf")),
-    readFile(assetPath("OpenRunde-Bold.otf")),
-    readFile(assetPath("GeistMono-Regular.ttf")),
-  ]);
-  return [
-    { name: "Open Runde", data: regular, weight: 400, style: "normal" },
-    { name: "Open Runde", data: medium, weight: 500, style: "normal" },
-    { name: "Open Runde", data: semibold, weight: 600, style: "normal" },
-    { name: "Open Runde", data: bold, weight: 700, style: "normal" },
-    { name: "Geist Mono", data: mono, weight: 400, style: "normal" },
-  ];
-})();
+let fonts: OgFont[] | undefined;
 
 export function loadOgFonts(): Promise<OgFont[]> {
-  return fontsPromise;
+  fonts ??= [
+    {
+      name: "Open Runde",
+      data: decode(regularUrl),
+      weight: 400,
+      style: "normal",
+    },
+    {
+      name: "Open Runde",
+      data: decode(mediumUrl),
+      weight: 500,
+      style: "normal",
+    },
+    {
+      name: "Open Runde",
+      data: decode(semiboldUrl),
+      weight: 600,
+      style: "normal",
+    },
+    { name: "Open Runde", data: decode(boldUrl), weight: 700, style: "normal" },
+    { name: "Geist Mono", data: decode(monoUrl), weight: 400, style: "normal" },
+  ];
+  return Promise.resolve(fonts);
 }
 
 /** Font family stacks for use in inline styles. */

@@ -1,16 +1,11 @@
 import type { Metadata } from "~/lib/page-metadata";
-import { Suspense } from "react";
-import {
-  CustomSettingsPage,
-  CustomSettingsPageView,
-} from "@/components/auth/settings/custom-settings-page";
+import { CustomSettingsPage } from "@/components/auth/settings/custom-settings-page";
 
 // The page is the same for everyone: the route's `beforeLoad` sends signed-out
 // visitors to sign-in (src/lib/auth-gates.tsx), and all tab content is
 // client-rendered (Clerk hooks, Convex queries, and the sessions server
 // function fetched from the Security tab). CustomSettingsPage reads the tab
-// search param (nuqs). That read suspended during Next's prerender; here the
-// nuqs adapter reads the URL synchronously, so the boundary never suspends.
+// search param (nuqs), which the adapter reads synchronously from the URL.
 // Its fallback renders the identical default state (Profile tab, whose
 // content shows its own skeleton until Clerk loads).
 
@@ -30,9 +25,7 @@ export default function SettingsPage() {
         </p>
       </div>
 
-      <Suspense fallback={<CustomSettingsPageView activeTab="profile" />}>
-        <CustomSettingsPage />
-      </Suspense>
+      <CustomSettingsPage />
     </div>
   );
 }

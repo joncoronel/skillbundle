@@ -26,20 +26,10 @@ export const NAV_ITEMS = [
   menuOnly?: boolean;
 }[];
 
-// Wrapped in a <Suspense> in header-pill.tsx, next to its fallback. That
-// boundary was written for Next, where `usePathname` suspended while a
-// dynamic-param route's App Shell was generated. TanStack's `useLocation`
-// reads the router's store and does not suspend, so the boundary is inert now.
 export function ActiveNavLinks() {
   return <NavLinks activeHref={useLocation({ select: (l) => l.pathname })} />;
 }
 
-/**
- * Also that boundary's fallback, with `activeHref={null}`. On Next the routes
- * that suspended were `/[org]`, `/[org]/[repo]` and `/site/[source]` — none a
- * nav target — so "nothing active" was the right answer, not a degraded guess,
- * and the HTML shipped real links instead of placeholder boxes.
- */
 export function NavLinks({ activeHref }: { activeHref: string | null }) {
   return (
     <nav aria-label="Main" className="flex items-center gap-0.5 max-md:hidden">

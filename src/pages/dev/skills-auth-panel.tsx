@@ -22,7 +22,8 @@ import { timeAgo } from "@/lib/utils";
  * keeps syncing either way. Without this panel a broken relay, or a token
  * skills.sh has started refusing, would go unnoticed until the key itself
  * stopped working. That is the whole point of migrating, so it has to be
- * visible.
+ * visible. Since the move off Vercel (Dec 2026) there is no relay, so the
+ * legacy key is the expected state (convex/lib/skillsAuth.ts).
  *
  * The verdict is computed here rather than in the query on purpose: a Convex
  * query only re-runs when its read set changes, so a `Date.now()` comparison
@@ -137,15 +138,9 @@ function AuthDetail({ auth }: { auth: AuthStatus }) {
 
       {!auth.relayConfigured && (
         <p className="text-xs text-muted-foreground">
-          Relay not configured on this deployment: set{" "}
-          <code className="rounded bg-muted px-1.5 py-0.5 font-mono">
-            SKILLS_TOKEN_URL
-          </code>{" "}
-          and{" "}
-          <code className="rounded bg-muted px-1.5 py-0.5 font-mono">
-            SKILLS_TOKEN_SECRET
-          </code>
-          . Expected on production only.
+          No OIDC relay. It ran on the site while it was on Vercel and went with
+          the move to Cloudflare (Dec 2026), so the legacy key is expected here.
+          See convex/lib/skillsAuth.ts.
         </p>
       )}
 

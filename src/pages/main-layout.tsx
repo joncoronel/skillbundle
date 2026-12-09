@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import { AppHeader } from "@/components/app-header";
 import { GlobalBundleBar } from "@/components/global-bundle-bar";
 import { LocalBundleImporter } from "@/components/local-bundle-importer";
@@ -70,20 +69,15 @@ export default function MainLayout({
       {/* Outside <main> on purpose: `contentinfo` is its own landmark, and
           nesting it inside the main landmark takes that away.
           `e2e/landmarks.spec.ts` asserts exactly one <main>, which this must
-          not become part of. No <Suspense> needed: it is fully static, so it
-          is in every page's server-rendered HTML, which is also what makes the
+          not become part of. It is fully static, so it is in every page's server-rendered HTML, which is also what makes the
           legal links crawlable. */}
       <SiteFooter />
 
       {/* Lives in the layout (not per page) so the same instance — and its
           open/collapsed state — persists across home ↔ compare navigations.
-          GlobalBundleBar reads the pathname to gate visibility. It sits behind
-          <Suspense> because that read suspended on Next; useLocation does not,
-          so the fallback never shows. The bar self-hides on an empty
-          selection, so the null fallback is correct either way. */}
-      <Suspense fallback={null}>
-        <GlobalBundleBar />
-      </Suspense>
+          GlobalBundleBar reads the pathname to gate visibility, and self-hides on
+          an empty selection. */}
+      <GlobalBundleBar />
 
       {/* Moves bundles saved in the browser into the account on sign-in.
           Renders nothing and reads no URL state, so it needs no boundary. */}

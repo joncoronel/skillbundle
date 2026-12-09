@@ -292,9 +292,9 @@ only worked on Vercel, so the sync runs on the legacy skills.sh key. See
 (pinned to 0.29.0, the version Next's `next/og` bundled, so cards render as
 they did there) and `@resvg/resvg-wasm`, both wasm files imported as compiled
 modules (`.wasm?module`), since Workers can't compile wasm from bytes. Every
-card's design lives in `lib/og/`. Their font loader, `lib/og/fonts.ts`, reads
-files from disk, which a Worker has none of, so the `ogFonts` Vite plugin
-swaps it for `src/shims/og-fonts.ts`, which bundles the fonts.
+card's design lives in `lib/og/`. Their font loader, `lib/og/fonts.ts`,
+bundles the font files into the Worker (`?inline`, since a Worker has no disk)
+and decodes them on the first card an isolate renders.
 
 Routes under `src/routes/(og)/` serve each card at its page's path plus
 `/opengraph-image`, and the bundle card at `/bundle/$id/og/$v`.
@@ -366,18 +366,16 @@ as one skeleton being replaced by a second, different one.
   buttons there would shift the page for exactly the visitor the route exists
   for.
 
-### Leftover Suspense fallbacks
+### URL reads don't suspend
 
 On Next, every URL reader sat in a `<Suspense>` whose fallback drew the
-page's default state, because reading search params suspended during the
-prerender. Here the server renders with the real URL and our nuqs adapter
-reads it synchronously, so URL reads never suspend. The home explorer's
-boundary and its static fallback (`ExplorerStaticProvider`) are gone. A few
-remain around URL readers, with default-state fallbacks that should never
-show: `/compare` (`CompareFallback`), `/settings` (the Profile tab view),
-`/bundle/local` (`BundleShell owner`), and the header's active nav link,
-which reads the pathname (`components/header-pill.tsx`). They are harmless; remove one when you next
-touch its page, after checking nothing inside it suspends for another reason.
+page's default state, because reading search params or the pathname suspended
+during the prerender. Here the server renders with the real URL, our nuqs
+adapter reads it synchronously, and `useLocation` reads the router's store,
+so URL reads never suspend and those boundaries are gone (Dec 2026). Don't add
+one around a URL reader: its fallback would never show. A `<Suspense>` is for
+something that really suspends, like the `lazy()` markdown renderer in
+`components/skill-detail-sheet.tsx`.
 
 ---
 
@@ -1086,16 +1084,13 @@ What replaced the Next APIs the shared code was written against:
 | Analytics events       | `track()` in `lib/analytics.ts`, through the OpenPanel instance in `src/lib/openpanel.ts`                     |
 | Server-only files      | `import "@tanstack/react-start/server-only"`: a production build fails if browser code imports one (§17)      |
 
-Three small shims remain in `src/shims/`, wired in `vite.config.mts` or
+Two small shims remain in `src/shims/`, wired in `vite.config.mts` or
 imported directly:
 
 - **`esm-env-browser.ts`**, aliased from `esm-env/browser`. number-flow uses
   it to tell browser from server, and Workers resolve the `browser` export
   condition, so on the server it said "browser". The shim checks for a real
   DOM.
-- **`og-fonts.ts`**, swapped in for `lib/og/`'s `./fonts` by the `ogFonts`
-  Vite plugin: the OG fonts bundled into the Worker instead of read with
-  `node:fs` (§1, "OG images").
 - **`nuqs-adapter.tsx`**, our nuqs adapter for TanStack Router (§10),
   imported by `src/providers.tsx`.
 
@@ -1210,7 +1205,7 @@ src/
     page-metadata.ts listing-head.ts og-meta.ts                 # head() builders
     plain-search.ts hast-to-react.ts openpanel.ts turnstile.tsx
   pages/                    # page bodies, layouts, error bodies, not-found (§16)
-  shims/                    # esm-env-browser, og-fonts, nuqs-adapter (§16)
+  shims/                    # esm-env-browser, nuqs-adapter (§16)
   assets/                   # favicon, icon, apple-icon (served from (meta)/ routes)
 
 components/ lib/ hooks/     # shared code
@@ -1220,7 +1215,7 @@ e2e/
   instant-navigation.spec.ts landmarks.spec.ts skill-history.spec.ts ...
   auth.setup.ts authenticated/
 playwright.config.ts        # e2e against the staging build on 127.0.0.1:3100
-vite.config.mts             # env modes and build checks (§17), aliases and ogFonts (§16), fontaine, Cloudflare + Start plugins
+vite.config.mts             # env modes and build checks (§17), aliases (§16), fontaine, Cloudflare + Start plugins
 .env.production             # committed: CLOUDFLARE_ENV=production, nothing else
 src/vite-env.d.ts           # types for the VITE_ values
 wrangler.jsonc              # staging Worker + `production` environment, Workers Cache on

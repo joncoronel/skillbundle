@@ -79,18 +79,6 @@ export function BundleBar() {
     return () => window.removeEventListener("keydown", onKey);
   }, [isOpen]);
 
-  // Start collapsed on every mount. Written for Next, whose cacheComponents
-  // wrapped the app in React Activity and preserved this component's state
-  // across client-side navigation: Base UI's Collapsible measures its content
-  // height via ResizeObserver, which went stale while the component was
-  // dormant, so a preserved `expanded={true}` left the chevron pointing up
-  // over a collapsed tray (stale height = 0). There is no Activity on
-  // TanStack Start, so this now only guarantees the initial state.
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setExpanded(false);
-  }, []);
-
   async function handleCopy() {
     const text = generateAllCommandsText(selectedSkills, wellKnown);
     // Nothing in this selection has a command. Say so instead of flipping the

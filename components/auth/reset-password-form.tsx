@@ -80,26 +80,7 @@ export function ResetPasswordForm() {
   // anything happened, only a field that emptied itself. Counted rather than
   // stored as a string so repeat resends each announce; see `handleResend`.
   const [resendCount, setResendCount] = React.useState(0);
-  const { countdown, startTimer, resetTimer } = useResendTimer();
-
-  // Clear the form when it unmounts — the password matters most here, but a
-  // half-finished reset returning mid-flow is wrong too. Written for Next,
-  // whose Cache Components kept routes mounted (hidden) via React Activity so
-  // state survived navigating away and back. TanStack Router unmounts the
-  // route, so this is now a safety net rather than the only reset.
-  React.useLayoutEffect(() => {
-    return () => {
-      setStep("email");
-      setEmail("");
-      setCode("");
-      setPassword("");
-      setFlowError(null);
-      setSendFailed(false);
-      setNeedsSecondFactor(false);
-      setResendCount(0);
-      resetTimer();
-    };
-  }, [resetTimer]);
+  const { countdown, startTimer } = useResendTimer();
 
   const identifierError = errors?.fields?.identifier;
   const codeError = errors?.fields?.code;

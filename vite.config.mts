@@ -57,7 +57,6 @@ export default defineConfig(({ command, mode }) => {
     server: { port: DEV_PORT },
     plugins: [
       everyPublicValueSet(),
-      ogFonts(),
       // A metric-matched fallback for Allo: an "Allo fallback" face, Arial with
       // size-adjust and ascent/descent overrides measured from the font file at
       // build time, so text keeps its size while Allo loads. Arial, as
@@ -166,21 +165,6 @@ function everyPublicValueSet(): Plugin {
           `Not set for this build: ${missing.join(", ")}. Add them to its .env.<mode>.local.`,
         );
       }
-    },
-  };
-}
-
-/** lib/og/ imports its font loader as "./fonts", which reads the files with
- *  node:fs. A relative import can't be aliased, so this swaps it here. */
-function ogFonts(): Plugin {
-  const target = `${root}src/shims/og-fonts.ts`;
-  return {
-    name: "skillbundle:og-fonts",
-    enforce: "pre",
-    resolveId(source, importer) {
-      if (source !== "./fonts" || !importer) return null;
-      const from = importer.replaceAll("\\", "/");
-      return from.includes("/lib/og/") ? target : null;
     },
   };
 }

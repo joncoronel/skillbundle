@@ -33,7 +33,7 @@ export function SignUpForm() {
   const [code, setCode] = React.useState("");
   const [resendError, setResendError] = React.useState<string | null>(null);
   const [advancedToVerify, setAdvancedToVerify] = React.useState(false);
-  const { countdown, startTimer, resetTimer } = useResendTimer();
+  const { countdown, startTimer } = useResendTimer();
   const navigate = useNavigate();
 
   const emailError = errors?.fields?.emailAddress;
@@ -45,24 +45,6 @@ export function SignUpForm() {
     ...(captchaError ? [resolveClerkErrorMessage(captchaError)] : []),
     ...(resendError ? [resendError] : []),
   ];
-
-  // Reset everything when the form unmounts so returning to it is a fresh
-  // experience (the resend timer cleans up its own interval). Written for
-  // Next, whose Cache Components kept routes mounted (hidden) via React
-  // Activity; TanStack Router unmounts the route, so this is now a safety net
-  // rather than the only reset.
-  React.useLayoutEffect(() => {
-    return () => {
-      setEmail("");
-      setPassword("");
-      setCode("");
-      setAdvancedToVerify(false);
-      setResendError(null);
-      // Reset the resend countdown so a frozen number can't survive a hide/show
-      // (the interval is already cleaned up by the hook).
-      resetTimer();
-    };
-  }, [resetTimer]);
 
   const submitSignUp = async () => {
     const { error } = await signUp.password({

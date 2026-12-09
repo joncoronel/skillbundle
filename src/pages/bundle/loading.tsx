@@ -24,12 +24,9 @@ import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
  *    there guaranteed a shift for exactly the visitor this route exists for.
  *  - No description bar. It's optional on the bundle, so reserving space for it
  *    shifts every bundle that doesn't have one.
+ *
+ * `owner` adds the owner-only action row and Edit skills (`/bundle/local`).
  */
-export default function BundleLoading() {
-  return <BundleShell />;
-}
-
-/** `owner` adds the owner-only action row and Edit skills (`/bundle/local`). */
 export function BundleShell({ owner = false }: { owner?: boolean }) {
   return (
     <div className="mx-auto max-w-6xl px-4 pt-12 pb-20">
