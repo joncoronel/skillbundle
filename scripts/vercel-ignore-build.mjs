@@ -35,7 +35,11 @@ const BUILD = 1;
 const SKIP = 0;
 
 const NON_SHIPPING_DIRS = ["tests/", "e2e/", "plans/", "reviews/", ".github/"];
-const NON_SHIPPING_FILES = ["vitest.config.ts", "playwright.config.ts"];
+const NON_SHIPPING_FILES = [
+  "vitest.config.ts",
+  "playwright.config.ts",
+  "playwright.start.config.ts",
+];
 
 export function cannotAffectSite(file) {
   return (

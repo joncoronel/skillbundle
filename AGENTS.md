@@ -23,6 +23,8 @@ ideas get lost in chat.
 - `pnpm e2e` / `pnpm e2e:ui` — Playwright (`e2e/**/*.spec.ts`): instant-navigation,
   landmark, share-metadata, floating-bar-clearance and skill-page guards signed
   out, plus signed-in functional coverage in `e2e/authenticated/`
+- `pnpm e2e:start` — the same suite against the TanStack Start build
+  (`tanstack-start` branch; see docs/tanstack-start-migration.md)
 - `npx convex dev` — Start Convex dev server (runs alongside Next.js dev)
 - `npx convex deploy` — Deploy Convex functions to production
 

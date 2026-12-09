@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
 import { AddSkillForm } from "@/app/(main)/dev/add-skill/add-skill-form";
@@ -15,7 +16,24 @@ export const Route = createFileRoute("/_main/dev/add-skill")({
 });
 
 function AddSkillPage() {
-  const pending = <Skeleton className="h-40 rounded-xl" />;
+  const shell = (
+    <AddSkillFrame>
+      <Skeleton className="h-40 rounded-xl" />
+    </AddSkillFrame>
+  );
+  return (
+    <SignedInOnly fallback={shell}>
+      <AdminOnly fallback={shell}>
+        <AddSkillFrame>
+          <AddSkillForm />
+        </AddSkillFrame>
+      </AdminOnly>
+    </SignedInOnly>
+  );
+}
+
+/** The page's heading and width, as on Next. */
+function AddSkillFrame({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto max-w-2xl px-4 pt-12 pb-20">
       <div className="mb-8">
@@ -28,11 +46,7 @@ function AddSkillPage() {
           Admin-only.
         </p>
       </div>
-      <SignedInOnly fallback={pending}>
-        <AdminOnly fallback={pending}>
-          <AddSkillForm />
-        </AdminOnly>
-      </SignedInOnly>
+      {children}
     </div>
   );
 }

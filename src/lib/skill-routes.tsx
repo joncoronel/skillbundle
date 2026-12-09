@@ -2,7 +2,7 @@ import { useMemo, type ReactNode } from "react";
 import Link from "next/link";
 import type { QueryClient } from "@tanstack/react-query";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { notFound, Outlet } from "@tanstack/react-router";
+import { notFound, Outlet, useRouterState } from "@tanstack/react-router";
 import { GithubIcon, GlobalSearchIcon } from "@hugeicons/core-free-icons";
 import {
   SkillMasthead,
@@ -20,11 +20,24 @@ import {
   LAYOUT_VARS,
   SkillDetailBodyView,
 } from "@/components/skill-detail-page";
-import { SkillHistoryTabView } from "@/components/skill-history-tab";
-import { SkillStatsTabView } from "@/components/skill-stats-tab";
-import { SkillSecurityTabView } from "@/components/skill-security-tab";
-import { SkillCopiesLive } from "@/components/skill-copies-live";
+import {
+  SkillHistoryTabSkeleton,
+  SkillHistoryTabView,
+} from "@/components/skill-history-tab";
+import {
+  SkillStatsTabSkeleton,
+  SkillStatsTabView,
+} from "@/components/skill-stats-tab";
+import {
+  SkillSecurityTabSkeleton,
+  SkillSecurityTabView,
+} from "@/components/skill-security-tab";
+import {
+  SkillCopiesLive,
+  SkillCopiesSkeleton,
+} from "@/components/skill-copies-live";
 import { DataErrorBoundary } from "@/components/data-error-boundary";
+import { SkillDetailPageLoading } from "@/components/skill-detail-page";
 import { copyCount, hasSkillCopies } from "@/lib/skill-cache";
 import { skillPageTag } from "@/lib/cache-tags";
 import {
@@ -94,10 +107,32 @@ function Frame({ children }: { children: ReactNode }) {
   return <div className="mx-auto max-w-6xl px-4 pt-12 pb-24">{children}</div>;
 }
 
+/**
+ * The layout's loading state on a client navigation into a skill. While the
+ * layout's data loads, TanStack shows only this, not the tab's own
+ * `pendingComponent`, so it carries the tab body's skeleton too, picked from
+ * the destination URL (`location` is the pending one during a navigation).
+ * On Next the masthead skeleton and the tab segment's `loading.tsx` showed
+ * together; e2e/instant-navigation.spec.ts guards the Overview case.
+ */
 export function SkillLayoutPending() {
+  const tab = useRouterState({
+    select: (s) => s.location.pathname.split("/").at(-1),
+  });
   return (
     <Frame>
       <SkillMastheadSkeleton />
+      {tab === "history" ? (
+        <SkillHistoryTabSkeleton />
+      ) : tab === "stats" ? (
+        <SkillStatsTabSkeleton />
+      ) : tab === "security" ? (
+        <SkillSecurityTabSkeleton />
+      ) : tab === "copies" ? (
+        <SkillCopiesSkeleton />
+      ) : (
+        <SkillDetailPageLoading />
+      )}
     </Frame>
   );
 }

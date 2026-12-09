@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
 import { DevDashboardContent } from "@/app/(main)/dev/dev-dashboard-content";
-import { requireSignIn, SignedInOnly } from "~/lib/auth-gates";
+import type { ReactNode } from "react";
+import { AdminOnly, requireSignIn, SignedInOnly } from "~/lib/auth-gates";
 import { staticPageCacheHeaders } from "~/server/cache-headers";
 
 /**
@@ -19,6 +20,24 @@ export const Route = createFileRoute("/_main/dev/")({
 });
 
 function DevPage() {
+  const shell = (
+    <DevFrame>
+      <DashboardSkeleton />
+    </DevFrame>
+  );
+  return (
+    <SignedInOnly fallback={shell}>
+      <AdminOnly fallback={shell}>
+        <DevFrame>
+          <DevDashboardContent />
+        </DevFrame>
+      </AdminOnly>
+    </SignedInOnly>
+  );
+}
+
+/** The page's heading and width, as on Next. */
+function DevFrame({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto max-w-6xl px-4 pt-12 pb-20">
       <div className="mb-8">
@@ -29,9 +48,7 @@ function DevPage() {
           Monitor sync pipeline health, view errors, and trigger actions.
         </p>
       </div>
-      <SignedInOnly fallback={<DashboardSkeleton />}>
-        <DevDashboardContent />
-      </SignedInOnly>
+      {children}
     </div>
   );
 }

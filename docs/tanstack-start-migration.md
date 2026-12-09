@@ -735,6 +735,39 @@ clears the whole cache in an emergency.
     against 6.9% for Segoe UI). No heading in the pages above rewrapped
     because of it. Don't hand-tune a second face for headings: DESIGN.md
     rules out hand-written metrics.
+- **E2E tests (group E).** `pnpm e2e:start` runs the existing Playwright
+  suite against the Start production build (`playwright.start.config.ts`:
+  `start:build`, then `start:preview` on 127.0.0.1:3100). `pnpm e2e` still
+  targets the Next app, which is what CI runs until the switch; then fold the
+  Start config into `playwright.config.ts` and delete the Next branches.
+  - **`instant()` for Start** (`e2e/instant.ts`): the specs import it from
+    there instead of `@next/playwright`, and it picks the app from
+    `E2E_APP`. For Start it holds every `/_serverFn/` request (loaders and
+    hover preloads) for the length of the check, so whatever is asserted
+    inside appeared without route data: on a click that is the route's
+    `pendingComponent`; on a full load it is the server-rendered HTML.
+    Checked with a throwaway probe: inside it the org page's rows never
+    appeared, after it they did.
+  - **Results, Dec 8 2026** (dev Convex, with `E2E_BUNDLE_ID=dev-feed-msknz5wx`
+    and `E2E_HISTORY_PATH=/makieali/claude-code-engineer/architect/history`):
+    Start 59 passed, 6 skipped; Next the same. The skips need data or config
+    dev lacks (a curated well-known publisher, skill copies, an admin test
+    user via `E2E_ADMIN=1`). On Windows set `E2E_HISTORY_PATH` from
+    PowerShell: Git Bash rewrites a value starting with `/` into a path.
+  - **What the first run found, all fixed in the app, not the tests:**
+    - `/dev` and `/dev/add-skill` showed a signed-in non-admin the page
+      heading and "You don't have access". Next's `verifyAdmin()` shows the
+      404 instead, so the route doesn't admit it exists. `AdminOnly`
+      (`src/lib/auth-gates.tsx`) now renders the site's 404 in place of the
+      whole page, after the same shell (heading and skeleton) Next streamed.
+    - Clicking into a skill showed only the masthead skeleton: TanStack
+      renders the layout's `pendingComponent` alone while the layout's data
+      loads, not the tab's. `SkillLayoutPending` now adds the tab body's
+      skeleton, picked from the destination URL.
+  - **One assertion differs by app:** the public bundle test. Next streamed
+    a skeleton before the bundle's name; Start renders a public bundle on the
+    server with its name in the first HTML, so for Start the test asserts the
+    heading is already there.
 - **The site's own URL (`SITE_URL`).** Every canonical URL, `og:image`,
   robots.txt and sitemap needs it absolute. Builds read `START_SITE_URL`
   (required, an https origin; in `.env.local`, and a build variable once
@@ -912,7 +945,7 @@ max-age=0, must-revalidate` for browsers.
   heavy fields into an Overview-only query.
 - **Not yet ported (spike-era list, updated Dec 8 2026):** every route,
   OG images, the fallback font and OpenPanel are now ported (see "Branch
-  status"). The e2e suite is still to do (group E).
+  status"), and so is the e2e suite (`pnpm e2e:start`, see "E2E tests").
 
 ### Deploying from GitHub (Workers Builds), when we stop deploying by hand
 
@@ -963,7 +996,7 @@ Dec 8 2026 (developers.cloudflare.com/workers/ci-cd/builds/); not set up yet.
 **Skipping builds** (the `scripts/vercel-ignore-build.mjs` equivalent):
 Settings > Build > Build watch paths. Include `*`, exclude `*.md`, `tests/*`,
 `e2e/*`, `plans/*`, `reviews/*`, `.github/*`, `vitest.config.ts`,
-`playwright.config.ts`. A wildcard may only sit at the start or end of a rule.
+`playwright.config.ts`, `playwright.start.config.ts`. A wildcard may only sit at the start or end of a rule.
 A push with 0 changed files, or 3000+ files or 20+ commits, always builds.
 
 **Worth knowing:**

@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { convexQuery } from "@convex-dev/react-query";
 import { api } from "@/convex/_generated/api";
 import { getSafeRedirectUrl, signInUrl } from "@/components/auth/shared";
+import NotFound from "@/app/(main)/not-found";
 
 /**
  * What proxy.ts (Clerk middleware) does on Next, done in the router, since
@@ -108,9 +109,12 @@ export function SignedInOnly({
   return isLoaded && isSignedIn ? children : fallback;
 }
 
-/** /dev pages other than the dashboard (which checks for itself): the same
- *  "no access" message for a signed-in non-admin. Convex enforces it anyway
- *  (`assertAdmin` in convex/devStats.ts). */
+/** /dev pages: what Next's `verifyAdmin()` does. A signed-in non-admin gets
+ *  the site's 404 ("Not in the index.") in place of the whole page, heading
+ *  included, so the route doesn't admit it exists (e2e/authenticated/
+ *  dev.spec.ts guards this). `fallback` is the page's shell while the check
+ *  runs, as Next streamed the header and a skeleton first. Convex enforces
+ *  it anyway (`assertAdmin` in convex/devStats.ts). */
 export function AdminOnly({
   children,
   fallback,
@@ -120,12 +124,6 @@ export function AdminOnly({
 }) {
   const { data: admin } = useQuery(convexQuery(api.devStats.isAdmin, {}));
   if (admin === undefined) return fallback;
-  if (!admin) {
-    return (
-      <p className="py-12 text-center text-sm text-muted-foreground">
-        You don&apos;t have access to this page.
-      </p>
-    );
-  }
+  if (!admin) return <NotFound />;
   return children;
 }

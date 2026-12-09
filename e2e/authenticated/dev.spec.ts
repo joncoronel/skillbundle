@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { instant } from "@next/playwright";
+import { instant } from "../instant";
 
 /**
  * `/dev` and `/dev/add-skill` — the only `◐` routes behind auth.

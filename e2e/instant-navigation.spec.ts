@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { instant } from "@next/playwright";
+import { instant, isStart } from "./instant";
 import {
   BUNDLE_ID,
   GITHUB_ORG_PATH,
@@ -518,6 +518,24 @@ test.describe("bundle route", () => {
   // is the traffic this route exists for.
   test("public bundle commits a shell before its data", async ({ page }) => {
     test.skip(!BUNDLE_ID, "E2E_BUNDLE_ID not set");
+
+    if (isStart) {
+      // On Start the Worker renders a public bundle on the server with the
+      // bundle in it (src/server/bundle-page.ts), so the first HTML already
+      // holds its heading: there is no skeleton stage to see. Held server
+      // functions prove it needed no client fetch to get there.
+      await instant(
+        page,
+        async () => {
+          await page.goto(`/bundle/${BUNDLE_ID}`);
+          await expect(page.locator("h1")).toBeVisible({
+            timeout: SHELL_TIMEOUT,
+          });
+        },
+        { baseURL },
+      );
+      return;
+    }
 
     await instant(
       page,

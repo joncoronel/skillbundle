@@ -20,7 +20,8 @@
     "start:build": "vite build",
     "start:preview": "vite preview",
     "start:deploy": "vite build && node --env-file-if-exists=.env.local scripts/keep-previous-assets.mjs && wrangler deploy",
-    "start:purge": "node --env-file-if-exists=.env.local scripts/purge-workers-cache.mjs"
+    "start:purge": "node --env-file-if-exists=.env.local scripts/purge-workers-cache.mjs",
+    "e2e:start": "playwright test -c playwright.start.config.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",

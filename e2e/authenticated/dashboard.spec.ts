@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { instant } from "@next/playwright";
+import { instant } from "../instant";
 
 /**
  * Signed-in coverage. These run in the `chromium-authed` project, which loads
