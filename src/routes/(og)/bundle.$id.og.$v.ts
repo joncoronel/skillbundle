@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { bundleOgImage } from "@/lib/og/images";
 import { ogResponse } from "~/server/og-response";
 
 // A bundle's share card. `v` is the bundle's updatedAt, in the path so each
@@ -8,7 +7,12 @@ import { ogResponse } from "~/server/og-response";
 export const Route = createFileRoute("/(og)/bundle/$id/og/$v")({
   server: {
     handlers: {
-      GET: ({ params }) => ogResponse(() => bundleOgImage(params.id, params.v)),
+      GET: async ({ params }) => {
+        // Loaded on demand, so the renderer (Satori, resvg, fonts) is not in
+        // the bundle every request evaluates.
+        const { bundleOgImage } = await import("@/lib/og/images");
+        return ogResponse(() => bundleOgImage(params.id, params.v));
+      },
     },
   },
 });

@@ -243,6 +243,34 @@ build fails if browser code ever imports one:
 - Adding a marker: add it, run `pnpm build:staging`; a denial names the
   importer chain.
 
+### Worker CPU per request: mostly loading the code (Dec 2026)
+
+Measured Dec 9 2026 with `wrangler tail skillbundle-production --format json`
+(52 live requests): median 401 ms CPU. Most of it is a fixed cost: a request
+that lands on a fresh isolate first loads the server bundle (`router-*.mjs`,
+imported lazily by the entry), and with thin traffic most requests do. The
+same skill pages cost 22 to 50 ms on a warm isolate and 450 ms or more on a
+cold one; even `/favicon.ico` was 162 ms. A local profile
+(`wrangler check startup` on a copy of the build that imports the router
+eagerly) put about 104 of 179 ms in compiling the code, so the cost scales
+with bundle size.
+
+Done: the share-image routes (`src/routes/(og)/`) load Satori, resvg and the
+fonts with `await import()`, which took the bundle from 7.0 to 5.0 MB and a
+cold local request from about 185 to 155 ms.
+
+Cost is small either way: Workers Paid includes 30M CPU-ms a month and an
+extra million is $0.02, so 1M uncached loads at 400 ms is about $8. The gain
+from more work is a faster uncached page, not money. Open options:
+
+1. Load rarely visited pages' components on demand on the server (dashboard,
+   settings, auth, `/dev`, compare, pricing), e.g. `lazyRouteComponent`.
+   TanStack's auto code splitting applies to the browser build only, so every
+   page's code is in the one server chunk. Guess: another 10 to 20%.
+2. Skill pages cost about 170 ms more than the floor when cold. Likely shiki:
+   each language's grammar is its own large chunk (`cpp` 838 KB,
+   `emacs-lisp` 793 KB). Profile one cold skill page before changing anything.
+
 ### Branch testing and previews; dev Convex has a stale catalog (Dec 2026)
 
 **Decided Dec 9 2026: no automatic branch previews for now.** Branches are
@@ -622,36 +650,12 @@ move is to put the verdict on the Overview, not to re-open the tab.
   porting inventory and how to start a spike are in
   [docs/tanstack-start-migration.md](docs/tanstack-start-migration.md).
 
-### Google Sans Code is preloaded on every route, used on few — Sep 2026
+### Google Sans Code was preloaded on every route: resolved (Dec 2026)
 
-Measured during the Open Runde swap, not caused by it. `next/font` emits a
-`<link rel="preload" as="font">` for every declared face, so the mono woff2
-downloads on every route regardless of use. On `/official`: **34 KB fetched, 0
-mono text nodes, 0 mono pseudo-elements, and `document.fonts` never activates
-the face.** Reproduce with `performance.getEntriesByType("resource")` filtered
-to woff2 against a production build.
-
-For scale, the four sans faces are 106 KB, so the unused mono is a further 32%
-on top of that for the catalog and list routes.
-
-Not obviously fixable, which is why this is a note rather than a task. The mono
-is genuinely load-bearing where it appears — install commands, code blocks, the
-shiki diff, `owner/repo` strings — and those are spread widely enough that
-moving `Google_Sans_Code` out of the root layout would mean re-declaring it per
-route and fragmenting one font instance into several (the docs' "font
-definitions file" pattern helps with sharing, not with preload scope). Worth
-weighing:
-
-- `preload: false` on the mono loader alone. It stops the eager fetch on every
-  route; the cost is that pages which DO use mono fall back until the CSS
-  triggers the download, so install commands would reflow. `fallback` already
-  carries a monospace stack (see the note in `app/layout.tsx` about `iiiii` vs
-  `MMMMM` measuring 55.0px either way), so the reflow would be modest.
-- Leave it. 34 KB on a warm cache is one request that 304s.
-
-Do not "fix" this by dropping the mono `fallback` array or `adjustFontFallback:
-false` — both are load-bearing for different reasons documented in
-`app/layout.tsx`.
+On Next, `next/font` preloaded the mono on every route, used or not (34 KB on
+`/official`, which sets no mono). Since Dec 9 2026 the font is self-hosted from
+`src/fonts/` with a plain `@font-face` in `src/fonts.css` and no preload, so
+a browser fetches it only on pages that set mono text.
 
 ### Public bundle pages in the sitemap — Aug 2026
 
