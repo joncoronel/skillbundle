@@ -35,7 +35,7 @@
     "@convex-dev/polar": "^0.9.2",
     "@convex-dev/rate-limiter": "^0.3.2",
     "@convex-dev/react-query": "^0.1.0",
-    "@hugeicons/core-free-icons": "^4.3.4",
+    "@hugeicons/core-free-icons": "^4.4.0",
     "@hugeicons/react": "^1.1.10",
     "@icons-pack/react-simple-icons": "^13.8.0",
     "@marsidev/react-turnstile": "^1.7.0",
