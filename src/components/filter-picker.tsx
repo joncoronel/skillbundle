@@ -1,9 +1,5 @@
 import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  Cancel01Icon,
-  Search01Icon,
-  UnfoldMoreIcon,
-} from "@hugeicons/core-free-icons";
+import { Cancel01Icon, UnfoldMoreIcon } from "@hugeicons/core-free-icons";
 import {
   ComboboxInput,
   ComboboxPopup,
@@ -128,23 +124,16 @@ export function FilterPickerSearch({
   busy?: boolean;
   end?: React.ReactNode;
 }) {
+  // cubby-ui's popup search field: row-sized, outline-filled, with its own
+  // search icon and band, so it reads as part of the list below it.
   return (
-    <div className="border-b border-border p-2">
-      <ComboboxInput
-        placeholder={placeholder}
-        showTrigger={false}
-        showClear={false}
-        aria-busy={busy}
-        start={
-          <HugeiconsIcon
-            icon={Search01Icon}
-            strokeWidth={2}
-            className="text-muted-foreground"
-          />
-        }
-        end={end}
-      />
-    </div>
+    <ComboboxInput
+      variant="popup"
+      placeholder={placeholder}
+      showClear={false}
+      aria-busy={busy}
+      end={end}
+    />
   );
 }
 
