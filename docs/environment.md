@@ -85,6 +85,11 @@ without the prefix); it is only there for the CLI to update. The app's own
 dev URL is `VITE_CONVEX_URL` in `.env.development.local` and
 `.env.staging.local`.
 
+**Keep a `CONVEX_SITE_URL=` line too, for the same reason.** Convex 1.45 also
+saves the deployment's HTTP actions URL, and with no line to update it added
+`VITE_CONVEX_SITE_URL` (Dec 10 2026). Renamed to `CONVEX_SITE_URL`, the CLI
+kept that name on its next start. Nothing in the app reads it either.
+
 ## Local secrets (`.env.local`)
 
 No public values. Only secrets that local tools read:

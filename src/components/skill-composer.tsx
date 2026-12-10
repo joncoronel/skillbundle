@@ -432,6 +432,9 @@ export function SkillComposer({ showInputSpinner }: SkillComposerProps) {
             {inputValue ? (
               <InputGroupButton
                 size="icon"
+                // Fixed 32px: an inline icon button stretches to its parent's
+                // height, and this one sits in the wrapper div, not the addon.
+                className="size-8 sm:not-pointer-coarse:size-8"
                 aria-label="Clear search"
                 onClick={handleClearInput}
               >
@@ -498,8 +501,11 @@ export function SkillComposer({ showInputSpinner }: SkillComposerProps) {
               multiple
               size="sm"
               variant="soft"
+              pressedStyle="subtle"
               aria-label="Search options"
-              className="max-sm:hidden"
+              // A recessed well inside the field (muted sits below the
+              // field's surface-3), not soft's raised secondary pill.
+              className="bg-muted max-sm:hidden"
               value={[
                 ...(official ? ["official"] : []),
                 ...(searchDescriptions ? ["desc"] : []),
@@ -545,7 +551,9 @@ export function SkillComposer({ showInputSpinner }: SkillComposerProps) {
         {isRepo && (
           <InputGroupButton
             variant="primary"
-            className="shrink-0"
+            // 32px like the toggles and Clear. An inline button otherwise
+            // stretches to the 44px field.
+            className="h-8 shrink-0 self-center sm:not-pointer-coarse:h-8"
             onClick={handleRepoSubmit}
             disabled={!repoDraft.trim()}
             leadingIcon={
@@ -602,9 +610,14 @@ export function SkillComposer({ showInputSpinner }: SkillComposerProps) {
             suggestionsOpenRef.current = open;
           }}
         >
+          {/* The group sets its own height from --input-group-h (36px at
+              sm), so the input's h-11 alone no longer sizes the field: set
+              the variable to 44px at both breakpoints. The fill is surface-3
+              to match the shadow and rim, rather than the default translucent
+              bg-input. */}
           <InputGroup
             ref={setSuggestionsAnchor}
-            className="border-0 shadow-[var(--surface-shadow-3),var(--surface-rim-3)] [--popup-surface:var(--surface-3)]"
+            className="border-0 bg-(--surface-3) shadow-[var(--surface-shadow-3),var(--surface-rim-3)] [--input-group-h:--spacing(11)] [--popup-surface:var(--surface-3)] sm:not-pointer-coarse:[--input-group-h:--spacing(11)]"
           >
             {searchField}
           </InputGroup>
