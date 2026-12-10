@@ -41,23 +41,27 @@ allo-font or replacing the Google Sans Code file.
 """
 
 from pathlib import Path
+import importlib.util
 
 from fontTools import subset
 from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
 
 ROOT = Path(__file__).resolve().parent.parent
-ALLO = ROOT / "node_modules" / "allo-font" / "fonts" / "webfonts" / "AlloVariableFriendly.woff2"
+
+# The Allo source file and the Latin range come from scripts/build-allo.py, so
+# the cards and the site always cut the same face to the same glyph set. Its
+# file name has a hyphen, so it is loaded by path rather than imported.
+_spec = importlib.util.spec_from_file_location(
+    "build_allo", Path(__file__).with_name("build-allo.py")
+)
+build_allo = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(build_allo)
+
+ALLO = build_allo.SOURCE
+UNICODES = build_allo.UNICODES
 MONO = ROOT / "src" / "fonts" / "google-sans-code-latin.woff2"
 OUT_DIR = ROOT / "src" / "assets" / "og"
-
-# Same range as scripts/build-allo.py: Google's `latin` block plus the Arrows
-# block, which Allo's `clig` draws for typed arrows.
-UNICODES = (
-    "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,"
-    "U+0304,U+0308,U+0329,U+2000-206F,U+2074,U+20AC,U+2122,U+2190-21FF,"
-    "U+2212,U+2215,U+FEFF,U+FFFD"
-)
 
 # weight -> (file name, optical size). See the header for the sizes.
 ALLO_INSTANCES = {

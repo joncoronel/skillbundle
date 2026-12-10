@@ -132,7 +132,7 @@ export function SortSelect({
   className?: string;
 }) {
   const { effectiveSort, hasQuery, changeSort } = useExplorerState();
-  const { inSheet } = surfaceProps(surface);
+  const { inSheet, triggerVariant } = surfaceProps(surface);
   return (
     <Select
       value={effectiveSort}
@@ -144,7 +144,7 @@ export function SortSelect({
     >
       <SelectTrigger
         size="sm"
-        variant={inSheet ? "default" : "ghost"}
+        variant={triggerVariant}
         aria-label="Sort catalog"
         className={className}
       >

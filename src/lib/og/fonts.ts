@@ -50,16 +50,16 @@ let fonts: OgFont[] | undefined;
 
 export function loadOgFonts(): Promise<OgFont[]> {
   fonts ??= [
-    { name: "Allo", data: decode(regularUrl), weight: 400, style: "normal" },
-    { name: "Allo", data: decode(mediumUrl), weight: 500, style: "normal" },
-    { name: "Allo", data: decode(semiboldUrl), weight: 600, style: "normal" },
-    { name: "Allo", data: decode(boldUrl), weight: 700, style: "normal" },
+    { name: FONT.sans, data: decode(regularUrl), weight: 400, style: "normal" },
+    { name: FONT.sans, data: decode(mediumUrl), weight: 500, style: "normal" },
     {
-      name: "Google Sans Code",
-      data: decode(monoUrl),
-      weight: 400,
+      name: FONT.sans,
+      data: decode(semiboldUrl),
+      weight: 600,
       style: "normal",
     },
+    { name: FONT.sans, data: decode(boldUrl), weight: 700, style: "normal" },
+    { name: FONT.mono, data: decode(monoUrl), weight: 400, style: "normal" },
   ];
   return Promise.resolve(fonts);
 }

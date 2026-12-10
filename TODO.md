@@ -96,10 +96,10 @@ not ticked, so what remains here is what remains to do.
   copies both the verification and the sitemap.
   Reading the reports later: "Discovered/Crawled - currently not indexed" in
   bulk is expected at this catalog size and is not a defect. The number worth
-  watching is **Soft 404**. The catalog routes answer 200 with not-found content
-  by design (see `lib/soft-404.ts`), and carry `noindex, nofollow` so they should
-  be excluded cleanly. Soft 404s climbing into the hundreds means the sitemap is
-  advertising URLs that no longer resolve.
+  watching is **Soft 404**. Since the move to TanStack Start a missing catalog
+  page answers a real 404 (its loader throws `notFound()`), where the Next app
+  answered 200 with `noindex`. Soft 404s climbing into the hundreds means the
+  sitemap is advertising URLs that no longer resolve.
 
 - **Moderation: correctly scoped down, Sep 2026.** SkillBundle hosts nothing.
   It indexes metadata, and `npx skills add owner/repo` installs from GitHub, not

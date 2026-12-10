@@ -100,7 +100,16 @@ export function SaveBundleDialog({ handle }: SaveBundleDialogProps) {
   }
 
   async function handleSave() {
-    if (!name.trim() || count === 0 || descriptionOverLimit || authLoading)
+    // Enter in the name field calls this too, and a disabled button does not
+    // stop it, so guard what the button's `disabled` guards.
+    if (
+      saving ||
+      atLimit ||
+      !name.trim() ||
+      count === 0 ||
+      descriptionOverLimit ||
+      authLoading
+    )
       return;
 
     if (local) {
@@ -250,6 +259,9 @@ export function SaveBundleDialog({ handle }: SaveBundleDialogProps) {
             // Not `loading`: Button's loading state hides the label, and this
             // one says what is happening.
             aria-busy={saving || undefined}
+            // Keeps focus on the button while it is disabled for the save, so
+            // a failed save leaves the keyboard where it was.
+            focusableWhenDisabled={saving}
           >
             {saving ? "Saving…" : "Save bundle"}
           </Button>

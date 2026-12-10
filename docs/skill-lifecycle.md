@@ -169,7 +169,7 @@ empty-state dialog). The public actions share the admin cores — they only swap
   for capped plans).
 - **Kept out of search engines until adopted.** A row with `isGitHubOnly` is
   excluded from `listSitemapEntries` and its pages carry `noindex`
-  (`skillTabMetadata` in `lib/skill-tab-route.tsx`). Nobody reviews public adds,
+  (`skillOverviewHead` and `skillTabHead` in `src/lib/skill-routes.tsx`). Nobody reviews public adds,
   so this removes the search-traffic payoff of publishing a throwaway repo.
   Adoption clears the flag, and the skill becomes indexable with no extra step.
   In-app search still includes them.

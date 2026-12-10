@@ -150,8 +150,8 @@ function ScopeToggle({
           value={option.value}
           aria-label={option.label}
           // Re-assert the slot the TooltipTrigger merge overwrites — the
-          // group's cell styling targets [data-slot=toggle].
-          data-slot="toggle"
+          // group's cell styling targets [data-slot=toggle-group-item].
+          data-slot="toggle-group-item"
         />
       }
     >
@@ -432,9 +432,10 @@ export function SkillComposer({ showInputSpinner }: SkillComposerProps) {
             {inputValue ? (
               <InputGroupButton
                 size="icon"
-                // Fixed 32px: an inline icon button stretches to its parent's
-                // height, and this one sits in the wrapper div, not the addon.
-                className="size-8 sm:not-pointer-coarse:size-8"
+                // Sized here, not by the field: an inline icon button stretches
+                // to its parent's height, and this one sits in the wrapper div.
+                // 36px on touch, 32px with a fine pointer, like the toggles.
+                className="size-9 sm:not-pointer-coarse:size-8"
                 aria-label="Clear search"
                 onClick={handleClearInput}
               >
@@ -551,9 +552,9 @@ export function SkillComposer({ showInputSpinner }: SkillComposerProps) {
         {isRepo && (
           <InputGroupButton
             variant="primary"
-            // 32px like the toggles and Clear. An inline button otherwise
-            // stretches to the 44px field.
-            className="h-8 shrink-0 self-center sm:not-pointer-coarse:h-8"
+            // 36px on touch, 32px with a fine pointer, like the toggles and
+            // Clear. An inline button otherwise stretches to the 44px field.
+            className="h-9 shrink-0 self-center sm:not-pointer-coarse:h-8"
             onClick={handleRepoSubmit}
             disabled={!repoDraft.trim()}
             leadingIcon={
