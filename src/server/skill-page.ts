@@ -1,9 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeaders } from "@tanstack/react-start/server";
-import { loadAudits, loadSkill, loadSkillRelations } from "@/lib/skill-cache";
-import { skillPageTag } from "@/lib/cache-tags";
-import { isSafeSkillRef } from "@/lib/install-commands";
-import { loadWellKnownIndexes } from "@/lib/well-known-index";
+import { loadAudits, loadSkill, loadSkillRelations } from "~/lib/skill-cache";
+import { skillPageTag } from "~/lib/cache-tags";
+import { isSafeSkillRef } from "~/lib/install-commands";
+import { loadWellKnownIndexes } from "~/lib/well-known-index";
 import { highlightMarkdownHast } from "./highlight-hast";
 import { skillPageCacheHeaders } from "./cache-headers";
 
@@ -16,7 +16,7 @@ import { skillPageCacheHeaders } from "./cache-headers";
  * purge clears both.
  *
  * Install counts, rank and the sparkline are not here: they load live in the
- * browser (hooks/use-live-insights.ts).
+ * browser (src/hooks/use-live-insights.ts).
  *
  * `wellKnown` is the site's skills-index probe result, which decides whether a
  * well-known skill's Overview can show an install command (convex/wellKnown.ts

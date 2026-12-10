@@ -1,8 +1,8 @@
 import type { PageMeta } from "~/lib/page-head";
-import Link from "@/components/link";
-import { LegalDocument, LegalSection } from "@/components/legal-document";
-import { PLANS } from "@/lib/plans";
-import { GOVERNING_LAW, OPERATOR, SUPPORT_EMAIL } from "@/lib/legal";
+import Link from "~/components/link";
+import { LegalDocument, LegalSection } from "~/components/legal-document";
+import { PLANS } from "~/lib/plans";
+import { GOVERNING_LAW, OPERATOR, SUPPORT_EMAIL } from "~/lib/legal";
 
 /**
  * The terms of service.
@@ -14,13 +14,13 @@ import { GOVERNING_LAW, OPERATOR, SUPPORT_EMAIL } from "@/lib/legal";
  * question of what we promised is answered by that section and nowhere else.
  * Weakening it is a product decision, not an editing one.
  *
- * Prices come from `lib/plans.ts` rather than being written out, for the same
+ * Prices come from `src/lib/plans.ts` rather than being written out, for the same
  * reason the pricing page reads them from there: two numbers that must agree
  * should have one source. Note `docs/polar-launch-checklist.md` still quotes an
  * older $8/$72 pair and is stale.
  *
  * Like `/privacy`, this route shadows the `/[org]` catch-all and is registered
- * in `RESERVED_ROOT_SEGMENTS` (`lib/sitemap-entries.ts`) for that reason.
+ * in `RESERVED_ROOT_SEGMENTS` (`src/lib/sitemap-entries.ts`) for that reason.
  */
 
 export const metadata: PageMeta = {

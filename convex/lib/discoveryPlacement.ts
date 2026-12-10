@@ -78,7 +78,7 @@ const SAFE_SLUG = /^[A-Za-z0-9._-]+$/;
  * bare template concatenation — so `..` segments would normalise out of our repo
  * and into someone else's, and the resulting URL would be persisted as this row's
  * `skillMdUrl` and later rendered as its content. The charset is the one
- * `SAFE_SEGMENT` (lib/install-commands.ts) already enforces on the
+ * `SAFE_SEGMENT` (src/lib/install-commands.ts) already enforces on the
  * install-command sink; this closes the read sink to match.
  *
  * Keeping `SKILL.md` matters: it is a constant, so it cannot traverse anywhere,

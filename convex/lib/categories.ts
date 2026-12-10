@@ -48,7 +48,7 @@ export function isCategoryKey(value: string): value is CategoryKey {
 /**
  * The category key behind a URL slug, or undefined.
  *
- * The inverse of `categorySlug` in `lib/skill-urls.ts`, built by running that
+ * The inverse of `categorySlug` in `src/lib/skill-urls.ts`, built by running that
  * derivation over `CATEGORY_KEYS` rather than by reversing it — a kebab slug
  * cannot be turned back into camelCase unambiguously, and guessing would
  * quietly 404 a page the sitemap advertises. Lives here, beside the keys it

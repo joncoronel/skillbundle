@@ -22,7 +22,7 @@ import { v, type Infer } from "convex/values";
 // The separator set lives in a dependency-free shared leaf: the browser
 // highlight renderer needs the same characters, and a value import of THIS
 // module (the admin transport) would put it on the client bundle path.
-import { NAME_TOKEN_SEPARATORS } from "../../lib/search/token-separators";
+import { NAME_TOKEN_SEPARATORS } from "../../src/lib/search/token-separators";
 
 export interface TypesenseConfig {
   host: string;
@@ -44,7 +44,7 @@ export function getTypesenseConfig(): TypesenseConfig {
   // the WRITE path — sync, resetCollection, dropCollection — so a dev
   // deployment missing TYPESENSE_COLLECTION must fail loudly here rather than
   // silently sync into (or drop) the collection production serves. Mirrors the
-  // NODE_ENV gate on the browser read client (lib/search/typesense.ts).
+  // NODE_ENV gate on the browser read client (src/lib/search/typesense.ts).
   const collection =
     process.env.TYPESENSE_COLLECTION ??
     (process.env.CRONS_ENABLED === "true" ? "skills" : undefined);
@@ -213,7 +213,7 @@ export function skillsCollectionSchema(name: string) {
 /**
  * The document shape we push — SINGLE SOURCE for the doc type. The sync query's
  * `returns` validates against this validator, `TypesenseSkillDoc` derives from
- * it via `Infer`, and the frontend's `SkillHit` (lib/search/typesense.ts)
+ * it via `Infer`, and the frontend's `SkillHit` (src/lib/search/typesense.ts)
  * derives from the type — so the three can't drift. The field list must match
  * `skillsCollectionSchema` above (a manual mirror — Typesense's schema
  * language can't be derived from a Convex validator without giving up the

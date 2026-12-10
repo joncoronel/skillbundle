@@ -23,7 +23,7 @@ import {
 } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { revalidateSkillPages } from "./lib/revalidate";
-import { skillPageTag } from "../lib/cache-tags";
+import { skillPageTag } from "../src/lib/cache-tags";
 
 // The route accepts up to 500 (src/routes/api/revalidate.ts). 200 keeps one
 // request small: the route purges in calls of 100 tags, against a Workers

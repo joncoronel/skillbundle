@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { SkillDetailPageLoading } from "@/components/skill-detail-page";
+import { SkillDetailPageLoading } from "~/components/skill-detail-page";
 import {
   loadSkillOverview,
   SkillOverview,

@@ -147,7 +147,7 @@ slug silently bind to the wrong SKILL.md.
 **Public add path.** The same pipeline is exposed to any signed-in user via
 `addSkillManuallyPublic` (Branch 1, skills.ts) → `previewGitHubSkillPublic` /
 `addSkillFromGitHubPublic` (Branch 2, githubOnly.ts), fronted by
-`components/add-skill/add-skill-flow.tsx` (the `/add` page + the search
+`src/components/add-skill/add-skill-flow.tsx` (the `/add` page + the search
 empty-state dialog). The public actions share the admin cores — they only swap
 `assertAdmin` for auth and add the following:
 
@@ -845,9 +845,9 @@ requests) watches files that publishers change on the order of months. A site sk
 command until the job runs; `npx convex run wellKnown:refreshWellKnownIndexes`
 is the manual path.
 
-Readers: `lib/well-known-index.ts` (server functions behind cached pages) and
-`hooks/use-well-known-indexes.ts` (the bundle page and quick-look sheet, over
-the websocket). Both feed `lib/install-commands.ts`, where an absent entry means
+Readers: `src/lib/well-known-index.ts` (server functions behind cached pages) and
+`src/hooks/use-well-known-indexes.ts` (the bundle page and quick-look sheet, over
+the websocket). Both feed `src/lib/install-commands.ts`, where an absent entry means
 "render no command" everywhere.
 
 ## Tuning constants

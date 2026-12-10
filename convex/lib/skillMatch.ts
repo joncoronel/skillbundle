@@ -142,7 +142,7 @@ export function matchesSkillIdExactly(
  * character just means "no match" and nothing is written. This is the WRITE
  * side — the result can become a row's permanent `skillId`, which is also a
  * single URL path segment (`/[org]/[repo]/[skillId]`) and has to satisfy
- * `SAFE_SEGMENT` in lib/install-commands.ts or the detail page 404s forever
+ * `SAFE_SEGMENT` in src/lib/install-commands.ts or the detail page 404s forever
  * and the install command is silently dropped.
  *
  * `kebabCase` normalises exactly two things — case, and `[\s_]+` runs, which
@@ -163,7 +163,7 @@ export function canonicalSlug(fmName: string): string | null {
   // No `_` in the charset: `kebabCase` folds every underscore into `-`, so a
   // canonical slug can never contain one and allowing it here would be a dead
   // branch encoding an undecided invariant. This is only about what a NAME can
-  // produce — `SAFE_SEGMENT` (lib/install-commands.ts) must keep `_`, because
+  // produce — `SAFE_SEGMENT` (src/lib/install-commands.ts) must keep `_`, because
   // slugs also arrive from the skills.sh sync and from `parseSkillInput` without
   // passing through here, and some of those genuinely contain one.
   if (!/^[a-z0-9.-]+$/.test(slug)) return null;

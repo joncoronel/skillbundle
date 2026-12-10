@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { BundleCard } from "@/components/bundle-card";
+import { BundleCard } from "~/components/bundle-card";
 import { BundleSectionHeader, type SortBy } from "./bundle-section-header";
 
 export interface BundleGridItem {

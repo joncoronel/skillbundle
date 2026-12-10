@@ -7,7 +7,7 @@ import { action } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { ConvexError, v } from "convex/values";
 import { getGithubOauthToken } from "./lib/clerkGithub";
-import { MAX_GITHUB_REPOS, PRO_REQUIRED } from "../lib/repo-match";
+import { MAX_GITHUB_REPOS, PRO_REQUIRED } from "../src/lib/repo-match";
 
 export interface MyRepo {
   /** "owner/repo" — directly usable as the repo-match input. */

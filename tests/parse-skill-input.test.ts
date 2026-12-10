@@ -1,11 +1,11 @@
 /**
- * Unit tests for parseSkillInput (lib/parse-skill-input.ts).
+ * Unit tests for parseSkillInput (src/lib/parse-skill-input.ts).
  *
  * Pure function — no Convex runtime needed. Covers the matrix of accepted
  * input forms (URL, id, raw source/slug) plus the rejection paths.
  */
 import { test, expect, describe } from "vitest";
-import { parseSkillInput } from "../lib/parse-skill-input";
+import { parseSkillInput } from "../src/lib/parse-skill-input";
 
 describe("parseSkillInput — accepts", () => {
   test("plain GitHub-style source/slug (3 segments)", () => {

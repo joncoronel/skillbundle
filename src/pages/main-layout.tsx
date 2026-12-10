@@ -1,7 +1,7 @@
-import { AppHeader } from "@/components/app-header";
-import { GlobalBundleBar } from "@/components/global-bundle-bar";
-import { LocalBundleImporter } from "@/components/local-bundle-importer";
-import { SiteFooter } from "@/components/site-footer";
+import { AppHeader } from "~/components/app-header";
+import { GlobalBundleBar } from "~/components/global-bundle-bar";
+import { LocalBundleImporter } from "~/components/local-bundle-importer";
+import { SiteFooter } from "~/components/site-footer";
 
 export default function MainLayout({
   children,

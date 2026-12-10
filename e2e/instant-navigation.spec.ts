@@ -47,7 +47,7 @@ const SHELL_TIMEOUT = 15_000;
  * job may not have. Unset => the client-navigation spec skips, the way the
  * bundle spec skips on a missing `E2E_BUNDLE_ID`, instead of failing for a
  * reason unrelated to the commit. The pages still RENDER without it (the
- * loaders return empty, see lib/category-skills.ts); what is missing is rows.
+ * loaders return empty, see src/lib/category-skills.ts); what is missing is rows.
  *
  * Only the CLIENT-NAVIGATION spec needs this. The hub's shell test asserts
  * tiles that render at zero, so it runs either way.
@@ -230,7 +230,7 @@ test.describe("client navigation", () => {
     // the actual user path and can't rot when the curated list changes.
     //
     // Filtered to a non-`/site/` href on purpose. `ownerHref` sends any owner
-    // containing a dot to `/site/[source]` (lib/skill-urls.ts), and `/official`
+    // containing a dot to `/site/[source]` (src/lib/skill-urls.ts), and `/official`
     // mixes both kinds of publisher in one list — so an unfiltered `.first()`
     // can land on a different route whose shell says "Skill", not "Source",
     // and fail while claiming to test `/[org]`. That route has its own test

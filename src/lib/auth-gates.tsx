@@ -4,7 +4,7 @@ import { useAuth } from "@clerk/react";
 import { useQuery } from "@tanstack/react-query";
 import { convexQuery } from "@convex-dev/react-query";
 import { api } from "@/convex/_generated/api";
-import { getSafeRedirectUrl, signInUrl } from "@/components/auth/shared";
+import { getSafeRedirectUrl, signInUrl } from "~/components/auth/shared";
 import NotFound from "~/pages/not-found";
 
 /**

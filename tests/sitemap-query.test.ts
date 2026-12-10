@@ -1,5 +1,5 @@
 /**
- * `skills.listSitemapEntries`, the Convex side of lib/sitemap-files.ts. The URL
+ * `skills.listSitemapEntries`, the Convex side of src/lib/sitemap-files.ts. The URL
  * building is covered in sitemap-entries.test.ts; this covers which rows are
  * allowed in at all.
  */

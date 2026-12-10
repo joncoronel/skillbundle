@@ -23,7 +23,7 @@ import {
  * searched rather than `<head>`, so a tag rendered into the body still counts.
  *
  * Tag URLs are absolute on the site's own origin (`VITE_SITE_URL`,
- * lib/site-url.ts), never this test server. Only the path is requested.
+ * src/lib/site-url.ts), never this test server. Only the path is requested.
  */
 
 /**

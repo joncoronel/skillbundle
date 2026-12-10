@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from "react";
-import Link from "@/components/link";
+import Link from "~/components/link";
 import type { QueryClient } from "@tanstack/react-query";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { notFound, Outlet, useRouterState } from "@tanstack/react-router";
@@ -7,7 +7,7 @@ import { GithubIcon, GlobalSearchIcon } from "@hugeicons/core-free-icons";
 import {
   SkillMasthead,
   SkillMastheadSkeleton,
-} from "@/components/skill-masthead";
+} from "~/components/skill-masthead";
 import {
   Breadcrumb,
   BreadcrumbList,
@@ -15,44 +15,44 @@ import {
   BreadcrumbLink,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@/components/ui/cubby-ui/breadcrumbs";
+} from "~/components/ui/cubby-ui/breadcrumbs";
 import {
   LAYOUT_VARS,
   SkillDetailBodyView,
-} from "@/components/skill-detail-page";
+} from "~/components/skill-detail-page";
 import {
   SkillHistoryTabSkeleton,
   SkillHistoryTabView,
-} from "@/components/skill-history-tab";
+} from "~/components/skill-history-tab";
 import {
   SkillStatsTabSkeleton,
   SkillStatsTabView,
-} from "@/components/skill-stats-tab";
+} from "~/components/skill-stats-tab";
 import {
   SkillSecurityTabSkeleton,
   SkillSecurityTabView,
-} from "@/components/skill-security-tab";
+} from "~/components/skill-security-tab";
 import {
   SkillCopiesLive,
   SkillCopiesSkeleton,
-} from "@/components/skill-copies-live";
-import { DataErrorBoundary } from "@/components/data-error-boundary";
-import { SkillDetailPageLoading } from "@/components/skill-detail-page";
-import { copyCount, hasSkillCopies } from "@/lib/skill-copies";
-import { skillPageTag } from "@/lib/cache-tags";
+} from "~/components/skill-copies-live";
+import { DataErrorBoundary } from "~/components/data-error-boundary";
+import { SkillDetailPageLoading } from "~/components/skill-detail-page";
+import { copyCount, hasSkillCopies } from "~/lib/skill-copies";
+import { skillPageTag } from "~/lib/cache-tags";
 import {
   buildSkillInstallCommand,
   uncoveredReason,
-} from "@/lib/install-commands";
-import { TAB_COPY } from "@/lib/skill-tab-copy";
-import { skillPageDescription, skillPageTitle, skillTabTitle } from "@/lib/seo";
+} from "~/lib/install-commands";
+import { TAB_COPY } from "~/lib/skill-tab-copy";
+import { skillPageDescription, skillPageTitle, skillTabTitle } from "~/lib/seo";
 import {
   isGitHubSource,
   skillHref,
   skillTabHref,
   type SkillTab,
-} from "@/lib/skill-urls";
-import { SITE_URL } from "@/lib/site-url";
+} from "~/lib/skill-urls";
+import { SITE_URL } from "~/lib/site-url";
 import { ogImageMeta } from "./og-meta";
 import { skillPageCacheHeaders } from "../server/cache-headers";
 import { hastToPreHighlighted } from "./hast-to-react";
@@ -347,7 +347,7 @@ export function SkillTabBody({
         />
       ) : (
         // The ranked list and its install counts load in the browser
-        // (components/skill-copies-live.tsx says why).
+        // (src/components/skill-copies-live.tsx says why).
         <SkillCopiesLive
           source={source}
           skillId={skillId}

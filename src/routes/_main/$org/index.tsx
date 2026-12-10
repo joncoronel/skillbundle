@@ -5,12 +5,12 @@ import {
   OrgHeaderView,
   OrgListSkeleton,
   OrgListView,
-} from "@/components/listing-pages";
-import { DataErrorBoundary } from "@/components/data-error-boundary";
-import { truncateWords } from "@/lib/seo";
+} from "~/components/listing-pages";
+import { DataErrorBoundary } from "~/components/data-error-boundary";
+import { truncateWords } from "~/lib/seo";
 import { orgListingQuery } from "~/lib/listing-queries";
 import { listingHead } from "~/lib/page-head";
-import { plural } from "@/lib/utils";
+import { plural } from "~/lib/utils";
 import { listingCacheHeaders } from "~/server/cache-headers";
 
 /**

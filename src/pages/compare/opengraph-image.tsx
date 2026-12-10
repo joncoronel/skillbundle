@@ -1,5 +1,5 @@
-import { sectionOgImage } from "@/lib/og/images";
-import { OG_SIZE, OG_CONTENT_TYPE } from "@/lib/og/theme";
+import { sectionOgImage } from "~/lib/og/images";
+import { OG_SIZE, OG_CONTENT_TYPE } from "~/lib/og/theme";
 
 export const alt = "Compare skills on SkillBundle";
 export const size = OG_SIZE;

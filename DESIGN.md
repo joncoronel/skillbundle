@@ -260,7 +260,7 @@ This rule is worth stating because the app once broke it invisibly: the display 
 
 **No second family for emphasis.** Mono is for machine strings (below); it is not a display option. If a heading needs more presence, it gets weight, size, or space — not a different face.
 
-**The Sentence Case Rule.** Nothing in this interface is set in `text-transform: uppercase`. Not eyebrows, not table headers, not status pills, not section labels. Wide-tracked capitals are the default costume of a generated dev-tool UI, and a small caps label is also the least legible way to set the smallest type on the screen. A word that arrives from an API as a raw enum (`warn`, `HIGH`) is normalised to sentence case before it is rendered — see `formatVerdict` in `components/monitoring/condition-meta.ts`. Literal machine constants that are genuinely written in caps (`500 INTERNAL_ERROR`, `SKILL.md`) are quoted as-is, in mono; that is content, not a type treatment.
+**The Sentence Case Rule.** Nothing in this interface is set in `text-transform: uppercase`. Not eyebrows, not table headers, not status pills, not section labels. Wide-tracked capitals are the default costume of a generated dev-tool UI, and a small caps label is also the least legible way to set the smallest type on the screen. A word that arrives from an API as a raw enum (`warn`, `HIGH`) is normalised to sentence case before it is rendered — see `formatVerdict` in `src/components/monitoring/condition-meta.ts`. Literal machine constants that are genuinely written in caps (`500 INTERNAL_ERROR`, `SKILL.md`) are quoted as-is, in mono; that is content, not a type treatment.
 
 **The Mono-Is-Data Rule.** Google Sans Code means "this is a machine string you could copy": install commands, code and `<pre>`, file paths, `owner/repo` identifiers, version strings, diff `−`/`+` markers, error digests. It is not a way to make a label look technical. Two consequences worth stating, because both were violated across the app: a label never gets mono just because it sits near data, and a metadata line like "42 skills · 1.2k installs" gets `tabular-nums` — which is the actual requirement, stable digit widths — not `font-mono`, because it is a sentence with numbers in it.
 
@@ -288,7 +288,7 @@ lg:px-8`) but stays flat at `px-4` on page bodies. Match the page bodies.
 rhythm only. The site footer always follows `<main>`, so a page's last row is
 never the one a floating bottom bar covers; the footer's is. The footer pads
 itself while such a bar is open, and a bar opts into that by putting
-`data-floating-bar` on its SheetContent (see `components/site-footer.tsx`). A
+`data-floating-bar` on its SheetContent (see `src/components/site-footer.tsx`). A
 new bar that floats over the bottom edge without the attribute puts the footer's
 last row under it at scroll-bottom. `e2e/floating-bar-clearance.spec.ts` guards
 the mechanism for the bars that exist, but it cannot know about a bar that
@@ -422,9 +422,9 @@ reuse it, not reinvent it.
 
 **This now has one implementation, and it is not optional.** `Condition`,
 `CONDITION_RANK`, `GROUP_OF` and `resolveCondition` live in
-`lib/monitoring/conditions.ts`, which is dependency-free so `convex/` imports it
+`src/lib/monitoring/conditions.ts`, which is dependency-free so `convex/` imports it
 too; `StatusLight`, `DescriptionDelta` and `CONDITION_META` live in
-`components/monitoring/`. Stating the vocabulary here and letting each surface
+`src/components/monitoring/`. Stating the vocabulary here and letting each surface
 build its own was not enough: a panel review found three status lights across
 five tone vocabularies for three colours, two `DescriptionDelta` copies that had
 already drifted on measure and on their empty-input guard, and — because the
@@ -498,7 +498,7 @@ for free. Notes that are easy to lose:
 
 ### The loading indicator
 
-`components/ui/spinner.tsx` is the app's ONLY loading indicator, everywhere a
+`src/components/ui/spinner.tsx` is the app's ONLY loading indicator, everywhere a
 spinner would go. It replaced three hand-built dot-matrix loaders (`ripple`,
 `comet`, and a `sweep` that nothing ever imported), which is the reason it is
 specified here rather than left to each surface.
@@ -535,7 +535,7 @@ field and a list appending a page both take it, and nothing more. Better still,
 pair it with a VISIBLE status line as `repo-url-input.tsx` does, so sighted
 users get the same information.
 
-`components/ui/live-status.tsx` is for the case that leaves over: an OUTCOME
+`src/components/ui/live-status.tsx` is for the case that leaves over: an OUTCOME
 nothing on screen announces. Mount it unconditionally and vary its children: a region that mounts already holding its
 text has not changed, so it never announces. Two placement rules, both learned
 here. Never inside an element whose accessible name comes from its contents,

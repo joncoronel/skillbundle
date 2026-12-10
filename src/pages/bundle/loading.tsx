@@ -1,4 +1,4 @@
-import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
+import { Skeleton } from "~/components/ui/cubby-ui/skeleton/skeleton";
 
 /**
  * Shell for `/bundle/$id`: the route's `pendingComponent`, and what a private

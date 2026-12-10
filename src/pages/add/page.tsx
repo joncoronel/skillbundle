@@ -1,7 +1,7 @@
 import type { PageMeta } from "~/lib/page-head";
 
-import { AddSkillFlow } from "@/components/add-skill/add-skill-flow";
-import { AddOutcomes } from "@/components/add-skill/add-outcomes";
+import { AddSkillFlow } from "~/components/add-skill/add-skill-flow";
+import { AddOutcomes } from "~/components/add-skill/add-outcomes";
 
 export const metadata: PageMeta = {
   title: "Add a skill",

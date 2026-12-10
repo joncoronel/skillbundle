@@ -53,7 +53,7 @@ import {
   internalQuery,
   type MutationCtx,
 } from "./_generated/server";
-import { ANON_DAILY_ANALYSES, ANON_LIMIT } from "../lib/repo-match";
+import { ANON_DAILY_ANALYSES, ANON_LIMIT } from "../src/lib/repo-match";
 
 export const rateLimiter = new RateLimiter(components.rateLimiter, {
   // Every add-flow call (preview or confirm, either branch), every plan.

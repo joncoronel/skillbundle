@@ -4,7 +4,7 @@ import {
   extractOutline,
   normalizeOutline,
   slugifyHeading,
-} from "@/lib/markdown-outline";
+} from "~/lib/markdown-outline";
 
 /**
  * The skill page's section nav is built on the server from the raw markdown,

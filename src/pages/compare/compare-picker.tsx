@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Add01Icon } from "@hugeicons/core-free-icons";
 
-import { Button } from "@/components/ui/cubby-ui/button";
+import { Button } from "~/components/ui/cubby-ui/button";
 import {
   Sheet,
   SheetBody,
@@ -10,7 +10,7 @@ import {
   SheetHeader,
   SheetTitle,
   SheetDescription,
-} from "@/components/ui/cubby-ui/sheet";
+} from "~/components/ui/cubby-ui/sheet";
 import {
   PickerPopularResults,
   PickerProvider,
@@ -19,9 +19,9 @@ import {
   skillKey,
   type PickerSkill,
   type SkillPickerCopy,
-} from "@/components/skill-picker";
-import { useSkillPickerSearch } from "@/hooks/use-skill-picker-search";
-import { MAX_COMPARE_SKILLS, type SkillRef } from "@/lib/compare";
+} from "~/components/skill-picker";
+import { useSkillPickerSearch } from "~/hooks/use-skill-picker-search";
+import { MAX_COMPARE_SKILLS, type SkillRef } from "~/lib/compare";
 
 const compareCopy: SkillPickerCopy = {
   added: "In comparison",

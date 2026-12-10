@@ -8,10 +8,10 @@ import {
   CardHeader,
   CardTitle,
   CardContent,
-} from "@/components/ui/cubby-ui/card";
-import { Badge } from "@/components/ui/cubby-ui/badge";
-import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
-import { timeAgo } from "@/lib/utils";
+} from "~/components/ui/cubby-ui/card";
+import { Badge } from "~/components/ui/cubby-ui/badge";
+import { Skeleton } from "~/components/ui/cubby-ui/skeleton/skeleton";
+import { timeAgo } from "~/lib/utils";
 
 /**
  * Which credential the skills.sh sync is running on.

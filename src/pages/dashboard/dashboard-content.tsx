@@ -1,4 +1,4 @@
-import Link from "@/components/link";
+import Link from "~/components/link";
 import { useQuery, useMutation, useConvexAuth } from "convex/react";
 import { ConvexError } from "convex/values";
 import type { FunctionReturnType } from "convex/server";
@@ -6,8 +6,8 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { EyeIcon, LockIcon, Delete01Icon } from "@hugeicons/core-free-icons";
-import { Button } from "@/components/ui/cubby-ui/button";
-import { toast } from "@/components/ui/cubby-ui/toast/toast";
+import { Button } from "~/components/ui/cubby-ui/button";
+import { toast } from "~/components/ui/cubby-ui/toast/toast";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -18,7 +18,7 @@ import {
   AlertDialogClose,
   AlertDialogTrigger,
   createAlertDialogHandle,
-} from "@/components/ui/cubby-ui/alert-dialog";
+} from "~/components/ui/cubby-ui/alert-dialog";
 import { ChangeFeed } from "./change-feed";
 import { DashboardStats } from "./dashboard-stats";
 import { DashboardEmpty } from "./dashboard-empty";
@@ -26,8 +26,8 @@ import { DashboardSkeleton } from "./dashboard-skeleton";
 import { BundleGrid } from "./bundle-grid";
 import { LocalBundleGrid, LocalDashboard } from "./local-dashboard";
 import { useAtomValue } from "jotai";
-import { importSettledAtom, useLocalBundles } from "@/lib/local-bundles";
-import { isFault } from "@/lib/monitoring/conditions";
+import { importSettledAtom, useLocalBundles } from "~/lib/local-bundles";
+import { isFault } from "~/lib/monitoring/conditions";
 
 const deleteBundleHandle = createAlertDialogHandle<{
   id: Id<"bundles">;

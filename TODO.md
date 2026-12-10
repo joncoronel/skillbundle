@@ -68,7 +68,7 @@ not ticked, so what remains here is what remains to do.
   plan flipping to pro.
 
 - ~~Forgot password.~~ **Shipped** — `/sign-in/reset`
-  (`components/auth/reset-password-form.tsx`), entered from a "Forgot?" link
+  (`src/components/auth/reset-password-form.tsx`), entered from a "Forgot?" link
   beside the sign-in password label. Verified end to end against a Clerk test
   account: reset the password, then signed in with the new one.
 
@@ -230,15 +230,15 @@ build fails if browser code ever imports one:
 `visitor-key`, `well-known-index`.
 
 - **On Vite 8.0.11 (rolldown 1.0.0-rc.18) the marker crashed the build**
-  instead of reporting: `lib/site-url.ts` alone grew it to 20 GB, and it
+  instead of reporting: `src/lib/site-url.ts` alone grew it to 20 GB, and it
   took an agent session down. Vite 8.4.2 (rolldown 1.4.0) reports the same
   case in seconds as "Import denied in client environment", with the import
   chain. Don't downgrade Vite below that.
-- **Not marked, on purpose:** `lib/site-url.ts` and `lib/structured-data.ts`
+- **Not marked, on purpose:** `src/lib/site-url.ts` and `src/lib/structured-data.ts`
   are browser code (route `head()` and the home page's JSON-LD). Both hold
   nothing secret.
-- **`lib/skill-cache.ts` was split:** its pure helpers (`copyCount`,
-  `hasSkillCopies`, `SKILL_VERSION_LIMIT`) moved to `lib/skill-copies.ts`
+- **`src/lib/skill-cache.ts` was split:** its pure helpers (`copyCount`,
+  `hasSkillCopies`, `SKILL_VERSION_LIMIT`) moved to `src/lib/skill-copies.ts`
   for the browser, leaving the server loaders marked.
 - Adding a marker: add it, run `pnpm build:staging`; a denial names the
   importer chain.
@@ -519,7 +519,7 @@ Two things that are NOT the problem, so nobody spends a week on them:
 
 - **Duplicate content.** "Duplicate, Google chose different canonical" is 2
   pages. The ~16k catalog pages are not being dropped as duplicates, despite 56
-  of them being named `skill-creator`. Titles were still fixed (`lib/seo.ts`)
+  of them being named `skill-creator`. Titles were still fixed (`src/lib/seo.ts`)
   but as relevance and click-through work, which that file is explicit about.
 - **Core Web Vitals.** Lighthouse on the live home page scores SEO 100,
   accessibility 100, best-practices 100, performance 73 (LCP 6.4s lab, CLS 0,
@@ -550,7 +550,7 @@ solves would actually type. Ranked by expected value:
    page on the site links into the tier.
    Three things worth knowing before extending it: the data comes from
    **Typesense, not Convex** (`skillSummaries.tags` is an array and Convex has
-   no array-containment index — see `lib/category-skills.ts`, which also notes
+   no array-containment index — see `src/lib/category-skills.ts`, which also notes
    that this makes Typesense a second build-time dependency); the page copy is
    reused from `convex/lib/categoryDefinitions.ts` so it cannot drift from the
    rule the tagger applies; and URL slugs are kebab-cased derivations of the
@@ -601,7 +601,7 @@ move is to put the verdict on the Overview, not to re-open the tab.
 ### Parked, with reasons
 
 - **Sentry (or equivalent) error monitoring.** Deferred deliberately, Sep 2026.
-  What exists is `error_boundary_shown` (`lib/analytics.ts`), which reports a
+  What exists is `error_boundary_shown` (`src/lib/analytics.ts`), which reports a
   COUNT and a `digest` and nothing else: no stack trace, no grouping, no
   alerting, and `app/global-error.tsx` cannot report at all because it replaces
   the document and takes the OpenPanel script with it. So today a production
@@ -687,7 +687,7 @@ rather than a decision — it just wants its own thinking:
 make expanding a history row instant instead of a load.
 
 The 420 KB is currently code-split and only downloads when someone expands a
-row (`loadDiffModule` in `components/skill-history-row.tsx`). Measured against a
+row (`loadDiffModule` in `src/components/skill-history-row.tsx`). Measured against a
 production build, it is absent from the skill page's initial load — so this is
 about making the _interaction_ free, not fixing a regression.
 
@@ -697,7 +697,7 @@ about making the _interaction_ free, not fixing a regression.
    exposes `preloadFile`, `preloadFileDiff`, `preloadMultiFileDiff`,
    `preloadPatchDiff`, `preloadPatchFile` — each spreads into the matching
    `File` / `FileDiff` / `MultiFileDiff` / `PatchDiff` component. There is no
-   `preloadCodeView`. `components/skill-history-diff.tsx` documents why it uses
+   `preloadCodeView`. `src/components/skill-history-diff.tsx` documents why it uses
    `CodeView` ("the library's own advice" — `FileDiff` conflicted over the
    rendering surface and logged a console error), so this needs that decision
    revisited first.
@@ -724,7 +724,7 @@ before committing, since most readers never expand a row.
 
 ### CodeView renders late, so the diff panel can't be animated (Aug 2026)
 
-`components/skill-history-row.tsx` opens its diff panel with `duration-0`. That
+`src/components/skill-history-row.tsx` opens its diff panel with `duration-0`. That
 is a deliberate workaround, not an oversight — the animation cannot be made
 correct while `CodeView` behaves the way it does.
 
@@ -887,12 +887,12 @@ baseline`, which ignores audit regressions and delisting. That is a different
   answer from `resolveSkillChange`, which drives both surfaces users see.)
 - Read API in `convex/skillVersions.ts`: `listForSkill`, `getVersions`,
   `getAuditChange`, `listRecentChangesForUser`.
-- Skill-page History UI (`components/skill-history.tsx`) on `@pierre/diffs`.
+- Skill-page History UI (`src/components/skill-history.tsx`) on `@pierre/diffs`.
 - Daily per-repo freshness sweep (`convex/freshness.ts`) plus tiered content
   cadences: GitHub 30-day backstop behind the sweep, well-known daily.
 - Social teardown: `/explore`, stars, forks, copy counts, featured placement,
   public-bundle search, and the `bundleStats` / `bundleStars` tables are gone.
-- Bundle page rebuilt as a register (`components/bundle/bundle-register.tsx`):
+- Bundle page rebuilt as a register (`src/components/bundle/bundle-register.tsx`):
   one row per skill, ordered by consequence, with a tally above it and install
   demoted to a disclosure. `markBundleViewed` is wired back on, which the
   register earns by showing each change inline. Steady rows collapse behind
@@ -902,7 +902,7 @@ baseline`, which ignores audit regressions and delisting. That is a different
 - Edit mode is the same register, not a separate card grid — and since the panel
   review, the same register INSTANCE. The page renders one `<BundleRegister>`
   and hands it the staged groups plus row handlers when editing; staging lives
-  in `hooks/use-bundle-edit-session.ts` so both modes can reach it, and
+  in `src/hooks/use-bundle-edit-session.ts` so both modes can reach it, and
   `BundleEditChrome` holds only the picker, the save bar and the discard dialog.
   Two instances used to mean React unmounted one and mounted the other, so your
   section folds and your scroll position reset on every save. Rows keep their
@@ -1289,7 +1289,7 @@ Next.js, Design & UI, Mobile, Databases, Testing, Marketing) and covers what
 someone thought to create. Derived topics cover what exists, including emerging
 clusters the week they form. This is also the honest way to close the technology-
 tagging gap described in AGENTS.md, and it would finally populate the
-`technologies` prop on `components/skill-card.tsx` that nothing feeds today.
+`technologies` prop on `src/components/skill-card.tsx` that nothing feeds today.
 
 **3. Ecosystem map.** UMAP/t-SNE the whole catalog from 512 dims to 2, precompute
 offline, render as a static explorable scatter where position means similarity.
@@ -1352,7 +1352,7 @@ Follow-up worth doing: **technology tags** (Next.js, Supabase, Playwright…).
 Code finds technology names mentioned in the SKILL.md from a hand-kept list
 of names and spellings, and Jev decides per mention "is this skill about X or
 does it only mention it?". That fills the unused `technologies` prop on
-`components/skill-card.tsx`. The only real work is the name list.
+`src/components/skill-card.tsx`. The only real work is the name list.
 
 Everything below is a candidate for later, in rough order of value. The shared
 pattern is "code or vector search finds candidates, Jev judges them".
@@ -1428,7 +1428,7 @@ Not done here because it changes how focus looks on **every** focusable element 
 the app, which is a visual-identity call rather than a side effect of a backend
 branch. User's decision (Jul 2026): its own branch, with eyes on it.
 
-Note the disabled+focused case is already handled — `components/ui/cubby-ui/button.tsx`
+Note the disabled+focused case is already handled — `src/components/ui/cubby-ui/button.tsx`
 uses full ring alpha under `data-disabled` to compensate for `opacity-60`, since CSS
 opacity dims the outline too.
 
@@ -1460,7 +1460,7 @@ known to clear it.
 Sibling of the focus-ring entry above, same shape: a measured, accepted 1.4.11
 shortfall parked for a design pass rather than fixed in a component branch.
 
-`components/ui/cubby-ui/switch/switch.tsx` sets the light unchecked track to
+`src/components/ui/cubby-ui/switch/switch.tsx` sets the light unchecked track to
 `--switch-track: oklch(0 0 0 / 8%)`. Over a white surface (light `--surface-3`
 through `--surface-8` are all `oklch(1 0 0)`) that composites to roughly
 `rgb(235,235,235)` — about **1.2:1** against the surface, and the white thumb
@@ -1487,7 +1487,7 @@ Third sibling of the two entries above, same shape: a measured 1.4.11 shortfall
 parked rather than fixed in a feature branch.
 
 The home search composer's two scope toggles are icon-only on a fine pointer
-(`components/skill-composer.tsx`, `SCOPE_OPTIONS`). Official's pressed state is
+(`src/components/skill-composer.tsx`, `SCOPE_OPTIONS`). Official's pressed state is
 carried by the icon colour plus the toggle's pressed plate. Measured Aug 2026,
 on vs off:
 
@@ -1578,7 +1578,7 @@ up — attribution is already in place to support it.
 ### Add-skill: repo-root URL should offer a skill picker
 
 `/dev/add-skill` accepts GitHub deep links (tree/blob/raw, slug derived from
-the URL tail — `lib/parse-skill-input.ts`), but a bare repo URL
+the URL tail — `src/lib/parse-skill-input.ts`), but a bare repo URL
 (`github.com/owner/repo`) has no slug to derive and errors with guidance.
 The nicer flow: recognize the repo-root case, list every SKILL.md the repo
 contains (the `githubOnly.ts` resolver already walks the tree and collects
@@ -1645,7 +1645,7 @@ adding a third opinion further down.
 
 Updated Aug 2026, after the cadence split (PR #65). The tags are now
 `skill-sync` (install counts, ranks, snapshots, versions, copies) and
-`skill-content` (the skill row) — see `lib/skill-cache.ts`. Both are still
+`skill-content` (the skill row) — see `src/lib/skill-cache.ts`. Both are still
 all-or-nothing across the catalog: every skill's entry carries the same two
 strings, so one ping invalidates all ~16k. There is no way to refresh a single
 skill.
@@ -1697,7 +1697,7 @@ under an identical verdict — so the gate fires most days and the entry gets
 expired daily anyway, exactly as the timer did. It also traded a guaranteed 24h
 self-heal for a best-effort ping whose only signal lived in scheduler args, and
 moved `expire` from 7 to 30 days on a security surface. The full reasoning is at
-the loader in components/skill-detail-page.tsx. Do not retry it before per-skill
+the loader in src/components/skill-detail-page.tsx. Do not retry it before per-skill
 tags exist — the same global-gate arithmetic sinks any per-tag variant.
 
 Per-skill tags (`cacheTag("skill:" + source + "/" + skillId)`) are the fuller fix
@@ -1752,13 +1752,13 @@ Today `submit`'s second-factor branch handles Clerk's `email_code` factor ONLY,
 which is all this app produces (new-device Client Trust verification). There's no
 MFA-setup UI, so no authenticator / SMS / backup factors exist. If real
 user-configurable MFA is ever added (a Clerk dashboard setting + a management
-surface), the branch in `components/auth/sign-in-form.tsx` must also handle
+surface), the branch in `src/components/auth/sign-in-form.tsx` must also handle
 `totp` / `phone_code` / backup codes (verify methods already exist on
 `signIn.mfa`).
 
 ### Auth OTP: shared-code-field reset refactor (deferred, low-value)
 
-The four OTP surfaces share `components/auth/code-field.tsx`, but each form still
+The four OTP surfaces share `src/components/auth/code-field.tsx`, but each form still
 hand-lists its Activity-reset fields; a single reducer/reset would make forgetting
 one impossible. Left as a state-management refactor of working auth forms for a
 maintainability-only payoff — not worth the risk now.
@@ -1776,7 +1776,7 @@ is itself slow (Clerk Backend API for the token + GitHub `/user/repos`,
 ~1–2s). A reload wipes TanStack Query's in-memory cache, so every cold
 load pays the whole chain again.
 
-Patched (Jul 2026, `hooks/use-my-repos.ts`): the query no longer waits for
+Patched (Jul 2026, `src/hooks/use-my-repos.ts`): the query no longer waits for
 the plan round trip — it fires as soon as Convex auth is ready + the
 connection looks usable client-side, mirroring analyzeRepo's optimistic
 `canFetch` ("server is the authoritative gate"); a free user's
@@ -1799,7 +1799,7 @@ token IS the input to the GitHub call.
 With repo suggestions (Jul 2026), Esc in repo mode is staged: first press
 closes the suggestion popup (Base UI), second press on an empty input exits
 to search mode. Implemented via `suggestionsOpenRef` + `onOpenChange` in
-`components/skill-composer.tsx` (a `defaultPrevented` check can't observe
+`src/components/skill-composer.tsx` (a `defaultPrevented` check can't observe
 Base UI's document-level dismissal). This is the standard combobox-in-
 container idiom (VS Code quick-open etc.) — keep unless real usage shows the
 two-press flow surprising people. If Esc-to-exit is ever dropped, delete the
@@ -1824,7 +1824,7 @@ authorization).
 ### Match repo: free allowances (phase 2 of the paywall)
 
 Shipped (Sep 2026): repo match is no longer Pro-only. The policy is
-`repoMatchMeter` in `lib/repo-match.ts`, the one predicate the server gate and
+`repoMatchMeter` in `src/lib/repo-match.ts`, the one predicate the server gate and
 the client both call:
 
 - **Pro:** unlimited. The GitHub repo picker (`listMyRepos`) stays Pro-only.
@@ -1870,7 +1870,7 @@ Best match / Most installed).
 
 Shipped (Jul 2026): **Connect GitHub + repo picker with private-repo
 analysis.** Clerk-based (no separate OAuth app): the picker in the repo empty
-state (`components/repo-picker.tsx`) connects via
+state (`src/components/repo-picker.tsx`) connects via
 `user.createExternalAccount({ strategy: "oauth_github", additionalScopes: ["repo"] })`
 (or `reauthorize` when GitHub was the sign-in provider), `listMyRepos` in
 `convex/githubAccount.ts` pulls the token from Clerk's Backend API
@@ -1911,10 +1911,10 @@ matched your repo" properly.
 
 - **Reconsider the row-level chips** as part of a list redesign.
   - The **fetch-warning** signal (now the unified `SkillStatusBadge` via
-    `deriveSkillStatus({ hasContentFetchError })` in `components/skill-card.tsx`) has real
+    `deriveSkillStatus({ hasContentFetchError })` in `src/components/skill-card.tsx`) has real
     protective value — it warns before a user copies a broken install command. Lean: keep
     (restyle is fine).
-  - The **"N copies"** chip (`CopiesBadge` in `components/skill-card.tsx`) is informational
+  - The **"N copies"** chip (`CopiesBadge` in `src/components/skill-card.tsx`) is informational
     and the easiest to cut from dense rows. Lean: remove from rows, keep only on the detail
     page.
 
@@ -1966,7 +1966,7 @@ Button all landed upstream in better shape than the local patch had them.
   `hasActivated` through the context in its place** (the context field and the
   two `TransitionPanelView` call sites are renamed to match). Verified only
   indirectly: nothing in this app renders `TransitionPanel`, so the measurement
-  behind it is from `components/ui/cubby-ui/crossfade.tsx` (ours, not vendored
+  behind it is from `src/components/ui/cubby-ui/crossfade.tsx` (ours, not vendored
   — it just lives in that folder), which had the same bug in
   the same shape — `transitionstart` for `opacity`, `filter` and `translate`
   fired ~430ms into a `/settings` load, on both tabs, until the same change
@@ -1982,7 +1982,7 @@ Button all landed upstream in better shape than the local patch had them.
 
 ### Proposal for cubby-ui: consumer-owned loading visual and layout
 
-Implemented locally in `components/ui/cubby-ui/button.tsx`; copy it up. Two
+Implemented locally in `src/components/ui/cubby-ui/button.tsx`; copy it up. Two
 hardcoded decisions currently force a consumer to patch the vendored file, which
 the next `shadcn add` reverts.
 
@@ -2125,7 +2125,7 @@ true` — that half had already been repaired by the earlier one-shot, so
   considered and declined, Aug 2026. Recorded so a re-run of the review does not
   re-propose them.
 
-  _Collapse `openWithDiff` and `changeRange` in `components/skill-history-row.tsx`
+  _Collapse `openWithDiff` and `changeRange` in `src/components/skill-history-row.tsx`
   into one helper._ Fair when written, stale by the time it was weighed. The
   review saw two busy booleans, a cached fast path with its own rules, `warm`,
   `warmSoon`, a debounce timer, and a stale-guard token on only one of the two
@@ -2146,7 +2146,7 @@ true` — that half had already been repaired by the earlier one-shot, so
   _Extract a shared listing shell across `/[org]`, `/[org]/[repo]` and
   `/site/[source]`._ The two things that could drift silently are already fixed:
   all four copies of the row-corner logic call `rowPositionClassName`, and the
-  title scale lives in `lib/listing-styles.ts` so a skeleton cannot fall out of
+  title scale lives in `src/lib/listing-styles.ts` so a skeleton cannot fall out of
   step with the `<h1>` it stands in for. What is left is duplication with no known
   defect, across three pages that are deliberately diverging. Weigh any revival
   against why `components/listing-page-loading.tsx` was deleted in that same PR:
@@ -2221,7 +2221,7 @@ true` — that half had already been repaired by the earlier one-shot, so
   The side-effect check from the original entry held: `lib/og/*` is `server-only` and
   used only by the `opengraph-image` routes, the cards are CDN-cached, and
   `next.config.ts` traces `assets/og/**` as a glob, so the renamed files travel without
-  a config change. The reads stay at module scope in `lib/og/fonts.ts` — that is what
+  a config change. The reads stay at module scope in `src/lib/og/fonts.ts` — that is what
   keeps those routes prerendering static.
 
 ### Duplicate DOM ids across the auth routes (Sep 2026)

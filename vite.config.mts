@@ -34,7 +34,7 @@ const DEV_PORT = 3200;
 // public value left there would leak a dev value into production wherever
 // the production file lacks that key. checkBuildEnv() refuses that.
 export default defineConfig(({ command, mode }) => {
-  // The site's own origin (lib/site-url.ts): canonical URLs, og:image,
+  // The site's own origin (src/lib/site-url.ts): canonical URLs, og:image,
   // robots.txt, the sitemaps. Each build's file sets it; the dev server is
   // its own origin. Variables already in process.env beat the env files
   // (Vite's env docs), so this wins over any file.
@@ -130,7 +130,7 @@ function checkBuildEnv(mode: string) {
  *  so there is no list to keep up to date. */
 /** Values only production must set. Analytics is off without a client id
  *  (src/lib/openpanel.ts), and search reports itself unconfigured without
- *  Typesense (lib/search/typesense.ts, lib/typesense-required.ts), which CI's
+ *  Typesense (src/lib/search/typesense.ts, src/lib/typesense-required.ts), which CI's
  *  e2e job relies on when its Typesense secrets are absent. */
 const OPTIONAL_OUTSIDE_PRODUCTION = [
   "VITE_OPENPANEL_CLIENT_ID",

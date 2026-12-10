@@ -21,7 +21,7 @@ import {
   MAX_BUNDLE_DESCRIPTION_LENGTH,
   MAX_BUNDLE_NAME_LENGTH,
   MAX_BUNDLE_SKILLS,
-} from "../lib/bundle-limits";
+} from "../src/lib/bundle-limits";
 
 // ---------------------------------------------------------------------------
 // Helpers

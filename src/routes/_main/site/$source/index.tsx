@@ -7,13 +7,13 @@ import {
   SiteInstallCommandView,
   SourceListSkeleton,
   SourceListView,
-} from "@/components/listing-pages";
-import { DataErrorBoundary } from "@/components/data-error-boundary";
-import { truncateWords } from "@/lib/seo";
-import { sourceHref } from "@/lib/skill-urls";
+} from "~/components/listing-pages";
+import { DataErrorBoundary } from "~/components/data-error-boundary";
+import { truncateWords } from "~/lib/seo";
+import { sourceHref } from "~/lib/skill-urls";
 import { sourceListingQuery } from "~/lib/listing-queries";
 import { listingHead } from "~/lib/page-head";
-import { plural } from "@/lib/utils";
+import { plural } from "~/lib/utils";
 import { listingCacheHeaders } from "~/server/cache-headers";
 
 /** A well-known site's skills. */

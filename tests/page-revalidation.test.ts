@@ -9,7 +9,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { internal } from "../convex/_generated/api";
 import { queueSkillPage } from "../convex/lib/pageRevalidation";
-import { skillPageTag } from "../lib/cache-tags";
+import { skillPageTag } from "../src/lib/cache-tags";
 import { makeTest } from "./_setup";
 
 const TAG = skillPageTag("owner/repo", "s");

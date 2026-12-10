@@ -1,26 +1,26 @@
 import { useRef, useState } from "react";
-import Link from "@/components/link";
+import Link from "~/components/link";
 import type { FunctionReturnType } from "convex/server";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 
 import { api } from "@/convex/_generated/api";
-import { Button } from "@/components/ui/cubby-ui/button";
-import { Crossfade } from "@/components/ui/cubby-ui/crossfade";
+import { Button } from "~/components/ui/cubby-ui/button";
+import { Crossfade } from "~/components/ui/cubby-ui/crossfade";
 import {
   CONDITION_META,
   formatVerdict,
-} from "@/components/monitoring/condition-meta";
-import { DescriptionDelta } from "@/components/monitoring/description-delta";
+} from "~/components/monitoring/condition-meta";
+import { DescriptionDelta } from "~/components/monitoring/description-delta";
 import {
   StatusLight,
   TONE_OF_GROUP,
   type Tone,
-} from "@/components/monitoring/status-light";
-import { GROUP_OF, isFault } from "@/lib/monitoring/conditions";
-import { solidSurface } from "@/lib/cubby-ui/elevated";
-import { skillHref } from "@/lib/skill-urls";
-import { cn, timeAgo } from "@/lib/utils";
+} from "~/components/monitoring/status-light";
+import { GROUP_OF, isFault } from "~/lib/monitoring/conditions";
+import { solidSurface } from "~/lib/cubby-ui/elevated";
+import { skillHref } from "~/lib/skill-urls";
+import { cn, timeAgo } from "~/lib/utils";
 
 type AccountFeed = FunctionReturnType<
   typeof api.skillVersions.listRecentChangesForUser
@@ -50,7 +50,7 @@ type FeedItem = Feed["items"][number];
  * ## Consequence, not chronology
  *
  * Rows arrive pre-ranked by the query, using the SAME ordering the bundle
- * register sorts by (lib/monitoring/conditions). A description change carries
+ * register sorts by (src/lib/monitoring/conditions). A description change carries
  * its before/after inline, because the description is what decides when an
  * agent invokes a skill — that payload is the product's entire argument, and it
  * makes its own case better than a sentence explaining it would.

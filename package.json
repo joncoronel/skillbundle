@@ -24,7 +24,7 @@
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test"
   },
   "dependencies": {
-    "@base-ui/react": "^1.6.0",
+    "@base-ui/react": "^1.9.0",
     "@clerk/backend": "^3.17.2",
     "@clerk/react": "^6.20.1",
     "@conform-to/react": "^1.21.1",
@@ -47,7 +47,7 @@
     "@tanstack/react-router": "^1.171.0",
     "@tanstack/react-router-ssr-query": "^1.167.3",
     "@tanstack/react-start": "^1.170.1",
-    "@tanstack/react-table": "^8.21.3",
+    "@tanstack/react-table": "^9.3.1",
     "@typesafe-ai/sdk": "0.6.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

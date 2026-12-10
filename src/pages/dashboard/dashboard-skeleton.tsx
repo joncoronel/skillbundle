@@ -1,7 +1,7 @@
-import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
-import { BundleCardSkeleton } from "@/components/bundle-card";
-import { solidSurface } from "@/lib/cubby-ui/elevated";
-import { cn } from "@/lib/utils";
+import { Skeleton } from "~/components/ui/cubby-ui/skeleton/skeleton";
+import { BundleCardSkeleton } from "~/components/bundle-card";
+import { solidSurface } from "~/lib/cubby-ui/elevated";
+import { cn } from "~/lib/utils";
 
 export function DashboardSkeleton() {
   return (

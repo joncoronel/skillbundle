@@ -10,7 +10,7 @@ export const Route = createFileRoute(
       GET: async ({ params }) => {
         // Loaded on demand, so the renderer (Satori, resvg, fonts) is not in
         // the bundle every request evaluates.
-        const { skillOgImage } = await import("@/lib/og/images");
+        const { skillOgImage } = await import("~/lib/og/images");
         return ogResponse(() =>
           skillOgImage(`${params.org}/${params.repo}`, params.skillId),
         );

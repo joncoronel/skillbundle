@@ -1,7 +1,7 @@
 import type { PageMeta } from "~/lib/page-head";
-import Link from "@/components/link";
-import { LegalDocument, LegalSection } from "@/components/legal-document";
-import { OPERATOR, SUBPROCESSORS, SUPPORT_EMAIL } from "@/lib/legal";
+import Link from "~/components/link";
+import { LegalDocument, LegalSection } from "~/components/legal-document";
+import { OPERATOR, SUBPROCESSORS, SUPPORT_EMAIL } from "~/lib/legal";
 
 /**
  * The privacy policy.
@@ -10,10 +10,10 @@ import { OPERATOR, SUBPROCESSORS, SUPPORT_EMAIL } from "@/lib/legal";
  * this file:
  *
  *   1. **The subprocessor list is data, not prose.** It comes from
- *      `lib/legal.ts` so that adding a service that touches user data means
+ *      `src/lib/legal.ts` so that adding a service that touches user data means
  *      adding a row there, beside the reason. Do not inline a service here.
  *   2. **This route shadows the `/[org]` catch-all.** `privacy` is registered
- *      in `RESERVED_ROOT_SEGMENTS` (`lib/sitemap-entries.ts`) so the sitemap
+ *      in `RESERVED_ROOT_SEGMENTS` (`src/lib/sitemap-entries.ts`) so the sitemap
  *      never advertises a GitHub org of that name, whose page this page would
  *      win. Same for `/terms`.
  *

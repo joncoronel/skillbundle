@@ -1,7 +1,7 @@
-import Link from "@/components/link";
+import Link from "~/components/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { PlusSignIcon } from "@hugeicons/core-free-icons";
-import { Button } from "@/components/ui/cubby-ui/button";
+import { Button } from "~/components/ui/cubby-ui/button";
 
 export function DashboardMasthead() {
   return (

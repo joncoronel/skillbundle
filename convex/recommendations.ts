@@ -32,7 +32,7 @@ import {
   SIGN_IN_REQUIRED,
   ANON_DAILY_ANALYSES,
   ANON_LIMIT,
-} from "../lib/repo-match";
+} from "../src/lib/repo-match";
 
 // ---------------------------------------------------------------------------
 // Tree scan ↔ cache encoding

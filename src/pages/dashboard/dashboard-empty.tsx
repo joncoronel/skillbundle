@@ -1,6 +1,6 @@
-import Link from "@/components/link";
-import { Button } from "@/components/ui/cubby-ui/button";
-import { signInUrl } from "@/components/auth/shared";
+import Link from "~/components/link";
+import { Button } from "~/components/ui/cubby-ui/button";
+import { signInUrl } from "~/components/auth/shared";
 
 export function DashboardEmpty({ signedOut = false }: { signedOut?: boolean }) {
   return (

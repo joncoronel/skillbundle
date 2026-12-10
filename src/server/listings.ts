@@ -1,10 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeaders } from "@tanstack/react-start/server";
-import { fetchQuery } from "@/lib/convex-server";
+import { fetchQuery } from "~/lib/convex-server";
 import { api } from "@/convex/_generated/api";
-import { loadSourceSkills } from "@/lib/source-skills";
-import { loadWellKnownIndexes } from "@/lib/well-known-index";
-import { isGitHubSource } from "@/lib/skill-urls";
+import { loadSourceSkills } from "~/lib/source-skills";
+import { loadWellKnownIndexes } from "~/lib/well-known-index";
+import { isGitHubSource } from "~/lib/skill-urls";
 import { listingCacheHeaders } from "./cache-headers";
 
 /**

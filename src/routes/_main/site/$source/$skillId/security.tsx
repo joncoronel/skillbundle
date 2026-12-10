@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { SkillSecurityTabSkeleton } from "@/components/skill-security-tab";
+import { SkillSecurityTabSkeleton } from "~/components/skill-security-tab";
 import { loadSkillTab, SkillTabBody, skillTabHead } from "~/lib/skill-routes";
 
 type Params = { source: string; skillId: string };

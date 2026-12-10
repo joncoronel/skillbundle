@@ -1,4 +1,4 @@
-import { RouteErrorBody } from "@/components/route-error-body";
+import { RouteErrorBody } from "~/components/route-error-body";
 
 /**
  * Error page body for every user-facing page: home, compare, official,

@@ -1,4 +1,4 @@
-import { SITE_URL } from "@/lib/site-url";
+import { SITE_URL } from "~/lib/site-url";
 import { ogImageMeta } from "./og-meta";
 
 /** A page's static head data: what each page's `metadata` export declares and

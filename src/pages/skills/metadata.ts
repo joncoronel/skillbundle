@@ -1,5 +1,5 @@
 import type { PageMeta } from "~/lib/page-head";
-import { CATEGORIES_PATH } from "@/lib/skill-urls";
+import { CATEGORIES_PATH } from "~/lib/skill-urls";
 
 /**
  * The category hub's <head> (src/routes/_main/skills/index.tsx renders the

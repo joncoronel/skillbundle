@@ -21,7 +21,7 @@ step nobody can repeat:
       is ours to do - here.
 
   assets/og/OpenRunde-{Regular,Medium,Semibold,Bold}.otf
-      The `ImageResponse` faces for `lib/og/`. Satori reads raw ttf/otf/woff
+      The `ImageResponse` faces for `src/lib/og/`. Satori reads raw ttf/otf/woff
       and cannot read woff2, which is why these stay uncompressed. They carry a
       wider range than the browser faces because OG cards render names we do
       not control.

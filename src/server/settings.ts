@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestUrl } from "@tanstack/react-start/server";
 import { createClerkClient, verifyToken } from "@clerk/backend";
-import type { BackendSession } from "@/components/auth/settings/sessions-tab";
+import type { BackendSession } from "~/components/auth/settings/sessions-tab";
 
 /**
  * The settings page's two server functions: list your active sessions, and

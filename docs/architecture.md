@@ -108,8 +108,8 @@ edge treats an entry as fresh; each also serves stale while it refreshes.
 | `/pricing`, `/privacy`, `/terms`, `/add`, `/compare`, `/dashboard`, `/bundle/local`, `/settings`, `/dev`, `/dev/add-skill`, sign-in and sign-up pages | week ("static")           | none                       | none; per-user data loads in the browser                                                                             |
 | `/bundle/$id`                                                                                                                                         | **never cached**          | none                       | `getBundlePage` (`src/server/bundle-page.ts`): public bundles only                                                   |
 | `/robots.txt`, `/sitemap.xml`, `/manifest.webmanifest`, icons                                                                                         | week ("static")           | none                       | `src/server/robots.ts`, `src/server/manifest.ts` and the icon files in `src/assets/`                                 |
-| `/sitemap-0.xml` ... `/sitemap-6.xml`                                                                                                                 | day                       | none                       | `lib/sitemap-files.ts`                                                                                               |
-| OG images (`.../opengraph-image`, `/bundle/$id/og/$v`)                                                                                                | year, day or week         | none                       | `lib/og/` (see "OG images")                                                                                          |
+| `/sitemap-0.xml` ... `/sitemap-6.xml`                                                                                                                 | day                       | none                       | `src/lib/sitemap-files.ts`                                                                                           |
+| OG images (`.../opengraph-image`, `/bundle/$id/og/$v`)                                                                                                | year, day or week         | none                       | `src/lib/og/` (see "OG images")                                                                                      |
 | `/api/revalidate`                                                                                                                                     | POST, not cached          |                            | the purge endpoint (§1, "Purging")                                                                                   |
 | `/api/op/$`                                                                                                                                           | not cached                |                            | OpenPanel beacon proxy                                                                                               |
 
@@ -169,7 +169,7 @@ to purge. It kept the request contract of the Next app's route, so Convex
 needed no change at the move:
 
 - Shared secret in `x-revalidate-secret`, compared in constant time
-  (`lib/shared-secret.ts`). 401 without it, and fail-closed when the Worker
+  (`src/lib/shared-secret.ts`). 401 without it, and fail-closed when the Worker
   has no `REVALIDATE_SECRET`.
 - `{"tag": "home-popular" | "skill-sync"}` purges one shared tag;
   `{"tags": [...]}` purges up to 500 skill-page tags, in calls of 100.
@@ -184,7 +184,7 @@ Who calls it:
   something its page shows changes (`convex/lib/pageRevalidation.ts`) and a
   10-minute cron sends the queue (`convex/lib/revalidate.ts`). Install counts,
   rank and the sparkline are **not** in the cached page; they load live in the
-  browser (`hooks/use-live-insights.ts`), so the daily sync doesn't need to
+  browser (`src/hooks/use-live-insights.ts`), so the daily sync doesn't need to
   clear every skill page. Never put a daily-changing field in `getSkillPage`.
 - **Listings and `/official`** carry `skill-sync`, pinged after the daily
   sync, the curated refresh and reconcile.
@@ -215,7 +215,7 @@ A cached page is shown to everyone until it is purged or expires. So:
 - **No relative times in server-rendered output.** "3 hours ago" baked into a
   page cached for a week is wrong within the hour, and it mismatches the
   browser's render at hydration. Use `formatDate` on the server, or render the
-  relative time in the browser after hydration. (`timeAgo` in `lib/utils.ts`
+  relative time in the browser after hydration. (`timeAgo` in `src/lib/utils.ts`
   reads `Date.now()`.) The bundle page is the exception, because it is never
   cached.
 - **Nothing per-visitor.** No cookie, header or token may change what the
@@ -228,7 +228,7 @@ The History tab's version list is part of `getSkillPage`,
 cached with the page, rather than a Convex subscription opened in the browser
 for a section most readers never scroll to. Deferring keeps the cost and adds
 a loading phase. Work that is genuinely per-interaction stays lazy: the diff
-viewer in `components/skill-history-row.tsx` only loads when a row is
+viewer in `src/components/skill-history-row.tsx` only loads when a row is
 expanded.
 
 Code blocks in SKILL.md are highlighted on the server (`src/server/
@@ -266,7 +266,7 @@ Two POST server functions run per request, never cached:
   IP, so the run goes through the Worker. It checks a Turnstile token with
   siteverify (`src/server/turnstile.ts`, action `repo_match`), reads the IP
   from `CF-Connecting-IP` only (on Workers, `x-forwarded-for` is whatever the
-  visitor sends), HMACs it into an opaque visitor key (`lib/visitor-key.ts`)
+  visitor sends), HMACs it into an opaque visitor key (`src/lib/visitor-key.ts`)
   and calls `recommendations.analyzeRepoAnonymous` with `REPO_MATCH_SECRET`.
   The browser side is `getTurnstileToken()` in `src/lib/turnstile.tsx`: a
   fresh invisible widget per match, mounted by `<TurnstileHost>`, which shows
@@ -289,11 +289,11 @@ README.md).
 
 ### OG images
 
-`lib/og/image-response.ts` is an `ImageResponse` on Satori's standalone build
+`src/lib/og/image-response.ts` is an `ImageResponse` on Satori's standalone build
 (pinned to 0.29.0, the version Next's `next/og` bundled, so cards render as
 they did there) and `@resvg/resvg-wasm`, both wasm files imported as compiled
 modules (`.wasm?module`), since Workers can't compile wasm from bytes. Every
-card's design lives in `lib/og/`. Their font loader, `lib/og/fonts.ts`,
+card's design lives in `src/lib/og/`. Their font loader, `src/lib/og/fonts.ts`,
 bundles the font files into the Worker (`?inline`, since a Worker has no disk)
 and decodes them on the first card an isolate renders.
 
@@ -357,7 +357,7 @@ instantly, not that it looks like the page. A stale skeleton reads to users
 as one skeleton being replaced by a second, different one.
 
 - Most skeletons are exported beside the view they stand in for
-  (`OrgHeaderSkeleton` in `components/listing-pages.tsx`, the tab skeletons
+  (`OrgHeaderSkeleton` in `src/components/listing-pages.tsx`, the tab skeletons
   beside each tab), so a change to one sits next to the other.
 - **Wrap the type scale, don't hardcode heights.** A bar inside
   `<div className="text-4xl md:text-5xl"><Skeleton className="h-[1em]" /></div>`
@@ -376,7 +376,7 @@ adapter reads it synchronously, and `useLocation` reads the router's store,
 so URL reads never suspend and those boundaries are gone (Dec 2026). Don't add
 one around a URL reader: its fallback would never show. A `<Suspense>` is for
 something that really suspends, like the `lazy()` markdown renderer in
-`components/skill-detail-sheet.tsx`.
+`src/components/skill-detail-sheet.tsx`.
 
 ---
 
@@ -550,7 +550,7 @@ Notes:
 
 - **Analytics** starts from `src/lib/openpanel.ts`, imported by the providers:
   one `OpenPanel` instance (production builds with a client id only), screen
-  views only, events through `/api/op`. `track()` in `lib/analytics.ts` sends
+  views only, events through `/api/op`. `track()` in `src/lib/analytics.ts` sends
   named events through that instance.
 - **`ThemeProvider disableTransitionOnChange`**: next-themes briefly applies
   `* { transition: none !important }` while setting the theme class,
@@ -612,7 +612,7 @@ round trip), and check `isLoading` to avoid flashing the wrong state while
 auth settles:
 
 ```tsx
-// hooks/use-user-plan.ts
+// src/hooks/use-user-plan.ts
 export function useUserPlan() {
   const { isAuthenticated, isLoading: authLoading } = useConvexAuth();
   const {
@@ -635,7 +635,7 @@ export function useUserPlan() {
 ```
 
 Two rules the extra fields encode (from the repo-match paywall,
-`components/repo-url-input.tsx`):
+`src/components/repo-url-input.tsx`):
 
 - **Gate fetches on auth readiness, not plan resolution.** A caller that only
   needs the JWT attached watches `isAuthLoading`, so its request runs in
@@ -694,8 +694,8 @@ export const Route = createFileRoute("/_main/$org/")({
 ### Server-side Convex reads are never authenticated
 
 Server code (server functions, and shared loaders in `lib/` such as
-`lib/skill-cache.ts` and `lib/source-skills.ts`) reads Convex through
-`lib/convex-server.ts`: `fetchQuery`, `fetchAction` and `preloadQuery` over
+`src/lib/skill-cache.ts` and `src/lib/source-skills.ts`) reads Convex through
+`src/lib/convex-server.ts`: `fetchQuery`, `fetchAction` and `preloadQuery` over
 one `ConvexHttpClient`, which **ignores any `{ token }` option**. Every server
 read is what a signed-out visitor may see. That is deliberate (§1, rule 2),
 not a missing feature. There is no per-function cache either: the whole page
@@ -723,7 +723,7 @@ Two flavours coexist:
 ### Preloaded bundle data
 
 The bundle page's server function returns `Preloaded` values
-(`preloadQuery` from `lib/convex-server.ts`), and `BundleView` turns them
+(`preloadQuery` from `src/lib/convex-server.ts`), and `BundleView` turns them
 into live subscriptions with `usePreloadedQuery`. When the server saw nothing, the route packs
 the browser's own results into the same shape (`preloaded()` in
 `src/routes/_main/bundle/$id.tsx`) so one component renders both.
@@ -759,9 +759,9 @@ A cached page can never contain client-only state. Three rules keep that from
 causing bugs:
 
 1. **Reads of client-only state report the server's value during the
-   hydration render.** `hooks/use-hydrated.ts` (`useSyncExternalStore`: false
+   hydration render.** `src/hooks/use-hydrated.ts` (`useSyncExternalStore`: false
    on the server and during hydration, true after) gates
-   `useIsSkillSelected` / `useIsSelectionAtCap` in `lib/bundle-selection.ts`.
+   `useIsSkillSelected` / `useIsSelectionAtCap` in `src/lib/bundle-selection.ts`.
    The jotai selection atom uses `atomWithStorage(..., { getOnInit: false })`
    for the same reason. Without this, rows hydrate as "checked" against
    unchecked server HTML and React re-renders the tree.
@@ -775,8 +775,8 @@ causing bugs:
 
 ### Bundles saved in the browser
 
-Signed out, "Save bundle" writes to localStorage (`lib/local-bundles.ts`,
-rules in `lib/local-bundles-core.ts`). Nothing is written to Convex; the only
+Signed out, "Save bundle" writes to localStorage (`src/lib/local-bundles.ts`,
+rules in `src/lib/local-bundles-core.ts`). Nothing is written to Convex; the only
 server calls are three read-only queries that take the stored entries as
 arguments, each capped. The browser gets the free plan's limits, so moving
 into an account never refuses what the browser allowed.
@@ -797,7 +797,7 @@ its first render.
 ## 10. URL state (nuqs)
 
 nuqs keeps the search box, filters, compare list and repo URL in the address
-bar. All parsers live in `lib/search-params.ts`, including the custom
+bar. All parsers live in `src/lib/search-params.ts`, including the custom
 `compareSkillsParser`.
 
 ```tsx
@@ -848,7 +848,7 @@ getUserPlan() returns "pro"
 - `convex/lib/plans.ts`: `getUserPlan(ctx)` (Polar `productKey` to plan; only
   `active`, `trialing` and `past_due` count), `getPlanLimits(plan)`, and the
   `FEATURE_GATING_ENABLED` switch.
-- `convex/plans.ts`: the `currentPlan` query; `hooks/use-user-plan.ts` in the
+- `convex/plans.ts`: the `currentPlan` query; `src/hooks/use-user-plan.ts` in the
   browser.
 - `convex/polar.ts`: the two public billing actions, written by hand, with
   arguments allowlisted in `convex/lib/checkout.ts` and both rate-limited
@@ -930,7 +930,7 @@ Three layers, the route ones in `src/lib/route-errors.tsx`:
 | ------ | -------------------------------------------------------------- | --------------------------------------- | ------------------------------- |
 | Root   | `errorComponent` on `src/routes/__root.tsx` (`RootRouteError`) | a failure in the providers themselves   | the document and its stylesheet |
 | Route  | the router's `defaultErrorComponent` (`DefaultRouteError`)     | a loader or render throwing in any page | the layout: header, footer, bar |
-| Region | `components/data-error-boundary.tsx`                           | one data region's subtree               | the whole page around it        |
+| Region | `src/components/data-error-boundary.tsx`                       | one data region's subtree               | the whole page around it        |
 
 - **Why the router default, not an `errorComponent` on `_main`.** TanStack
   gives every route its own error boundary, using `defaultErrorComponent`
@@ -941,7 +941,7 @@ Three layers, the route ones in `src/lib/route-errors.tsx`:
 - `DefaultRouteError` renders one of two bodies: `src/pages/main-error.tsx`
   normally (the main layout supplies `<main>`), `src/pages/auth/error.tsx`
   (which supplies its own `<main>`) when the failing route is under `/_auth`.
-  Both use `components/route-error-body.tsx`.
+  Both use `src/components/route-error-body.tsx`.
 - **"Try again" is `router.invalidate()`, not the boundary's `reset()`.**
   TanStack's docs: `reset()` only clears the boundary and does not re-run the
   loader that failed. The error pages
@@ -957,7 +957,7 @@ Three layers, the route ones in `src/lib/route-errors.tsx`:
   the call; navigating away recovers. Not triggered: the `/_auth` branch and
   the root page (no realistic way to make them fail on demand).
 
-- **`DataErrorBoundary`** (`components/data-error-boundary.tsx`) is a
+- **`DataErrorBoundary`** (`src/components/data-error-boundary.tsx`) is a
   plain class boundary. "Try again" uses the route pages' `useRetry`
   (re-running the route loaders) and then resets the boundary, which also
   resets when the pathname changes, since TanStack keeps the component mounted
@@ -1074,17 +1074,17 @@ Two path aliases: `~/` is `src/`, `@/` is the repo root.
 
 What replaced the Next APIs the shared code was written against:
 
-| Need                   | Use                                                                                                           |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Links                  | `components/link.tsx`: TanStack Router's `Link` for `href` strings built at runtime, with `onNavigate`        |
-| Navigation and params  | TanStack Router's hooks directly (`useNavigate`, `useLocation`, ...), and `throw notFound()` in loaders       |
-| Data error boundary    | `components/data-error-boundary.tsx`, retry via `router.invalidate()` (§14)                                   |
-| Share images           | `lib/og/image-response.ts`: `ImageResponse` on Satori + resvg wasm (§1, "OG images")                          |
-| Convex from the server | `lib/convex-server.ts`: unauthenticated `fetchQuery` / `fetchAction` / `preloadQuery` (§8)                    |
-| Server actions         | server functions the components import directly: `src/server/signed-out-repo-match.ts`, `settings-actions.ts` |
-| "Is this a deploy?"    | `IS_PRODUCTION_DEPLOYMENT` in `lib/deployment-env.ts`, which is `import.meta.env.PROD`: any build, not dev    |
-| Analytics events       | `track()` in `lib/analytics.ts`, through the OpenPanel instance in `src/lib/openpanel.ts`                     |
-| Server-only files      | `import "@tanstack/react-start/server-only"`: a production build fails if browser code imports one (§17)      |
+| Need                   | Use                                                                                                            |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Links                  | `src/components/link.tsx`: TanStack Router's `Link` for `href` strings built at runtime, with `onNavigate`     |
+| Navigation and params  | TanStack Router's hooks directly (`useNavigate`, `useLocation`, ...), and `throw notFound()` in loaders        |
+| Data error boundary    | `src/components/data-error-boundary.tsx`, retry via `router.invalidate()` (§14)                                |
+| Share images           | `src/lib/og/image-response.ts`: `ImageResponse` on Satori + resvg wasm (§1, "OG images")                       |
+| Convex from the server | `src/lib/convex-server.ts`: unauthenticated `fetchQuery` / `fetchAction` / `preloadQuery` (§8)                 |
+| Server actions         | server functions the components import directly: `src/server/signed-out-repo-match.ts`, `settings-actions.ts`  |
+| "Is this a deploy?"    | `IS_PRODUCTION_DEPLOYMENT` in `src/lib/deployment-env.ts`, which is `import.meta.env.PROD`: any build, not dev |
+| Analytics events       | `track()` in `src/lib/analytics.ts`, through the OpenPanel instance in `src/lib/openpanel.ts`                  |
+| Server-only files      | `import "@tanstack/react-start/server-only"`: a production build fails if browser code imports one (§17)       |
 
 Two small shims remain in `src/shims/`, wired in `vite.config.mts` or
 imported directly:

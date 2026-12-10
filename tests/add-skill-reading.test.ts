@@ -10,8 +10,8 @@
 
 import { test, expect, describe } from "vitest";
 
-import { readSkillInput, SKILL_INPUT_EXAMPLES } from "@/lib/add-skill-reading";
-import { parseSkillInput } from "@/lib/parse-skill-input";
+import { readSkillInput, SKILL_INPUT_EXAMPLES } from "~/lib/add-skill-reading";
+import { parseSkillInput } from "~/lib/parse-skill-input";
 
 describe("SKILL_INPUT_EXAMPLES", () => {
   for (const example of SKILL_INPUT_EXAMPLES) {

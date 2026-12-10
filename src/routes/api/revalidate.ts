@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { cache } from "cloudflare:workers";
-import { secretsMatch } from "@/lib/shared-secret";
-import { isSkillPageTag, SITE_TAGS } from "@/lib/cache-tags";
+import { secretsMatch } from "~/lib/shared-secret";
+import { isSkillPageTag, SITE_TAGS } from "~/lib/cache-tags";
 
 // Purges Workers Cache by tag. The Convex drain
 // (convex/lib/pageRevalidation.ts) calls it.

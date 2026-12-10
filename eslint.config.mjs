@@ -58,7 +58,7 @@ const eslintConfig = defineConfig([
     // its ref-during-render / animation patterns don't satisfy this repo's strict
     // React Compiler lint rules, the same way a node_module wouldn't. Treated like
     // generated/vendored code (cf. convex/_generated) rather than linted here.
-    "components/charts/**",
+    "src/components/charts/**",
     // TanStack Router's generated route tree.
     "src/routeTree.gen.ts",
     // Build output and local state.

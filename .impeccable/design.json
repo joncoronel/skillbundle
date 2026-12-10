@@ -452,7 +452,7 @@
       },
       {
         "name": "The Sentence Case Rule",
-        "body": "Nothing in this interface is set in text-transform: uppercase. Not eyebrows, not table headers, not status pills, not section labels. Wide-tracked capitals are the default costume of a generated dev-tool UI, and a small caps label is also the least legible way to set the smallest type on the screen. A word that arrives from an API as a raw enum (warn, HIGH) is normalised to sentence case before it is rendered — see formatVerdict in components/monitoring/condition-meta.ts. Literal machine constants that are genuinely written in caps (500 INTERNAL_ERROR, SKILL.md) are quoted as-is, in mono; that is content, not a type treatment.",
+        "body": "Nothing in this interface is set in text-transform: uppercase. Not eyebrows, not table headers, not status pills, not section labels. Wide-tracked capitals are the default costume of a generated dev-tool UI, and a small caps label is also the least legible way to set the smallest type on the screen. A word that arrives from an API as a raw enum (warn, HIGH) is normalised to sentence case before it is rendered — see formatVerdict in src/components/monitoring/condition-meta.ts. Literal machine constants that are genuinely written in caps (500 INTERNAL_ERROR, SKILL.md) are quoted as-is, in mono; that is content, not a type treatment.",
         "section": "typography"
       },
       {

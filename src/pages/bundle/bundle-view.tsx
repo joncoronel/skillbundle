@@ -1,14 +1,14 @@
 import { useEffect, useId, useMemo, useState } from "react";
-import Link from "@/components/link";
+import Link from "~/components/link";
 import { usePreloadedQuery, useMutation, type Preloaded } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { ConvexError } from "convex/values";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { BundleSkillsSection } from "@/components/bundle/bundle-skills-section";
-import { Button } from "@/components/ui/cubby-ui/button";
-import { Input } from "@/components/ui/cubby-ui/input";
-import { Textarea } from "@/components/ui/cubby-ui/textarea";
+import { BundleSkillsSection } from "~/components/bundle/bundle-skills-section";
+import { Button } from "~/components/ui/cubby-ui/button";
+import { Input } from "~/components/ui/cubby-ui/input";
+import { Textarea } from "~/components/ui/cubby-ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -19,15 +19,15 @@ import {
   DialogClose,
   DialogTrigger,
   createDialogHandle,
-} from "@/components/ui/cubby-ui/dialog";
-import { CopyButton } from "@/components/ui/cubby-ui/copy-button/copy-button";
-import { toast } from "@/components/ui/cubby-ui/toast/toast";
+} from "~/components/ui/cubby-ui/dialog";
+import { CopyButton } from "~/components/ui/cubby-ui/copy-button/copy-button";
+import { toast } from "~/components/ui/cubby-ui/toast/toast";
 import {
   Popover,
   PopoverTrigger,
   PopoverContent,
-} from "@/components/ui/cubby-ui/popover";
-import { Switch } from "@/components/ui/cubby-ui/switch/switch";
+} from "~/components/ui/cubby-ui/popover";
+import { Switch } from "~/components/ui/cubby-ui/switch/switch";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Share01Icon,
@@ -35,15 +35,15 @@ import {
   Edit02Icon,
   LockIcon,
 } from "@hugeicons/core-free-icons";
-import { cn, formatDate } from "@/lib/utils";
+import { cn, formatDate } from "~/lib/utils";
 import {
   useAccountBundleSave,
   useBundleEditSession,
-} from "@/hooks/use-bundle-edit-session";
+} from "~/hooks/use-bundle-edit-session";
 import {
   MAX_BUNDLE_DESCRIPTION_LENGTH,
   MAX_BUNDLE_NAME_LENGTH,
-} from "@/lib/bundle-limits";
+} from "~/lib/bundle-limits";
 
 interface BundleViewProps {
   preloadedBundle: Preloaded<typeof api.bundles.getByUrlId>;
@@ -322,7 +322,7 @@ export function MetadataItems({ createdAt }: { createdAt: number }) {
   // client), so this is not the only clock read on the page. Those stay
   // relative on purpose — they are the monitoring answer, and the bundle page
   // is never cached, so a server-rendered clock read never reaches another
-  // visitor. See the `timeAgo` note in lib/utils.ts for where it does bite.
+  // visitor. See the `timeAgo` note in src/lib/utils.ts for where it does bite.
   return (
     <>
       Created{" "}

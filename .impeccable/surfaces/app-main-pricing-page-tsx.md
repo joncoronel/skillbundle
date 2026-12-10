@@ -11,7 +11,7 @@ related_targets: ["app/(main)/pricing/pricing-cards.tsx"]
 
 **Audience and job:** A developer who already understands the product (they came from the app or the home page) deciding whether 25 watched skills is enough. The action is Pro's button; Free's is a sign-up.
 
-**Proof / content:** Prices and limits come only from `lib/plans.ts`, which mirrors `convex/lib/plans.ts`. Nothing is claimed here that is not gated there.
+**Proof / content:** Prices and limits come only from `src/lib/plans.ts`, which mirrors `convex/lib/plans.ts`. Nothing is claimed here that is not gated there.
 
 **Direction (Sept 2026):** Two cards, Free first with its full list, Pro as "Everything in Free, plus" exactly the items Free lacks. Replaced a nine-row comparison plate whose rows were mostly two identical ticks. Both cards share one anatomy (name, price, action, list); Pro differs by two shadow levels (shadow 3 vs 1), the list heading, and the single blue action on the page.
 

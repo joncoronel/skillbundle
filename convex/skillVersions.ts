@@ -26,14 +26,14 @@ import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
 import { getCurrentUser } from "./users";
-import { MAX_BUNDLE_SKILLS } from "../lib/bundle-limits";
-import { feedTargets } from "../lib/monitoring/feed-targets";
+import { MAX_BUNDLE_SKILLS } from "../src/lib/bundle-limits";
+import { feedTargets } from "../src/lib/monitoring/feed-targets";
 import {
   CONDITION_RANK,
   isFault,
   resolveCondition,
   type ChangeKind,
-} from "../lib/monitoring/conditions";
+} from "../src/lib/monitoring/conditions";
 import { queueSkillPage } from "./lib/pageRevalidation";
 
 /**
@@ -63,7 +63,7 @@ const AUDIT_RANK: Record<string, number> = {
 };
 
 /**
- * Consequence ordering comes from `CONDITION_RANK` in lib/monitoring — the same
+ * Consequence ordering comes from `CONDITION_RANK` in src/lib/monitoring — the same
  * table the register sorts by. It used to be a second, shorter list here
  * (`FEED_RANK`, audit/description/content only), which is precisely how the
  * dashboard ended up unable to rank a delisted skill: the ordering it owned had
@@ -336,7 +336,7 @@ const feedItem = v.object({
   /**
    * The row's condition, already ranked by consequence. Includes the two FAULT
    * states (`delisted`, `fetch-error`), which are conditions of the skill
-   * rather than events in the archive — see `isFault` in lib/monitoring.
+   * rather than events in the archive — see `isFault` in src/lib/monitoring.
    */
   condition: CONDITION_VALIDATOR,
   /** The archive event, absent on a fault row (nothing happened; it IS wrong). */

@@ -1,11 +1,11 @@
 import { useCallback, useRef, useState } from "react";
-import Link from "@/components/link";
+import Link from "~/components/link";
 import { useQuery } from "@tanstack/react-query";
 import { convexQuery } from "@convex-dev/react-query";
 import { useAction } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "@/convex/_generated/api";
-import { parseSkillInput } from "@/lib/parse-skill-input";
+import { parseSkillInput } from "~/lib/parse-skill-input";
 import {
   addSkillErrorText,
   aliasRetryNote,
@@ -13,29 +13,29 @@ import {
   previewFailureCopy,
   previewFailureTitle,
   typedSlugOf,
-} from "@/lib/add-skill-copy";
+} from "~/lib/add-skill-copy";
 import {
   busyButtonProps,
   useAddSkillFieldA11y,
-} from "@/hooks/use-add-skill-field-a11y";
+} from "~/hooks/use-add-skill-field-a11y";
 import {
   useAddSkillFlow,
   type AddSkillOutcome,
   type Candidate,
   type PreviewOkOf,
   type SettledAddResult,
-} from "@/hooks/use-add-skill-flow";
-import { Button } from "@/components/ui/cubby-ui/button";
-import { Input } from "@/components/ui/cubby-ui/input";
-import { Label } from "@/components/ui/cubby-ui/label";
+} from "~/hooks/use-add-skill-flow";
+import { Button } from "~/components/ui/cubby-ui/button";
+import { Input } from "~/components/ui/cubby-ui/input";
+import { Label } from "~/components/ui/cubby-ui/label";
 import {
   Card,
   CardHeader,
   CardTitle,
   CardContent,
-} from "@/components/ui/cubby-ui/card";
-import { toast } from "@/components/ui/cubby-ui/toast/toast";
-import { SlugSwapNote } from "@/components/add-skill/slug-swap-note";
+} from "~/components/ui/cubby-ui/card";
+import { toast } from "~/components/ui/cubby-ui/toast/toast";
+import { SlugSwapNote } from "~/components/add-skill/slug-swap-note";
 
 // Derived, not re-typed: a new server-side status shows up as a compiler-guided
 // update to `announce` rather than as drift nobody notices. Broader than the
@@ -217,7 +217,7 @@ export function AddSkillForm() {
           return;
         case "preview_failed":
           toast.error({
-            // Both derived from the status in lib/add-skill-copy.ts, so a new
+            // Both derived from the status in src/lib/add-skill-copy.ts, so a new
             // preview status is a type error there rather than a wrong title
             // here. This used to be a hand-maintained OR-chain and had already
             // needed a third arm.

@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
-import Link from "@/components/link";
+import Link from "~/components/link";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { convexQuery } from "@convex-dev/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Delete01Icon, EyeIcon } from "@hugeicons/core-free-icons";
 import { api } from "@/convex/_generated/api";
-import { Button } from "@/components/ui/cubby-ui/button";
+import { Button } from "~/components/ui/cubby-ui/button";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -16,16 +16,16 @@ import {
   AlertDialogClose,
   AlertDialogTrigger,
   createAlertDialogHandle,
-} from "@/components/ui/cubby-ui/alert-dialog";
-import { signInUrl } from "@/components/auth/shared";
-import { FREE_WATCHED_SKILLS } from "@/lib/bundle-limits";
-import { isFault } from "@/lib/monitoring/conditions";
+} from "~/components/ui/cubby-ui/alert-dialog";
+import { signInUrl } from "~/components/auth/shared";
+import { FREE_WATCHED_SKILLS } from "~/lib/bundle-limits";
+import { isFault } from "~/lib/monitoring/conditions";
 import {
   useLocalBundleActions,
   useLocalBundles,
   type LocalBundle,
-} from "@/lib/local-bundles";
-import { localBundleHref, localFeedTargets } from "@/lib/local-bundles-core";
+} from "~/lib/local-bundles";
+import { localBundleHref, localFeedTargets } from "~/lib/local-bundles-core";
 import { ChangeFeed } from "./change-feed";
 import { DashboardStats } from "./dashboard-stats";
 import { DashboardEmpty } from "./dashboard-empty";

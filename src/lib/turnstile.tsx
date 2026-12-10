@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { Turnstile } from "@marsidev/react-turnstile";
-import { Button } from "@/components/ui/cubby-ui/button";
+import { Button } from "~/components/ui/cubby-ui/button";
 
 /**
  * Cloudflare Turnstile for signed-out Match repo (it replaced Vercel's BotID

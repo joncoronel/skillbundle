@@ -64,10 +64,10 @@ runners apart. `pnpm check` is format:check + lint + typecheck + unit tests;
 e2e is separate because it builds the app.
 
 **Formatting is gated, so run `pnpm format` before committing.** Prettier owns
-every file except `components/ui/cubby-ui/`, which is vendored through
+every file except `src/components/ui/cubby-ui/`, which is vendored through
 `shadcn add` and excluded in `.prettierignore` — formatting it would be
 reverted by the next component update and break the gate on arrival.
-`components/charts/` used to be excluded for the same reason; it is now our own
+`src/components/charts/` used to be excluded for the same reason; it is now our own
 code (see Charts below) and is formatted like everything else.
 
 **`shadcn add @cubby-ui/style` needs a manual pass over `src/globals.css`
@@ -98,7 +98,7 @@ check its line endings first.
   via webhooks)
 - **Styling:** Tailwind CSS v4 with OKLch color system
 - **Package manager:** pnpm
-- **UI components:** Custom library in `components/ui/cubby-ui/` built on Radix UI and Base UI primitives. Component docs available at https://www.cubby-ui.dev/llms.txt
+- **UI components:** Custom library in `src/components/ui/cubby-ui/` built on Radix UI and Base UI primitives. Component docs available at https://www.cubby-ui.dev/llms.txt
 - **Icons:** HugeIcons (primary) and Lucide React
 - **Animations:** Motion library (motion) for UI; charts animate through
   TanStack Charts' own motion renderer (see Charts below)
@@ -134,7 +134,7 @@ This is a high-level map. The detailed, authoritative guides are:
   - **A section that's expensive on the client usually belongs on the server,
     not behind a deferral.** Deferring keeps the cost and adds a loading
     phase. Only genuinely per-interaction work (e.g. the shiki diff in
-    `components/skill-history-row.tsx`) should stay lazy.
+    `src/components/skill-history-row.tsx`) should stay lazy.
 - **[docs/tanstack-start-migration.md](docs/tanstack-start-migration.md)** —
   the move from Next.js on Vercel to this app (Dec 2026): what was measured,
   the switch, and what was decided along the way. History, not a guide.
@@ -166,7 +166,7 @@ Tables (`schema.ts`), grouped by concern:
 Modules, grouped by concern:
 
 - **Skill sync & lifecycle:** `skills.ts` (sync pipeline + catalog queries), `reconcile.ts`, `curated.ts` / `curatedRefresh.ts`, `duplicates.ts`, `audits.ts`, `crons.ts`, plus `lib/*` helpers (`detailRefresh`, `skillHealth`, `source`, `appDay`, `pagination`, `github`, `skillsApi`, `embeddings`, `aiFloor` — the 500-install floor for embedding and Jev tagging). Documented in docs/skill-lifecycle.md.
-- **Leaderboards & discovery:** `leaderboards.ts` (trending/hot), `recommendations.ts` (repo-fingerprint matching, plus the signed-out `analyzeRepoAnonymous` the site's server function calls), `repoMatchQuota.ts` (the free plan's monthly repo-match allowance; who is metered how is `repoMatchMeter` in `lib/repo-match.ts`), `tags.ts` (category tagging with TypeSafe's Jev model; the category list is `lib/categories.ts`, what each category means to the model is `lib/categoryDefinitions.ts`).
+- **Leaderboards & discovery:** `leaderboards.ts` (trending/hot), `recommendations.ts` (repo-fingerprint matching, plus the signed-out `analyzeRepoAnonymous` the site's server function calls), `repoMatchQuota.ts` (the free plan's monthly repo-match allowance; who is metered how is `repoMatchMeter` in `src/lib/repo-match.ts`), `tags.ts` (category tagging with TypeSafe's Jev model; the category list is `lib/categories.ts`, what each category means to the model is `lib/categoryDefinitions.ts`).
 - **Well-known sources:** `wellKnown.ts` (weekly probe of each well-known domain's skills index, at the root and under a fixed set of base paths). Read its header before touching any `npx skills add` string — the command for a well-known source is not derivable from the source, and the obvious form is one the CLI resolves to a GitHub repo.
 - **Version archive & monitoring:** `skillVersions.ts` (read + write API over the change archive; `freshness.ts` decides which SKILL.mds to re-check).
 - **Bundles & social:** `bundles.ts`.
@@ -191,8 +191,8 @@ Daily sync chain (`syncSkills` 06:00 UTC, a ~1h self-rescheduling walk → `reco
 
 Three charts, all built on **TanStack Charts** (`@tanstack/charts`): the sidebar
 sparkline, the Stats tab's install-history chart, and the compare page's multi-line
-chart. Shared pieces live in `components/charts/`; each chart file owns its own
-`defineChart` definition, and `components/charts/charts.css` holds the styling
+chart. Shared pieces live in `src/components/charts/`; each chart file owns its own
+`defineChart` definition, and `src/components/charts/charts.css` holds the styling
 for nodes the library renders and we never author.
 
 **[docs/charts.md](docs/charts.md) is the authoritative guide — read it before
@@ -220,14 +220,21 @@ bumping `CATEGORIES_VERSION` and re-tagging everything. Category keys are
 stored on rows and in the search index; labels are display-only.
 
 **Technology tags (Next.js, Supabase, …) are not implemented.**
-`components/skill-card.tsx` still has an optional `technologies` prop that
+`src/components/skill-card.tsx` still has an optional `technologies` prop that
 nothing populates. The planned approach is in TODO.md: code finds technology
 names in the SKILL.md, and Jev judges which ones the skill is actually about.
 
 ## Conventions
 
-- **Path alias:** `@/*` maps to project root
-- **Class names:** Use `cn()` from `lib/utils.ts` (clsx + tailwind-merge)
+- **Path aliases:** `~/*` maps to `src/` and is what app code uses
+  (`~/components/...`, `~/lib/...`, `~/hooks/...`). `@/*` maps to the project
+  root and is only for things outside `src/` (`@/convex/...`, `@/assets/...`).
+  All app code lives under `src/` because the shadcn CLI installs registry
+  items there in any project that has a `src/` folder, whatever
+  `components.json` says. With the code at the root, `shadcn add @cubby-ui/...`
+  made duplicate copies in `src/`. Convex and `tests/` import from `src/lib`
+  by relative path.
+- **Class names:** Use `cn()` from `src/lib/utils.ts` (clsx + tailwind-merge)
 - **Component variants:** Use `class-variance-authority` (cva)
 - **UI components config:** See `components.json` for shadcn/ui style ("new-york"), icon library, and path aliases
 - **Convex functions:** Use `v` validator from `convex/values` for all argument/return validation

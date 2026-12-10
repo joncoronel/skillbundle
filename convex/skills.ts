@@ -51,7 +51,7 @@ import {
   planProbePlacements,
 } from "./lib/discoveryPlacement";
 import { MAX_DISCOVERY_FAILURES, assertAdmin } from "./devStats";
-import { parseSkillInput } from "../lib/parse-skill-input";
+import { parseSkillInput } from "../src/lib/parse-skill-input";
 import { getCurrentUser } from "./users";
 import {
   gitHubQuotaValidator,
@@ -242,7 +242,7 @@ async function finishSyncWalk(
   // The listing pages (org, repo, site, official) show install counts, so
   // refresh them with the sync. Skill pages are NOT on this tag any more: they
   // load install numbers live in the browser, and upsertSkillsBatch queued the
-  // few whose name, GitHub-only or delisted state changed (lib/skill-cache.ts).
+  // few whose name, GitHub-only or delisted state changed (src/lib/skill-cache.ts).
   if (totalSynced > 0) await revalidateSiteTag("skill-sync");
 
   // Skill pages queued for a clear inside upsertSkillsBatch
@@ -1394,7 +1394,7 @@ export const updateSkillMdUrls = internalMutation({
         // Discovery failure surfaces the same "Install may fail" badge as
         // content-fetch failure: the user-facing reality is identical (we have
         // no SKILL.md, so `npx skills add` may install nothing useful), and the
-        // existing badge logic in components/skill-status-badge.tsx already
+        // existing badge logic in src/components/skill-status-badge.tsx already
         // keys off hasContentFetchError. Without this, low-install curated
         // skills whose SKILL.md was deleted upstream (or never existed) render
         // a bare skill page with no warning — see the Bitwarden case.
@@ -2760,7 +2760,7 @@ export const markDelistedSkills = internalAction({
       console.log(
         `Delisted ${totalDelisted} skills not seen in API for 30+ days`,
       );
-      // Listing pages (`lib/source-skills.ts`, `src/server/listings.ts`)
+      // Listing pages (`src/lib/source-skills.ts`, `src/server/listings.ts`)
       // filter on `isDelisted`, so refresh them. Each skill page (its "no
       // longer listed" banner) was queued in delistSkillsBatch. Gated on the
       // count so a no-op sweep, the common case, costs nothing.
@@ -3111,7 +3111,7 @@ export const listUnembeddable = internalQuery({
  * Reads from skillSummaries (~1.3 KB/row, ~21 MB total for 16k skills)
  * instead of skills (~10 KB/row, ~160 MB total). Still an ~8x saving, but note
  * the absolute is NOT small — this is the same full-catalog summary walk that
- * lib/sitemap-files.ts documents at ~21 MB, so treat it as a diagnostic to run
+ * src/lib/sitemap-files.ts documents at ~21 MB, so treat it as a diagnostic to run
  * deliberately rather than something to wire into a cron. Embedding state is
  * mirrored to summaries by writeEmbeddingsBatch and markSkillUnembeddable
  * — if you ever bypass those, run backfillSummaryEmbeddingState to resync.
@@ -3478,7 +3478,7 @@ export const getInsights = query({
     // Only the most recent this-many snapshots. The skill page's record card
     // passes 30: its week gain and sparkline need the snapshot at or before 7
     // days before the latest one, and 30 leaves room for missed days. It runs
-    // on every page view (hooks/use-live-insights.ts), so it reads as little
+    // on every page view (src/hooks/use-live-insights.ts), so it reads as little
     // as it can. The Stats tab
     // omits it and gets the full 90 days.
     limit: v.optional(v.number()),
@@ -3517,7 +3517,7 @@ export const getInsights = query({
 
     // Only daily-cadence fields here (all written by the daily syncSkills), so
     // what the skill page shows stays internally consistent. (The page loads
-    // this live in the browser, hooks/use-live-insights.ts, not from its cached
+    // this live in the browser, src/hooks/use-live-insights.ts, not from its cached
     // HTML.) The faster-moving momentum fields (trendingRank/hotChange)
     // deliberately don't ride along — they live on the home rails, which their
     // own crons keep fresh.
@@ -3678,14 +3678,14 @@ export const listPopularSkills = query({
  * `.paginate()` reads whole documents, so Convex bills the full ~1.3 KB row
  * (measured against prod, Aug 2026 — an earlier version of this comment said
  * ~200 B, which was wrong by 6x and is how a ~21 MB-per-walk query got costed
- * as a cheap one). At the walk rate this had before lib/sitemap-files.ts gated it to
+ * as a cheap one). At the walk rate this had before src/lib/sitemap-files.ts gated it to
  * production, that was 500 MB/day of Convex database bandwidth on each
  * deployment — the single largest consumer in the app. Cutting it further means
- * making the ROW narrower, not the projection: see the note in lib/sitemap-files.ts
+ * making the ROW narrower, not the projection: see the note in src/lib/sitemap-files.ts
  * about a slim projection table, deliberately not built yet.
  *
  * Four of the six are for `lastmod` alone: it needs both timestamps AND the two flags
- * that say whether the second one can be trusted. `lib/sitemap-entries.ts`
+ * that say whether the second one can be trusted. `src/lib/sitemap-entries.ts`
  * (`lastChangedAt`) owns that decision and documents each case; in summary:
  *
  *   `contentUpdatedAt` — the last time the SKILL.md actually MOVED, and NOT the
@@ -3734,7 +3734,7 @@ export const listPopularSkills = query({
  *
  * **`fromSource` / `toSource`: one slice of the catalog per sitemap file.**
  * The catalog outgrew a single sitemap (103,498 skills, ~123k URLs on Dec 7
- * 2026, against a 50,000-URL limit per file), so lib/sitemap-files.ts splits it by
+ * 2026, against a 50,000-URL limit per file), so src/lib/sitemap-files.ts splits it by
  * source name. This pages `by_source_skillId` over `[fromSource, toSource)`,
  * so each file reads only its own rows and a day's revalidations still add up
  * to one catalog walk. A missing bound is an open end, so a call with neither
@@ -3750,7 +3750,7 @@ export const listSitemapEntries = query({
     fromSource: v.optional(v.string()),
     toSource: v.optional(v.string()),
     // Leave out skills under this many installs. Curated (official) skills are
-    // always kept. The site passes SITEMAP_MIN_INSTALLS (lib/sitemap-entries.ts),
+    // always kept. The site passes SITEMAP_MIN_INSTALLS (src/lib/sitemap-entries.ts),
     // which says why.
     minInstalls: v.optional(v.number()),
   },
@@ -4253,7 +4253,7 @@ export const getContent = query({
 // PROVENANCE that the content-write path reads, so keeping the two tags apart
 // left half the policy 2,300 lines from the other half.
 
-// parseSkillInput lives at lib/parse-skill-input.ts so the /dev/add-skill form
+// parseSkillInput lives at src/lib/parse-skill-input.ts so the /dev/add-skill form
 // can import it and validate input client-side. Validating before calling the
 // action prevents Convex's dev-mode "Server Error" console overlay for what's
 // really just bad input. The action below still calls parseSkillInput as

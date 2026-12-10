@@ -14,17 +14,18 @@ export default defineConfig({
     include: ["tests/**/*.test.ts"],
     // Vitest loads none of the per-mode env files the app's builds use
     // (vite.config.mts), so the one public value the code under test reads
-    // is given here: lib/site-url.ts needs an origin.
+    // is given here: src/lib/site-url.ts needs an origin.
     env: { VITE_SITE_URL: "https://skillbundle.dev" },
   },
-  // Mirror the `@/*` path alias from tsconfig. Vitest doesn't read tsconfig
-  // paths, so without this, any module reachable from a test that imports
-  // through `@/` fails to resolve. That includes app code pulled in
+  // Mirror the `@/*` and `~/*` path aliases from tsconfig. Vitest doesn't
+  // read tsconfig paths, so without this, any module reachable from a test
+  // that imports through one of them fails to resolve. That includes app code pulled in
   // indirectly, which is how it first surfaced: a route handler importing
-  // `@/lib/shared-secret`.
+  // `~/lib/shared-secret`.
   resolve: {
     alias: {
       "@": fileURLToPath(new URL(".", import.meta.url)),
+      "~": fileURLToPath(new URL("./src", import.meta.url)),
     },
   },
 });

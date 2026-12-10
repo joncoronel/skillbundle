@@ -26,7 +26,7 @@
  */
 
 import { useState } from "react";
-import Link from "@/components/link";
+import Link from "~/components/link";
 import {
   Authenticated,
   AuthLoading,
@@ -45,15 +45,15 @@ import {
   PLANS,
   yearlySavingsDollars,
   type Plan,
-} from "@/lib/plans";
-import { useUserPlan } from "@/hooks/use-user-plan";
-import { Button } from "@/components/ui/cubby-ui/button";
-import { toast } from "@/components/ui/cubby-ui/toast/toast";
-import { convexErrorMessage } from "@/lib/convex-error";
-import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
-import { solidSurface } from "@/lib/cubby-ui/elevated";
-import { track } from "@/lib/analytics";
-import { cn } from "@/lib/utils";
+} from "~/lib/plans";
+import { useUserPlan } from "~/hooks/use-user-plan";
+import { Button } from "~/components/ui/cubby-ui/button";
+import { toast } from "~/components/ui/cubby-ui/toast/toast";
+import { convexErrorMessage } from "~/lib/convex-error";
+import { Skeleton } from "~/components/ui/cubby-ui/skeleton/skeleton";
+import { solidSurface } from "~/lib/cubby-ui/elevated";
+import { track } from "~/lib/analytics";
+import { cn } from "~/lib/utils";
 
 const PRO_MONTHLY_PRODUCT_ID = import.meta.env
   .VITE_POLAR_PRO_MONTHLY_PRODUCT_ID!;
@@ -66,7 +66,7 @@ type Cycle = "monthly" | "yearly";
 // serious number.
 const SWAP = { type: "spring", duration: 0.2, bounce: 0 } as const;
 
-// `lib/plans.ts` holds whole dollars, but the yearly card shows the monthly
+// `src/lib/plans.ts` holds whole dollars, but the yearly card shows the monthly
 // EQUIVALENT — a division, so the figure has to survive a yearly price that
 // isn't a multiple of twelve. Two formatters rather than
 // `trailingZeroDisplay: "stripIfInteger"`, which says it in one: where that
