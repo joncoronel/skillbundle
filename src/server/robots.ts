@@ -158,6 +158,10 @@ export default function robots(): RobotsConfig {
         // alone below. Deliberately NOT blocking gptbot (47 req, 89% cached) —
         // being known to ChatGPT is a plausible discovery channel for a
         // developer-tool catalog, and the volume is noise either way.
+        // On the live site it IS blocked anyway: Cloudflare's managed robots.txt
+        // (kept on, Dec 9 2026) puts its own group in front of these rules that
+        // disallows GPTBot and other AI training crawlers. Turn that off in the
+        // Cloudflare dashboard (AI Crawl Control) to let these rules decide.
         //
         // Reversible in one line. Note the one real cost: if you ever run a
         // Semrush site audit against this domain, check whether it uses this
