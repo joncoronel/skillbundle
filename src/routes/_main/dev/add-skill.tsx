@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
-import { AddSkillForm } from "~/pages/dev/add-skill/add-skill-form";
-import { AdminOnly, requireSignIn, SignedInOnly } from "~/lib/auth-gates";
-import { staticPageCacheHeaders } from "~/server/cache-headers";
+import { AddSkillForm } from "@/pages/dev/add-skill/add-skill-form";
+import { AdminOnly, requireSignIn, SignedInOnly } from "@/lib/auth-gates";
+import { staticPageCacheHeaders } from "@/server/cache-headers";
 
 /** Admin add-skill. Convex's admin check behind the form is the boundary;
  *  `AdminOnly` shows others the site's 404. */

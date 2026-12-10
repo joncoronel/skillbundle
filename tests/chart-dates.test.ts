@@ -1,5 +1,5 @@
 /**
- * Regression test for the chart date anchor (components/skill-chart-shared.ts).
+ * Regression test for the chart date anchor (src/components/skill-chart-shared.ts).
  *
  * A bare `new Date("YYYY-MM-DD")` is parsed as UTC midnight, which negative-offset
  * zones (e.g. US Pacific) format as the PREVIOUS calendar day — the off-by-one
@@ -8,7 +8,7 @@
  * the machine's own timezone.
  */
 import { describe, expect, test } from "vitest";
-import { toDate } from "../components/skill-chart-shared";
+import { toDate } from "../src/components/skill-chart-shared";
 
 describe("toDate — chart date anchor", () => {
   test("anchors the day at UTC noon, not midnight", () => {

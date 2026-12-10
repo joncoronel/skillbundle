@@ -1,4 +1,4 @@
-import robots from "~/server/robots";
+import robots from "@/server/robots";
 
 /**
  * robots.txt from `robots()` (src/server/robots.ts, where every rule and its

@@ -1,11 +1,11 @@
 # Charts
 
 The three charts and the TanStack Charts integration behind them. Keep this in
-sync with `components/charts/`, the three chart components
-(`components/skill-install-sparkline.tsx`,
-`components/skill-install-chart.tsx`, `components/compare-trend-chart.tsx`)
+sync with `src/components/charts/`, the three chart components
+(`src/components/skill-install-sparkline.tsx`,
+`src/components/skill-install-chart.tsx`, `src/components/compare-trend-chart.tsx`)
 and the install chart's range control and brush strip
-(`components/skill-install-range.tsx`) when behavior changes.
+(`src/components/skill-install-range.tsx`) when behavior changes.
 
 Most of this file is a list of things that are easy to get wrong and were got
 wrong at least once. Each entry states the trap and the measurement behind it,
@@ -18,11 +18,11 @@ sparkline, the install-history chart (on the skill page's Stats tab — it lived
 in a dialog opened from the record card until the tab routes replaced the
 dialogs, so entries below that say "the install dialog" describe that era's
 measurements; the traps still hold wherever the chart mounts), and the compare
-page's multi-line chart. Shared pieces live in `components/charts/`; each chart
+page's multi-line chart. Shared pieces live in `src/components/charts/`; each chart
 file owns its own `defineChart` definition.
 
 The install chart also carries a fourth chart host, the range brush strip in
-`components/skill-install-range.tsx`. It is deliberately its OWN host with no
+`src/components/skill-install-range.tsx`. It is deliberately its OWN host with no
 `ChartHoverOverlay`: `brushX` contains pointer events before normal chart focus,
 and the main chart's overlay already owns press-and-drag there for scrubbing
 (which is how touch scrubbing works at all). Separate surfaces means the two
@@ -32,7 +32,7 @@ and the row slice all read — so they cannot disagree, and a hand-drawn range
 simply lights no preset.
 
 Styling for the library's own nodes — the grid rules, the axis labels, the bar
-and line hover dim, the entrance wipe — is in `components/charts/charts.css`,
+and line hover dim, the entrance wipe — is in `src/components/charts/charts.css`,
 imported by `charts/chart.tsx` so it travels with the charts. It is deliberately
 NOT in `app/globals.css`. Those selectors reach markup the library renders and
 we never author, which is the one thing a utility class cannot do; anything that
@@ -860,7 +860,7 @@ doing at the time:
   against ~1 frame before, cold load 617ms (the data was genuinely slower, so
   the floor never bound). Coupled to the sweep: a shorter floor wants a faster
   `chart-loading-sweep` to stay legible.
-  The timing lives in `hooks/use-held-flag.ts`, not in the chart, so what
+  The timing lives in `src/hooks/use-held-flag.ts`, not in the chart, so what
   reaches the phase machine is already "loading, for long enough to be worth
   concealing" — one effect left in the component instead of three. The hold
   deliberately ignores `prefers-reduced-motion`: a minimum display duration is
@@ -1028,7 +1028,7 @@ doing at the time:
 
 ## DOM coupling
 
-`components/charts/chart-hover-overlay.tsx` is the only place that reaches into
+`src/components/charts/chart-hover-overlay.tsx` is the only place that reaches into
 the chart's rendered DOM (for the line's `d`, and to fade the axis labels the
 date pill covers). That is real coupling to the library's output; it is
 deliberate, because rebuilding the curve would not trace it exactly.

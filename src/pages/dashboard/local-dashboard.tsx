@@ -4,7 +4,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { convexQuery } from "@convex-dev/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Delete01Icon, EyeIcon } from "@hugeicons/core-free-icons";
-import { api } from "@/convex/_generated/api";
+import { api } from "@convex/_generated/api";
 import { Button } from "@/components/ui/cubby-ui/button";
 import {
   AlertDialog,

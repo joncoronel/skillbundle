@@ -1,10 +1,10 @@
 // @vitest-environment node
 //
-// lib/visitor-key.ts uses `node:crypto`'s createHmac, which edge-runtime (the
+// src/lib/visitor-key.ts uses `node:crypto`'s createHmac, which edge-runtime (the
 // suite's default, for convex-test) does not provide.
 
 import { describe, expect, test } from "vitest";
-import { normalizeIp, visitorKey } from "../lib/visitor-key";
+import { normalizeIp, visitorKey } from "../src/lib/visitor-key";
 
 describe("normalizeIp", () => {
   test("IPv4 stays whole", () => {

@@ -1,5 +1,5 @@
 /**
- * Unit tests for lib/install-commands.ts.
+ * Unit tests for src/lib/install-commands.ts.
  *
  * Pure functions — no Convex runtime needed. Covers command grouping,
  * the identifier allowlist that guards copyable shell commands, and the
@@ -15,7 +15,7 @@ import {
   uncoveredSkills,
   isSafeCommandSource,
   isSafeCommandSkillId,
-} from "../lib/install-commands";
+} from "../src/lib/install-commands";
 
 describe("generateInstallCommands — happy path", () => {
   test("two skills from the same source group into one --skill-flagged command", () => {

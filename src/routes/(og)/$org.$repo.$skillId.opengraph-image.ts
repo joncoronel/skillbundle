@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ogResponse } from "~/server/og-response";
+import { ogResponse } from "@/server/og-response";
 
 // The share card for a GitHub skill page.
 export const Route = createFileRoute(

@@ -16,7 +16,7 @@ import {
   PencilEdit02Icon,
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
-import { api } from "@/convex/_generated/api";
+import { api } from "@convex/_generated/api";
 import { LabeledSection } from "@/components/labeled-section";
 import { MarkdownContent } from "@/components/markdown-content";
 import { OfficialBadge } from "@/components/skill-badges";
@@ -59,7 +59,7 @@ export function CompareContent() {
   // history.replaceState lost that race. The router now writes nuqs's own
   // encoding (src/lib/plain-search.ts), and the Copy link button below still
   // builds the readable form itself.
-  // Defense-in-depth, mirroring toggleSkillAtom in lib/bundle-selection: the
+  // Defense-in-depth, mirroring toggleSkillAtom in src/lib/bundle-selection: the
   // picker disables Add at cap and for already-added skills, but the
   // invariant holds even if a future trigger forgets. A duplicate would also
   // render columns with duplicate React keys.
@@ -90,7 +90,7 @@ export function CompareContent() {
   // combination reports `isPending` and the chart is destroyed and rebuilt, which
   // is why removing a skill and adding it back used to animate nicely (cached)
   // while adding a new one did not. Same idiom as the search result sets — see
-  // `SEARCH_RESULT_CACHE` in `hooks/use-debounced-query-value.ts` — but not that
+  // `SEARCH_RESULT_CACHE` in `src/hooks/use-debounced-query-value.ts` — but not that
   // constant, whose staleness is tuned for result sets rather than this.
   const {
     data: insightsData,
@@ -327,7 +327,7 @@ function CompareGrid({
  * column change with a previous result still on screen, where the right thing
  * is to leave the real chart up and say so quietly — the same dimmed-filler
  * reading the catalog uses while a refinement fetches
- * (`components/skill-explorer.tsx`), rather than throwing away rows that are
+ * (`src/components/skill-explorer.tsx`), rather than throwing away rows that are
  * about to be replaced by very similar ones.
  */
 function CompareTrendSection({
@@ -504,7 +504,7 @@ function CompareColumn({
   //
   // This hits Convex directly (one call per skill per visitor). If Convex
   // call volume or egress ever becomes a real cost, the escape hatch is a
-  // GET server function wrapping `loadSkill` from lib/skill-cache.ts, cached
+  // GET server function wrapping `loadSkill` from src/lib/skill-cache.ts, cached
   // in Workers Cache like the page data (src/server/cache-headers.ts), and
   // pointing this queryFn (and the skill detail sheet's) at it, restoring
   // cross-user caching without changing the page architecture. Deliberately

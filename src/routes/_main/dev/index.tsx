@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
-import { DevDashboardContent } from "~/pages/dev/dev-dashboard-content";
+import { DevDashboardContent } from "@/pages/dev/dev-dashboard-content";
 import type { ReactNode } from "react";
-import { AdminOnly, requireSignIn, SignedInOnly } from "~/lib/auth-gates";
-import { staticPageCacheHeaders } from "~/server/cache-headers";
+import { AdminOnly, requireSignIn, SignedInOnly } from "@/lib/auth-gates";
+import { staticPageCacheHeaders } from "@/server/cache-headers";
 
 /**
  * The admin sync monitor. `AdminOnly` shows non-admins the site's 404, and

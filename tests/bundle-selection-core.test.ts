@@ -1,5 +1,5 @@
 /**
- * Unit tests for planBulkAdd (lib/bundle-selection-core.ts).
+ * Unit tests for planBulkAdd (src/lib/bundle-selection-core.ts).
  *
  * Pure function — no jotai store or DOM needed. Covers the cap/dedup rule that
  * backs the source-page "Add all" control: dedup within the incoming list,
@@ -8,7 +8,10 @@
  * tests stay small instead of building 100-element fixtures.
  */
 import { test, expect, describe } from "vitest";
-import { planBulkAdd, type SelectedSkill } from "../lib/bundle-selection-core";
+import {
+  planBulkAdd,
+  type SelectedSkill,
+} from "../src/lib/bundle-selection-core";
 
 /** Compact skill factory: `s("a")` → owner/repo:a, `s("a", "x/y")` → x/y:a. */
 function s(skillId: string, source = "owner/repo"): SelectedSkill {

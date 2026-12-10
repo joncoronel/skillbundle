@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { convexQuery } from "@convex-dev/react-query";
 import { useAction } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { api } from "@/convex/_generated/api";
+import { api } from "@convex/_generated/api";
 import { parseSkillInput } from "@/lib/parse-skill-input";
 import {
   addSkillErrorText,
@@ -217,7 +217,7 @@ export function AddSkillForm() {
           return;
         case "preview_failed":
           toast.error({
-            // Both derived from the status in lib/add-skill-copy.ts, so a new
+            // Both derived from the status in src/lib/add-skill-copy.ts, so a new
             // preview status is a type error there rather than a wrong title
             // here. This used to be a hand-maintained OR-chain and had already
             // needed a third arm.

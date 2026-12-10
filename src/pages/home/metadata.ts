@@ -1,4 +1,4 @@
-import type { PageMeta } from "~/lib/page-head";
+import type { PageMeta } from "@/lib/page-head";
 
 // The home page's <head> (src/routes/_main/index.tsx renders the page).
 
@@ -20,9 +20,9 @@ import type { PageMeta } from "~/lib/page-head";
 // NO brand suffix, unlike every other page. "Agent Skills Directory for Claude
 // Code, Cursor and Codex | SkillBundle" is 70 characters and Google truncates
 // around 60, so the brand was going to be cut anyway. Dropping it deliberately
-// is the same rule `skillPageTitle` applies (lib/seo.ts): lose the brand, keep
+// is the same rule `skillPageTitle` applies (src/lib/seo.ts): lose the brand, keep
 // the words a query contains. Google also synthesises a site name for home
-// pages from the `WebSite` node, which lib/structured-data.ts now emits.
+// pages from the `WebSite` node, which src/lib/structured-data.ts now emits.
 //
 // Deliberately NO install count in the title, unlike those competitors. It
 // would be the strongest single addition (a number is what makes a directory

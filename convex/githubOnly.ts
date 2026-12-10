@@ -28,7 +28,7 @@ import type { ActionCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { assertAdmin } from "./devStats";
-import { parseSkillInput } from "../lib/parse-skill-input";
+import { parseSkillInput } from "../src/lib/parse-skill-input";
 import { isGitHubSource } from "./lib/source";
 import {
   fetchRepoMetadata,
@@ -675,7 +675,7 @@ type GitHubAddResult = GitHubAddSuccess | GitHubPreviewFailure;
  * `previewGitHubCore`, so its refusals are literally preview failures and
  * belong in the same status union the preview returns. Throwing them meant a
  * second prose table server-side (`previewFailureError`, now deleted) that had
- * to be kept in step with `lib/add-skill-copy.ts` by hand — and it wasn't:
+ * to be kept in step with `src/lib/add-skill-copy.ts` by hand — and it wasn't:
  * a review round rewrote one side's wording and missed the twin.
  *
  * Quota and transient failures still THROW, deliberately. The public client's

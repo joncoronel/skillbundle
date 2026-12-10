@@ -5,11 +5,11 @@ import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 import { bundledLanguages } from "shiki/langs";
 import { codeKey } from "@/lib/highlight-markdown-code";
 
-// lib/highlight-markdown-code.ts, but returning HAST instead of React
+// src/lib/highlight-markdown-code.ts, but returning HAST instead of React
 // elements. A Start server function's result has to be serialisable, and a
 // React element is not, so the browser turns this back into elements
 // (src/lib/hast-to-react.ts). Same themes and transformers as
-// components/ui/cubby-ui/code-block/lib/shiki-shared.ts, which is vendored and
+// src/components/ui/cubby-ui/code-block/lib/shiki-shared.ts, which is vendored and
 // so not edited here.
 
 export type PreHighlightedHast = Record<string, Root>;

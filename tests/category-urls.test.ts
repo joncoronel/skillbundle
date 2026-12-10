@@ -3,7 +3,7 @@ import {
   CATEGORY_KEYS,
   categoryKeyFromSlug,
   isCategoryKey,
-} from "@/convex/lib/categories";
+} from "@convex/lib/categories";
 import { categoryHref, categorySlug } from "@/lib/skill-urls";
 
 /**

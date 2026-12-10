@@ -12,21 +12,15 @@
     "ignoreValues": [
       {
         "rule": "design-system-font",
-        "value": "open runde",
-        "createdAt": "2026-12-08T11:04:08.532Z",
-        "reason": "Existing app sans face, already loaded by app/layout.tsx via next/font/local; src/fonts.css only re-declares it for the TanStack port"
-      },
-      {
-        "rule": "design-system-font",
         "value": "google sans code",
         "createdAt": "2026-12-08T11:04:28.164Z",
-        "reason": "Existing app mono face, loaded by app/layout.tsx via next/font/google; the TanStack port loads the same face"
+        "reason": "The app mono face, self-hosted in src/fonts/ and declared in src/fonts.css; DESIGN.md section 3"
       },
       {
         "rule": "design-system-font",
         "value": "allo",
         "createdAt": "2026-12-08T11:46:12.400Z",
-        "reason": "User chose Allo as the sans for the TanStack Start app (Dec 8 2026); DESIGN.md still describes Open Runde, which the Next app uses"
+        "reason": "The app sans face since Dec 8 2026, self-hosted in src/fonts/ and declared in src/fonts.css; DESIGN.md section 3"
       }
     ]
   }

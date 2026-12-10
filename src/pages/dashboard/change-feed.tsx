@@ -4,7 +4,7 @@ import type { FunctionReturnType } from "convex/server";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 
-import { api } from "@/convex/_generated/api";
+import { api } from "@convex/_generated/api";
 import { Button } from "@/components/ui/cubby-ui/button";
 import { Crossfade } from "@/components/ui/cubby-ui/crossfade";
 import {
@@ -50,7 +50,7 @@ type FeedItem = Feed["items"][number];
  * ## Consequence, not chronology
  *
  * Rows arrive pre-ranked by the query, using the SAME ordering the bundle
- * register sorts by (lib/monitoring/conditions). A description change carries
+ * register sorts by (src/lib/monitoring/conditions). A description change carries
  * its before/after inline, because the description is what decides when an
  * agent invokes a skill — that payload is the product's entire argument, and it
  * makes its own case better than a sentence explaining it would.

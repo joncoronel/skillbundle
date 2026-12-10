@@ -1,7 +1,7 @@
 /**
  * Queue a skill's page for a cache clear on the site.
  *
- * Skill pages are cached for weeks under one tag per skill (lib/cache-tags.ts
+ * Skill pages are cached for weeks under one tag per skill (src/lib/cache-tags.ts
  * `skillPageTag`, plans/010-skill-page-cache.md). Call this from any mutation
  * that changes something a skill page shows, in the same transaction as the
  * change, so the clear can't be lost between the write and a ping:
@@ -26,7 +26,7 @@
  * cleared once. `pageRevalidation:drain` sends the rows.
  */
 import type { MutationCtx } from "../_generated/server";
-import { skillPageTag } from "../../lib/cache-tags";
+import { skillPageTag } from "../../src/lib/cache-tags";
 
 export async function queueSkillPage(
   ctx: MutationCtx,

@@ -17,7 +17,7 @@ const DISALLOW = [
   // used to claim. `/[org]` is a root-level catch-all and the catalog
   // contains a GitHub org literally named `api` — `api/git`, 8 skills —
   // so this also blocks 9 real catalog pages. They stay blocked for
-  // now, and `lib/sitemap-entries.ts` drops them from the sitemap so we
+  // now, and `src/lib/sitemap-entries.ts` drops them from the sitemap so we
   // are at least not submitting URLs we forbid. If those pages ever
   // matter, the fix is to name the two handlers here rather than to
   // weaken the sitemap filter.
@@ -219,7 +219,7 @@ export default function robots(): RobotsConfig {
     // part of robots.txt that is not resolved against the host it was served
     // from, so a relative path here is simply ignored. The point of advertising
     // it is the one measured in the block rule above: Googlebot made ONE
-    // request to this site in 24h. lib/sitemap-files.ts carries the full argument.
+    // request to this site in 24h. src/lib/sitemap-files.ts carries the full argument.
     sitemap: `${SITE_URL}/sitemap.xml`,
     // Note that the OG image routes (src/routes/(og)/, ~16k URLs, one per
     // skill) are deliberately NOT blocked: social preview fetchers need them,

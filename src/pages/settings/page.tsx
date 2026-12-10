@@ -1,4 +1,4 @@
-import type { PageMeta } from "~/lib/page-head";
+import type { PageMeta } from "@/lib/page-head";
 import { CustomSettingsPage } from "@/components/auth/settings/custom-settings-page";
 
 // The page is the same for everyone: the route's `beforeLoad` sends signed-out

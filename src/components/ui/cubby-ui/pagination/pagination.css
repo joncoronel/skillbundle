@@ -1,0 +1,119 @@
+/* -------------------------------------------------------------------------------------------------
+ * Inset: link borders, 2px facing the shell's edge, 1px facing a neighbour.
+ * The ends are the first and last list items; the indicator is skipped.
+ * -------------------------------------------------------------------------------------------------*/
+
+[data-slot="pagination-content"] [data-slot="pagination-link"] {
+  border: 1px solid transparent;
+  border-block-width: 2px;
+}
+
+/* A square hit area over the whole box, corners included, so hover never
+ * drops between links. */
+[data-slot="pagination-content"] [data-slot="pagination-link"]::after {
+  content: "";
+  position: absolute;
+  inset-block: -2px;
+  inset-inline: -1px;
+}
+
+[data-slot="pagination-content"]
+  > :nth-child(1 of :not([data-slot="pagination-indicator"]))
+  > [data-slot="pagination-link"] {
+  border-inline-start-width: 2px;
+}
+
+[data-slot="pagination-content"]
+  > :nth-last-child(1 of :not([data-slot="pagination-indicator"]))
+  > [data-slot="pagination-link"] {
+  border-inline-end-width: 2px;
+}
+
+/* -------------------------------------------------------------------------------------------------
+ * Gliding current page, in CSS anchor positioning.
+ *
+ * The current link's plate (its ::before, inside the border) takes the
+ * anchor name, so the fill matches the plate whatever the link's border
+ * widths.
+ * Without anchor positioning and anchor-scope, the current link paints its
+ * own fill instead.
+ * -------------------------------------------------------------------------------------------------*/
+
+[data-slot="pagination-indicator"] {
+  display: none;
+}
+
+/* Hover is instant. Only the label of the page becoming current fades,
+ * after the fill (below). */
+
+/* All anchor features or none: a partial implementation leaves the fill
+ * unplaced or tied to another list. */
+@supports (anchor-name: --pagination-current) and
+  (anchor-scope: --pagination-current) and (inset: anchor(inside)) {
+  [data-slot="pagination-content"] {
+    anchor-scope: --pagination-current;
+  }
+
+  [data-slot="pagination-link"][aria-current="page"]::before {
+    anchor-name: --pagination-current;
+  }
+
+  [data-slot="pagination-link"][aria-current="page"] {
+    --btn-bg: transparent;
+    --btn-bg-hover: transparent;
+    --btn-bg-active: transparent;
+  }
+
+  /* The new label waits for the fill so it never sits light on the shell. */
+  [data-slot="pagination-link"][aria-current="page"]
+    > [data-slot="pagination-link-label"] {
+    transition: color 100ms ease-out 70ms;
+  }
+
+  [data-slot="pagination-indicator"] {
+    display: block;
+    position: absolute;
+    position-anchor: --pagination-current;
+    inset: anchor(inside);
+    border-radius: var(--pagination-item-radius);
+    background-color: var(--pagination-current-bg);
+    z-index: -1;
+    pointer-events: none;
+    /* On first paint the anchor can't interpolate, so the fill starts in
+     * place. */
+    transition: inset 200ms var(--ease-out-expo, cubic-bezier(0.19, 1, 0.22, 1));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="pagination-indicator"] {
+      transition: none;
+    }
+
+    [data-slot="pagination-link"][aria-current="page"]
+      > [data-slot="pagination-link-label"] {
+      transition-delay: 0s;
+    }
+  }
+}
+
+/* Forced colors drop the fill, so the current page gets a Highlight border. */
+@media (forced-colors: active) {
+  [data-slot="pagination-link"][aria-current="page"] {
+    border-color: Highlight;
+  }
+}
+
+/* -------------------------------------------------------------------------------------------------
+ * Focus ring: 2px inside the fill's edge, on the plate (::before), following
+ * its corners.
+ * -------------------------------------------------------------------------------------------------*/
+
+[data-slot="pagination-content"] [data-slot="pagination-link"]:focus-visible {
+  outline-color: transparent;
+}
+
+[data-slot="pagination-content"]
+  [data-slot="pagination-link"]:focus-visible::before {
+  outline: 2px solid var(--color-ring);
+  outline-offset: -1px;
+}

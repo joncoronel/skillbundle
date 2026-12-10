@@ -1,12 +1,12 @@
 /**
- * Serves an OG image from lib/og/ (every route in src/routes/(og)/ calls
+ * Serves an OG image from src/lib/og/ (every route in src/routes/(og)/ calls
  * into it).
  *
  * Renders the whole PNG before answering. The ImageResponse body is a stream
  * that renders as it's read, so a failed render would otherwise send a 200
  * with a broken body, and Workers Cache might keep it.
  *
- * lib/og/ states lifetimes as `s-maxage` (OG_CACHE in lib/og/templates.tsx),
+ * src/lib/og/ states lifetimes as `s-maxage` (OG_CACHE in src/lib/og/templates.tsx),
  * and this moves them to the header Workers Cache reads: a day for
  * cards that read Convex, a year for the skill card, which reads nothing.
  * Never `s-maxage` here, which turns stale-while-revalidate off on Workers

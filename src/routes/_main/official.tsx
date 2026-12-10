@@ -7,11 +7,11 @@ import {
 } from "@/components/catalog-pages";
 import { DataErrorBoundary } from "@/components/data-error-boundary";
 import { SKILL_SYNC_TAG } from "@/lib/cache-tags";
-import { metadata } from "~/pages/official/metadata";
-import { curatedOwnersQuery } from "~/lib/catalog-queries";
-import { pageHead } from "~/lib/page-head";
-import { ogImageMeta } from "~/lib/og-meta";
-import { listingCacheHeaders } from "~/server/cache-headers";
+import { metadata } from "@/pages/official/metadata";
+import { curatedOwnersQuery } from "@/lib/catalog-queries";
+import { pageHead } from "@/lib/page-head";
+import { ogImageMeta } from "@/lib/og-meta";
+import { listingCacheHeaders } from "@/server/cache-headers";
 
 /** The curated publishers. */
 export const Route = createFileRoute("/_main/official")({

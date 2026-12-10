@@ -1,18 +1,18 @@
 /**
  * Bundles saved in the browser while signed out: the pure rules in
- * lib/local-bundles-core.ts, the import into an account, and the read queries.
+ * src/lib/local-bundles-core.ts, the import into an account, and the read queries.
  */
 import { test, expect, describe } from "vitest";
 import { api } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
 import { makeTest } from "./_setup";
-import { FREE_WATCHED_SKILLS } from "../lib/bundle-limits";
+import { FREE_WATCHED_SKILLS } from "../src/lib/bundle-limits";
 import {
   localFeedTargets,
   localSaveRefusal,
   mergeSkills,
   type LocalBundle,
-} from "../lib/local-bundles-core";
+} from "../src/lib/local-bundles-core";
 
 type TestHandle = ReturnType<typeof makeTest>;
 

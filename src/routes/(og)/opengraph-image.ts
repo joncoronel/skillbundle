@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ogResponse } from "~/server/og-response";
+import { ogResponse } from "@/server/og-response";
 
 // The site-wide share card.
 export const Route = createFileRoute("/(og)/opengraph-image")({

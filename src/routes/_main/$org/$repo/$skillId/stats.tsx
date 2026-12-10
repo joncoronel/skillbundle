@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SkillStatsTabSkeleton } from "@/components/skill-stats-tab";
-import { loadSkillTab, SkillTabBody, skillTabHead } from "~/lib/skill-routes";
+import { loadSkillTab, SkillTabBody, skillTabHead } from "@/lib/skill-routes";
 
 type Params = { org: string; repo: string; skillId: string };
 const ref = (params: Params) => ({

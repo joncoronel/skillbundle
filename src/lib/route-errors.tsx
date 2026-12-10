@@ -1,8 +1,8 @@
 import { useCallback, useEffect } from "react";
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { useQueryErrorResetBoundary } from "@tanstack/react-query";
-import MainError from "~/pages/main-error";
-import AuthError from "~/pages/auth/error";
+import MainError from "@/pages/main-error";
+import AuthError from "@/pages/auth/error";
 import { RouteErrorBody } from "@/components/route-error-body";
 
 /**
@@ -35,7 +35,7 @@ import { RouteErrorBody } from "@/components/route-error-body";
  */
 
 /** Re-runs the route loaders; the promise settles when they have. Also used by
- *  components/data-error-boundary.tsx. */
+ *  src/components/data-error-boundary.tsx. */
 export function useRetry() {
   const router = useRouter();
   const queryErrorResetBoundary = useQueryErrorResetBoundary();

@@ -16,7 +16,7 @@ import { skillPageCacheHeaders } from "./cache-headers";
  * purge clears both.
  *
  * Install counts, rank and the sparkline are not here: they load live in the
- * browser (hooks/use-live-insights.ts).
+ * browser (src/hooks/use-live-insights.ts).
  *
  * `wellKnown` is the site's skills-index probe result, which decides whether a
  * well-known skill's Overview can show an install command (convex/wellKnown.ts

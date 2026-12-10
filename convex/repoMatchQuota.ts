@@ -12,7 +12,7 @@ import {
   currentMonth,
   FREE_LIMIT,
   FREE_MONTHLY_REPOS,
-} from "../lib/repo-match";
+} from "../src/lib/repo-match";
 
 /**
  * Count `repoKey` against the caller's month: true if this call added it,

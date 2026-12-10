@@ -12,7 +12,7 @@ import {
   getTurnstileToken,
   TurnstileCancelled,
   TURNSTILE_ACTION,
-} from "~/lib/turnstile";
+} from "@/lib/turnstile";
 import { verifyTurnstile } from "./turnstile";
 
 /**
@@ -52,7 +52,7 @@ const analyzeRepoSignedOutFn = createServerFn({ method: "POST" })
     return runSignedOutRepoMatch(data.repoUrl, ip || "unknown");
   });
 
-/** What the Match repo UI calls (components/repo-url-input.tsx). Gets a
+/** What the Match repo UI calls (src/components/repo-url-input.tsx). Gets a
  *  fresh Turnstile token first, in the browser. A cancelled check sends
  *  nothing and returns CHECK_CANCELLED. */
 export async function analyzeRepoSignedOut(

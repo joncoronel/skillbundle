@@ -8,10 +8,10 @@ import {
 } from "@/components/listing-pages";
 import { DataErrorBoundary } from "@/components/data-error-boundary";
 import { truncateWords } from "@/lib/seo";
-import { orgListingQuery } from "~/lib/listing-queries";
-import { listingHead } from "~/lib/page-head";
+import { orgListingQuery } from "@/lib/listing-queries";
+import { listingHead } from "@/lib/page-head";
 import { plural } from "@/lib/utils";
-import { listingCacheHeaders } from "~/server/cache-headers";
+import { listingCacheHeaders } from "@/server/cache-headers";
 
 /**
  * An org's repos. Also what any top-level URL with no route of its own

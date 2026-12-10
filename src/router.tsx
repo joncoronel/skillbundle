@@ -3,8 +3,8 @@ import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query
 import { QueryClient } from "@tanstack/react-query";
 import { ConvexReactClient } from "convex/react";
 import { ConvexQueryClient } from "@convex-dev/react-query";
-import MainLayout from "~/pages/main-layout";
-import NotFound from "~/pages/not-found";
+import MainLayout from "@/pages/main-layout";
+import NotFound from "@/pages/not-found";
 import { DefaultRouteError } from "./lib/route-errors";
 import { routeTree } from "./routeTree.gen";
 import { parsePlainSearch, stringifyPlainSearch } from "./lib/plain-search";

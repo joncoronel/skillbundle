@@ -3,7 +3,7 @@
  * to purge one of its Workers Cache tags, so the next request rebuilds from
  * fresh Convex data instead of serving the cached page. Drives every
  * allowlisted tag, not just the home rails — the tag
- * vocabulary lives in lib/cache-tags.ts, which both this file and the route
+ * vocabulary lives in src/lib/cache-tags.ts, which both this file and the route
  * derive from.
  *
  *   "home-popular"
@@ -33,11 +33,11 @@
  * outcome instead, so the queue can keep a failed batch and retry it.
  */
 // The tag vocabulary is IMPORTED from the site's code, not mirrored by hand.
-// lib/cache-tags.ts is dependency-free precisely so this works: /api/revalidate
+// src/lib/cache-tags.ts is dependency-free precisely so this works: /api/revalidate
 // derives its allowlist from the same module, so a tag can no longer exist on
 // one side and not the other. Relative path, not the `@/` alias — convex/
 // typechecks under its own tsconfig, which defines no path aliases.
-import type { SiteTag } from "../../lib/cache-tags";
+import type { SiteTag } from "../../src/lib/cache-tags";
 
 export async function revalidateSiteTag(tag: SiteTag): Promise<void> {
   await post({ tag }, tag);

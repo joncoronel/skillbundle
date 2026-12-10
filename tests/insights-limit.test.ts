@@ -1,6 +1,6 @@
 /**
  * `skills.getInsights` with `limit`: the skill page's record card reads it on
- * every page view (hooks/use-live-insights.ts), so it asks for only
+ * every page view (src/hooks/use-live-insights.ts), so it asks for only
  * the latest snapshots. They must still come back oldest first, which the week
  * window and sparkline assume.
  */

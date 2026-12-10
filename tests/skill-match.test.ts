@@ -47,7 +47,7 @@ describe("canonicalSlug — accepts", () => {
     // A canonical slug never contains `_`: `kebabCase` folds it into `-` to match
     // the CLI's `normalizeSkillName`, and the charset was narrowed to
     // `[a-z0-9.-]` to stop encoding an invariant nothing could reach.
-    // (`SAFE_SEGMENT` in lib/install-commands.ts still permits `_`, because slugs
+    // (`SAFE_SEGMENT` in src/lib/install-commands.ts still permits `_`, because slugs
     // also arrive from the sync without passing through here.) This assertion
     // changed deliberately when that alignment landed — it is the one place the
     // change alters slug GENERATION rather than just matching, so it is worth

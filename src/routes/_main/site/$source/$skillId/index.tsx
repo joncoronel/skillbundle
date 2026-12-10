@@ -4,7 +4,7 @@ import {
   loadSkillOverview,
   SkillOverview,
   skillOverviewHead,
-} from "~/lib/skill-routes";
+} from "@/lib/skill-routes";
 
 type Params = { source: string; skillId: string };
 const ref = (params: Params) => ({

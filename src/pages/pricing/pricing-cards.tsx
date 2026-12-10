@@ -39,7 +39,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Tick02Icon } from "@hugeicons/core-free-icons";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
-import { api } from "@/convex/_generated/api";
+import { api } from "@convex/_generated/api";
 import {
   FREE_WATCHED_SKILLS,
   PLANS,
@@ -66,7 +66,7 @@ type Cycle = "monthly" | "yearly";
 // serious number.
 const SWAP = { type: "spring", duration: 0.2, bounce: 0 } as const;
 
-// `lib/plans.ts` holds whole dollars, but the yearly card shows the monthly
+// `src/lib/plans.ts` holds whole dollars, but the yearly card shows the monthly
 // EQUIVALENT — a division, so the figure has to survive a yearly price that
 // isn't a multiple of twelve. Two formatters rather than
 // `trailingZeroDisplay: "stripIfInteger"`, which says it in one: where that

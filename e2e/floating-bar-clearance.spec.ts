@@ -5,11 +5,11 @@ import { expect, test, type Page } from "@playwright/test";
  * the footer carries no bar clearance when no bar is open.
  *
  * The footer grows its bottom pad from a CSS match,
- * `body:has([data-floating-bar][data-open])` (components/site-footer.tsx). That
+ * `body:has([data-floating-bar][data-open])` (src/components/site-footer.tsx). That
  * works only while `data-floating-bar`, passed to SheetContent, lands on the
  * same element Base UI marks `data-open`. Two things can break it without an
  * error, a type error or a lint warning: a `shadcn add` update to the vendored
- * `components/ui/cubby-ui/sheet.tsx` that stops forwarding props to the popup,
+ * `src/components/ui/cubby-ui/sheet.tsx` that stops forwarding props to the popup,
  * and a Tailwind change in how the arbitrary `[body:has(...)_&]` variant is
  * parsed. Either way the legal links go back under the bar.
  *

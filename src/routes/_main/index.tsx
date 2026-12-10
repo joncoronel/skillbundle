@@ -4,10 +4,10 @@ import { SkillExplorer } from "@/components/skill-explorer";
 import { JsonLd } from "@/components/json-ld";
 import { siteLd } from "@/lib/structured-data";
 import { HOME_POPULAR_TAG } from "@/lib/cache-tags";
-import { metadata } from "~/pages/home/metadata";
-import { homePopularQuery } from "~/lib/catalog-queries";
-import { pageHead } from "~/lib/page-head";
-import { listingCacheHeaders } from "~/server/cache-headers";
+import { metadata } from "@/pages/home/metadata";
+import { homePopularQuery } from "@/lib/catalog-queries";
+import { pageHead } from "@/lib/page-head";
+import { listingCacheHeaders } from "@/server/cache-headers";
 
 /**
  * The home page: the skill explorer, opened on the 30 most popular skills.

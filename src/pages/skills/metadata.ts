@@ -1,4 +1,4 @@
-import type { PageMeta } from "~/lib/page-head";
+import type { PageMeta } from "@/lib/page-head";
 import { CATEGORIES_PATH } from "@/lib/skill-urls";
 
 /**

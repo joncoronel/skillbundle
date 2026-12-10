@@ -19,7 +19,7 @@ import {
   MAX_BUNDLES_PER_USER,
   MAX_LOCAL_BUNDLES,
   watchKey,
-} from "../lib/bundle-limits";
+} from "../src/lib/bundle-limits";
 
 // ---------------------------------------------------------------------------
 // URL ID helpers
@@ -588,7 +588,7 @@ export const deleteBundle = mutation({
 });
 
 /**
- * Move bundles saved in the browser (lib/local-bundles.ts) into the caller's
+ * Move bundles saved in the browser (src/lib/local-bundles.ts) into the caller's
  * account, on the first signed-in load.
  *
  * Forgiving where `createBundle` is strict, because nothing here is a form the

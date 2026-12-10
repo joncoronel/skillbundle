@@ -1,11 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeaders } from "@tanstack/react-start/server";
 import { fetchQuery } from "@/lib/convex-server";
-import { api } from "@/convex/_generated/api";
+import { api } from "@convex/_generated/api";
 import { HOME_POPULAR_TAG, SKILL_SYNC_TAG } from "@/lib/cache-tags";
 import { loadCategoryCounts } from "@/lib/category-counts";
 import { loadCategorySkills } from "@/lib/category-skills";
-import { categoryKeyFromSlug } from "@/convex/lib/categories";
+import { categoryKeyFromSlug } from "@convex/lib/categories";
 import { categoryBlurb } from "@/lib/category-blurb";
 import { listingCacheHeaders } from "./cache-headers";
 

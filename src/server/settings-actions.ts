@@ -1,8 +1,8 @@
 import type { BackendSession } from "@/components/auth/settings/sessions-tab";
-import { getSessionsFn, revokeSessionFn } from "../server/settings";
+import { getSessionsFn, revokeSessionFn } from "./settings";
 
 // The settings page's two calls, as the settings components
-// (components/auth/settings/) import them. Each sends the signed-in user's
+// (src/components/auth/settings/) import them. Each sends the signed-in user's
 // Clerk session token along, which src/server/settings.ts verifies.
 
 type ClerkGlobal = {

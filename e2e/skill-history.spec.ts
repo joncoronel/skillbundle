@@ -44,7 +44,7 @@ import { HISTORY_SKILL_PATH } from "./fixtures";
 // Vite names the diff chunk assets/skill-history-diff-<hash>.js.
 const WORK_REQUEST = /convex\.(cloud|site)|\/assets\/skill-history-diff-/;
 
-/** Matches `MIN_BUSY_MS` in components/skill-history-row.tsx, minus scheduling slack. */
+/** Matches `MIN_BUSY_MS` in src/components/skill-history-row.tsx, minus scheduling slack. */
 const BUSY_FLOOR_MS = 200;
 
 test.describe("skill history diff panel", () => {

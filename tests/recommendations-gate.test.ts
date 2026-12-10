@@ -18,14 +18,14 @@ import { ConvexError } from "convex/values";
 import rateLimiterTest from "@convex-dev/rate-limiter/test";
 import { api, internal } from "../convex/_generated/api";
 import { makeTest } from "./_setup";
-import { currentMonth } from "../lib/repo-match";
+import { currentMonth } from "../src/lib/repo-match";
 import {
   ANON_DAILY_ANALYSES,
   ANON_LIMIT,
   FREE_LIMIT,
   FREE_MONTHLY_REPOS,
   SIGN_IN_REQUIRED,
-} from "../lib/repo-match";
+} from "../src/lib/repo-match";
 
 type TestHandle = ReturnType<typeof makeTest>;
 

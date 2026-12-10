@@ -2,7 +2,7 @@ import { QueryCtx } from "../_generated/server";
 import { polar } from "../polar";
 import { getCurrentUser } from "../users";
 
-import { FREE_WATCHED_SKILLS } from "../../lib/bundle-limits";
+import { FREE_WATCHED_SKILLS } from "../../src/lib/bundle-limits";
 
 export type Plan = "free" | "pro";
 
@@ -42,14 +42,14 @@ export interface PlanLimits {
 }
 
 // Re-exported, not redeclared. The single definition lives in the
-// dependency-free `lib/bundle-limits.ts` so the enforced value and the value
+// dependency-free `src/lib/bundle-limits.ts` so the enforced value and the value
 // the pricing page advertises cannot drift apart.
 export { FREE_WATCHED_SKILLS };
 
 const PLAN_LIMITS: Record<Plan, PlanLimits> = {
   free: {
     maxWatchedSkills: FREE_WATCHED_SKILLS,
-    // False = repo match is metered (lib/repo-match.ts), not refused. The
+    // False = repo match is metered (src/lib/repo-match.ts), not refused. The
     // GitHub repo picker stays Pro-only on this flag.
     canAutoDetect: false,
     maxGitHubOnlyAdds: 3,

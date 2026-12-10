@@ -2,7 +2,7 @@
 version: 1
 slug: "app-main-add-page-tsx"
 primary_target: "app/(main)/add/page.tsx"
-related_targets: ["components/add-skill/add-skill-flow.tsx","components/add-skill/entry-preview.tsx","components/add-skill/add-outcomes.tsx"]
+related_targets: ["src/components/add-skill/add-skill-flow.tsx","src/components/add-skill/entry-preview.tsx","src/components/add-skill/add-outcomes.tsx"]
 ---
 
 # Add page
@@ -33,7 +33,7 @@ allowance for a signed-in free user, inside the outcome it meters.
   The only Convex read on the page is the quota, client-side by design.
 - Every focus move in the flow is deliberate; controls unmount under the user on
   most exits (candidate card, quota wall, the sample chips). Read the module
-  header in `hooks/use-add-skill-field-a11y.ts` before touching `disabled` /
+  header in `src/hooks/use-add-skill-field-a11y.ts` before touching `disabled` /
   `readOnly` anywhere here.
 - Sample inputs must be real catalog entries and must carry their URL scheme;
   `tests/add-skill-reading.test.ts` guards the form.

@@ -2,7 +2,7 @@
 //
 // The rest of the suite runs in edge-runtime (see vitest.config.ts) because
 // convex-test needs it. This route uses `node:crypto`'s timingSafeEqual (via
-// lib/shared-secret.ts), which edge-runtime does not provide, so this file
+// src/lib/shared-secret.ts), which edge-runtime does not provide, so this file
 // opts into node.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -17,7 +17,7 @@ const { purgeMock } = vi.hoisted(() => ({
 vi.mock("cloudflare:workers", () => ({ cache: { purge: purgeMock } }));
 
 import { Route } from "../src/routes/api/revalidate";
-import { SITE_TAGS, skillPageTag } from "../lib/cache-tags";
+import { SITE_TAGS, skillPageTag } from "../src/lib/cache-tags";
 
 type Handler = (ctx: { request: Request }) => Promise<Response>;
 const POST = (request: Request) =>
@@ -103,7 +103,7 @@ describe("POST /api/revalidate", () => {
   });
 
   describe("accepts", () => {
-    // Spelled out rather than imported from lib/cache-tags.ts on purpose: the
+    // Spelled out rather than imported from src/lib/cache-tags.ts on purpose: the
     // route derives its allowlist from that module, so importing it here would
     // make this test tautological. This literal is the independent statement of
     // what the route must accept. `convex/lib/revalidate.ts` takes its `SiteTag`

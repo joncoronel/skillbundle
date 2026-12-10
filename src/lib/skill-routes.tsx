@@ -347,7 +347,7 @@ export function SkillTabBody({
         />
       ) : (
         // The ranked list and its install counts load in the browser
-        // (components/skill-copies-live.tsx says why).
+        // (src/components/skill-copies-live.tsx says why).
         <SkillCopiesLive
           source={source}
           skillId={skillId}

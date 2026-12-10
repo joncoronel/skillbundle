@@ -1,5 +1,5 @@
 /**
- * Unit tests for lib/repo-match.ts — the shared repo-match predicate and its
+ * Unit tests for src/lib/repo-match.ts — the shared repo-match predicate and its
  * canonical GitHub URL/slug parser.
  *
  * Pure functions — no Convex runtime needed. `extractRepoSlug` is THE parser
@@ -13,7 +13,7 @@ import {
   matchesDemoRepo,
   repoMatchKey,
   repoMatchMeter,
-} from "../lib/repo-match";
+} from "../src/lib/repo-match";
 
 describe("extractRepoSlug — accepts", () => {
   test("https URL", () => {

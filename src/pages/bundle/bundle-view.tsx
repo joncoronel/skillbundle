@@ -3,8 +3,8 @@ import Link from "@/components/link";
 import { usePreloadedQuery, useMutation, type Preloaded } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { ConvexError } from "convex/values";
-import { api } from "@/convex/_generated/api";
-import type { Id } from "@/convex/_generated/dataModel";
+import { api } from "@convex/_generated/api";
+import type { Id } from "@convex/_generated/dataModel";
 import { BundleSkillsSection } from "@/components/bundle/bundle-skills-section";
 import { Button } from "@/components/ui/cubby-ui/button";
 import { Input } from "@/components/ui/cubby-ui/input";
@@ -322,7 +322,7 @@ export function MetadataItems({ createdAt }: { createdAt: number }) {
   // client), so this is not the only clock read on the page. Those stay
   // relative on purpose — they are the monitoring answer, and the bundle page
   // is never cached, so a server-rendered clock read never reaches another
-  // visitor. See the `timeAgo` note in lib/utils.ts for where it does bite.
+  // visitor. See the `timeAgo` note in src/lib/utils.ts for where it does bite.
   return (
     <>
       Created{" "}
@@ -536,7 +536,6 @@ function RenameBundleDialog({
           <DialogBody>
             <Input
               aria-labelledby={titleId}
-              variant="elevated"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="My React stack"
@@ -697,7 +696,6 @@ function DescriptionDialog({
           <DialogBody>
             <Textarea
               aria-labelledby={titleId}
-              variant="elevated"
               value={value}
               onChange={(e) => setValue(e.target.value)}
               placeholder="What's this bundle for?"

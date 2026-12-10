@@ -1,10 +1,10 @@
 /**
- * Skill page tags (lib/cache-tags.ts). Convex builds them to queue a clear
+ * Skill page tags (src/lib/cache-tags.ts). Convex builds them to queue a clear
  * and the site builds them to tag the cache, so the function must be pure and
  * agree with the route's validator.
  */
 import { test, expect } from "vitest";
-import { isSkillPageTag, skillPageTag } from "../lib/cache-tags";
+import { isSkillPageTag, skillPageTag } from "../src/lib/cache-tags";
 
 test("a skill page tag names its skill and is accepted by the route", () => {
   const tag = skillPageTag("owner/repo", "my-skill");

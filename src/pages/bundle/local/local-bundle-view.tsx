@@ -6,7 +6,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { convexQuery } from "@convex-dev/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Delete01Icon, Edit01Icon } from "@hugeicons/core-free-icons";
-import { api } from "@/convex/_generated/api";
+import { api } from "@convex/_generated/api";
 import { BundleSkillsSection } from "@/components/bundle/bundle-skills-section";
 import { Button } from "@/components/ui/cubby-ui/button";
 import { Input } from "@/components/ui/cubby-ui/input";
@@ -337,7 +337,6 @@ function DetailsDialog({ bundle }: { bundle: LocalBundle }) {
               </label>
               <Input
                 id={nameId}
-                variant="elevated"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 maxLength={MAX_BUNDLE_NAME_LENGTH}
@@ -356,7 +355,6 @@ function DetailsDialog({ bundle }: { bundle: LocalBundle }) {
               </label>
               <Textarea
                 id={descriptionId}
-                variant="elevated"
                 value={description}
                 onChange={(e) => setDescriptionDraft(e.target.value)}
                 className="min-h-20"

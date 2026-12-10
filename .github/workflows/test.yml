@@ -73,7 +73,7 @@ jobs:
       VITE_POLAR_PRO_YEARLY_PRODUCT_ID: 00000000-0000-0000-0000-000000000000
       # Typesense backs search and the /skills category pages. Unset is a
       # supported state outside production: search reports itself unconfigured
-      # (lib/typesense-required.ts) and the category specs test.skip(). Set
+      # (src/lib/typesense-required.ts) and the category specs test.skip(). Set
       # them to have those specs actually run. The search key is search-only
       # and ships to every browser already, so it is not a secret in the usual
       # sense.

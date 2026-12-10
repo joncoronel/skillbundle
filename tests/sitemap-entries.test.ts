@@ -1,7 +1,7 @@
 /**
- * Unit tests for lib/sitemap-entries.ts.
+ * Unit tests for src/lib/sitemap-entries.ts.
  *
- * Pure function — no Convex runtime needed. The route (lib/sitemap-files.ts) is a
+ * Pure function — no Convex runtime needed. The route (src/lib/sitemap-files.ts) is a
  * thin wrapper around it, so this covers the parts a broken sitemap fails
  * silently on: URL shape per source type, the `lastmod` rollup onto directory
  * pages, and agreement with src/server/robots.ts about what may be listed.
@@ -13,11 +13,11 @@ import {
   SITEMAP_FILES,
   SITEMAP_SOURCE_SPLITS,
   type SitemapSkillRow,
-} from "../lib/sitemap-entries";
+} from "../src/lib/sitemap-entries";
 import robots from "../src/server/robots";
 import { CATEGORY_KEYS } from "../convex/lib/categories";
-import { categoryHref } from "../lib/skill-urls";
-import { SKILL_TAB_IDS } from "../lib/skill-urls";
+import { categoryHref } from "../src/lib/skill-urls";
+import { SKILL_TAB_IDS } from "../src/lib/skill-urls";
 
 const BASE = "https://skillbundle.dev";
 
@@ -67,7 +67,7 @@ describe("URL shapes", () => {
 
   test("path segments are encoded, so no slug can break the XML", () => {
     // Defence in depth beneath the routability filter: Next interpolated
-    // `url` into <loc> unescaped (lib/sitemap-files.ts escapes now), and raw
+    // `url` into <loc> unescaped (src/lib/sitemap-files.ts escapes now), and raw
     // markup would invalidate the whole file.
     for (const url of urls([{ source: "owner/repo", skillId: "a.b_c-d" }])) {
       expect(url).not.toMatch(/[<>&"]/);
@@ -453,7 +453,7 @@ describe("sitemap file routes", () => {
   });
 
   test("the XML escapes special characters in URLs", async () => {
-    const { toUrlsetXml } = await import("../lib/sitemap-files");
+    const { toUrlsetXml } = await import("../src/lib/sitemap-files");
     const xml = toUrlsetXml([
       { url: `${BASE}/a?b=1&c=<2>`, lastModified: new Date(JAN) },
     ]);

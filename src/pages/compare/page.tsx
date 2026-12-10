@@ -1,4 +1,4 @@
-import type { PageMeta } from "~/lib/page-head";
+import type { PageMeta } from "@/lib/page-head";
 import { CompareContent } from "./compare-content";
 
 // The page is the same for everyone: the compared skills live in the `skills`

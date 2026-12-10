@@ -2,7 +2,7 @@
 version: 1
 slug: "app-main-bundle-id-bundle-view-tsx"
 primary_target: "app/(main)/bundle/[id]/bundle-view.tsx"
-related_targets: ["components/bundle/bundle-register.tsx"]
+related_targets: ["src/components/bundle/bundle-register.tsx"]
 ---
 
 # Bundle page
@@ -39,7 +39,7 @@ a gallery of what you collected; a grid of same-size cards asserts that twelve
 dependencies are twelve equally-fine choices and hides the one that regressed.
 Rows sort by consequence, so triage falls out of the ordering and no separate
 "needs attention" block is needed. Full contract at the top of
-`components/bundle/bundle-register.tsx`.
+`src/components/bundle/bundle-register.tsx`.
 
 **Memorable moment.** A description change shows its before/after inline, in the
 row. The description is what decides when an agent invokes a skill, so a stranger
