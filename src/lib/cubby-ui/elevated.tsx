@@ -1,6 +1,6 @@
 import type * as React from "react";
 
-import { cn } from "~/lib/utils";
+import { cn } from "@/lib/utils";
 
 export type SurfaceLevel = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
@@ -89,22 +89,15 @@ export const SURFACE_SHADOW_COMBINED: Record<SurfaceLevel, string> = {
 };
 
 /**
- * Near-black fill in BOTH themes, deliberately OFF the elevation ladder. For
- * persistent app chrome (a header bar) and for floating labels that should read
- * as instrument rather than page.
+ * The inverse fill, off the elevation ladder: `--neutral`, charcoal in light
+ * and near-white in dark. Only for surfaces that dismiss themselves (tooltips,
+ * toasts).
  *
- * Pair it with `data-surface="chrome"` on the same element — that attribute
- * re-points `--foreground`, `--border` and the washes for the subtree, so
- * ordinary page classes keep working inside. Without it, contents paint
- * dark-on-dark.
- *
- * Fill only, like `SURFACE_BG` + `SURFACE_VAR`. Add the edge separately with
- * `shadow-(--chrome-shadow)` for anything LARGE: in dark it is not decoration,
- * since the fill measures 1.08:1 against the page and that token is the only
- * thing defining the surface (light is 16.3:1 and needs none). Leave it off
- * for anything small, as the chrome `Tooltip` does.
+ * Pair it with `data-surface="inverse"` on the same element so page classes
+ * inside paint against the fill. Fill only, like `SURFACE_BG` + `SURFACE_VAR`;
+ * it needs no edge.
  */
-export const CHROME_SURFACE = "bg-chrome [--popup-surface:var(--chrome)]";
+export const INVERSE_SURFACE = "bg-neutral [--popup-surface:var(--neutral)]";
 
 export function surfaceClasses(
   level: SurfaceLevel,
@@ -189,8 +182,8 @@ export const INNER_EDGE_FROM_ATTACH_SIDE: Record<
  *
  * This is the level-5 recipe, rotated per edge. It matches the floating
  * variant's edge ring EXACTLY by mirroring how that recipe handles the ring
- * per mode: the base shadow uses --surface-shadow-ring (light: 6%) and the
- * `dark:` shadow inlines oklch(0 0 0 / 0.16) (the level-5 dark ring). The drop
+ * per mode: the base shadow uses --surface-shadow-ring (light: 4.5%) and the
+ * `dark:` shadow inlines oklch(0 0 0 / 0.12) (the level-5 dark ring). The drop
  * layers reference --surface-shadow-near/mid/far, which already redefine per
  * mode, so they're identical between the two and don't need splitting.
  * The ring casts on all four edges — the three viewport-pinned ones fall
@@ -200,12 +193,12 @@ export const INNER_EDGE_SHADOW: Record<
   "top" | "bottom" | "left" | "right",
   string
 > = {
-  left: "shadow-[0_0_0_1px_var(--surface-shadow-ring),-1px_0_1px_-0.5px_var(--surface-shadow-near),-3px_0_3px_-1.5px_var(--surface-shadow-mid),-6px_0_6px_-3px_var(--surface-shadow-mid),-12px_0_12px_-6px_var(--surface-shadow-far)] dark:shadow-[0_0_0_1px_oklch(0_0_0/0.16),-1px_0_1px_-0.5px_var(--surface-shadow-near),-3px_0_3px_-1.5px_var(--surface-shadow-mid),-6px_0_6px_-3px_var(--surface-shadow-mid),-12px_0_12px_-6px_var(--surface-shadow-far)]",
+  left: "shadow-[0_0_0_1px_var(--surface-shadow-ring),-1px_0_1px_-0.5px_var(--surface-shadow-near),-3px_0_3px_-1.5px_var(--surface-shadow-mid),-6px_0_6px_-3px_var(--surface-shadow-mid),-12px_0_12px_-6px_var(--surface-shadow-far)] dark:shadow-[0_0_0_1px_oklch(0_0_0/0.12),-1px_0_1px_-0.5px_var(--surface-shadow-near),-3px_0_3px_-1.5px_var(--surface-shadow-mid),-6px_0_6px_-3px_var(--surface-shadow-mid),-12px_0_12px_-6px_var(--surface-shadow-far)]",
   right:
-    "shadow-[0_0_0_1px_var(--surface-shadow-ring),1px_0_1px_-0.5px_var(--surface-shadow-near),3px_0_3px_-1.5px_var(--surface-shadow-mid),6px_0_6px_-3px_var(--surface-shadow-mid),12px_0_12px_-6px_var(--surface-shadow-far)] dark:shadow-[0_0_0_1px_oklch(0_0_0/0.16),1px_0_1px_-0.5px_var(--surface-shadow-near),3px_0_3px_-1.5px_var(--surface-shadow-mid),6px_0_6px_-3px_var(--surface-shadow-mid),12px_0_12px_-6px_var(--surface-shadow-far)]",
-  top: "shadow-[0_0_0_1px_var(--surface-shadow-ring),0_-1px_1px_-0.5px_var(--surface-shadow-near),0_-3px_3px_-1.5px_var(--surface-shadow-mid),0_-6px_6px_-3px_var(--surface-shadow-mid),0_-12px_12px_-6px_var(--surface-shadow-far)] dark:shadow-[0_0_0_1px_oklch(0_0_0/0.16),0_-1px_1px_-0.5px_var(--surface-shadow-near),0_-3px_3px_-1.5px_var(--surface-shadow-mid),0_-6px_6px_-3px_var(--surface-shadow-mid),0_-12px_12px_-6px_var(--surface-shadow-far)]",
+    "shadow-[0_0_0_1px_var(--surface-shadow-ring),1px_0_1px_-0.5px_var(--surface-shadow-near),3px_0_3px_-1.5px_var(--surface-shadow-mid),6px_0_6px_-3px_var(--surface-shadow-mid),12px_0_12px_-6px_var(--surface-shadow-far)] dark:shadow-[0_0_0_1px_oklch(0_0_0/0.12),1px_0_1px_-0.5px_var(--surface-shadow-near),3px_0_3px_-1.5px_var(--surface-shadow-mid),6px_0_6px_-3px_var(--surface-shadow-mid),12px_0_12px_-6px_var(--surface-shadow-far)]",
+  top: "shadow-[0_0_0_1px_var(--surface-shadow-ring),0_-1px_1px_-0.5px_var(--surface-shadow-near),0_-3px_3px_-1.5px_var(--surface-shadow-mid),0_-6px_6px_-3px_var(--surface-shadow-mid),0_-12px_12px_-6px_var(--surface-shadow-far)] dark:shadow-[0_0_0_1px_oklch(0_0_0/0.12),0_-1px_1px_-0.5px_var(--surface-shadow-near),0_-3px_3px_-1.5px_var(--surface-shadow-mid),0_-6px_6px_-3px_var(--surface-shadow-mid),0_-12px_12px_-6px_var(--surface-shadow-far)]",
   bottom:
-    "shadow-[0_0_0_1px_var(--surface-shadow-ring),0_1px_1px_-0.5px_var(--surface-shadow-near),0_3px_3px_-1.5px_var(--surface-shadow-mid),0_6px_6px_-3px_var(--surface-shadow-mid),0_12px_12px_-6px_var(--surface-shadow-far)] dark:shadow-[0_0_0_1px_oklch(0_0_0/0.16),0_1px_1px_-0.5px_var(--surface-shadow-near),0_3px_3px_-1.5px_var(--surface-shadow-mid),0_6px_6px_-3px_var(--surface-shadow-mid),0_12px_12px_-6px_var(--surface-shadow-far)]",
+    "shadow-[0_0_0_1px_var(--surface-shadow-ring),0_1px_1px_-0.5px_var(--surface-shadow-near),0_3px_3px_-1.5px_var(--surface-shadow-mid),0_6px_6px_-3px_var(--surface-shadow-mid),0_12px_12px_-6px_var(--surface-shadow-far)] dark:shadow-[0_0_0_1px_oklch(0_0_0/0.12),0_1px_1px_-0.5px_var(--surface-shadow-near),0_3px_3px_-1.5px_var(--surface-shadow-mid),0_6px_6px_-3px_var(--surface-shadow-mid),0_12px_12px_-6px_var(--surface-shadow-far)]",
 };
 
 /**

@@ -1,6 +1,6 @@
-import Link from "~/components/link";
+import Link from "@/components/link";
 import { useLocation } from "@tanstack/react-router";
-import { cn } from "~/lib/utils";
+import { cn } from "@/lib/utils";
 
 /**
  * One list, read by the horizontal nav here and by the expanding mobile menu in

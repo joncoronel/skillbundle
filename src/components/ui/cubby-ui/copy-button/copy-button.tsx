@@ -1,17 +1,19 @@
 "use client";
 
 import * as React from "react";
-import { Button } from "~/components/ui/cubby-ui/button";
-import { cn } from "~/lib/utils";
-import { useCopyToClipboard } from "~/components/ui/cubby-ui/copy-button/hooks/use-copy-to-clipboard";
+import { Button } from "@/components/ui/cubby-ui/button";
+import { cn } from "@/lib/utils";
+import { useCopyToClipboard } from "@/components/ui/cubby-ui/copy-button/hooks/use-copy-to-clipboard";
 import {
   toast as toastApi,
   type AnchoredToastOptions,
-} from "~/components/ui/cubby-ui/toast/toast";
+} from "@/components/ui/cubby-ui/toast/toast";
 import { HugeiconsIcon } from "@hugeicons/react";
-import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
-import Copy01Icon from "@hugeicons/core-free-icons/Copy01Icon";
-import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
+import {
+  Cancel01Icon,
+  CheckIcon,
+  Copy01Icon,
+} from "@hugeicons/core-free-icons";
 
 type CopyButtonToastConfig = Omit<AnchoredToastOptions, "anchor">;
 
@@ -20,7 +22,7 @@ const DEFAULT_COPY_ICON = (
 );
 const DEFAULT_CHECK_ICON = (
   <HugeiconsIcon
-    icon={Tick02Icon}
+    icon={CheckIcon}
     strokeWidth={2}
     className="size-4 text-green-500"
   />
@@ -144,6 +146,8 @@ function CopyButton({
       }}
       className={cn(
         "text-muted-foreground size-auto rounded-md p-1.5",
+        // Disabled only to block repeat copies: keep the success state at full strength
+        "data-copied:data-disabled:opacity-100",
         className,
       )}
       // Deliberately fixed while the state underneath is not. Focus stays here

@@ -4,20 +4,20 @@ import {
   Avatar,
   AvatarImage,
   AvatarFallback,
-} from "~/components/ui/cubby-ui/avatar";
+} from "@/components/ui/cubby-ui/avatar";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Upload01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
-import { Button } from "~/components/ui/cubby-ui/button";
-import { Input } from "~/components/ui/cubby-ui/input";
-import { Label } from "~/components/ui/cubby-ui/label";
-import { Separator } from "~/components/ui/cubby-ui/separator";
-import { Skeleton } from "~/components/ui/cubby-ui/skeleton/skeleton";
-import { Crossfade } from "~/components/ui/cubby-ui/crossfade";
-import { toastClerkError } from "~/components/auth/shared";
+import { Button } from "@/components/ui/cubby-ui/button";
+import { Input } from "@/components/ui/cubby-ui/input";
+import { Label } from "@/components/ui/cubby-ui/label";
+import { Separator } from "@/components/ui/cubby-ui/separator";
+import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
+import { Crossfade } from "@/components/ui/cubby-ui/crossfade";
+import { toastClerkError } from "@/components/auth/shared";
 import { SettingsSection } from "./settings-section";
 import { EmailSection } from "./email-section";
 import { ConnectedAccountsSection } from "./connected-accounts-section";
-import { getInitials } from "~/lib/utils";
+import { getInitials } from "@/lib/utils";
 
 /**
  * Mirrors the three sections `ProfileTab` actually renders — Profile, Email

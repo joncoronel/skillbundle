@@ -1,8 +1,8 @@
 import { Component, useState, type ReactNode } from "react";
 import { useLocation } from "@tanstack/react-router";
-import { Button } from "~/components/ui/cubby-ui/button";
-import { useErrorReport } from "~/hooks/use-error-report";
-import { useRetry } from "~/lib/route-errors";
+import { Button } from "@/components/ui/cubby-ui/button";
+import { useErrorReport } from "@/hooks/use-error-report";
+import { useRetry } from "@/lib/route-errors";
 
 /**
  * Region-level error boundary for the Convex-backed data sections.

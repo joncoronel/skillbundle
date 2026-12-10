@@ -1,16 +1,16 @@
 import { useEffect, useId, useMemo, useState } from "react";
-import Link from "~/components/link";
+import Link from "@/components/link";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useConvexAuth } from "convex/react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { convexQuery } from "@convex-dev/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Delete01Icon, Edit01Icon } from "@hugeicons/core-free-icons";
-import { api } from "@/convex/_generated/api";
-import { BundleSkillsSection } from "~/components/bundle/bundle-skills-section";
-import { Button } from "~/components/ui/cubby-ui/button";
-import { Input } from "~/components/ui/cubby-ui/input";
-import { Textarea } from "~/components/ui/cubby-ui/textarea";
+import { api } from "@convex/_generated/api";
+import { BundleSkillsSection } from "@/components/bundle/bundle-skills-section";
+import { Button } from "@/components/ui/cubby-ui/button";
+import { Input } from "@/components/ui/cubby-ui/input";
+import { Textarea } from "@/components/ui/cubby-ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -21,7 +21,7 @@ import {
   DialogClose,
   DialogTrigger,
   createDialogHandle,
-} from "~/components/ui/cubby-ui/dialog";
+} from "@/components/ui/cubby-ui/dialog";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -31,21 +31,21 @@ import {
   AlertDialogFooter,
   AlertDialogClose,
   AlertDialogTrigger,
-} from "~/components/ui/cubby-ui/alert-dialog";
-import { signInUrl } from "~/components/auth/shared";
-import { useBundleEditSession } from "~/hooks/use-bundle-edit-session";
+} from "@/components/ui/cubby-ui/alert-dialog";
+import { signInUrl } from "@/components/auth/shared";
+import { useBundleEditSession } from "@/hooks/use-bundle-edit-session";
 import {
   MAX_BUNDLE_DESCRIPTION_LENGTH,
   MAX_BUNDLE_NAME_LENGTH,
   watchKey,
-} from "~/lib/bundle-limits";
+} from "@/lib/bundle-limits";
 import {
   useLocalBundleActions,
   useLocalBundles,
   useRemovedHere,
   type LocalBundle,
-} from "~/lib/local-bundles";
-import { localBundleHref } from "~/lib/local-bundles-core";
+} from "@/lib/local-bundles";
+import { localBundleHref } from "@/lib/local-bundles-core";
 import { BundleShell } from "../loading";
 import { MetadataItems } from "../bundle-view";
 
@@ -337,7 +337,6 @@ function DetailsDialog({ bundle }: { bundle: LocalBundle }) {
               </label>
               <Input
                 id={nameId}
-                variant="elevated"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 maxLength={MAX_BUNDLE_NAME_LENGTH}
@@ -356,7 +355,6 @@ function DetailsDialog({ bundle }: { bundle: LocalBundle }) {
               </label>
               <Textarea
                 id={descriptionId}
-                variant="elevated"
                 value={description}
                 onChange={(e) => setDescriptionDraft(e.target.value)}
                 className="min-h-20"

@@ -4,7 +4,7 @@ import {
   useQueryClient,
   type QueryKey,
 } from "@tanstack/react-query";
-import { SEARCH_DEBOUNCE_MS } from "~/lib/search-params";
+import { SEARCH_DEBOUNCE_MS } from "@/lib/search-params";
 
 /**
  * Shared React Query cache policy for search RESULT SETS — the catalog

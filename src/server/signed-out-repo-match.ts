@@ -1,18 +1,18 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
-import { BOT_REFUSED, CHECK_CANCELLED } from "~/lib/repo-match";
+import { BOT_REFUSED, CHECK_CANCELLED } from "@/lib/repo-match";
 import {
   INVALID_URL_RESULT,
   isValidRepoUrl,
   runSignedOutRepoMatch,
   SIGNED_OUT_UNAVAILABLE_RESULT,
   type SignedOutRepoMatch,
-} from "~/lib/signed-out-repo-match";
+} from "@/lib/signed-out-repo-match";
 import {
   getTurnstileToken,
   TurnstileCancelled,
   TURNSTILE_ACTION,
-} from "~/lib/turnstile";
+} from "@/lib/turnstile";
 import { verifyTurnstile } from "./turnstile";
 
 /**

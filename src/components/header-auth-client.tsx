@@ -1,9 +1,9 @@
-import Link from "~/components/link";
+import Link from "@/components/link";
 import { useAuth } from "@clerk/react";
-import { UserMenu } from "~/components/auth/user-menu";
-import { Button } from "~/components/ui/cubby-ui/button";
-import { Skeleton } from "~/components/ui/cubby-ui/skeleton/skeleton";
-import { cn } from "~/lib/utils";
+import { UserMenu } from "@/components/auth/user-menu";
+import { Button } from "@/components/ui/cubby-ui/button";
+import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
+import { cn } from "@/lib/utils";
 
 // Fully client-side auth state. Clerk runs only in the browser: the server
 // never reads a session, because that would make every page per-visitor and

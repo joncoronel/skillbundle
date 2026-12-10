@@ -1,26 +1,26 @@
 import { useRef, useState } from "react";
-import Link from "~/components/link";
+import Link from "@/components/link";
 import type { FunctionReturnType } from "convex/server";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 
-import { api } from "@/convex/_generated/api";
-import { Button } from "~/components/ui/cubby-ui/button";
-import { Crossfade } from "~/components/ui/cubby-ui/crossfade";
+import { api } from "@convex/_generated/api";
+import { Button } from "@/components/ui/cubby-ui/button";
+import { Crossfade } from "@/components/ui/cubby-ui/crossfade";
 import {
   CONDITION_META,
   formatVerdict,
-} from "~/components/monitoring/condition-meta";
-import { DescriptionDelta } from "~/components/monitoring/description-delta";
+} from "@/components/monitoring/condition-meta";
+import { DescriptionDelta } from "@/components/monitoring/description-delta";
 import {
   StatusLight,
   TONE_OF_GROUP,
   type Tone,
-} from "~/components/monitoring/status-light";
-import { GROUP_OF, isFault } from "~/lib/monitoring/conditions";
-import { solidSurface } from "~/lib/cubby-ui/elevated";
-import { skillHref } from "~/lib/skill-urls";
-import { cn, timeAgo } from "~/lib/utils";
+} from "@/components/monitoring/status-light";
+import { GROUP_OF, isFault } from "@/lib/monitoring/conditions";
+import { solidSurface } from "@/lib/cubby-ui/elevated";
+import { skillHref } from "@/lib/skill-urls";
+import { cn, timeAgo } from "@/lib/utils";
 
 type AccountFeed = FunctionReturnType<
   typeof api.skillVersions.listRecentChangesForUser

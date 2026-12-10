@@ -1,6 +1,6 @@
-import { cn } from "~/lib/utils";
-import { LEGAL_LAST_UPDATED } from "~/lib/legal";
-import { PROSE_LINK_CLASSES, PROSE_TOKEN_CLASSES } from "~/lib/prose-classes";
+import { cn } from "@/lib/utils";
+import { LEGAL_LAST_UPDATED } from "@/lib/legal";
+import { PROSE_LINK_CLASSES, PROSE_TOKEN_CLASSES } from "@/lib/prose-classes";
 
 /**
  * The reading shell for `/privacy` and `/terms`.

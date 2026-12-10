@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { Skeleton } from "~/components/ui/cubby-ui/skeleton/skeleton";
-import { SkillTabs, SkillTabsSkeleton } from "~/components/skill-tabs";
+import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
+import { SkillTabs, SkillTabsSkeleton } from "@/components/skill-tabs";
 
 /**
  * The skill page's masthead: breadcrumb, the h1, and the tab strip. Rendered by

@@ -1,7 +1,7 @@
-import type { PageMeta } from "~/lib/page-head";
-import Link from "~/components/link";
-import { LegalDocument, LegalSection } from "~/components/legal-document";
-import { OPERATOR, SUBPROCESSORS, SUPPORT_EMAIL } from "~/lib/legal";
+import type { PageMeta } from "@/lib/page-head";
+import Link from "@/components/link";
+import { LegalDocument, LegalSection } from "@/components/legal-document";
+import { OPERATOR, SUBPROCESSORS, SUPPORT_EMAIL } from "@/lib/legal";
 
 /**
  * The privacy policy.

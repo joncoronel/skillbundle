@@ -1,13 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { SkillExplorer } from "~/components/skill-explorer";
-import { JsonLd } from "~/components/json-ld";
-import { siteLd } from "~/lib/structured-data";
-import { HOME_POPULAR_TAG } from "~/lib/cache-tags";
-import { metadata } from "~/pages/home/metadata";
-import { homePopularQuery } from "~/lib/catalog-queries";
-import { pageHead } from "~/lib/page-head";
-import { listingCacheHeaders } from "~/server/cache-headers";
+import { SkillExplorer } from "@/components/skill-explorer";
+import { JsonLd } from "@/components/json-ld";
+import { siteLd } from "@/lib/structured-data";
+import { HOME_POPULAR_TAG } from "@/lib/cache-tags";
+import { metadata } from "@/pages/home/metadata";
+import { homePopularQuery } from "@/lib/catalog-queries";
+import { pageHead } from "@/lib/page-head";
+import { listingCacheHeaders } from "@/server/cache-headers";
 
 /**
  * The home page: the skill explorer, opened on the 30 most popular skills.

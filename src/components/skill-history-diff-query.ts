@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 
-import type { api } from "@/convex/_generated/api";
+import type { api } from "@convex/_generated/api";
 
 /**
  * Query options for a version diff's raw content, in their own module so both

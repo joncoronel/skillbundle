@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useUser, useClerk } from "@clerk/react";
-import Link from "~/components/link";
+import Link from "@/components/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   DashboardSquare01Icon,
@@ -8,12 +8,12 @@ import {
   Logout01Icon,
   Tag01Icon,
 } from "@hugeicons/core-free-icons";
-import { cn, getInitials } from "~/lib/utils";
+import { cn, getInitials } from "@/lib/utils";
 import {
   Avatar,
   AvatarImage,
   AvatarFallback,
-} from "~/components/ui/cubby-ui/avatar";
+} from "@/components/ui/cubby-ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -22,7 +22,7 @@ import {
   DropdownMenuLinkItem,
   DropdownMenuSeparator,
   DropdownMenuLabel,
-} from "~/components/ui/cubby-ui/dropdown-menu";
+} from "@/components/ui/cubby-ui/dropdown-menu";
 import { Skeleton } from "../ui/cubby-ui/skeleton/skeleton";
 
 export function UserMenu({ className }: { className?: string }) {

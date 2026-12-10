@@ -1,4 +1,4 @@
-import type { PageMeta } from "~/lib/page-head";
+import type { PageMeta } from "@/lib/page-head";
 import { LocalBundleView } from "./local-bundle-view";
 
 // A bundle saved in this browser. The same page for everyone, with the id in

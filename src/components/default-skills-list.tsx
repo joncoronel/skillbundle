@@ -2,18 +2,18 @@ import { useMemo } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useConvex } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { api } from "@/convex/_generated/api";
-import { useInfiniteScrollSentinel } from "~/hooks/use-infinite-scroll-sentinel";
+import { api } from "@convex/_generated/api";
+import { useInfiniteScrollSentinel } from "@/hooks/use-infinite-scroll-sentinel";
 import {
   LIST_ROW_ON_RAISED,
   rowPositionClassName,
   SelectableSkillRow,
   type SkillData,
   type LeaderboardMetric,
-} from "~/components/skill-card";
-import { useHydrated } from "~/hooks/use-hydrated";
-import { Spinner } from "~/components/ui/spinner";
-import { cn } from "~/lib/utils";
+} from "@/components/skill-card";
+import { useHydrated } from "@/hooks/use-hydrated";
+import { Spinner } from "@/components/ui/spinner";
+import { cn } from "@/lib/utils";
 
 type Page = FunctionReturnType<typeof api.skills.listPopularSkills>;
 

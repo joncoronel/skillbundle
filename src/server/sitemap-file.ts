@@ -1,4 +1,4 @@
-import { sitemapFileXml } from "~/lib/sitemap-files";
+import { sitemapFileXml } from "@/lib/sitemap-files";
 import { listingCacheHeaders } from "./cache-headers";
 
 /**

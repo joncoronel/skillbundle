@@ -1,14 +1,14 @@
 import { useMemo } from "react";
 import { atom, useAtomValue, useSetAtom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
-import { useHydrated } from "~/hooks/use-hydrated";
+import { useHydrated } from "@/hooks/use-hydrated";
 import {
   localSaveRefusal,
   mergeSkills,
   type LocalBundle,
-} from "~/lib/local-bundles-core";
+} from "@/lib/local-bundles-core";
 
-export type { LocalBundle, LocalBundleSkill } from "~/lib/local-bundles-core";
+export type { LocalBundle, LocalBundleSkill } from "@/lib/local-bundles-core";
 
 /** Also read directly by LocalBundleImporter, inside a Web Lock. */
 export const LOCAL_BUNDLES_KEY = "skillbundle:bundles";

@@ -3,7 +3,7 @@ import type { ShikiTransformer } from "shiki/core";
 import { createHighlighterCore } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 import { bundledLanguages } from "shiki/langs";
-import { codeKey } from "~/lib/highlight-markdown-code";
+import { codeKey } from "@/lib/highlight-markdown-code";
 
 // src/lib/highlight-markdown-code.ts, but returning HAST instead of React
 // elements. A Start server function's result has to be serialisable, and a

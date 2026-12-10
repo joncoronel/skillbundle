@@ -1,14 +1,14 @@
 import * as React from "react";
 import { useUser, useReverification } from "@clerk/react";
 import { isReverificationCancelledError } from "@clerk/react/errors";
-import { Button } from "~/components/ui/cubby-ui/button";
-import { Input } from "~/components/ui/cubby-ui/input";
-import { Label } from "~/components/ui/cubby-ui/label";
-import { Checkbox } from "~/components/ui/cubby-ui/checkbox";
-import { Crossfade } from "~/components/ui/cubby-ui/crossfade";
-import { toast } from "~/components/ui/cubby-ui/toast/toast";
-import { useReverificationFlow } from "~/components/auth/reverification-provider";
-import { getClerkErrorMessage } from "~/lib/utils";
+import { Button } from "@/components/ui/cubby-ui/button";
+import { Input } from "@/components/ui/cubby-ui/input";
+import { Label } from "@/components/ui/cubby-ui/label";
+import { Checkbox } from "@/components/ui/cubby-ui/checkbox";
+import { Crossfade } from "@/components/ui/cubby-ui/crossfade";
+import { toast } from "@/components/ui/cubby-ui/toast/toast";
+import { useReverificationFlow } from "@/components/auth/reverification-provider";
+import { getClerkErrorMessage } from "@/lib/utils";
 
 export function PasswordSection({ hasPassword }: { hasPassword: boolean }) {
   const { user } = useUser();

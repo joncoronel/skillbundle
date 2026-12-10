@@ -23,10 +23,10 @@ import {
   type VersionEntry,
 } from "./skill-history-diff-query";
 
-import { LiveStatus } from "~/components/ui/live-status";
-import { Spinner } from "~/components/ui/spinner";
-import { elevatedSurface } from "~/lib/cubby-ui/elevated";
-import { cn } from "~/lib/utils";
+import { LiveStatus } from "@/components/ui/live-status";
+import { Spinner } from "@/components/ui/spinner";
+import { elevatedSurface } from "@/lib/cubby-ui/elevated";
+import { cn } from "@/lib/utils";
 
 /**
  * Shiki themes match the app's own code blocks (see

@@ -4,7 +4,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "~/components/ui/cubby-ui/select";
+} from "@/components/ui/cubby-ui/select";
 
 export type SortBy = "newest" | "alphabetical";
 

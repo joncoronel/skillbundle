@@ -1,8 +1,8 @@
-import Link from "~/components/link";
+import Link from "@/components/link";
 import { useLocation } from "@tanstack/react-router";
-import { Tabs, TabsList, TabsTrigger } from "~/components/ui/cubby-ui/tabs";
-import { cn } from "~/lib/utils";
-import { skillTabHref } from "~/lib/skill-urls";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/cubby-ui/tabs";
+import { cn } from "@/lib/utils";
+import { skillTabHref } from "@/lib/skill-urls";
 
 /**
  * The skill page's tab strip: Overview, History, Stats, Security, and Copies

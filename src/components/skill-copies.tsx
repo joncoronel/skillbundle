@@ -1,4 +1,4 @@
-import Link from "~/components/link";
+import Link from "@/components/link";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import {
   ArrowDataTransferHorizontalIcon,
@@ -7,9 +7,9 @@ import {
   GitForkIcon,
   Location01Icon,
 } from "@hugeicons/core-free-icons";
-import { SkillSection } from "~/components/skill-section";
-import { skillHref } from "~/lib/skill-urls";
-import { cn, formatInstalls } from "~/lib/utils";
+import { SkillSection } from "@/components/skill-section";
+import { skillHref } from "@/lib/skill-urls";
+import { cn, formatInstalls } from "@/lib/utils";
 
 export type CopyKind = "self" | "current-name" | "former-name" | "other-repo";
 

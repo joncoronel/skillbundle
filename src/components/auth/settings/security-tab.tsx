@@ -1,9 +1,9 @@
 import { useUser } from "@clerk/react";
 import { useQuery } from "@tanstack/react-query";
-import { getSessions } from "~/server/settings-actions";
-import { Button } from "~/components/ui/cubby-ui/button";
-import { Separator } from "~/components/ui/cubby-ui/separator";
-import { Skeleton } from "~/components/ui/cubby-ui/skeleton/skeleton";
+import { getSessions } from "@/server/settings-actions";
+import { Button } from "@/components/ui/cubby-ui/button";
+import { Separator } from "@/components/ui/cubby-ui/separator";
+import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
 import { SettingsSection } from "./settings-section";
 import { PasswordSection } from "./password-section";
 import {

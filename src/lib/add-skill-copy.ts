@@ -15,9 +15,9 @@
  */
 import type { FunctionReturnType } from "convex/server";
 import { ConvexError } from "convex/values";
-import type { api } from "@/convex/_generated/api";
-import { parseSkillInput } from "~/lib/parse-skill-input";
-import { convexErrorMessage } from "~/lib/convex-error";
+import type { api } from "@convex/_generated/api";
+import { parseSkillInput } from "@/lib/parse-skill-input";
+import { convexErrorMessage } from "@/lib/convex-error";
 
 /**
  * Every preview outcome except `ok`. The admin and public actions return the

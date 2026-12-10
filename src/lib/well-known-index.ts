@@ -1,8 +1,8 @@
 import "@tanstack/react-start/server-only";
-import { fetchQuery } from "~/lib/convex-server";
-import { api } from "@/convex/_generated/api";
-import { isGitHubSource } from "~/lib/skill-urls";
-import type { WellKnownIndexes } from "~/lib/install-commands";
+import { fetchQuery } from "@/lib/convex-server";
+import { api } from "@convex/_generated/api";
+import { isGitHubSource } from "@/lib/skill-urls";
+import type { WellKnownIndexes } from "@/lib/install-commands";
 
 /**
  * Which skills a well-known source's index advertises, and where that index

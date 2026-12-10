@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from "react";
-import Link from "~/components/link";
+import Link from "@/components/link";
 import NumberFlow from "@number-flow/react";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import {
@@ -7,16 +7,16 @@ import {
   ArrowUpRight01Icon,
   StarIcon,
 } from "@hugeicons/core-free-icons";
-import { OfficialBadge } from "~/components/skill-badges";
+import { OfficialBadge } from "@/components/skill-badges";
 import {
   AuditBadge,
   worstAuditStatus,
   type SkillAuditEntry,
-} from "~/components/skill-audit-section";
+} from "@/components/skill-audit-section";
 import {
   InstallSparkline,
   InstallSparklineGhost,
-} from "~/components/skill-install-sparkline";
+} from "@/components/skill-install-sparkline";
 import {
   MIN_POINTS,
   intFmt,
@@ -24,15 +24,15 @@ import {
   weekWindow,
   type SkillInsights,
   type SparklineHoverState,
-} from "~/components/skill-chart-shared";
-import { cn, formatInstalls } from "~/lib/utils";
-import { Skeleton } from "~/components/ui/cubby-ui/skeleton/skeleton";
+} from "@/components/skill-chart-shared";
+import { cn, formatInstalls } from "@/lib/utils";
+import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
 import {
   RECORD_CARD_SNAPSHOTS,
   useLiveInsights,
-} from "~/hooks/use-live-insights";
-import { CATEGORY_LABELS, type CategoryKey } from "@/convex/lib/categories";
-import { categoryHref } from "~/lib/skill-urls";
+} from "@/hooks/use-live-insights";
+import { CATEGORY_LABELS, type CategoryKey } from "@convex/lib/categories";
+import { categoryHref } from "@/lib/skill-urls";
 
 /**
  * The card's own chrome, exported because the page's loading skeleton draws the

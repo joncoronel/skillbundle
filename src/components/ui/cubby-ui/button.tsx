@@ -3,8 +3,15 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { Button as BaseButton } from "@base-ui/react/button";
-import { Spinner } from "~/components/ui/spinner";
-import { cn } from "~/lib/utils";
+import { HugeiconsIcon } from "@hugeicons/react";
+// Package root, not a subpath. Since 4.3 the root is a barrel of per-icon
+// re-exports that the `optimizePackageImports` entry in next.config.mjs rewrites
+// to direct imports, so only the icons in use get parsed. It is also the only
+// entry point that ships types; the per-icon subpaths have no .d.ts. Next does
+// not optimize this package by default, so an app installing this component
+// should add "@hugeicons/core-free-icons" to its own `optimizePackageImports`.
+import { Loading03Icon } from "@hugeicons/core-free-icons";
+import { cn } from "@/lib/utils";
 
 // The button's fill and border render on a ::before pseudo-element that
 // scales down on press (the pill shrinks, the label stays put). Because the
@@ -21,7 +28,7 @@ import { cn } from "~/lib/utils";
 // (className="[--btn-bg:...]") and restyle the border via `before:` classes
 // (className="before:border-dashed").
 const buttonBase = cn(
-  "relative isolate inline-flex items-center cursor-pointer justify-center whitespace-nowrap rounded-lg font-medium data-disabled:pointer-events-none data-disabled:opacity-60 data-disabled:focus-visible:outline-ring [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 focus-visible:outline-ring/50 outline-0 outline-offset-0 outline-transparent transition-[outline-width,outline-offset,outline-color,scale,opacity,background-color,color] duration-100 ease-out outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 aria-invalid:outline-destructive/50 aria-invalid:outline-2 aria-invalid:outline-offset-2 aria-invalid:outline-solid",
+  "relative isolate inline-flex items-center cursor-pointer justify-center whitespace-nowrap rounded-lg font-medium data-disabled:pointer-events-none data-disabled:opacity-60 data-disabled:focus-visible:outline-ring [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 focus-visible:outline-ring outline-0 -outline-offset-1 outline-transparent transition-[outline-width,outline-color,scale,opacity,background-color,color] duration-100 ease-out outline-solid focus-visible:outline-2 focus-visible:-outline-offset-1 aria-invalid:outline-destructive aria-invalid:outline-2 aria-invalid:-outline-offset-1 aria-invalid:outline-solid",
   // State machine: unset tokens fall through to transparent. Pressing shows
   // the active paint — except on popup triggers (aria-haspopup), which skip
   // pressed feedback entirely (mirroring the press-scale guard) and simply
@@ -33,51 +40,59 @@ const buttonBase = cn(
 // transparent when unset. -z-10 keeps it under the content (the root's
 // `isolate` contains it), and pressing scales only the pseudo — except on
 // popup triggers (aria-haspopup), which skip press feedback and hold their
-// hover paint while open instead.
+// hover paint while open instead. Reduced motion keeps the press tint only.
 const buttonPaint =
-  "before:content-[''] before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:border before:border-[color:var(--btn-border,transparent)] before:bg-[var(--btn-paint,transparent)] before:transition-[background-color,border-color,scale] before:duration-100 before:ease-out active:not-aria-[haspopup]:before:scale-[0.98]";
+  "before:content-[''] before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:border before:border-[color:var(--btn-border,transparent)] before:bg-[var(--btn-paint,transparent)] before:transition-[background-color,border-color,scale] before:duration-100 before:ease-out motion-safe:active:not-aria-[haspopup]:before:scale-[0.98]";
 
 // Text classes plus the paint tokens the state machine reads.
 const buttonVariantClasses = {
   primary:
     "text-primary-foreground [--btn-bg:var(--primary)] [--btn-bg-hover:var(--primary-hover)] [--btn-bg-active:var(--primary-active)]",
   "primary-soft":
-    "text-(--primary-soft-foreground) [--btn-bg:var(--secondary)] [--btn-bg-hover:var(--secondary-hover)] [--btn-bg-active:var(--secondary-active)]",
+    "text-(--primary-soft-foreground) [--btn-bg:color-mix(in_oklab,var(--primary)_14%,transparent)] [--btn-bg-hover:color-mix(in_oklab,var(--primary)_20%,transparent)] [--btn-bg-active:color-mix(in_oklab,var(--primary)_25%,transparent)]",
   neutral:
     "text-neutral-foreground [--btn-bg:var(--neutral)] [--btn-bg-hover:var(--neutral-hover)] [--btn-bg-active:var(--neutral-active)]",
+  // Between neutral and secondary: the selection-control grey, white label.
+  tonal:
+    "text-emphasis-foreground [--btn-bg:var(--emphasis)] [--btn-bg-hover:var(--emphasis-hover)] [--btn-bg-active:var(--emphasis-active)]",
   destructive:
     "text-destructive-foreground [--btn-border:rgb(0_0_0/0.05)] dark:[--btn-border:rgb(255_255_255/0.05)] [--btn-bg:var(--destructive)] [--btn-bg-hover:var(--destructive-hover)] [--btn-bg-active:var(--destructive-active)]",
   "destructive-soft":
     "text-(--destructive-soft-foreground) [--btn-bg:color-mix(in_oklab,var(--destructive)_12%,transparent)] [--btn-bg-hover:color-mix(in_oklab,var(--destructive)_20%,transparent)] [--btn-bg-active:color-mix(in_oklab,var(--destructive)_25%,transparent)]",
-  // bg-clip-padding keeps the card fill out from under the translucent
+  // bg-clip-padding keeps the fill out from under the translucent
   // border. Deliberately NOT in the shared paint: with the default
   // transparent border it would inset every solid fill by 1px.
   outline:
-    "[--btn-border:var(--border)] [--btn-bg:var(--card)] [--btn-bg-hover:var(--outline-hover)] [--btn-bg-active:var(--outline-active)] before:bg-clip-padding",
+    "[--btn-border:var(--outline-border)] [--btn-bg:var(--outline)] [--btn-bg-hover:var(--outline-hover)] [--btn-bg-active:var(--outline-active)] before:bg-clip-padding",
   // Outline's border with ghost's transparent fill, for elevated substrates
   // (Cards, Dialogs) where outline's solid card fill would look mismatched.
   "outline-ghost":
-    "[--btn-border:var(--border)] [--btn-bg-hover:var(--surface-hover)] [--btn-bg-active:var(--surface-active)]",
+    "[--btn-border:var(--outline-border)] [--btn-bg-hover:var(--surface-hover)] [--btn-bg-active:var(--surface-active)]",
+  // A filled field's tint, for a button that sits in or beside one.
+  field:
+    "text-foreground [--btn-bg:var(--input)] [--btn-bg-hover:var(--input-hover)] [--btn-bg-active:var(--input-active)]",
   secondary:
     "text-secondary-foreground [--btn-bg:var(--secondary)] [--btn-bg-hover:var(--secondary-hover)] [--btn-bg-active:var(--secondary-active)]",
   ghost:
     "text-muted-foreground hover:text-foreground data-popup-open:text-foreground [--btn-bg-hover:var(--surface-hover)] [--btn-bg-active:var(--surface-active)]",
-  link: "text-primary underline-offset-4 hover:underline",
+  // The ink token, not --primary: the brand fill is too light to read as text.
+  link: "text-(--primary-soft-foreground) underline-offset-4 hover:underline",
 };
 
 // Heights match the Input/Select ramp (36px desktop default) so buttons pair
 // with form fields. Below the sm breakpoint each size is one step taller for
 // touch targets.
 const buttonSizeVariantClasses = {
-  default: "h-10 sm:h-9 px-3.5 gap-1.5 text-sm",
-  xs: "h-8 sm:h-7 px-2.5 gap-1 text-xs rounded-md [&_svg:not([class*='size-'])]:size-3.5",
-  sm: "h-9 sm:h-8 px-3 gap-1.5 text-sm",
-  lg: "h-11 sm:h-10 px-3.5 gap-1.5 text-base [&_svg:not([class*='size-'])]:size-5",
-  icon: "size-10 sm:size-9 text-sm",
+  default: "h-10 sm:not-pointer-coarse:h-9 px-3.5 gap-1.5 text-sm",
+  xs: "h-8 sm:not-pointer-coarse:h-7 px-2.5 gap-1 text-xs rounded-md [&_svg:not([class*='size-'])]:size-3.5",
+  sm: "h-9 sm:not-pointer-coarse:h-8 px-3 gap-1.5 text-sm",
+  lg: "h-11 sm:not-pointer-coarse:h-10 px-3.5 gap-1.5 text-base [&_svg:not([class*='size-'])]:size-5",
+  icon: "size-10 sm:not-pointer-coarse:size-9 text-sm",
   icon_xs:
-    "size-8 sm:size-7 rounded-md text-xs [&_svg:not([class*='size-'])]:size-3.5",
-  icon_sm: "size-9 sm:size-8 text-sm",
-  icon_lg: "size-11 sm:size-10 text-base [&_svg:not([class*='size-'])]:size-5",
+    "size-8 sm:not-pointer-coarse:size-7 rounded-md text-xs [&_svg:not([class*='size-'])]:size-3.5",
+  icon_sm: "size-9 sm:not-pointer-coarse:size-8 text-sm",
+  icon_lg:
+    "size-11 sm:not-pointer-coarse:size-10 text-base [&_svg:not([class*='size-'])]:size-5",
 };
 
 // Sizes with no text slot. For these, children render bare (no text-box
@@ -123,44 +138,9 @@ const buttonVariants = cva(cn(buttonBase, buttonPaint), {
   },
 });
 
-// ---------------------------------------------------------------------------
-// LOCAL DIVERGENCE — the two values below, and nothing else in this file.
-// Re-apply after `shadcn add`; see TODO.md "Local cubby-ui divergences", which
-// also carries the upstream proposal these two props come from.
-//
-// Upstream defaults to a spinning HugeIcon and to `overlay`. Both are right for
-// a registry component: it cannot import a consumer's loader, and hiding the
-// label is the only layout that never shifts. This app has one busy visual
-// already (search inputs, publisher picker, compare chart) and five buttons
-// that swap in a pending label while working, so it wants the other end of both
-// choices. Everything else here is stock — the props are the mechanism, these
-// are just the values.
-const DEFAULT_LOADING_INDICATOR = <Spinner size="xs" />;
-const DEFAULT_LOADING_LAYOUT: LoadingLayout = "inline";
-// ---------------------------------------------------------------------------
-
-/**
- * How the busy state is presented.
- *
- * `overlay` hides the content at `opacity-0` and centres the indicator over it,
- * so the button never changes width. `inline` gives the indicator an icon slot
- * and leaves the label visible — it replaces `leadingIcon` when there is one
- * (no width change), otherwise it sits after the label and the button grows by
- * the indicator's width. Icon-only sizes have no label to keep, so there
- * `inline` lets the indicator stand in for the children.
- */
-type LoadingLayout = "overlay" | "inline";
-
 export type ButtonProps = BaseButton.Props &
   Omit<VariantProps<typeof buttonVariants>, "iconLeft" | "iconRight"> & {
     loading?: boolean;
-    /**
-     * Replaces the busy visual. Rendered `aria-hidden`: an indicator that ships
-     * its own `role="status"` would be pruned inside a `<button>` anyway, and
-     * hiding it keeps `aria-busy` the single announcement.
-     */
-    loadingIndicator?: React.ReactNode;
-    loadingLayout?: LoadingLayout;
     leadingIcon?: React.ReactNode;
     trailingIcon?: React.ReactNode;
   };
@@ -170,8 +150,6 @@ function Button({
   variant,
   size,
   loading,
-  loadingIndicator = DEFAULT_LOADING_INDICATOR,
-  loadingLayout = DEFAULT_LOADING_LAYOUT,
   children,
   disabled,
   focusableWhenDisabled,
@@ -180,32 +158,16 @@ function Button({
   ...props
 }: ButtonProps) {
   const isIconOnly = size != null && iconOnlySizes.has(size);
-  const isInline = loadingLayout === "inline";
-
-  // Occupies an icon slot under `inline`. Null otherwise, which is what makes
-  // every `resolved*` below fall through to the caller's own icons.
-  const inlineLoader =
-    loading && isInline ? (
-      <span aria-hidden className="inline-flex shrink-0 items-center">
-        {loadingIndicator}
-      </span>
-    ) : null;
-  const loaderOnRight =
-    !!inlineLoader && (trailingIcon != null || leadingIcon == null);
-  const resolvedLeading =
-    inlineLoader && !loaderOnRight ? inlineLoader : leadingIcon;
-  const resolvedTrailing = loaderOnRight ? inlineLoader : trailingIcon;
 
   const content = isIconOnly ? (
-    // No label to keep, so the loader stands in rather than joining.
-    (inlineLoader ?? children)
+    children
   ) : (
     <>
-      {resolvedLeading}
+      {leadingIcon}
       {/* text-box trims ascent/descent whitespace for optical centering;
           unsupported browsers fall back to metrics centering. */}
       <span className="[text-box:trim-both_cap_alphabetic]">{children}</span>
-      {resolvedTrailing}
+      {trailingIcon}
     </>
   );
 
@@ -218,10 +180,8 @@ function Button({
         buttonVariants({
           variant,
           size,
-          // Resolved, not raw: under `inline` the loader occupies a slot and
-          // the optical padding has to follow it.
-          iconLeft: !!resolvedLeading,
-          iconRight: !!resolvedTrailing,
+          iconLeft: !!leadingIcon,
+          iconRight: !!trailingIcon,
         }),
         className,
       )}
@@ -234,7 +194,7 @@ function Button({
         data-slot="button-content"
         className={cn("relative", buttonContentLayout)}
       >
-        {loading && !isInline ? (
+        {loading ? (
           <>
             {/* Real content stays laid out (invisible) so the size holds. */}
             <span className={cn(buttonContentLayout, "opacity-0")}>
@@ -244,7 +204,11 @@ function Button({
               aria-hidden
               className="absolute inset-0 flex items-center justify-center"
             >
-              {loadingIndicator}
+              <HugeiconsIcon
+                icon={Loading03Icon}
+                className="animate-spin motion-reduce:animate-pulse"
+                strokeWidth={2}
+              />
             </span>
             {/* No sr-only live region here, deliberately. `sr-only` clips
                 rather than hides, so its text joins name-from-content and the

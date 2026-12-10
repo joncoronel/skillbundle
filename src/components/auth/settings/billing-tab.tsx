@@ -1,17 +1,17 @@
 import { useState } from "react";
-import Link from "~/components/link";
+import Link from "@/components/link";
 import { useAction } from "convex/react";
 import { useQuery } from "@tanstack/react-query";
 import { convexQuery } from "@convex-dev/react-query";
-import { api } from "@/convex/_generated/api";
-import { useUserPlan } from "~/hooks/use-user-plan";
-import { PLANS } from "~/lib/plans";
-import { convexErrorMessage } from "~/lib/convex-error";
-import { toast } from "~/components/ui/cubby-ui/toast/toast";
-import { Badge } from "~/components/ui/cubby-ui/badge";
-import { Button } from "~/components/ui/cubby-ui/button";
-import { Separator } from "~/components/ui/cubby-ui/separator";
-import { Skeleton } from "~/components/ui/cubby-ui/skeleton/skeleton";
+import { api } from "@convex/_generated/api";
+import { useUserPlan } from "@/hooks/use-user-plan";
+import { PLANS } from "@/lib/plans";
+import { convexErrorMessage } from "@/lib/convex-error";
+import { toast } from "@/components/ui/cubby-ui/toast/toast";
+import { Badge } from "@/components/ui/cubby-ui/badge";
+import { Button } from "@/components/ui/cubby-ui/button";
+import { Separator } from "@/components/ui/cubby-ui/separator";
+import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
 import { SettingsSection } from "./settings-section";
 
 function formatDate(iso: string | null | undefined) {

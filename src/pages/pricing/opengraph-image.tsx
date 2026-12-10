@@ -1,6 +1,6 @@
-import { sectionOgImage } from "~/lib/og/images";
-import { OG_SIZE, OG_CONTENT_TYPE } from "~/lib/og/theme";
-import { FREE_WATCHED_SKILLS, PLANS } from "~/lib/plans";
+import { sectionOgImage } from "@/lib/og/images";
+import { OG_SIZE, OG_CONTENT_TYPE } from "@/lib/og/theme";
+import { FREE_WATCHED_SKILLS, PLANS } from "@/lib/plans";
 
 export const alt = "SkillBundle pricing";
 export const size = OG_SIZE;

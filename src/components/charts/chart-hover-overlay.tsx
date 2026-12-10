@@ -1,4 +1,4 @@
-import { cn } from "~/lib/utils";
+import { cn } from "@/lib/utils";
 import { Cursor } from "./chart-cursor";
 import { DatePill } from "./chart-date-pill";
 import type { ChartHoverOverlayController } from "./use-chart-hover-overlay";

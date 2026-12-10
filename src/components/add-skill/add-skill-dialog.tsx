@@ -6,9 +6,9 @@ import {
   DialogTitle,
   DialogDescription,
   DialogBody,
-} from "~/components/ui/cubby-ui/dialog";
-import { Button } from "~/components/ui/cubby-ui/button";
-import { AddSkillFlow } from "~/components/add-skill/add-skill-flow";
+} from "@/components/ui/cubby-ui/dialog";
+import { Button } from "@/components/ui/cubby-ui/button";
+import { AddSkillFlow } from "@/components/add-skill/add-skill-flow";
 
 /**
  * Opens the reusable AddSkillFlow in a modal — the search empty-state entry
@@ -58,14 +58,11 @@ export function AddSkillDialog({
             </DialogDescription>
           </DialogHeader>
           <DialogBody>
-            {/* `elevated`: this content sits at `surface-5`, and in light mode
-                that and `bg-input`'s `surface-3` are both pure white, so the
-                default opaque field had nothing here but its hairline. */}
             <AddSkillFlow
               initialInput={initialInput}
               autoFocus
               onPendingChange={setPending}
-              variant="elevated"
+              framed={false}
             />
           </DialogBody>
         </DialogContent>

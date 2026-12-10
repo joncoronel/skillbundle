@@ -7,7 +7,7 @@ import {
   useState,
 } from "react";
 import { useReducedMotion } from "motion/react";
-import { Skeleton } from "~/components/ui/cubby-ui/skeleton/skeleton";
+import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
 import {
   ELBOW,
   ELBOW_END,
@@ -17,9 +17,9 @@ import {
   TRUNK_X,
   labelX,
   treePath,
-} from "~/components/skill-section-nav-geometry";
-import { SECTION_OFFSET } from "~/hooks/use-entered-section";
-import { cn } from "~/lib/utils";
+} from "@/components/skill-section-nav-geometry";
+import { SECTION_OFFSET } from "@/hooks/use-entered-section";
+import { cn } from "@/lib/utils";
 
 export type SectionNavItem = {
   id: string;

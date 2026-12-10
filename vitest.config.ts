@@ -17,15 +17,21 @@ export default defineConfig({
     // is given here: src/lib/site-url.ts needs an origin.
     env: { VITE_SITE_URL: "https://skillbundle.dev" },
   },
-  // Mirror the `@/*` and `~/*` path aliases from tsconfig. Vitest doesn't
-  // read tsconfig paths, so without this, any module reachable from a test
-  // that imports through one of them fails to resolve. That includes app code pulled in
-  // indirectly, which is how it first surfaced: a route handler importing
-  // `~/lib/shared-secret`.
+  // Mirror the `@/*` (src/) and `@convex/*` path aliases from tsconfig.
+  // Vitest doesn't read tsconfig paths, so without this, any module reachable
+  // from a test that imports through one of them fails to resolve. That
+  // includes app code pulled in indirectly, which is how it first surfaced: a
+  // route handler importing `@/lib/shared-secret`.
   resolve: {
-    alias: {
-      "@": fileURLToPath(new URL(".", import.meta.url)),
-      "~": fileURLToPath(new URL("./src", import.meta.url)),
-    },
+    alias: [
+      {
+        find: /^@\//,
+        replacement: fileURLToPath(new URL("./src/", import.meta.url)),
+      },
+      {
+        find: /^@convex\//,
+        replacement: fileURLToPath(new URL("./convex/", import.meta.url)),
+      },
+    ],
   },
 });

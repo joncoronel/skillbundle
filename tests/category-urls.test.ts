@@ -3,8 +3,8 @@ import {
   CATEGORY_KEYS,
   categoryKeyFromSlug,
   isCategoryKey,
-} from "@/convex/lib/categories";
-import { categoryHref, categorySlug } from "~/lib/skill-urls";
+} from "@convex/lib/categories";
+import { categoryHref, categorySlug } from "@/lib/skill-urls";
 
 /**
  * The slug rule is written twice on purpose — `categorySlug` in `lib/`, and

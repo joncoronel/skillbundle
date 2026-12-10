@@ -1,7 +1,7 @@
 import {
   OTPField,
   OTPFieldInput,
-} from "~/components/ui/cubby-ui/otp-field/otp-field";
+} from "@/components/ui/cubby-ui/otp-field/otp-field";
 
 const CODE_LENGTH = 6;
 
@@ -28,7 +28,6 @@ export function CodeField({
   disabled,
   invalid,
   autoFocus,
-  variant = "default",
   describedBy,
 }: {
   /** Sets the first input's id so a `<label htmlFor>` can target the field. */
@@ -44,8 +43,6 @@ export function CodeField({
   disabled?: boolean;
   invalid?: boolean;
   autoFocus?: boolean;
-  /** `elevated` for use inside a Card/Dialog surface. */
-  variant?: "default" | "elevated";
   describedBy?: string;
 }) {
   return (
@@ -62,7 +59,6 @@ export function CodeField({
       {Array.from({ length: CODE_LENGTH }, (_, i) => (
         <OTPFieldInput
           key={i}
-          variant={variant}
           autoFocus={autoFocus && i === 0 ? true : undefined}
           aria-invalid={invalid || undefined}
           aria-describedby={i === 0 ? describedBy : undefined}

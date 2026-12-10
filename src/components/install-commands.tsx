@@ -1,14 +1,14 @@
 import { useState } from "react";
-import { Button } from "~/components/ui/cubby-ui/button";
-import { toast } from "~/components/ui/cubby-ui/toast/toast";
-import { InstallCommandBlock } from "~/components/install-command-block";
+import { Button } from "@/components/ui/cubby-ui/button";
+import { toast } from "@/components/ui/cubby-ui/toast/toast";
+import { InstallCommandBlock } from "@/components/install-command-block";
 import {
   generateInstallCommands,
   generateAllCommandsText,
   uncoveredSkills,
   type BundleSkill,
-} from "~/lib/install-commands";
-import { useWellKnownIndexes } from "~/hooks/use-well-known-indexes";
+} from "@/lib/install-commands";
+import { useWellKnownIndexes } from "@/hooks/use-well-known-indexes";
 
 interface InstallCommandsProps {
   skills: BundleSkill[];

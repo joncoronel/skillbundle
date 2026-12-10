@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { ConvexError } from "convex/values";
 import { useNavigate } from "@tanstack/react-router";
-import { api } from "@/convex/_generated/api";
+import { api } from "@convex/_generated/api";
 import {
   Dialog,
   DialogContent,
@@ -12,23 +12,23 @@ import {
   DialogFooter,
   DialogClose,
   createDialogHandle,
-} from "~/components/ui/cubby-ui/dialog";
-import { Input } from "~/components/ui/cubby-ui/input";
-import { Textarea } from "~/components/ui/cubby-ui/textarea";
-import { Button } from "~/components/ui/cubby-ui/button";
-import { useBundleActions, useSelectedSkills } from "~/lib/bundle-selection";
-import { useLocalBundleActions, useLocalBundles } from "~/lib/local-bundles";
-import { localBundleHref, localWatchedKeys } from "~/lib/local-bundles-core";
-import { track } from "~/lib/analytics";
-import { useUserPlan } from "~/hooks/use-user-plan";
-import { UpgradeBanner } from "~/components/upgrade-banner";
-import { toast } from "~/components/ui/cubby-ui/toast/toast";
+} from "@/components/ui/cubby-ui/dialog";
+import { Input } from "@/components/ui/cubby-ui/input";
+import { Textarea } from "@/components/ui/cubby-ui/textarea";
+import { Button } from "@/components/ui/cubby-ui/button";
+import { useBundleActions, useSelectedSkills } from "@/lib/bundle-selection";
+import { useLocalBundleActions, useLocalBundles } from "@/lib/local-bundles";
+import { localBundleHref, localWatchedKeys } from "@/lib/local-bundles-core";
+import { track } from "@/lib/analytics";
+import { useUserPlan } from "@/hooks/use-user-plan";
+import { UpgradeBanner } from "@/components/upgrade-banner";
+import { toast } from "@/components/ui/cubby-ui/toast/toast";
 import {
   FREE_WATCHED_SKILLS,
   MAX_BUNDLE_DESCRIPTION_LENGTH,
   MAX_BUNDLE_NAME_LENGTH,
   watchKey,
-} from "~/lib/bundle-limits";
+} from "@/lib/bundle-limits";
 
 export type SaveBundleDialogHandle = ReturnType<typeof createDialogHandle>;
 
@@ -170,7 +170,6 @@ export function SaveBundleDialog({ handle }: SaveBundleDialogProps) {
                 </label>
                 <Input
                   id="bundle-name"
-                  variant="elevated"
                   placeholder="My React stack"
                   value={name}
                   maxLength={MAX_BUNDLE_NAME_LENGTH}
@@ -192,7 +191,6 @@ export function SaveBundleDialog({ handle }: SaveBundleDialogProps) {
                 </label>
                 <Textarea
                   id="bundle-description"
-                  variant="elevated"
                   placeholder="What's this bundle for?"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
@@ -249,7 +247,9 @@ export function SaveBundleDialog({ handle }: SaveBundleDialogProps) {
               descriptionOverLimit ||
               authLoading
             }
-            loading={saving}
+            // Not `loading`: Button's loading state hides the label, and this
+            // one says what is happening.
+            aria-busy={saving || undefined}
           >
             {saving ? "Saving…" : "Save bundle"}
           </Button>

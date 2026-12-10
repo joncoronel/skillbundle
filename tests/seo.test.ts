@@ -5,7 +5,7 @@ import {
   skillPageDescription,
   truncateWords,
   sourceOwner,
-} from "~/lib/seo";
+} from "@/lib/seo";
 
 /**
  * Pure text rules, so they test like `tests/sitemap-entries.test.ts` does — no

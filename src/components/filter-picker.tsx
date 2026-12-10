@@ -7,9 +7,9 @@ import {
 import {
   ComboboxInput,
   ComboboxPopup,
-} from "~/components/ui/cubby-ui/combobox/combobox";
-import { Button } from "~/components/ui/cubby-ui/button";
-import { cn } from "~/lib/utils";
+} from "@/components/ui/cubby-ui/combobox/combobox";
+import { Button } from "@/components/ui/cubby-ui/button";
+import { cn } from "@/lib/utils";
 
 /** Shared pieces of the catalog's combobox filters (Publisher, Category). */
 
@@ -52,7 +52,7 @@ export function FilterPickerTrigger({
         // indicator, matching the other filter pills (which don't tint).
         "justify-between gap-2",
         // Match the Select triggers' surface: ghost in the composer chin,
-        // translucent-elevated in the mobile sheet.
+        // filled in the mobile sheet.
         //
         // Recolour through the --btn-* tokens, never `bg-*`. The Button
         // recipe paints its fill on a ::before pseudo, so a `bg-*` here
@@ -131,7 +131,6 @@ export function FilterPickerSearch({
   return (
     <div className="border-b border-border p-2">
       <ComboboxInput
-        variant="elevated"
         placeholder={placeholder}
         showTrigger={false}
         showClear={false}

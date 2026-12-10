@@ -1,6 +1,6 @@
-import Link from "~/components/link";
-import { LogoMark } from "~/components/brand-mark";
-import { SUPPORT_EMAIL } from "~/lib/legal";
+import Link from "@/components/link";
+import { LogoMark } from "@/components/brand-mark";
+import { SUPPORT_EMAIL } from "@/lib/legal";
 
 /**
  * The site footer, mounted once from `src/pages/main-layout.tsx`.

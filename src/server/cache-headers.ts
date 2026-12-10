@@ -1,4 +1,4 @@
-import { SKILL_SYNC_TAG } from "~/lib/cache-tags";
+import { SKILL_SYNC_TAG } from "@/lib/cache-tags";
 
 /**
  * Cache headers for a skill page and its data call.

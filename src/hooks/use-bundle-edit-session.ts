@@ -2,17 +2,17 @@ import { useCallback, useMemo, useState } from "react";
 import { useMutation } from "convex/react";
 import { ConvexError } from "convex/values";
 
-import { api } from "@/convex/_generated/api";
-import type { Id } from "@/convex/_generated/dataModel";
-import { toast } from "~/components/ui/cubby-ui/toast/toast";
-import { type SkillData } from "~/components/skill-card";
+import { api } from "@convex/_generated/api";
+import type { Id } from "@convex/_generated/dataModel";
+import { toast } from "@/components/ui/cubby-ui/toast/toast";
+import { type SkillData } from "@/components/skill-card";
 import {
   buildRegister,
   type RegisterChange,
   type RegisterSkill,
   type RegisterStatus,
-} from "~/components/bundle/bundle-register";
-import { useBundleEdit } from "~/hooks/use-bundle-edit";
+} from "@/components/bundle/bundle-register";
+import { useBundleEdit } from "@/hooks/use-bundle-edit";
 
 export type EditableSkill = SkillData & RegisterSkill;
 

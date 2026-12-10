@@ -1,11 +1,11 @@
 import * as React from "react";
 import { NavigationMenu as NavigationMenuPrimitive } from "@base-ui/react/navigation-menu";
 import { cva } from "class-variance-authority";
-import { cn } from "~/lib/utils";
+import { cn } from "@/lib/utils";
 import {
   solidSurface,
   type SurfaceLevel,
-} from "~/lib/cubby-ui/elevated";
+} from "@/lib/cubby-ui/elevated";
 
 interface NavigationMenuProps extends React.ComponentProps<
   typeof NavigationMenuPrimitive.Root
@@ -101,7 +101,7 @@ function NavigationMenuItem({
 }
 
 const navigationMenuTriggerStyle = cva(
-  "box-border flex items-center justify-center gap-1.5 h-10 px-2.5 xs:px-3 m-0 rounded-md text-foreground font-medium text-[0.925rem] xs:text-base leading-6 select-none no-underline transition-colors duration-150 hover:duration-0 hover:bg-surface-hover hover:text-accent-foreground data-[popup-open]:bg-surface-hover data-[popup-open]:text-accent-foreground focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring focus-visible:relative",
+  "box-border flex items-center justify-center gap-1.5 h-10 px-2.5 xs:px-3 m-0 rounded-md text-foreground font-medium text-[0.925rem] xs:text-base leading-6 select-none no-underline transition-colors duration-150 hover:duration-0 hover:bg-surface-hover hover:text-accent-foreground data-[popup-open]:bg-surface-hover data-[popup-open]:text-accent-foreground focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring focus-visible:relative data-disabled:pointer-events-none data-disabled:opacity-60",
 );
 
 function NavigationMenuTrigger({
@@ -382,7 +382,7 @@ function NavigationMenuSub({
             data-slot="navigation-menu-sub-content"
             className={cn(
               "text-popover-foreground relative h-(--popup-height) w-(--popup-width) origin-(--transform-origin) overflow-hidden rounded-xl transition-[opacity,transform,width,height,scale,translate] duration-(--duration) ease-(--easing) data-ending-style:scale-90 data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:scale-90 data-starting-style:opacity-0",
-              solidSurface(5, 5),
+              solidSurface(3, 3),
             )}
           >
             {arrow && <NavigationMenuArrow />}

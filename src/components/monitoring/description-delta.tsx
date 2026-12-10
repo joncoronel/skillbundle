@@ -1,4 +1,4 @@
-import { cn } from "~/lib/utils";
+import { cn } from "@/lib/utils";
 
 /**
  * The before/after of a skill's description, inline. One implementation,

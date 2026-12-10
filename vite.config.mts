@@ -50,8 +50,12 @@ export default defineConfig(({ command, mode }) => {
         // number-flow's `esm-env/browser` says "browser" on the server, since
         // Workers resolve with the browser condition; see the shim.
         { find: /^esm-env\/browser$/, replacement: shim("esm-env-browser.ts") },
-        { find: /^@\//, replacement: root },
-        { find: /^~\//, replacement: `${root}src/` },
+        // Mirrors tsconfig's paths. `@/` is src/, the standard shadcn layout:
+        // the shadcn CLI only maps a registry's internal imports to where it
+        // installs them when `@/` and the install folder agree. AGENTS.md
+        // "Path aliases".
+        { find: /^@\//, replacement: `${root}src/` },
+        { find: /^@convex\//, replacement: `${root}convex/` },
       ],
     },
     server: { port: DEV_PORT },

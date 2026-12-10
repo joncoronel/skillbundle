@@ -1,9 +1,9 @@
-import { SkillSection } from "~/components/skill-section";
+import { SkillSection } from "@/components/skill-section";
 import {
   SkillStatsLive,
   StatsFiguresSkeleton,
-} from "~/components/skill-stats-live";
-import { SkillTabEmpty } from "~/components/skill-tab-empty";
+} from "@/components/skill-stats-live";
+import { SkillTabEmpty } from "@/components/skill-tab-empty";
 
 /**
  * The Stats tab's body, given its data (src/lib/skill-routes.tsx loads it):

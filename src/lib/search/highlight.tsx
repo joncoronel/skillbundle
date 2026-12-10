@@ -1,5 +1,5 @@
 import * as React from "react";
-import { NAME_TOKEN_SEPARATORS } from "~/lib/search/token-separators";
+import { NAME_TOKEN_SEPARATORS } from "@/lib/search/token-separators";
 
 // Minimal HTML-entity decode for the text between/around Typesense's <mark>
 // tags. Typesense escapes these five in field values; we render the parts as

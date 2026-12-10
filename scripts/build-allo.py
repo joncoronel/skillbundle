@@ -4,7 +4,7 @@ app's sans in the TanStack Start app (src/), from the `allo-font` npm package.
 
 Why not use the package's CSS as is: its variable file is 375 KB (Latin and
 Cyrillic, every weight). This app sets Latin only, so this cuts it to the same
-Google `latin` range Open Runde is cut to (scripts/build-open-runde.py), plus
+Google `latin` range the old Open Runde files were cut to, plus
 the arrows Allo's `clig` feature draws for `->`, `<-`, `=>` and friends.
 
 Then it narrows the weight axis to 400-700: the app uses 400, 500, 600 and 700
@@ -55,7 +55,7 @@ PACKAGE = ROOT / "node_modules" / "allo-font"
 SOURCE = PACKAGE / "fonts" / "webfonts" / "AlloVariableFriendly.woff2"
 OUT_DIR = ROOT / "src" / "fonts"
 
-# The Google `latin` subset, as in scripts/build-open-runde.py, plus the Arrows
+# The Google `latin` subset (the range Open Runde used), plus the Arrows
 # block (U+2190-21FF) because Allo's on-by-default `clig` turns typed arrows
 # into arrow glyphs, which must be in the file to render in Allo.
 UNICODES = (

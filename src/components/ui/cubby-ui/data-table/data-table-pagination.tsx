@@ -2,9 +2,9 @@
 
 import * as React from "react"
 
-import { cn } from "~/lib/utils"
-import { Button } from "~/components/ui/cubby-ui/button"
-import { useDataTable } from "~/components/ui/cubby-ui/data-table/data-table-context"
+import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/cubby-ui/button"
+import { useDataTable } from "@/components/ui/cubby-ui/data-table/data-table-context"
 
 interface DataTablePaginationProps {
 	className?: string

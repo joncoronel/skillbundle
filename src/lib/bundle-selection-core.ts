@@ -2,7 +2,7 @@
  * Pure, dependency-light core of the bundle selection model. Kept apart from
  * the jotai/React store (bundle-selection.ts) so the cap/dedup rule can be
  * unit-tested without a store or a DOM. bundle-selection.ts re-exports
- * `SelectedSkill`, so existing importers of "~/lib/bundle-selection" are
+ * `SelectedSkill`, so existing importers of "@/lib/bundle-selection" are
  * unaffected.
  */
 import { MAX_BUNDLE_SKILLS } from "./bundle-limits";

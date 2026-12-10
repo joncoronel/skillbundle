@@ -1,15 +1,15 @@
 import * as React from "react";
 import { useFormStatus } from "react-dom";
-import Link from "~/components/link";
+import Link from "@/components/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ViewIcon, ViewOffIcon } from "@hugeicons/core-free-icons";
-import { Button } from "~/components/ui/cubby-ui/button";
-import { Input } from "~/components/ui/cubby-ui/input";
-import { Label } from "~/components/ui/cubby-ui/label";
+import { Button } from "@/components/ui/cubby-ui/button";
+import { Input } from "@/components/ui/cubby-ui/input";
+import { Label } from "@/components/ui/cubby-ui/label";
 import { isReverificationCancelledError } from "@clerk/react/errors";
-import { toast } from "~/components/ui/cubby-ui/toast/toast";
+import { toast } from "@/components/ui/cubby-ui/toast/toast";
 import { CodeField } from "./code-field";
-import { cn, getClerkErrorMessage } from "~/lib/utils";
+import { cn, getClerkErrorMessage } from "@/lib/utils";
 
 /**
  * Display names for the OAuth providers this app offers. Module-private:
@@ -200,9 +200,8 @@ export function AuthCrossButton({
 }
 
 /**
- * Password input with a reveal toggle. `elevated` because the opaque `bg-input`
- * default is the same value as `surface-3` and would vanish into the card's
- * well; `pr-10` so a long password never runs under the toggle.
+ * Password input with a reveal toggle. `pr-10` so a long password never runs
+ * under the toggle.
  */
 export function AuthPasswordField({
   id,
@@ -233,7 +232,6 @@ export function AuthPasswordField({
       <Input
         id={id}
         type={visible ? "text" : "password"}
-        variant="elevated"
         className="pr-10"
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -353,7 +351,6 @@ export function AuthCodeGroup({
         onValueChange={onValueChange}
         autoSubmit={autoSubmit}
         disabled={disabled}
-        variant="elevated"
         invalid={invalid}
         describedBy={errorMessage ? "code-error" : undefined}
         autoFocus={autoFocus}

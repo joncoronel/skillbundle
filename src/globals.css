@@ -17,7 +17,7 @@ html {
   /* Fonts */
   --font-sans: var(--font-app-sans);
   --font-mono: var(--font-google-sans-code);
-  /* No `--font-display`: Open Runde carries every text role, so the hook would
+  /* No `--font-display`: Allo carries every text role, so the hook would
      resolve to the body face and read as a no-op at 20 call sites. The display
      ROLE lives in the tokens below, which carry the treatment, not a family.
 
@@ -239,72 +239,15 @@ html {
   --color-input-hover: var(--input-hover);
   --color-control-track: var(--control-track);
   --color-code-panel: var(--code-panel);
-  --surface-shadow-combined-8: var(--surface-shadow-combined-8);
-  --surface-shadow-combined-7: var(--surface-shadow-combined-7);
-  --surface-shadow-combined-6: var(--surface-shadow-combined-6);
-  --surface-shadow-combined-5: var(--surface-shadow-combined-5);
-  --surface-shadow-combined-4: var(--surface-shadow-combined-4);
-  --surface-shadow-combined-3: var(--surface-shadow-combined-3);
-  --surface-shadow-combined-2: var(--surface-shadow-combined-2);
-  --surface-shadow-combined-1: var(--surface-shadow-combined-1);
-  --surface-rim-8: var(--surface-rim-8);
-  --surface-rim-7: var(--surface-rim-7);
-  --surface-rim-6: var(--surface-rim-6);
-  --surface-rim-5: var(--surface-rim-5);
-  --surface-rim-4: var(--surface-rim-4);
-  --surface-rim-3: var(--surface-rim-3);
-  --surface-rim-2: var(--surface-rim-2);
-  --surface-rim-1: var(--surface-rim-1);
-  --surface-shadow-8: var(--surface-shadow-8);
-  --surface-shadow-7: var(--surface-shadow-7);
-  --surface-shadow-6: var(--surface-shadow-6);
-  --surface-shadow-5: var(--surface-shadow-5);
-  --surface-shadow-4: var(--surface-shadow-4);
-  --surface-shadow-3: var(--surface-shadow-3);
-  --surface-shadow-2: var(--surface-shadow-2);
-  --surface-shadow-1: var(--surface-shadow-1);
   --color-inverse-ring: var(--inverse-ring);
   --color-inverse-outline-border: var(--inverse-outline-border);
   --color-inverse-success-foreground: var(--inverse-success-foreground);
   --color-inverse-info-foreground: var(--inverse-info-foreground);
   --color-inverse-warning-foreground: var(--inverse-warning-foreground);
   --color-inverse-danger-foreground: var(--inverse-danger-foreground);
-  --sidebar-ring: var(--sidebar-ring);
-  --sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --sidebar-accent: var(--sidebar-accent);
-  --sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --sidebar-primary: var(--sidebar-primary);
-  --sidebar-foreground: var(--sidebar-foreground);
-  --sidebar: var(--sidebar);
-  --code-panel: var(--code-panel);
   --color-control-off-hover: var(--control-off-hover);
   --color-control-off: var(--control-off);
   --color-input-active: var(--input-active);
-  --border: var(--border);
-  --outline-active: var(--outline-active);
-  --secondary-active: var(--secondary-active);
-  --destructive-active: var(--destructive-active);
-  --emphasis-active: var(--emphasis-active);
-  --neutral-active: var(--neutral-active);
-  --primary-active: var(--primary-active);
-  --outline-hover: var(--outline-hover);
-  --secondary-hover: var(--secondary-hover);
-  --destructive-hover: var(--destructive-hover);
-  --emphasis-hover: var(--emphasis-hover);
-  --neutral-hover: var(--neutral-hover);
-  --primary-hover: var(--primary-hover);
-  --outline-border: var(--outline-border);
-  --outline: var(--outline);
-  --destructive-soft-foreground: var(--destructive-soft-foreground);
-  --primary-soft-foreground: var(--primary-soft-foreground);
-  --popover-foreground: var(--popover-foreground);
-  --popover: var(--popover);
-  --card-foreground: var(--card-foreground);
-  --card: var(--card);
-  --background: var(--background);
-  --neutral-chroma-low: var(--neutral-chroma-low);
-  --neutral-chroma: var(--neutral-chroma);
-  --neutral-hue: var(--neutral-hue);
 }
 
 :root {

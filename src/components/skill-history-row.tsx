@@ -8,22 +8,22 @@ import {
   type VersionEntry,
 } from "./skill-history-diff-query";
 
-import { Badge } from "~/components/ui/cubby-ui/badge";
-import { Button } from "~/components/ui/cubby-ui/button";
+import { Badge } from "@/components/ui/cubby-ui/badge";
+import { Button } from "@/components/ui/cubby-ui/button";
 import {
   Collapsible,
   CollapsibleContent,
-} from "~/components/ui/cubby-ui/collapsible";
+} from "@/components/ui/cubby-ui/collapsible";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "~/components/ui/cubby-ui/select";
-import { LiveStatus } from "~/components/ui/live-status";
-import { Spinner } from "~/components/ui/spinner";
-import { cn, formatDate } from "~/lib/utils";
+} from "@/components/ui/cubby-ui/select";
+import { LiveStatus } from "@/components/ui/live-status";
+import { Spinner } from "@/components/ui/spinner";
+import { cn, formatDate } from "@/lib/utils";
 
 /**
  * The interactive half of the History section.

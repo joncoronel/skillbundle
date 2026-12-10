@@ -1,10 +1,10 @@
-import Link from "~/components/link";
+import Link from "@/components/link";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { GithubIcon } from "@hugeicons/core-free-icons";
-import { JsonLd } from "~/components/json-ld";
-import { breadcrumbLd } from "~/lib/structured-data";
-import { Button } from "~/components/ui/cubby-ui/button";
-import { Skeleton } from "~/components/ui/cubby-ui/skeleton/skeleton";
+import { JsonLd } from "@/components/json-ld";
+import { breadcrumbLd } from "@/lib/structured-data";
+import { Button } from "@/components/ui/cubby-ui/button";
+import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
 import {
   Breadcrumb,
   BreadcrumbList,
@@ -12,24 +12,24 @@ import {
   BreadcrumbLink,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "~/components/ui/cubby-ui/breadcrumbs";
-import { cn, formatInstalls } from "~/lib/utils";
+} from "@/components/ui/cubby-ui/breadcrumbs";
+import { cn, formatInstalls } from "@/lib/utils";
 import {
   LISTING_TITLE_SCALE,
   rowPositionClassName,
-} from "~/lib/listing-styles";
-import { CatalogSkillList } from "~/components/catalog-skill-list";
+} from "@/lib/listing-styles";
+import { CatalogSkillList } from "@/components/catalog-skill-list";
 import {
   InstallCommandBlock,
   InstallCommandBlockSkeleton,
   InstallCommandUnavailable,
-} from "~/components/install-command-block";
+} from "@/components/install-command-block";
 import {
   buildSourceInstallCommand,
   uncoveredReason,
   type WellKnownIndexes,
-} from "~/lib/install-commands";
-import { ownerHref, sourceHref } from "~/lib/skill-urls";
+} from "@/lib/install-commands";
+import { ownerHref, sourceHref } from "@/lib/skill-urls";
 
 /**
  * The markup of the three listing pages, given their data: an org's repos

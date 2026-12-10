@@ -1,24 +1,35 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "~/lib/utils";
+import { cn } from "@/lib/utils";
 import {
   elevatedSurface,
   type SurfaceLevel,
-} from "~/lib/cubby-ui/elevated";
-import { Label } from "~/components/ui/cubby-ui/label";
+} from "@/lib/cubby-ui/elevated";
+import { Label } from "@/components/ui/cubby-ui/label";
 import {
   ScrollArea,
   type ScrollAreaProps,
-} from "~/components/ui/cubby-ui/scroll-area/scroll-area";
+} from "@/components/ui/cubby-ui/scroll-area/scroll-area";
 import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import ArrowDown01Icon from "@hugeicons/core-free-icons/ArrowDown01Icon";
-import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
-import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
+import {
+  Cancel01Icon,
+  CheckIcon,
+  ChevronDownIcon,
+  Search01Icon,
+} from "@hugeicons/core-free-icons";
+import {
+  POPUP_ITEM,
+  POPUP_SEARCH_BAND,
+  POPUP_SEARCH_CLEAR,
+  POPUP_SEARCH_FIELD,
+  POPUP_SEARCH_ICON,
+} from "@/lib/cubby-ui/popup-search";
 const useComboboxFilter = BaseCombobox.useFilter;
 const useComboboxFilteredItems = BaseCombobox.useFilteredItems;
+const createComboboxItems = BaseCombobox.createItems;
 
 // Shared styling for the start/end addon containers. `pointer-events-none` lets
 // clicks on decorative content (icons, spinners) fall through to the InputGroup,
@@ -37,9 +48,13 @@ const ComboboxContext = React.createContext<{
   setChipsElement: (element: HTMLDivElement | null) => void;
 } | null>(null);
 
-function Combobox<Value, Multiple extends boolean | undefined = false>(
-  props: BaseCombobox.Root.Props<Value, Multiple>,
-): React.JSX.Element {
+// `Item` lets `items` accept a `createComboboxItems()` collection, whose
+// rendered item type differs from its selection value.
+function Combobox<
+  Value,
+  Multiple extends boolean | undefined = false,
+  Item = Value,
+>(props: BaseCombobox.Root.Props<Value, Multiple, Item>): React.JSX.Element {
   const id = React.useId();
   const [chipsElement, setChipsElement] = React.useState<HTMLDivElement | null>(
     null,
@@ -61,16 +76,21 @@ function ComboboxInput({
   id: idProp,
   className,
   inputClassName,
-  showTrigger = true,
-  showClear = true,
   variant = "default",
+  showTrigger = variant !== "popup",
+  showClear = true,
   start,
   end,
+  "aria-label": ariaLabelProp,
   ...props
 }: BaseCombobox.Input.Props & {
   showTrigger?: boolean;
   showClear?: boolean;
-  variant?: "default" | "elevated";
+  /**
+   * `"popup"` is the search field at the top of a `ComboboxPopup`: drawn like
+   * the list's rows, with a search icon and no trigger by default.
+   */
+  variant?: "default" | "outline" | "popup";
   /** Content pinned to the start (leading edge) of the field, e.g. a search icon. */
   start?: React.ReactNode;
   /** Content pinned to the end of the field, before Clear and Trigger, e.g. a loading spinner. */
@@ -80,39 +100,64 @@ function ComboboxInput({
 }) {
   const context = React.use(ComboboxContext);
   const id = idProp ?? context?.id;
+  const popup = variant === "popup";
+  // A popup's search field has no visible label, and a placeholder isn't a
+  // name: default it, as the menus' search fields do.
+  const ariaLabel =
+    ariaLabelProp ??
+    (popup && props["aria-labelledby"] === undefined ? "Search" : undefined);
+  const leading =
+    popup && start === undefined ? (
+      <HugeiconsIcon
+        icon={Search01Icon}
+        strokeWidth={2}
+        className={POPUP_SEARCH_ICON}
+      />
+    ) : (
+      start
+    );
 
-  return (
+  const field = (
     // The wrapper carries the field chrome (border, bg, height, focus ring) so
     // start/end/clear/trigger lay out as flex siblings instead of overlapping
     // the input via absolute positioning + hand-tuned padding.
     <BaseCombobox.InputGroup
       data-slot="combobox-input-group"
+      data-variant={variant}
       className={cn(
-        "flex h-10 w-full min-w-0 cursor-text items-center gap-2 rounded-lg border bg-clip-padding px-3 sm:h-9",
-        variant === "default" ? "bg-input" : "bg-input-elevated",
-        // Focus ring follows the input via focus-within (same pattern as ComboboxChips).
-        "focus-within:outline-ring/50 outline-0 outline-offset-0 outline-transparent transition-[outline-width,outline-offset,outline-color] duration-100 ease-out outline-solid focus-within:outline-2 focus-within:outline-offset-2",
+        popup
+          ? // An item's height, so the field reads as part of the list.
+            [POPUP_SEARCH_FIELD, "cursor-text"]
+          : [
+              "flex h-10 w-full min-w-0 cursor-text items-center gap-2 rounded-lg border border-transparent px-3 sm:not-pointer-coarse:h-9",
+              variant === "outline"
+                ? "border-(--outline-border) bg-(--outline) bg-clip-padding"
+                : "bg-input",
+              // Focus ring follows the input via focus-within (same pattern as ComboboxChips).
+              "focus-within:outline-ring outline-0 -outline-offset-1 outline-transparent transition-[outline-width,outline-color] duration-100 ease-out outline-solid focus-within:outline-2 focus-within:-outline-offset-1",
+            ],
         // Disabled state (input or field-level) dims and locks the whole field.
         "has-[input:disabled]:pointer-events-none has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-60",
         className,
       )}
     >
-      {start != null && (
+      {leading != null && (
         <div
           data-slot="combobox-input-start"
           className={comboboxAddonClassName}
         >
-          {start}
+          {leading}
         </div>
       )}
       <BaseCombobox.Input
         id={id}
         data-slot="combobox-input"
         className={cn(
-          "placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground h-full min-w-0 flex-1 border-none bg-transparent p-0 text-base font-normal shadow-none outline-none disabled:cursor-not-allowed md:text-sm",
+          "placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground h-full min-w-0 flex-1 border-none bg-transparent p-0 text-base font-normal shadow-none outline-none disabled:cursor-not-allowed sm:not-pointer-coarse:text-sm",
           "file:text-foreground file:inline-flex file:h-7 file:rounded-md file:border-0 file:bg-transparent file:text-sm file:font-medium",
           inputClassName,
         )}
+        aria-label={ariaLabel}
         {...props}
       />
       {end != null && (
@@ -122,11 +167,23 @@ function ComboboxInput({
       )}
       {(showClear || showTrigger) && (
         <div className="flex shrink-0 items-center gap-2">
-          {showClear && <ComboboxClear />}
+          {showClear && (
+            <ComboboxClear className={popup ? POPUP_SEARCH_CLEAR : undefined} />
+          )}
           {showTrigger && <ComboboxTrigger />}
         </div>
       )}
     </BaseCombobox.InputGroup>
+  );
+
+  if (!popup) return field;
+
+  return (
+    // Covers the side and top gutters; the list's own top padding is the gap
+    // under the field.
+    <div data-slot="combobox-input-band" className={POPUP_SEARCH_BAND}>
+      {field}
+    </div>
   );
 }
 
@@ -143,7 +200,7 @@ function ComboboxChipInput({
       id={id}
       data-slot="combobox-input"
       className={cn(
-        "placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground h-7 min-w-12 flex-1 rounded-none border-none bg-transparent p-0 pl-1.5 text-base font-normal shadow-none outline-none focus-visible:ring-0 focus-visible:ring-offset-0 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-60 sm:h-6 md:text-sm",
+        "placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground h-7 min-w-12 flex-1 rounded-none border-none bg-transparent p-0 pl-1.5 text-base font-normal shadow-none outline-none focus-visible:ring-0 focus-visible:ring-offset-0 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-60 sm:not-pointer-coarse:h-6 sm:not-pointer-coarse:text-sm",
 
         className,
       )}
@@ -163,14 +220,14 @@ function ComboboxTrigger({
       aria-label="Open popup"
       className={cn(
         "inline-flex size-4 cursor-pointer items-center justify-center rounded-md border-none bg-transparent p-0 text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-60",
-        "focus-visible:ring-ring/70 outline-none focus-visible:ring-2",
+        "focus-visible:outline-ring outline-none focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-solid",
         className,
       )}
       {...props}
     >
       {children ?? (
         <HugeiconsIcon
-          icon={ArrowDown01Icon}
+          icon={ChevronDownIcon}
           className="h-4 w-4"
           strokeWidth={2}
         />
@@ -199,7 +256,7 @@ function ComboboxClear({ className, ...props }: BaseCombobox.Clear.Props) {
       aria-label="Clear selection"
       className={cn(
         "inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded-sm opacity-70 transition-[opacity,scale,transform,translate] hover:opacity-100 disabled:pointer-events-none",
-        "focus-visible:ring-ring/70 duration-100 outline-none focus-visible:ring-2",
+        "focus-visible:outline-ring duration-100 outline-none focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-solid",
         "data-ending-style:translate-x-1 data-ending-style:opacity-0 data-starting-style:translate-x-1 data-starting-style:opacity-0",
         className,
       )}
@@ -320,7 +377,7 @@ function ComboboxEmpty({ className, ...props }: BaseCombobox.Empty.Props) {
     <BaseCombobox.Empty
       data-slot="combobox-empty"
       className={cn(
-        "text-muted-foreground px-3 py-2.5 text-sm empty:m-0 empty:p-0",
+        "text-muted-foreground px-3.5 py-2.5 text-sm empty:m-0 empty:p-0",
         className,
       )}
       {...props}
@@ -382,7 +439,7 @@ function ComboboxVirtualizedList({
     <>
       <BaseCombobox.Empty
         data-slot="combobox-empty"
-        className="text-muted-foreground px-3 py-2.5 text-sm empty:m-0 empty:p-0"
+        className="text-muted-foreground px-3.5 py-2.5 text-sm empty:m-0 empty:p-0"
       >
         {emptyMessage}
       </BaseCombobox.Empty>
@@ -438,7 +495,8 @@ function ComboboxItem({
       ref={ref}
       data-slot="combobox-item"
       className={cn(
-        "data-highlighted:text-accent-foreground data-highlighted:bg-surface-hover relative grid cursor-default grid-cols-[1fr_1rem] items-center gap-2 rounded-md px-2.5 py-2 pr-2 text-sm outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-60",
+        POPUP_ITEM,
+        "data-highlighted:text-accent-foreground data-highlighted:bg-surface-hover relative grid cursor-default grid-cols-[1fr_1rem] items-center gap-2 pr-2 outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-60",
         // Spacing from list edges
         "mx-1 first:mt-1 last:mb-1",
         className,
@@ -448,7 +506,7 @@ function ComboboxItem({
       <div className="break-all">{children}</div>
       <BaseCombobox.ItemIndicator
         render={
-          <HugeiconsIcon icon={Tick02Icon} className="size-4" strokeWidth={2} />
+          <HugeiconsIcon icon={CheckIcon} className="size-4" strokeWidth={2} />
         }
       />
     </BaseCombobox.Item>
@@ -511,17 +569,20 @@ function ComboboxChips({
   className,
   variant = "default",
   ...props
-}: BaseCombobox.Chips.Props & { variant?: "default" | "elevated" }) {
+}: BaseCombobox.Chips.Props & { variant?: "default" | "outline" }) {
   const context = React.use(ComboboxContext);
 
   return (
     <BaseCombobox.Chips
       ref={context?.setChipsElement}
       data-slot="combobox-chips"
+      data-variant={variant}
       className={cn(
-        "flex min-h-9 w-full flex-wrap items-center gap-1.5 rounded-lg border bg-clip-padding px-1.5 py-1.5",
-        variant === "default" ? "bg-input" : "bg-input-elevated",
-        "focus-within:outline-ring/50 outline-0 outline-offset-0 outline-transparent transition-[outline-width,outline-offset,outline-color] duration-100 ease-out outline-solid focus-within:outline-2 focus-within:outline-offset-2",
+        "flex min-h-9 w-full flex-wrap items-center gap-1.5 rounded-lg border border-transparent px-1.5 py-1.5",
+        variant === "outline"
+          ? "border-(--outline-border) bg-(--outline) bg-clip-padding"
+          : "bg-input",
+        "focus-within:outline-ring outline-0 -outline-offset-1 outline-transparent transition-[outline-width,outline-color] duration-100 ease-out outline-solid focus-within:outline-2 focus-within:-outline-offset-1",
 
         className,
       )}
@@ -538,7 +599,7 @@ function ComboboxChip({ className, ...props }: BaseCombobox.Chip.Props) {
         "bg-surface-selected text-accent-foreground flex items-center gap-1 rounded-sm px-2 py-1 text-sm font-medium break-all sm:text-xs",
         // Ring (not outline) avoids clipping neighbors in the packed chip row;
         // outline-none suppresses the browser default (currentColor → white in dark mode).
-        "focus-visible:ring-ring/70 outline-none focus-visible:ring-2",
+        "focus-visible:outline-ring outline-none focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-solid",
         className,
       )}
       {...props}
@@ -555,7 +616,7 @@ function ComboboxChipRemove({
       data-slot="combobox-chip-remove"
       className={cn(
         "ml-1 inline-flex h-4 w-4 items-center justify-center rounded-sm opacity-70 transition-opacity hover:opacity-100 disabled:pointer-events-none",
-        "focus-visible:ring-ring/70 cursor-pointer outline-none focus-visible:ring-2",
+        "focus-visible:outline-ring cursor-pointer outline-none focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-solid",
         className,
       )}
       {...props}
@@ -688,4 +749,5 @@ export {
   ComboboxTriggerLabel,
   useComboboxFilter,
   useComboboxFilteredItems,
+  createComboboxItems,
 };

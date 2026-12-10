@@ -1,6 +1,6 @@
 import "@tanstack/react-start/server-only";
 import type { ReactElement, ReactNode } from "react";
-import { ImageResponse } from "~/lib/og/image-response";
+import { ImageResponse } from "@/lib/og/image-response";
 import { OG_SIZE } from "./theme";
 import { og } from "./theme";
 import { FONT, loadOgFonts } from "./fonts";
@@ -12,12 +12,12 @@ import { FONT, loadOgFonts } from "./fonts";
  * literal sRGB (see `theme.ts`), and long strings are truncated in JS.
  *
  * Design system:
- *   - One family carries every role, so the display end is built from weight
- *     and tracking rather than from a second face: 700 with tracking pulled to
- *     -0.035em at hero sizes, easing back toward normal as size drops. Optical
- *     tracking runs opposite to size, so a single value across the ramp is what
- *     makes a one-family card look unset.
- *   - Geist Mono is reserved for machine strings (install commands).
+ *   - One family, Allo, carries every role, so the display end is built from
+ *     weight and size rather than from a second face. No manual letter-spacing:
+ *     Allo tightens large text itself through its optical size (pinned per
+ *     weight in scripts/build-og-fonts.py), and negative tracking on top of it
+ *     made titles cramped, the same thing the site found (src/fonts.css).
+ *   - Google Sans Code is reserved for machine strings (install commands).
  *   - Monochrome on near-black with blue as a single, rare accent. No glow, no
  *     background texture, no eyebrow pills — structure comes from a hairline
  *     header rule and precise alignment.
@@ -77,7 +77,6 @@ function BrandLockup() {
           fontSize: 30,
           fontWeight: 600,
           color: og.fg,
-          letterSpacing: "-0.02em",
         }}
       >
         skillbundle
@@ -98,7 +97,6 @@ export function BrandHero() {
           fontSize: 70,
           fontWeight: 700,
           color: og.fg,
-          letterSpacing: "-0.035em",
         }}
       >
         skillbundle
@@ -241,7 +239,6 @@ export function WordHero({
         display: "flex",
         fontSize: size,
         fontWeight: 700,
-        letterSpacing: "-0.035em",
         lineHeight: 1,
         color: og.fg,
       }}
@@ -259,7 +256,6 @@ export function Title({ text, size = 60 }: { text: string; size?: number }) {
         display: "flex",
         fontSize: size,
         fontWeight: 700,
-        letterSpacing: "-0.03em",
         lineHeight: 1.25,
         color: og.fg,
         maxWidth: "100%",
@@ -282,7 +278,6 @@ export function DisplayTitle({ text }: { text: string }) {
         display: "flex",
         fontSize: size,
         fontWeight: 700,
-        letterSpacing: "-0.03em",
         lineHeight: 1.05,
         color: og.fg,
         maxWidth: 1000,
@@ -359,7 +354,6 @@ export function StatStrip({
               display: "flex",
               fontSize: 58,
               fontWeight: 700,
-              letterSpacing: "-0.03em",
               lineHeight: 1,
               color: og.fg,
             }}
@@ -375,7 +369,7 @@ export function StatStrip({
   );
 }
 
-/** A terminal-style install command in Geist Mono. The command is truncated in
+/** A terminal-style install command in Google Sans Code. The command is truncated in
  *  JS so it never overflows (Satori won't reliably ellipsize a flex child). */
 export function CommandRow({ command }: { command: string }) {
   return (

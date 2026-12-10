@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeaders } from "@tanstack/react-start/server";
 import { uncachedPageHeaders } from "./cache-headers";
-import { preloadQuery, preloadedQueryResult } from "~/lib/convex-server";
-import { api } from "@/convex/_generated/api";
+import { preloadQuery, preloadedQueryResult } from "@/lib/convex-server";
+import { api } from "@convex/_generated/api";
 
 /**
  * A bundle page's server data.

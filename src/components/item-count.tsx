@@ -1,4 +1,4 @@
-import { formatInstalls } from "~/lib/utils";
+import { formatInstalls } from "@/lib/utils";
 
 /**
  * Right-aligned count column for select/combobox option rows (facet counts,

@@ -1,4 +1,4 @@
-import type { SkillTab } from "~/lib/skill-urls";
+import type { SkillTab } from "@/lib/skill-urls";
 
 /**
  * Per-tab wording for the skill tab routes: the word in the <title>, the meta

@@ -1,6 +1,6 @@
-import Link from "~/components/link";
+import Link from "@/components/link";
 import type { FunctionReturnType } from "convex/server";
-import type { api } from "@/convex/_generated/api";
+import type { api } from "@convex/_generated/api";
 import {
   Breadcrumb,
   BreadcrumbList,
@@ -8,30 +8,30 @@ import {
   BreadcrumbLink,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "~/components/ui/cubby-ui/breadcrumbs";
-import { Skeleton } from "~/components/ui/cubby-ui/skeleton/skeleton";
-import { CatalogSkillList } from "~/components/catalog-skill-list";
-import { JsonLd } from "~/components/json-ld";
-import type { SkillData } from "~/components/skill-card";
-import { breadcrumbLd, itemListLd } from "~/lib/structured-data";
-import { SITE_URL } from "~/lib/site-url";
-import { cn } from "~/lib/utils";
+} from "@/components/ui/cubby-ui/breadcrumbs";
+import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
+import { CatalogSkillList } from "@/components/catalog-skill-list";
+import { JsonLd } from "@/components/json-ld";
+import type { SkillData } from "@/components/skill-card";
+import { breadcrumbLd, itemListLd } from "@/lib/structured-data";
+import { SITE_URL } from "@/lib/site-url";
+import { cn } from "@/lib/utils";
 import {
   LISTING_TITLE_SCALE,
   rowPositionClassName,
-} from "~/lib/listing-styles";
+} from "@/lib/listing-styles";
 import {
   CATEGORY_KEYS,
   CATEGORY_LABELS,
   type CategoryKey,
-} from "@/convex/lib/categories";
+} from "@convex/lib/categories";
 import {
   categoryFilterHref,
   categoryHref,
   CATEGORIES_PATH,
   ownerHref,
   skillHref,
-} from "~/lib/skill-urls";
+} from "@/lib/skill-urls";
 
 /**
  * The markup of /official, /skills and /skills/[category], given their data.

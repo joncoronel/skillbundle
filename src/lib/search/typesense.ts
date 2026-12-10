@@ -11,7 +11,7 @@
  * here so the rest of the app stays engine-agnostic.
  */
 
-import type { TypesenseSkillDoc } from "@/convex/lib/typesense";
+import type { TypesenseSkillDoc } from "@convex/lib/typesense";
 
 // ---------------------------------------------------------------------------
 // Config

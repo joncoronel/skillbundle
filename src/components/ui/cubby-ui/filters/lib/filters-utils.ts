@@ -1,3 +1,6 @@
+import { cn } from "@/lib/utils";
+import { solidSurface } from "@/lib/cubby-ui/elevated";
+
 import type {
   FilterField,
   FilterFieldType,
@@ -5,69 +8,109 @@ import type {
   FilterOperatorShape,
   FilterSize,
   FilterValue,
+  FilterVariant,
+  MultiSelectFilterField,
   NumberRange,
+  SelectFilterField,
 } from "./filters-types";
 
+/** TextMorph duration for click-driven labels; snappier than the default 240ms. */
+export const CLICK_MORPH_MS = 209;
+
 /**
- * Per-size styling contract shared by every segment of a pill. Restyle here
- * rather than in the individual components.
+ * Shared segment classes. Insets are segment borders, 2px facing the chip's
+ * edge and 1px facing a neighbour (FILTER_ENDS sets the ends). The plate is
+ * ::before, so it scales on press while the label holds still; its corners
+ * are the chip's minus 2px. Hover is instant; the press tint still fades.
  */
-export const FILTER_SIZES: Record<
-  FilterSize,
-  {
-    /** `Button` size for icon-only segments (the remove button). */
-    iconButton: "icon_sm" | "icon" | "icon_lg";
-    /** `Input` size for inline text inputs. */
-    input: "sm" | "default";
-    /** Height matching the `Button` size, for non-button segments. */
-    height: string;
-    /** Padding + text classes for the field-label segment. */
-    fieldLabel: string;
-  }
-> = {
-  sm: {
-    iconButton: "icon_sm",
-    input: "sm",
-    height: "h-9 sm:h-8",
-    fieldLabel: "px-2.5 text-xs",
-  },
-  default: {
-    iconButton: "icon",
-    input: "default",
-    height: "h-10 sm:h-9",
-    fieldLabel: "px-3",
-  },
-  lg: {
-    iconButton: "icon_lg",
-    input: "default",
-    height: "h-11 sm:h-10",
-    fieldLabel: "px-4",
-  },
+export const FILTER_SEGMENT = cn(
+  "relative isolate inline-flex h-full shrink-0 items-center gap-1.5 whitespace-nowrap border border-y-2 border-transparent bg-clip-padding rounded-lg px-(--seg-x) outline-0 outline-transparent outline-solid transition-[background-color,color,outline-color] duration-100 ease-out [transition-duration:100ms,0ms,100ms] focus-visible:before:outline-2 focus-visible:before:-outline-offset-2 focus-visible:before:outline-ring",
+  // A square hit area over the whole box, so hover never drops between
+  // segments.
+  "after:absolute after:-inset-x-px after:-inset-y-0.5 after:content-['']",
+  "before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-[calc(var(--radius-lg)-2px)] before:content-[''] before:transition-[background-color,scale] before:duration-100 before:ease-out before:[transition-duration:0ms,100ms] active:before:[transition-duration:100ms]",
+);
+
+/**
+ * Ends of a chip or the actions capsule get the 2px border. `of` counts
+ * segments only, so Base UI's guard spans can't move them. In the capsule,
+ * add is the end until clear unfolds, which add reads from its sibling to
+ * keep `:has()` cheap.
+ */
+export const FILTER_ENDS = cn(
+  "[&>:nth-child(1_of_[data-slot^=filter-chip-])]:border-s-2 [&>:nth-last-child(1_of_[data-slot^=filter-chip-])]:border-e-2",
+  // With clear unfolded, add and clear reach to the separator's line.
+  "[&_[data-slot=filter-add]:has(~[data-slot=filter-clear-segment][data-active])]:after:-end-[5px] [&_[data-slot=filter-clear]]:after:-start-[5px]",
+  "[&_[data-slot=filter-add]]:border-s-2 [&_[data-slot=filter-clear-segment][data-active]_[data-slot=filter-clear]]:border-e-2 [&_[data-slot=filter-add]:not(:has(~[data-slot=filter-clear-segment][data-active]))]:border-e-2",
+);
+
+/** Icon-only segments: the plate (content box) is square. */
+export const FILTER_SEGMENT_SQUARE =
+  "box-content aspect-square h-auto self-stretch justify-center px-0";
+
+/**
+ * Hover and press fill the plate (see FILTER_TINTS), and the plate scales to
+ * 0.98. Menu triggers (aria-haspopup) skip the press and hold
+ * the hover plate while open.
+ */
+export const FILTER_SEGMENT_INTERACTIVE =
+  "cursor-pointer hover:before:bg-(--filter-highlight) active:not-aria-[haspopup]:before:bg-(--filter-press) active:not-aria-[haspopup]:before:scale-[0.98] data-popup-open:before:bg-(--filter-highlight) motion-reduce:active:before:scale-100";
+
+/**
+ * Shell classes per variant. The chip has no border; its segments carry the
+ * inset. Outline draws its line just outside, and an incomplete filter
+ * dashes it. `--filter-chip-bg` lets stacked option icons ring in the fill.
+ */
+export const FILTER_VARIANTS: Record<FilterVariant, string> = {
+  outline:
+    // Opaque, unlike dark --outline, since stacked option icons ring in
+    // --filter-chip-bg. Dark mixes 30% black into the page to match it.
+    "bg-(--filter-chip-bg) outline outline-(--outline-border) data-incomplete:outline-dashed [--filter-chip-bg:var(--card)] dark:[--filter-chip-bg:color-mix(in_oklab,var(--background),black_30%)]",
+  soft: "bg-secondary data-incomplete:outline data-incomplete:outline-border data-incomplete:outline-dashed [--filter-chip-bg:var(--secondary)]",
+  elevated: cn(
+    solidSurface(3, 3),
+    "[--filter-chip-bg:var(--surface-3)]",
+    // Incomplete: the drop shadow stays; a dashed outline takes the ring's place.
+    "data-incomplete:shadow-[0_1px_1px_-0.5px_var(--surface-shadow-near),0_3px_3px_-1.5px_var(--surface-shadow-mid)] data-incomplete:outline data-incomplete:outline-border data-incomplete:outline-dashed",
+  ),
 };
 
-// ----- Value coercers ---------------------------------------------------
-// `FilterValue.value` is `unknown` (it may arrive from URL state or other
-// untrusted sources, e.g. `JSON.parse`), so every read goes through a coercer
-// that rebuilds the expected shape instead of trusting a cast.
+/**
+ * Hover and press, set on each shell: 8% / 10% black overlays (white in dark).
+ * A text-color tint would show a blue cast beside colored option icons.
+ */
+export const FILTER_TINTS =
+  "[--filter-highlight:var(--surface-active)] [--filter-press:var(--surface-selected)]";
 
-/** Coerces an unknown filter value to a string (`""` when absent). */
+/**
+ * Per-size chip classes; heights match the `Button` ramp. `--seg-x` is segment
+ * side padding; `--seg-icon-x` squares an icon-only segment:
+ * (height - 2*2px segment border - 16px icon) / 2.
+ */
+export const FILTER_SIZES: Record<FilterSize, string> = {
+  sm: "h-9 sm:not-pointer-coarse:h-8 [--seg-icon-x:8px] sm:not-pointer-coarse:[--seg-icon-x:6px] text-sm [--seg-x:0.5rem] [&_[data-slot=filter-chip-field]_svg]:size-3.5",
+  default:
+    "h-10 sm:not-pointer-coarse:h-9 [--seg-icon-x:10px] sm:not-pointer-coarse:[--seg-icon-x:8px] text-sm [--seg-x:0.625rem] [&_[data-slot=filter-chip-field]_svg]:size-3.5",
+  lg: "h-11 sm:not-pointer-coarse:h-10 [--seg-icon-x:12px] sm:not-pointer-coarse:[--seg-icon-x:10px] text-base [--seg-x:0.75rem] [&_[data-slot=filter-chip-field]_svg]:size-4",
+};
+
+// `FilterValue.value` is `unknown` and may come from untrusted input (URL
+// state, `JSON.parse`), so reads go through these coercers, never a cast.
+
 export function asString(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
-/** Coerces an unknown filter value to a string array. */
 export function asStringArray(value: unknown): string[] {
   return Array.isArray(value)
     ? value.filter((item): item is string => typeof item === "string")
     : [];
 }
 
-/** Coerces an unknown filter value to a finite number or `null`. */
 export function asNumberOrNull(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
-/** Rebuilds a `NumberRange`, coercing each bound independently. */
 export function asNumberRange(value: unknown): NumberRange {
   if (typeof value === "object" && value !== null) {
     const candidate = value as Partial<Record<"min" | "max", unknown>>;
@@ -79,11 +122,7 @@ export function asNumberRange(value: unknown): NumberRange {
   return { min: null, max: null };
 }
 
-/**
- * Coerces unknown JSON (e.g. a parsed URL param) into a `FilterValue` array,
- * dropping entries whose envelope (`id` / `field` / `operator`) is malformed.
- * `value` stays `unknown`; the per-field coercers above handle it downstream.
- */
+/** Coerces unknown JSON into `FilterValue[]`, dropping entries without string `id`/`field`/`operator`. */
 export function asFilterValues(value: unknown): FilterValue[] {
   if (!Array.isArray(value)) return [];
   return value
@@ -105,7 +144,6 @@ export function asFilterValues(value: unknown): FilterValue[] {
     }));
 }
 
-/** Default English labels for the built-in operators. */
 const OPERATOR_LABELS: Record<string, string> = {
   is: "is",
   is_not: "is not",
@@ -185,12 +223,28 @@ export function operatorShapeFor(
   return operator ? operatorShape(operator) : "scalar";
 }
 
-/** Whether the given operator hides the value segment. */
-export function isValuelessOperator(
+/**
+ * Whether `field` can have more than one filter. Option fields never can (one
+ * chip holds every value); others use `allowDuplicates` or the bar's default.
+ */
+export function allowsDuplicates(
   field: FilterField,
-  operatorId: string,
+  barDefault: boolean,
 ): boolean {
-  return operatorShapeFor(field, operatorId) === "none";
+  if (isOptionField(field)) return false;
+  return field.allowDuplicates ?? barDefault;
+}
+
+/** A search field's accessible name: its placeholder without the trailing "..." or "…". */
+export function nameFromPlaceholder(placeholder: string): string {
+  return placeholder.replace(/\s*(\.{3}|…)$/, "");
+}
+
+/** Whether `field` picks from a list of options (select or multiselect). */
+export function isOptionField(
+  field: FilterField,
+): field is SelectFilterField | MultiSelectFilterField {
+  return field.type === "select" || field.type === "multiselect";
 }
 
 /** A typed empty value for a fresh filter of `field` with `operatorId`. */
@@ -200,35 +254,15 @@ export function emptyValueFor(field: FilterField, operatorId: string): unknown {
   if (shape === "range") {
     return { min: null, max: null } satisfies NumberRange;
   }
-  switch (field.type) {
-    case "multiselect":
-      return [] as string[];
-    case "text":
-      return "";
-    case "number":
-      return null;
-    case "custom":
-      return field.defaultValue ?? null;
-    case "select":
-    default:
-      return null;
-  }
-}
-
-/**
- * Classifies the value shape for an operator so a shape change (e.g. `eq` to
- * `between`, or entering a valueless operator) can trigger a value reset.
- */
-export function valueShape(field: FilterField, operatorId: string): string {
-  const shape = operatorShapeFor(field, operatorId);
-  if (shape === "none") return "none";
-  if (shape === "range") return "range";
-  return field.type;
+  if (field.type === "multiselect") return [] as string[];
+  if (field.type === "text") return "";
+  if (field.type === "custom") return field.defaultValue ?? null;
+  return null;
 }
 
 function generateId(): string {
-  // Filter ids only need list-key uniqueness. `crypto.randomUUID` is absent
-  // in non-secure contexts (plain-HTTP LAN dev), hence the cheap fallback.
+  // `crypto.randomUUID` is absent in non-secure contexts (plain-HTTP LAN dev);
+  // ids only need list-key uniqueness.
   if (
     typeof crypto !== "undefined" &&
     typeof crypto.randomUUID === "function"
@@ -238,10 +272,7 @@ function generateId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-/**
- * Creates a `FilterValue` with a stable id. The operator defaults to the
- * field's first resolved operator and the value to a typed empty seed.
- */
+/** Creates a `FilterValue`, defaulting to the field's first operator and a typed empty value. */
 export function createFilter(
   field: FilterField,
   partial?: Partial<Omit<FilterValue, "field">>,
@@ -259,11 +290,7 @@ export function createFilter(
   };
 }
 
-/**
- * Applies a patch to a filter. When only the operator changes and the new
- * operator expects a different value shape (e.g. `eq` to `between`, or into a
- * valueless operator), the value is reseeded to a typed empty.
- */
+/** Applies a patch; an operator change to a different value shape reseeds the value. */
 export function patchFilter(
   field: FilterField | undefined,
   filter: FilterValue,
@@ -276,17 +303,15 @@ export function patchFilter(
     operatorChanged &&
     !("value" in patch) &&
     field &&
-    valueShape(field, filter.operator) !== valueShape(field, next.operator)
+    operatorShapeFor(field, filter.operator) !==
+      operatorShapeFor(field, next.operator)
   ) {
     next.value = emptyValueFor(field, next.operator);
   }
   return next;
 }
 
-/**
- * Formats a filter's value as a human-readable string. Shared by the visible
- * value controls and the aria summary so the two never diverge.
- */
+/** Human-readable value, shared by the visible controls and the aria summary so they match. */
 export function formatFilterValue(
   field: FilterField,
   filter: FilterValue,
@@ -319,21 +344,77 @@ export function formatFilterValue(
       const numeric = asNumberOrNull(filter.value);
       return numeric === null ? "" : String(numeric);
     }
+    case "custom": {
+      if (field.formatValue) return field.formatValue(filter.value);
+      const value = filter.value;
+      return typeof value === "string" ||
+        typeof value === "number" ||
+        typeof value === "boolean"
+        ? String(value)
+        : "";
+    }
     default:
       return "";
   }
 }
 
-/** Builds a plain-language summary of a filter, e.g. for screen readers. */
+/** The field's first single-value operator, so a value picked in the add menu has somewhere to go. */
+export function scalarOperatorFor(
+  field: FilterField,
+): FilterOperator | undefined {
+  return resolveOperators(field).find(
+    (operator) => operatorShape(operator) === "scalar",
+  );
+}
+
+/** Folds a picked option into the value: appended (once) for multiselect, else replaces it. */
+export function withOption(
+  field: FilterField,
+  current: unknown,
+  optionValue: string,
+): unknown {
+  if (field.type !== "multiselect") return optionValue;
+  const values = asStringArray(current);
+  if (values.includes(optionValue)) return values;
+  if (field.maxSelections != null && values.length >= field.maxSelections) {
+    return values;
+  }
+  return [...values, optionValue];
+}
+
+/** Display name: the `labels.operators` translation, else the operator's own `label`. */
+export function operatorLabel(
+  operator: FilterOperator,
+  names?: Partial<Record<string, string>>,
+): string {
+  return names?.[operator.id] ?? operator.label;
+}
+
+/** Whether a filter narrows anything yet (valueless operator, or a value set). */
+export function isFilterComplete(
+  field: FilterField,
+  filter: FilterValue,
+): boolean {
+  return (
+    operatorShapeFor(field, filter.operator) === "none" ||
+    formatFilterValue(field, filter) !== ""
+  );
+}
+
+/** Plain-language summary for screen readers; `operatorNames` is `labels.operators`. */
 export function describeFilter(
   field: FilterField,
   filter: FilterValue,
+  operatorNames?: Partial<Record<string, string>>,
 ): string {
-  const operatorLabel =
-    resolveOperators(field).find((operator) => operator.id === filter.operator)
-      ?.label ?? filter.operator;
+  const operator = resolveOperators(field).find(
+    (candidate) => candidate.id === filter.operator,
+  );
+  const operatorText = operator
+    ? operatorLabel(operator, operatorNames)
+    : filter.operator;
   const summary = formatFilterValue(field, filter);
   return summary
-    ? `${field.label} ${operatorLabel} ${summary}`
-    : `${field.label} ${operatorLabel}`;
+    ? `${field.label} ${operatorText} ${summary}`
+    : `${field.label} ${operatorText}`;
 }

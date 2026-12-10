@@ -1,5 +1,5 @@
-import { cn } from "~/lib/utils";
-import type { GroupKey } from "~/lib/monitoring/conditions";
+import { cn } from "@/lib/utils";
+import type { GroupKey } from "@/lib/monitoring/conditions";
 
 /**
  * The instrument light, and the one implementation of it.

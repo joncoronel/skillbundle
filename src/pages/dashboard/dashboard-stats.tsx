@@ -1,8 +1,8 @@
-import Link from "~/components/link";
+import Link from "@/components/link";
 import type { FunctionReturnType } from "convex/server";
-import type { api } from "@/convex/_generated/api";
-import { cn } from "~/lib/utils";
-import { watchKey } from "~/lib/bundle-limits";
+import type { api } from "@convex/_generated/api";
+import { cn } from "@/lib/utils";
+import { watchKey } from "@/lib/bundle-limits";
 
 type PlanData = FunctionReturnType<typeof api.plans.currentPlan>;
 

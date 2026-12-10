@@ -1,7 +1,7 @@
 import {
   isSafeCommandSkillId,
   isSafeCommandSource,
-} from "~/lib/install-commands";
+} from "@/lib/install-commands";
 import {
   CATEGORIES_PATH,
   categoryHref,
@@ -9,8 +9,8 @@ import {
   ownerHref,
   skillHref,
   sourceHref,
-} from "~/lib/skill-urls";
-import { CATEGORY_KEYS } from "@/convex/lib/categories";
+} from "@/lib/skill-urls";
+import { CATEGORY_KEYS } from "@convex/lib/categories";
 
 /** One `<url>` in a sitemap file. */
 export type SitemapEntry = { url: string; lastModified?: Date };

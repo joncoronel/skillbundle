@@ -2,7 +2,7 @@
 
 import { Fieldset as BaseFieldset } from "@base-ui/react/fieldset";
 
-import { cn } from "~/lib/utils";
+import { cn } from "@/lib/utils";
 
 function Fieldset({ className, ...props }: BaseFieldset.Root.Props) {
   return (

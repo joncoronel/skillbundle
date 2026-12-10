@@ -24,30 +24,30 @@ import {
   AutocompleteCollection,
   AutocompleteStatus,
   useAutocompleteFilter,
-} from "~/components/ui/cubby-ui/autocomplete";
-import { useMyRepos } from "~/hooks/use-my-repos";
-import type { MyRepo } from "@/convex/githubAccount";
+} from "@/components/ui/cubby-ui/autocomplete";
+import { useMyRepos } from "@/hooks/use-my-repos";
+import type { MyRepo } from "@convex/githubAccount";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
-} from "~/components/ui/cubby-ui/input-group";
-import { Separator } from "~/components/ui/cubby-ui/separator";
-import { Card } from "~/components/ui/cubby-ui/card";
-import { Kbd } from "~/components/ui/cubby-ui/kbd";
-import { Button } from "~/components/ui/cubby-ui/button";
-import { Spinner } from "~/components/ui/spinner";
+} from "@/components/ui/cubby-ui/input-group";
+import { Separator } from "@/components/ui/cubby-ui/separator";
+import { Card } from "@/components/ui/cubby-ui/card";
+import { Kbd } from "@/components/ui/cubby-ui/kbd";
+import { Button } from "@/components/ui/cubby-ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import {
   ToggleGroup,
   ToggleGroupItem,
-} from "~/components/ui/cubby-ui/toggle-group";
+} from "@/components/ui/cubby-ui/toggle-group";
 import {
   Tooltip,
   TooltipTrigger,
   TooltipContent,
   createTooltipHandle,
-} from "~/components/ui/cubby-ui/tooltip";
+} from "@/components/ui/cubby-ui/tooltip";
 import {
   Drawer,
   DrawerTrigger,
@@ -56,16 +56,16 @@ import {
   DrawerHeader,
   DrawerTitle,
   DrawerBody,
-} from "~/components/ui/cubby-ui/drawer/drawer";
+} from "@/components/ui/cubby-ui/drawer/drawer";
 import {
   CatalogControlsBar,
   CatalogControlsSheet,
   FilterCountBadge,
   SortSelect,
-} from "~/components/catalog-controls";
-import { useExplorerState } from "~/components/explorer-state";
-import { extractRepoSlug } from "~/lib/repo-match";
-import { cn } from "~/lib/utils";
+} from "@/components/catalog-controls";
+import { useExplorerState } from "@/components/explorer-state";
+import { extractRepoSlug } from "@/lib/repo-match";
+import { cn } from "@/lib/utils";
 
 // One repo-shape test for carry-over AND pre-submit validation, delegating to
 // the canonical parser so "repo-shaped" here matches what the server accepts.
@@ -431,7 +431,7 @@ export function SkillComposer({ showInputSpinner }: SkillComposerProps) {
           <div className="flex shrink-0 items-center">
             {inputValue ? (
               <InputGroupButton
-                size="icon_sm"
+                size="icon"
                 aria-label="Clear search"
                 onClick={handleClearInput}
               >
@@ -497,7 +497,7 @@ export function SkillComposer({ showInputSpinner }: SkillComposerProps) {
             <ToggleGroup
               multiple
               size="sm"
-              variant="solid"
+              variant="soft"
               aria-label="Search options"
               className="max-sm:hidden"
               value={[
@@ -530,7 +530,7 @@ export function SkillComposer({ showInputSpinner }: SkillComposerProps) {
                 // that far down the page for a frame before snapping back.
                 // Viewport coordinates are immune to it, and they suit a
                 // trigger inside a sticky container anyway.
-                <TooltipContent variant="chrome" positionMethod="fixed">
+                <TooltipContent variant="inverse" positionMethod="fixed">
                   {payload}
                 </TooltipContent>
               )}
@@ -545,7 +545,6 @@ export function SkillComposer({ showInputSpinner }: SkillComposerProps) {
         {isRepo && (
           <InputGroupButton
             variant="primary"
-            size="sm"
             className="shrink-0"
             onClick={handleRepoSubmit}
             disabled={!repoDraft.trim()}

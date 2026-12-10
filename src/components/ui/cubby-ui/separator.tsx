@@ -2,7 +2,7 @@ import * as React from "react";
 import { Separator as BaseSeparator } from "@base-ui/react/separator";
 import { cva, type VariantProps } from "class-variance-authority";
 
-import { cn } from "~/lib/utils";
+import { cn } from "@/lib/utils";
 
 const separatorVariants = cva(
   "shrink-0 data-[orientation=horizontal]:h-px data-[orientation=vertical]:w-px",

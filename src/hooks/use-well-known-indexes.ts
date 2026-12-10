@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { convexQuery } from "@convex-dev/react-query";
-import { api } from "@/convex/_generated/api";
-import { isGitHubSource } from "~/lib/skill-urls";
-import type { WellKnownIndexes } from "~/lib/install-commands";
+import { api } from "@convex/_generated/api";
+import { isGitHubSource } from "@/lib/skill-urls";
+import type { WellKnownIndexes } from "@/lib/install-commands";
 
 // Stable identity so a caller that memoizes on the result doesn't re-run on
 // every render while the query is in flight.

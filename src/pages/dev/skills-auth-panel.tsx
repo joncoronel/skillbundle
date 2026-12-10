@@ -2,16 +2,16 @@ import { useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { convexQuery } from "@convex-dev/react-query";
 import type { FunctionReturnType } from "convex/server";
-import { api } from "@/convex/_generated/api";
+import { api } from "@convex/_generated/api";
 import {
   Card,
   CardHeader,
   CardTitle,
   CardContent,
-} from "~/components/ui/cubby-ui/card";
-import { Badge } from "~/components/ui/cubby-ui/badge";
-import { Skeleton } from "~/components/ui/cubby-ui/skeleton/skeleton";
-import { timeAgo } from "~/lib/utils";
+} from "@/components/ui/cubby-ui/card";
+import { Badge } from "@/components/ui/cubby-ui/badge";
+import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
+import { timeAgo } from "@/lib/utils";
 
 /**
  * Which credential the skills.sh sync is running on.

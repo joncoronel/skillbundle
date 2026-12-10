@@ -1,4 +1,4 @@
-import { HeaderPill } from "~/components/header-pill";
+import { HeaderPill } from "@/components/header-pill";
 
 /**
  * The app header: a floating pill over a scrim.

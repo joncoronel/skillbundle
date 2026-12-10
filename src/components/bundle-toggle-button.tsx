@@ -1,13 +1,13 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
-import { Button } from "~/components/ui/cubby-ui/button";
+import { Button } from "@/components/ui/cubby-ui/button";
 import {
   ButtonGroup,
   ButtonGroupText,
-} from "~/components/ui/cubby-ui/button-group";
-import { Skeleton } from "~/components/ui/cubby-ui/skeleton/skeleton";
-import { useBundleActions, useIsSkillSelected } from "~/lib/bundle-selection";
-import { useHydrated } from "~/hooks/use-hydrated";
+} from "@/components/ui/cubby-ui/button-group/button-group";
+import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
+import { useBundleActions, useIsSkillSelected } from "@/lib/bundle-selection";
+import { useHydrated } from "@/hooks/use-hydrated";
 
 export function BundleToggleButton({
   source,

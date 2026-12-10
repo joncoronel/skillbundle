@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { convexQuery } from "@convex-dev/react-query";
-import { api } from "@/convex/_generated/api";
-import type { SkillInsights } from "~/components/skill-chart-shared";
+import { api } from "@convex/_generated/api";
+import type { SkillInsights } from "@/components/skill-chart-shared";
 
 /**
  * A skill's install count, rank and daily snapshots, loaded in the browser

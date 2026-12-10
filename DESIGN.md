@@ -19,55 +19,55 @@ colors:
   info: "oklch(0.45 0.2 250)"
 typography:
   hero:
-    fontFamily: "var(--font-sans), openRunde Fallback, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontFamily: "var(--font-sans), Allo fallback, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
     fontSize: "clamp(2.5rem, 3.9vw, 3.5rem)"
     fontWeight: 600
     lineHeight: 0.95
-    letterSpacing: "-0.03em"
+    letterSpacing: "normal"
   display:
-    fontFamily: "var(--font-sans), openRunde Fallback, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontFamily: "var(--font-sans), Allo fallback, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
     fontSize: "clamp(1.875rem, 2.8vw, 2.5rem)"
     fontWeight: 600
     lineHeight: 1
-    letterSpacing: "-0.025em"
+    letterSpacing: "normal"
   display-sm:
-    fontFamily: "var(--font-sans), openRunde Fallback, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontFamily: "var(--font-sans), Allo fallback, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
     fontSize: "clamp(1.75rem, 2.4vw, 2.125rem)"
     fontWeight: 600
     lineHeight: 1.1
-    letterSpacing: "-0.02em"
+    letterSpacing: "normal"
   headline:
-    fontFamily: "var(--font-sans), openRunde Fallback, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontFamily: "var(--font-sans), Allo fallback, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
     fontSize: "1.875rem"
     fontWeight: 600
     lineHeight: 1.1
-    letterSpacing: "-0.02em"
+    letterSpacing: "normal"
   title:
-    fontFamily: "var(--font-sans), openRunde Fallback, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontFamily: "var(--font-sans), Allo fallback, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
     fontSize: "1.125rem"
     fontWeight: 600
     lineHeight: 1.3
   body:
-    fontFamily: "var(--font-sans), openRunde Fallback, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontFamily: "var(--font-sans), Allo fallback, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.6
   control:
-    fontFamily: "var(--font-sans), openRunde Fallback, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontFamily: "var(--font-sans), Allo fallback, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 500
   section:
-    fontFamily: "var(--font-sans), openRunde Fallback, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontFamily: "var(--font-sans), Allo fallback, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 600
     letterSpacing: "normal"
   label:
-    fontFamily: "var(--font-sans), openRunde Fallback, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontFamily: "var(--font-sans), Allo fallback, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 500
     letterSpacing: "normal"
   micro:
-    fontFamily: "var(--font-sans), openRunde Fallback, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontFamily: "var(--font-sans), Allo fallback, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
     fontSize: "0.6875rem"
     fontWeight: 500
     letterSpacing: "normal"
@@ -138,7 +138,7 @@ This system explicitly rejects: generic SaaS landing pages with gradient hero bl
 - Near-monochrome neutral field, one blue accent used as a rare signal.
 - Violet-tinted neutrals (`hue 270`, `chroma 0.004`), never pure gray.
 - Eight-step tonal + shadow elevation system, equal light/dark themes.
-- One family, Open Runde, across every text role — the display end is built from size and tracking, not from a second face.
+- One family, Allo, across every text role — the display end is built from size and weight, not from a second face.
 - Fast, tactile interactions: 100ms transitions, a 0.98 active-press scale.
 
 ## 2. Colors
@@ -181,38 +181,39 @@ Six tokens. Three are set per theme — `--chrome`, `--chrome-foreground`, and t
 
 ## 3. Typography
 
-**Text Font:** Open Runde, as `--font-sans`, carrying every text role from micro label to hero. A rounded cut of Inter, so it is warmer than a neutral grotesque without being soft, and it holds up at the 11px floor because Inter's x-height is doing the work. It isn't on Google Fonts, so `app/layout.tsx` loads it through `next/font/local`, which also measures the file for a size-adjusted fallback rather than looking it up in a metrics table it isn't in.
+**Text Font:** Allo, as `--font-sans`, carrying every text role from micro label to hero. A rounded, friendly sans with an optical-size axis, so it sets small text a little looser and large text tighter by itself. It replaced Open Runde on Dec 8 2026, and its metrics match Open Runde's (x-height 54.6% of the em against 54.5%, cap height 72.8%), so the ramp below renders at the same sizes it did before the swap.
 
-The stack behind it is `openRunde Fallback, system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif`. `openRunde Fallback` is generated by `next/font` — it measures these exact files and emits a metric-matched Arial, which is what holds the layout still until the woff2 lands, and it re-derives itself whenever the files change. Nothing about it is hand-written, deliberately.
+It is self-hosted as one variable file, `src/fonts/allo-latin.woff2`, declared with plain `@font-face` in `src/fonts.css` and preloaded by `src/routes/__root.tsx`. `scripts/build-allo.py` cuts it from the `allo-font` package: Latin only, weights 400 to 700, optical size kept. Read its header before changing an axis.
 
-**Do not try to put Inter in front of it.** Two attempts were made and both were reverted, so the reasoning is worth keeping. The premise is correct and appealing: Open Runde is Inter with rounded corners and nothing else changed dimensionally (upm 2816, x-height 1536, cap 2048 in both), so a reader's own Inter would be a perfect metric match. It still does not pay, because **a fallback is matched with `local()` and its only value is who already has it installed**. Arial is on effectively every Windows and macOS machine, and Linux fontconfig usually aliases it to metric-compatible Liberation Sans; Inter is a webfont almost nobody installs as a system font. So anything ranked behind the generated face is reached only when the woff2 has not loaded _and_ Arial resolves to nothing. Ranking something ahead of it is worse still: `next/font` always inserts its generated fallback directly after the real family, so the only lever is `adjustFontFallback: false`, which means hand-maintaining four font metrics with nothing to catch them going stale.
+The stack behind it is `Allo fallback, system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif`. `Allo fallback` is generated at build time by fontaine (`vite.config.mts`): Arial with size-adjust and ascent/descent overrides measured from the Allo file, which is what holds the layout still until the woff2 lands.
 
-**Four weights, and that is the whole family.** Open Runde ships static instances and no variable font, so every weight is a separate ~26 KB file that `next/font` preloads on every route, used or not. The app carries 400, 500, 600 and 700, which is 106 KB. `scripts/build-open-runde.py` cuts the files from the upstream release and synthesises the `tnum` the family lacks — read its header before regenerating them, and the note in `app/layout.tsx` before adding a fifth.
+**The fallback is Arial, not a local copy of a similar face.** A fallback is matched with `local()`, and its only value is who already has it installed. Arial is on effectively every Windows and macOS machine, and Linux fontconfig usually aliases it to metric-compatible Liberation Sans. A webfont like Inter is installed as a system font almost nowhere, so putting it in front would only matter when the woff2 has not loaded _and_ the reader happens to have it. This was tried twice under Open Runde (which is Inter with rounded corners) and reverted both times.
 
-700 is carried but **not used by the ramp below**, which tops out at 600. It is there because without it `font-bold` matches 600 and looks almost right, and a stack where a standard utility fails that quietly costs more than 26 KB. It was briefly cut on a 43 KB per-face figure, which turned out to be measuring uncompressed output.
+**One file, four weights.** The app uses 400, 500, 600 and 700, and the one variable file serves all four (133 KB). 700 is carried but **not used by the ramp below**, which tops out at 600. It is there so `font-bold` renders a real bold instead of quietly matching 600.
 
-**It is served at its natural size, and the ramp below now renders about a tenth larger than its nominal numbers.** `font-size` sizes the em box, and how much of that box a face fills is the designer's choice, not a constant: SN Pro filled 49% of it with lowercase, Open Runde fills 54.55%. So the swap made every text call site 11.3% larger and 11.3% wider at an unchanged `text-sm`. **The rem values below did not change; what they produce did.**
+**No manual tracking on headings.** Allo's optical size tightens large text itself, so the site's own heading letter-spacing is zeroed in `src/fonts.css` (the `--text-hero`, `--text-display` and `--text-display-sm` tracking, and `tracking-tight`). With both, headings came out cramped in a side-by-side (Dec 8 2026). The negative values still written in `src/globals.css` are overridden there and do not apply.
 
-This was measured, briefly corrected with a `size-adjust: 89.85%`, and then kept uncorrected on purpose (Sep 2026). Two reasons. The larger, warmer setting is the intended read, and it is the one the face was drawn for. And it raises the floor rather than lowering it: `text-micro` at 11px went from a 5.4px x-height under SN Pro to 6.0px, so the densest labels in the app got _more_ legible, not less. `python scripts/build-open-runde.py <release> --measure` prints the ratios if the family ever moves again.
+**The ramp's numbers are nominal, not optical.** `font-size` sizes the em box, and how much of it a face fills varies by face: SN Pro filled 49% with lowercase, Open Runde and Allo about 54.5%. The move from SN Pro made every call site about 11% larger at an unchanged `text-sm`, and that larger setting was kept on purpose (Sep 2026). Sizing a new step by reading this table and matching a number will land bigger than the table implies. Size it in the browser against the page, as the Page-Fit Rule says.
 
-The live consequence: **the ramp's numbers are now nominal, not optical.** Sizing a new step by reading this table and matching a number will land bigger than the table implies. Size it in the browser against the page, as the Page-Fit Rule already says.
+**Share images use the same faces.** The OG cards (`src/lib/og/`) set Allo and Google Sans Code too, so a card reads like the page it links to. Satori, which draws them, cannot read woff2 or variable fonts, so `scripts/build-og-fonts.py` cuts static TTF instances of both into `src/assets/og/`, with Allo's optical size pinned per weight. The cards carry no manual tracking either, for the same reason as the site.
+
 **Code Font:** Google Sans Code, as `--font-mono` (with `ui-monospace, monospace` fallback). Self-hosted from `src/fonts/` (Latin only, see `src/fonts.css`), with no metric-matched fallback and an explicit stack in `--font-google-sans-code`.
 **There is deliberately no display family.** `--font-display` was removed with the pixel face rather than repointed at the body face, because a family hook resolving to the body face is a no-op that reads as meaningful at every call site. The display ROLE lives in `--text-display` / `--text-display-sm`, which is a stronger marker: it carries the treatment, not just a name.
 
-**Character:** One geometric, technical sans carries the entire interface, and the monospace is reserved for machine strings. The contrast is structural (sans vs. mono) and, within the sans, built from weight and tracking rather than from a third face.
+**Character:** One geometric, technical sans carries the entire interface, and the monospace is reserved for machine strings. The contrast is structural (sans vs. mono) and, within the sans, built from size and weight rather than from a third face.
 
 ### Hierarchy
 
-- **Hero** (`text-hero` — 40 → 56px, weight 600, -0.03em, line-height 0.95): Moment pages only, where the heading IS the content and nothing dense sits under it: `/pricing`, the 404, the route error. Three call sites; if a fourth wants it, check §3's Page-Fit Rule first.
-- **Display** (`text-display` — 30 → 40px, weight 600, -0.025em, line-height 1): An app page's title. Names the surface above dense material — add, official, compare, dashboard, auth.
-- **Display small** (`text-display-sm` — 28 → 34px, weight 600, -0.02em, line-height 1.1): The same job for headings carrying strings we do not control — bundle names, `owner/repo`, empty-state titles. A step lower with more leading because those wrap.
-- **Headline** (Open Runde 600, 1.875rem, -0.02em): Page and section headings.
-- **Title** (Open Runde 600, 1.125rem): Card titles, panel headers.
-- **Section** (Open Runde 600, 0.875rem, `text-foreground`): Named blocks inside a page — the `LabeledSection` heading, sidebar sections, comparison groups. A real heading element, sentence case.
-- **Body** (Open Runde 400, 0.875rem, line-height 1.6): Default UI and prose; cap prose at 65–75ch.
-- **Control** (Open Runde 500, 0.875rem): Anything the reader can click — nav links, buttons, filter triggers, tab and toggle labels. Body's size, one weight step up, because a control has to read as actionable next to the prose it sits in. Documented Sep 2026 after an audit found it on 17 elements across three routes and, checked one by one, **every one was interactive**. It is a real role, not drift; it just had no name. Don't reach for it on static text — that is what made it look like drift.
-- **Field label** (Open Runde 500, 0.75rem, `text-muted-foreground`): What names a column, a `dt`, or a value — table headers, stat cells, metadata. Sentence case, normal tracking.
-- **Micro** (Open Runde 500, `text-micro` / 0.6875rem): Pills and dense chips only. The floor; nothing smaller.
+- **Hero** (`text-hero` — 40 → 56px, weight 600, line-height 0.95): Moment pages only, where the heading IS the content and nothing dense sits under it: `/pricing`, the 404, the route error. Three call sites; if a fourth wants it, check §3's Page-Fit Rule first.
+- **Display** (`text-display` — 30 → 40px, weight 600, line-height 1): An app page's title. Names the surface above dense material — add, official, compare, dashboard, auth.
+- **Display small** (`text-display-sm` — 28 → 34px, weight 600, line-height 1.1): The same job for headings carrying strings we do not control — bundle names, `owner/repo`, empty-state titles. A step lower with more leading because those wrap.
+- **Headline** (Allo 600, 1.875rem): Page and section headings.
+- **Title** (Allo 600, 1.125rem): Card titles, panel headers.
+- **Section** (Allo 600, 0.875rem, `text-foreground`): Named blocks inside a page — the `LabeledSection` heading, sidebar sections, comparison groups. A real heading element, sentence case.
+- **Body** (Allo 400, 0.875rem, line-height 1.6): Default UI and prose; cap prose at 65–75ch.
+- **Control** (Allo 500, 0.875rem): Anything the reader can click — nav links, buttons, filter triggers, tab and toggle labels. Body's size, one weight step up, because a control has to read as actionable next to the prose it sits in. Documented Sep 2026 after an audit found it on 17 elements across three routes and, checked one by one, **every one was interactive**. It is a real role, not drift; it just had no name. Don't reach for it on static text — that is what made it look like drift.
+- **Field label** (Allo 500, 0.75rem, `text-muted-foreground`): What names a column, a `dt`, or a value — table headers, stat cells, metadata. Sentence case, normal tracking.
+- **Micro** (Allo 500, `text-micro` / 0.6875rem): Pills and dense chips only. The floor; nothing smaller.
 
 ### Named Rules
 
@@ -250,7 +251,7 @@ Weight is the separate axis and moved for its own reason: display dropped from
 640 to 600 partly because Open Runde sets more ink at a matched size, and partly
 because it has no instance between 600 and 700 to land on.
 
-**The Built-Display Rule.** A one-family system has to BUILD its display end; scaled-up body text is what makes one look undesigned. Weight climbs to 600 and tracking tightens to -0.03em at hero sizes, because optical tracking runs opposite to size — what reads as open at 14px reads as loose at 64px. Both display steps ship their own size, leading, weight and tracking, so a call site is `text-display` and nothing else. This is not a style preference: the six near-identical arbitrary clamps that preceded the token, all spelling out `font-medium tracking-tight` by hand, are what it replaced. Never hand-roll a hero out of `text-5xl` plus weight and tracking classes.
+**The Built-Display Rule.** A one-family system has to BUILD its display end; scaled-up body text is what makes one look undesigned. Weight climbs to 600, and spacing tightens as size grows, because optical tracking runs opposite to size — what reads as open at 14px reads as loose at 64px. Allo's optical size now does that tightening, so the tokens set no tracking of their own (above). Both display steps ship their own size, leading and weight, so a call site is `text-display` and nothing else. This is not a style preference: the six near-identical arbitrary clamps that preceded the token, all spelling out `font-medium tracking-tight` by hand, are what it replaced. Never hand-roll a hero out of `text-5xl` plus weight and tracking classes.
 
 **The Weight Ladder Rule.** Display 600, headline and title 600, section 600, controls and labels 500, body 400. Weight climbs with size and then stops: the display end separates itself from a headline by size, leading and tracking rather than by out-weighing it. **That flat top is now a choice.** It started as a constraint, because SN Pro's variable axis put display at 640 and the first Open Runde cut shipped no instance above 600. The app now carries 700 (above), and the ramp was left at 600 anyway, because at these sizes the size and tracking steps already separate the roles and 700 read heavier than the surface wants. Moving display to 700 is a live option, not a blocked one.
 

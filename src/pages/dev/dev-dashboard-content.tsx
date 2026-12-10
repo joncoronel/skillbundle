@@ -2,14 +2,14 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { convexQuery } from "@convex-dev/react-query";
 import { useAction } from "convex/react";
-import { api } from "@/convex/_generated/api";
-import type { Id } from "@/convex/_generated/dataModel";
+import { api } from "@convex/_generated/api";
+import type { Id } from "@convex/_generated/dataModel";
 import {
   Card,
   CardHeader,
   CardTitle,
   CardContent,
-} from "~/components/ui/cubby-ui/card";
+} from "@/components/ui/cubby-ui/card";
 import {
   type ColumnDef,
   type PaginationState,
@@ -21,24 +21,24 @@ import {
   DataTableHeader,
   DataTableBody,
   DataTablePagination,
-} from "~/components/ui/cubby-ui/data-table/data-table";
+} from "@/components/ui/cubby-ui/data-table/data-table";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "~/components/ui/cubby-ui/select";
-import { Button } from "~/components/ui/cubby-ui/button";
-import { Badge } from "~/components/ui/cubby-ui/badge";
-import { Skeleton } from "~/components/ui/cubby-ui/skeleton/skeleton";
-import { formatInstalls, isOlderThan, timeAgo } from "~/lib/utils";
-import { toast } from "~/components/ui/cubby-ui/toast/toast";
+} from "@/components/ui/cubby-ui/select";
+import { Button } from "@/components/ui/cubby-ui/button";
+import { Badge } from "@/components/ui/cubby-ui/badge";
+import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
+import { formatInstalls, isOlderThan, timeAgo } from "@/lib/utils";
+import { toast } from "@/components/ui/cubby-ui/toast/toast";
 import {
   Tooltip,
   TooltipTrigger,
   TooltipContent,
-} from "~/components/ui/cubby-ui/tooltip";
+} from "@/components/ui/cubby-ui/tooltip";
 import { SkillsAuthPanel } from "./skills-auth-panel";
 
 // ---------------------------------------------------------------------------

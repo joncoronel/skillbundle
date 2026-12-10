@@ -1,18 +1,18 @@
 import * as React from "react";
 import { Autocomplete as BaseAutocomplete } from "@base-ui/react/autocomplete";
-import { cn } from "~/lib/utils";
+import { cn } from "@/lib/utils";
+import { POPUP_ITEM } from "@/lib/cubby-ui/popup-search";
 import {
   elevatedSurface,
   type SurfaceLevel,
-} from "~/lib/cubby-ui/elevated";
+} from "@/lib/cubby-ui/elevated";
 import {
   ScrollArea,
   type ScrollAreaProps,
-} from "~/components/ui/cubby-ui/scroll-area/scroll-area";
+} from "@/components/ui/cubby-ui/scroll-area/scroll-area";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import ArrowDown01Icon from "@hugeicons/core-free-icons/ArrowDown01Icon";
-import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
+import { Cancel01Icon, ChevronDownIcon } from "@hugeicons/core-free-icons";
 const AutocompleteRoot = BaseAutocomplete.Root;
 
 function AutocompleteInput({
@@ -24,26 +24,29 @@ function AutocompleteInput({
 }: BaseAutocomplete.Input.Props & {
   showTrigger?: boolean;
   showClear?: boolean;
-  variant?: "default" | "elevated";
+  variant?: "default" | "outline";
 }) {
   return (
     <BaseAutocomplete.InputGroup
       data-slot="autocomplete-input-group"
-      className={cn(
-        "relative",
-        "has-data-[slot=autocomplete-clear]:**:data-[slot=autocomplete-input]:pr-7",
-        "has-data-[slot=autocomplete-trigger]:**:data-[slot=autocomplete-input]:pr-7",
-        "has-data-[slot=autocomplete-clear]:has-data-[slot=autocomplete-trigger]:**:data-[slot=autocomplete-input]:pr-13",
-      )}
+      className="relative"
     >
       <BaseAutocomplete.Input
         data-slot="autocomplete-input"
+        data-variant={variant}
         className={cn(
-          "placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground flex h-10 w-full min-w-0 rounded-lg border bg-clip-padding px-3 text-base font-normal disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-60 sm:h-9 md:text-sm",
-          variant === "default" ? "bg-input" : "bg-input-elevated",
+          "placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground flex h-10 w-full min-w-0 rounded-lg border border-transparent px-3 text-base font-normal disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-60 sm:not-pointer-coarse:h-9 sm:not-pointer-coarse:text-sm",
+          // Room for the clear (shown with text) and trigger buttons. Set on
+          // the input, not the group, to keep `:has()` cheap.
+          "[[data-slot=autocomplete-input-group]:has([data-slot=autocomplete-clear])>&]:pr-7",
+          "[[data-slot=autocomplete-input-group]:has([data-slot=autocomplete-trigger])>&]:pr-7",
+          "[[data-slot=autocomplete-input-group]:has([data-slot=autocomplete-clear]):has([data-slot=autocomplete-trigger])>&]:pr-13",
+          variant === "outline"
+            ? "border-(--outline-border) bg-(--outline) bg-clip-padding"
+            : "bg-input",
           "file:text-foreground file:inline-flex file:h-7 file:rounded-md file:border-0 file:bg-transparent file:text-sm file:font-medium",
-          "focus-visible:outline-ring/50 outline-0 outline-offset-0 outline-transparent transition-[outline-width,outline-offset,outline-color] duration-100 ease-out outline-solid focus-visible:outline-2 focus-visible:outline-offset-2",
-          "aria-invalid:outline-destructive/50 aria-invalid:outline-2 aria-invalid:outline-offset-2 aria-invalid:outline-solid",
+          "focus-visible:outline-ring outline-0 -outline-offset-1 outline-transparent transition-[outline-width,outline-color] duration-100 ease-out outline-solid focus-visible:outline-2 focus-visible:-outline-offset-1",
+          "aria-invalid:outline-destructive aria-invalid:outline-2 aria-invalid:-outline-offset-1 aria-invalid:outline-solid",
           className,
         )}
         {...props}
@@ -69,14 +72,14 @@ function AutocompleteTrigger({
       aria-label="Open popup"
       className={cn(
         "inline-flex size-4 cursor-pointer items-center justify-center rounded-md border-none bg-transparent p-0 text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-60",
-        "focus-visible:ring-ring/70 outline-none focus-visible:ring-2",
+        "focus-visible:outline-ring outline-none focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-solid",
         className,
       )}
       {...props}
     >
       {children ?? (
         <HugeiconsIcon
-          icon={ArrowDown01Icon}
+          icon={ChevronDownIcon}
           className="h-4 w-4"
           strokeWidth={2}
         />
@@ -109,7 +112,7 @@ function AutocompleteClear({
       aria-label="Clear selection"
       className={cn(
         "inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded-sm opacity-70 transition-[opacity,scale,transform,translate] hover:opacity-100 disabled:pointer-events-none",
-        "focus-visible:ring-ring/70 duration-100 outline-none focus-visible:ring-2",
+        "focus-visible:outline-ring duration-100 outline-none focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-solid",
         "data-ending-style:translate-x-1 data-ending-style:opacity-0 data-starting-style:translate-x-1 data-starting-style:opacity-0",
         className,
       )}
@@ -367,7 +370,8 @@ function AutocompleteItem({
       ref={ref}
       data-slot="autocomplete-item"
       className={cn(
-        "data-highlighted:text-accent-foreground data-highlighted:bg-surface-hover relative flex cursor-default items-center rounded-md px-2.5 py-2 text-sm outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-60",
+        POPUP_ITEM,
+        "data-highlighted:text-accent-foreground data-highlighted:bg-surface-hover relative flex cursor-default items-center outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-60",
         // Spacing from list edges
         "mx-1 first:mt-1 last:mb-1",
         className,

@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import Page, { metadata } from "~/pages/compare/page";
-import { pageHead } from "~/lib/page-head";
-import { ogImageMeta } from "~/lib/og-meta";
-import { staticPageCacheHeaders } from "~/server/cache-headers";
+import Page, { metadata } from "@/pages/compare/page";
+import { pageHead } from "@/lib/page-head";
+import { ogImageMeta } from "@/lib/og-meta";
+import { staticPageCacheHeaders } from "@/server/cache-headers";
 
 // The page body is src/pages/compare/page.tsx.
 export const Route = createFileRoute("/_main/compare")({

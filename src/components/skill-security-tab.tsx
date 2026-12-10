@@ -1,17 +1,17 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
-import { Button } from "~/components/ui/cubby-ui/button";
-import { Skeleton } from "~/components/ui/cubby-ui/skeleton/skeleton";
-import { SkillSection } from "~/components/skill-section";
-import { SkillTabEmpty } from "~/components/skill-tab-empty";
+import { Button } from "@/components/ui/cubby-ui/button";
+import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
+import { SkillSection } from "@/components/skill-section";
+import { SkillTabEmpty } from "@/components/skill-tab-empty";
 import {
   AuditBadge,
   AuditReportList,
   worstAuditStatus,
-} from "~/components/skill-audit-section";
-import type { loadAudits } from "~/lib/skill-cache";
-import { formatDate } from "~/lib/utils";
-import { externalSkillUrl } from "~/lib/skill-urls";
+} from "@/components/skill-audit-section";
+import type { loadAudits } from "@/lib/skill-cache";
+import { formatDate } from "@/lib/utils";
+import { externalSkillUrl } from "@/lib/skill-urls";
 
 /**
  * The Security tab's body: every provider's verdict, fully visible. It was an

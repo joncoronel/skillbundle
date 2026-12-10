@@ -1,5 +1,5 @@
 import { useId, useMemo, useState, type ReactNode } from "react";
-import Link from "~/components/link";
+import Link from "@/components/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon, PencilEdit02Icon } from "@hugeicons/core-free-icons";
 import {
@@ -7,27 +7,27 @@ import {
   RegisterTally,
   buildRegister,
   type RegisterChange,
-} from "~/components/bundle/bundle-register";
+} from "@/components/bundle/bundle-register";
 import {
   InstallCommands,
   CopyAllCommandsButton,
-} from "~/components/install-commands";
-import { BundleEditChrome } from "~/components/bundle-edit/editable-skill-section";
-import { Button } from "~/components/ui/cubby-ui/button";
+} from "@/components/install-commands";
+import { BundleEditChrome } from "@/components/bundle-edit/editable-skill-section";
+import { Button } from "@/components/ui/cubby-ui/button";
 import {
   Collapsible,
   CollapsibleContent,
-} from "~/components/ui/cubby-ui/collapsible";
+} from "@/components/ui/cubby-ui/collapsible";
 import type {
   BundleEditSession,
   EditableSkill,
-} from "~/hooks/use-bundle-edit-session";
-import { useWellKnownIndexes } from "~/hooks/use-well-known-indexes";
+} from "@/hooks/use-bundle-edit-session";
+import { useWellKnownIndexes } from "@/hooks/use-well-known-indexes";
 import {
   generateInstallCommands,
   uncoveredSkills,
-} from "~/lib/install-commands";
-import { cn } from "~/lib/utils";
+} from "@/lib/install-commands";
+import { cn } from "@/lib/utils";
 
 /**
  * A bundle's skills: heading, install panel, tally and register. Shared by the

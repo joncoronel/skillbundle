@@ -1,43 +1,43 @@
 import { useCallback, useEffect, useState } from "react";
-import Link from "~/components/link";
+import Link from "@/components/link";
 import { useNavigate } from "@tanstack/react-router";
 import { useAction, useConvexAuth } from "convex/react";
 import { ConvexError } from "convex/values";
-import { api } from "@/convex/_generated/api";
-import { parseSkillInput } from "~/lib/parse-skill-input";
-import { convexErrorMessage } from "~/lib/convex-error";
+import { api } from "@convex/_generated/api";
+import { parseSkillInput } from "@/lib/parse-skill-input";
+import { convexErrorMessage } from "@/lib/convex-error";
 import {
   addSkillErrorText,
   aliasRetryNote,
   alreadyInCatalogCopy,
   previewFailureCopy,
   typedSlugOf,
-} from "~/lib/add-skill-copy";
+} from "@/lib/add-skill-copy";
 import {
   busyButtonProps,
   useAddSkillFieldA11y,
-} from "~/hooks/use-add-skill-field-a11y";
+} from "@/hooks/use-add-skill-field-a11y";
 import {
   useAddSkillFlow,
   type AddSkillOutcome,
   type Candidate,
   type PreviewOkOf,
   type ReportHelpers,
-} from "~/hooks/use-add-skill-flow";
-import { skillHref } from "~/lib/skill-urls";
-import { signInUrl } from "~/components/auth/shared";
-import { Button } from "~/components/ui/cubby-ui/button";
-import { Input } from "~/components/ui/cubby-ui/input";
-import { Label } from "~/components/ui/cubby-ui/label";
+} from "@/hooks/use-add-skill-flow";
+import { skillHref } from "@/lib/skill-urls";
+import { signInUrl } from "@/components/auth/shared";
+import { Button } from "@/components/ui/cubby-ui/button";
+import { Input } from "@/components/ui/cubby-ui/input";
+import { Label } from "@/components/ui/cubby-ui/label";
 import {
   Card,
   CardHeader,
   CardTitle,
   CardContent,
-} from "~/components/ui/cubby-ui/card";
-import { UpgradeBanner } from "~/components/upgrade-banner";
-import { SlugSwapNote } from "~/components/add-skill/slug-swap-note";
-import { EntryPreview } from "~/components/add-skill/entry-preview";
+} from "@/components/ui/cubby-ui/card";
+import { UpgradeBanner } from "@/components/upgrade-banner";
+import { SlugSwapNote } from "@/components/add-skill/slug-swap-note";
+import { EntryPreview } from "@/components/add-skill/entry-preview";
 
 // Derived from the server's return validator so the client can't drift from
 // what the action actually sends (the review's finding on hand-declared
@@ -70,7 +70,7 @@ export function AddSkillFlow({
   initialInput = "",
   autoFocus,
   onPendingChange,
-  variant = "default",
+  framed = true,
 }: {
   initialInput?: string;
   autoFocus?: boolean;
@@ -79,15 +79,11 @@ export function AddSkillFlow({
   // the insert and spend a quota slot with the confirmation thrown away.
   onPendingChange?: (pending: boolean) => void;
   /**
-   * The Input variant for the substrate this flow is mounted on, passed through
-   * verbatim. `default` paints an opaque `bg-input` (= `surface-3`), which is
-   * right on the page but indistinguishable from the dialog: `DialogContent`
-   * sits at `surface-5`, and in LIGHT mode `surface-3` and `surface-5` are both
-   * pure white, so the field there had nothing but its hairline. (In dark they
-   * differ, 0.264 vs 0.321, which is why the collapse only showed in one
-   * theme.) `elevated` is the translucent variant that exists for this case.
+   * Whether the flow draws its own inset frame (the home page's composer
+   * language: a muted gutter with the field and the preview lifted inside it).
+   * The page mounts it framed; the dialog mounts it bare on its own muted body.
    */
-  variant?: "default" | "elevated";
+  framed?: boolean;
 }) {
   const navigate = useNavigate();
   const { isAuthenticated, isLoading: authLoading } = useConvexAuth();
@@ -312,11 +308,6 @@ export function AddSkillFlow({
     await submit(trimmed);
   }
 
-  // The page mounts the flow inside an inset frame (the home page's composer
-  // language: a muted gutter with the field and the preview lifted inside it),
-  // the dialog mounts it bare on its own muted body. `variant` already names
-  // that substrate for the field; the frame follows it.
-  const framed = variant === "default";
   // One button, two behaviours: signed out it routes to sign-in, signed in it
   // submits. Everything about its size and placement is shared, so it is
   // written once and only the behaviour forks.
@@ -372,7 +363,6 @@ export function AddSkillFlow({
             <Input
               id="add-skill-input"
               type="text"
-              variant={variant}
               // The skills.sh form, not the GitHub one, for length: a valid
               // GitHub deep link needs `/tree/<branch>/` and truncates past
               // its own point on a phone. This one is 39 characters and still

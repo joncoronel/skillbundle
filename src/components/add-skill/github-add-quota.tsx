@@ -1,9 +1,9 @@
-import Link from "~/components/link";
+import Link from "@/components/link";
 import { useConvexAuth } from "convex/react";
 import { useQuery } from "@tanstack/react-query";
 import { convexQuery } from "@convex-dev/react-query";
-import { api } from "@/convex/_generated/api";
-import { cn } from "~/lib/utils";
+import { api } from "@convex/_generated/api";
+import { cn } from "@/lib/utils";
 
 /**
  * The signed-in free user's GitHub-only-add allowance, as a compact meter.

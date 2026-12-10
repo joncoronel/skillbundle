@@ -3,13 +3,13 @@ import { useUser, useReverification } from "@clerk/react";
 import { isReverificationCancelledError } from "@clerk/react/errors";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { GithubIcon } from "@hugeicons/core-free-icons";
-import { Button } from "~/components/ui/cubby-ui/button";
+import { Button } from "@/components/ui/cubby-ui/button";
 import {
   ReverificationProvider,
   useReverificationFlow,
-} from "~/components/auth/reverification-provider";
-import { useMyRepos } from "~/hooks/use-my-repos";
-import { MAX_GITHUB_REPOS } from "~/lib/repo-match";
+} from "@/components/auth/reverification-provider";
+import { useMyRepos } from "@/hooks/use-my-repos";
+import { MAX_GITHUB_REPOS } from "@/lib/repo-match";
 
 // Where GitHub sends the user back after the OAuth consent screen — repo mode
 // on the home page, so they land exactly where they left.

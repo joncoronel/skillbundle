@@ -3,15 +3,15 @@
 import * as React from "react";
 import { Toolbar } from "@base-ui/react/toolbar";
 import { HugeiconsIcon } from "@hugeicons/react";
-import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
+import { Search01Icon } from "@hugeicons/core-free-icons";
 
-import { cn } from "~/lib/utils";
-import { useDataTable } from "~/components/ui/cubby-ui/data-table/data-table-context";
+import { cn } from "@/lib/utils";
+import { useDataTable } from "@/components/ui/cubby-ui/data-table/data-table-context";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-} from "~/components/ui/cubby-ui/input-group";
+} from "@/components/ui/cubby-ui/input-group";
 
 interface DataTableSearchProps extends Omit<
   React.ComponentProps<"input">,
@@ -41,7 +41,7 @@ function DataTableSearch({
       <InputGroupInput
         placeholder={placeholder}
         size={size}
-        value={table.getState().globalFilter ?? ""}
+        value={table.state.globalFilter ?? ""}
         onChange={(e) => table.setGlobalFilter(e.target.value)}
         className={cn("py-0", className)}
         render={<Toolbar.Input />}

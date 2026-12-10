@@ -52,8 +52,8 @@
 
 import { useCallback, useRef, useState } from "react";
 import type { FunctionReference, FunctionReturnType } from "convex/server";
-import type { api } from "@/convex/_generated/api";
-import type { PreviewFailure } from "~/lib/add-skill-copy";
+import type { api } from "@convex/_generated/api";
+import type { PreviewFailure } from "@/lib/add-skill-copy";
 
 /**
  * The three action-result slots below all derive from the PUBLIC actions, even

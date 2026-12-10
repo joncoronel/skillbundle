@@ -10,8 +10,8 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "~/components/ui/cubby-ui/tooltip";
-import { cn, formatInstalls } from "~/lib/utils";
+} from "@/components/ui/cubby-ui/tooltip";
+import { cn, formatInstalls } from "@/lib/utils";
 
 // ---------------------------------------------------------------------------
 // Row hint — the one hover tooltip for anything in a skill row
@@ -38,7 +38,7 @@ export function RowHint({
   return (
     <Tooltip>
       <TooltipTrigger render={children} />
-      <TooltipContent variant="chrome" className="max-w-56 leading-snug">
+      <TooltipContent variant="inverse" className="max-w-56 leading-snug">
         {hint}
       </TooltipContent>
     </Tooltip>

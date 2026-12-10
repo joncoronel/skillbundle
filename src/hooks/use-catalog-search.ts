@@ -11,8 +11,8 @@ import {
   type SkillHit,
   type SkillSearchResult,
   type SkillSort,
-} from "~/lib/search/typesense";
-import { SEARCH_RESULT_CACHE } from "~/hooks/use-debounced-query-value";
+} from "@/lib/search/typesense";
+import { SEARCH_RESULT_CACHE } from "@/hooks/use-debounced-query-value";
 
 const PER_PAGE = 30;
 

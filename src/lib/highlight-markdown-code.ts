@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import type { BundledLanguage } from "shiki/langs";
-import { highlight } from "~/components/ui/cubby-ui/code-block/lib/shiki-shared";
+import { highlight } from "@/components/ui/cubby-ui/code-block/lib/shiki-shared";
 
 export type PreHighlightedCode = Record<string, ReactElement>;
 

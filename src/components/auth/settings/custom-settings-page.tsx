@@ -11,10 +11,10 @@ import {
   TabsTrigger,
   TabsPanels,
   TabsContent,
-} from "~/components/ui/cubby-ui/tabs";
-import { settingsTabParser, type SettingsTabValue } from "~/lib/search-params";
-import { cn } from "~/lib/utils";
-import { ReverificationProvider } from "~/components/auth/reverification-provider";
+} from "@/components/ui/cubby-ui/tabs";
+import { settingsTabParser, type SettingsTabValue } from "@/lib/search-params";
+import { cn } from "@/lib/utils";
+import { ReverificationProvider } from "@/components/auth/reverification-provider";
 import { ProfileTab } from "./profile-tab";
 import { SecurityTab, type BackendSession } from "./security-tab";
 import { BillingTab } from "./billing-tab";

@@ -1,4 +1,4 @@
-import { cn } from "~/lib/utils";
+import { cn } from "@/lib/utils";
 
 /**
  * The SkillBundle logo mark (icon only). Native aspect ratio is 69.7 × 44, so

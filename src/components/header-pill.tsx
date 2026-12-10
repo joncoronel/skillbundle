@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "~/components/link";
+import Link from "@/components/link";
 import { useLocation } from "@tanstack/react-router";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon, Menu01Icon } from "@hugeicons/core-free-icons";
-import { LogoMark } from "~/components/brand-mark";
-import { ActiveNavLinks, NAV_ITEMS } from "~/components/header-nav";
-import { HeaderAuthClient } from "~/components/header-auth-client";
-import { ThemeSwitcher } from "~/components/theme-switcher";
-import { cn } from "~/lib/utils";
+import { LogoMark } from "@/components/brand-mark";
+import { ActiveNavLinks, NAV_ITEMS } from "@/components/header-nav";
+import { HeaderAuthClient } from "@/components/header-auth-client";
+import { ThemeSwitcher } from "@/components/theme-switcher";
+import { cn } from "@/lib/utils";
 
 /**
  * A FLUSH surface — no drop shadow in either theme. `--chrome-shadow` is the

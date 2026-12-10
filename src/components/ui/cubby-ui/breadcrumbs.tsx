@@ -4,10 +4,12 @@ import * as React from "react";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { HugeiconsIcon } from "@hugeicons/react";
-import ArrowRight01Icon from "@hugeicons/core-free-icons/ArrowRight01Icon";
-import MoreHorizontalIcon from "@hugeicons/core-free-icons/MoreHorizontalIcon";
+import {
+  ChevronRightIcon,
+  MoreHorizontalIcon,
+} from "@hugeicons/core-free-icons";
 
-import { cn } from "~/lib/utils";
+import { cn } from "@/lib/utils";
 
 type BreadcrumbVariant = "default" | "surface";
 type BreadcrumbSize = "sm" | "md" | "lg";
@@ -80,7 +82,7 @@ function BreadcrumbLink({ className, render, ...props }: BreadcrumbLinkProps) {
     "data-slot": "breadcrumb-link",
     className: cn(
       "rounded-sm transition-colors duration-200 hover:text-foreground",
-      "outline-solid outline-2 outline-offset-2 outline-transparent focus-visible:outline-ring/50",
+      "outline-solid outline-2 -outline-offset-1 outline-transparent focus-visible:outline-ring",
       // surface variant — padded hit area so links sit inside the track.
       "group-data-[variant=surface]:px-1.5 group-data-[variant=surface]:py-0.5",
       className,
@@ -134,7 +136,7 @@ function BreadcrumbSeparator({
       {...props}
     >
       {children ?? separator ?? (
-        <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} />
+        <HugeiconsIcon icon={ChevronRightIcon} strokeWidth={2} />
       )}
     </li>
   );

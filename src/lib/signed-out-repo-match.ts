@@ -1,15 +1,15 @@
 import "@tanstack/react-start/server-only";
-import { fetchAction } from "~/lib/convex-server";
+import { fetchAction } from "@/lib/convex-server";
 import { ConvexError } from "convex/values";
-import { api } from "@/convex/_generated/api";
-import type { AnalyzeRepoResult } from "@/convex/recommendations";
+import { api } from "@convex/_generated/api";
+import type { AnalyzeRepoResult } from "@convex/recommendations";
 import {
   extractRepoSlug,
   SIGNED_OUT_CODES,
   SIGNED_OUT_UNAVAILABLE,
   type SignedOutCode,
-} from "~/lib/repo-match";
-import { visitorKey } from "~/lib/visitor-key";
+} from "@/lib/repo-match";
+import { visitorKey } from "@/lib/visitor-key";
 
 /**
  * Signed-out repo matching, after the bot check: validate the URL, hash the

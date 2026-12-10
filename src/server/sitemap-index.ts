@@ -1,5 +1,5 @@
-import { SITEMAP_FILES } from "~/lib/sitemap-entries";
-import { sitemapFileUrl } from "~/lib/sitemap-files";
+import { SITEMAP_FILES } from "@/lib/sitemap-entries";
+import { sitemapFileUrl } from "@/lib/sitemap-files";
 
 /**
  * The sitemap index. Lists the files served at `/sitemap-<id>.xml`

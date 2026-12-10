@@ -1,7 +1,7 @@
 import * as React from "react";
 import { ScrollArea as BaseScrollArea } from "@base-ui/react/scroll-area";
 
-import { cn } from "~/lib/utils";
+import { cn } from "@/lib/utils";
 
 import "./scroll-area.css";
 
@@ -80,6 +80,17 @@ type ScrollAreaProps = BaseScrollArea.Root.Props & {
   contentClassName?: string;
 };
 
+// Root props with no plain-div meaning, dropped on the `nativeScroll` path.
+const NATIVE_DROPPED_PROPS = [
+  "render",
+  "overflowEdgeThreshold",
+  "style",
+  "onScroll",
+  "onScrollCapture",
+  "onWheel",
+  "onWheelCapture",
+] as const;
+
 function ScrollArea({
   className,
   children,
@@ -118,9 +129,17 @@ function ScrollArea({
     // Base UI className can be a function; NativeScrollArea only accepts string.
     const nativeClassName =
       typeof className === "string" ? className : undefined;
+    // Everything else is a plain div prop and passes through (data attributes,
+    // aria, `tabIndex`, handlers), except the Base UI-only ones: `render`,
+    // `overflowEdgeThreshold`, a state-function `style`, and the scroll/wheel
+    // handlers NativeScrollArea doesn't take.
+    const divProps: Record<string, unknown> = { ...props };
+    for (const key of NATIVE_DROPPED_PROPS) delete divProps[key];
     return (
       <NativeScrollArea
+        {...(divProps as React.ComponentProps<typeof NativeScrollArea>)}
         ref={viewportRef}
+        style={typeof props.style === "function" ? undefined : props.style}
         className={nativeClassName}
         viewportClassName={viewportClassName}
         fadeEdges={fadeEdges}
@@ -147,7 +166,7 @@ function ScrollArea({
         data-slot="scroll-area-viewport"
         className={cn(
           "h-full rounded-[inherit]",
-          "focus-visible:outline-ring/50 outline-0 outline-offset-0 outline-transparent transition-[outline-width,outline-offset,outline-color] duration-100 ease-out outline-solid focus-visible:outline-2 focus-visible:outline-offset-2",
+          "focus-visible:outline-ring outline-0 -outline-offset-1 outline-transparent transition-[outline-width,outline-color] duration-100 ease-out outline-solid focus-visible:outline-2 focus-visible:-outline-offset-1",
           hasFade && "[--scroll-fade-size:min(12%,2.5rem)]",
           fade.top &&
             "mask-t-from-[calc(100%-min(var(--scroll-fade-size),var(--scroll-area-overflow-y-start,0px)))]",
@@ -238,7 +257,7 @@ function ScrollBar({
     >
       <BaseScrollArea.Thumb
         data-slot="scroll-area-thumb"
-        className="bg-scrollbar/50 hover:bg-scrollbar relative flex-1 rounded-full"
+        className="bg-scrollbar/50 hover:bg-scrollbar data-scrolling:bg-scrollbar relative flex-1 rounded-full transition-colors"
       />
     </BaseScrollArea.Scrollbar>
   );
@@ -317,7 +336,7 @@ function NativeScrollArea({
       data-native-scroll
       className={cn(
         "size-full min-h-0 overflow-auto rounded-[inherit]",
-        "focus-visible:outline-ring/50 outline-0 outline-offset-0 outline-transparent transition-[outline-width,outline-offset,outline-color] duration-100 ease-out outline-solid focus-visible:outline-2 focus-visible:outline-offset-2",
+        "focus-visible:outline-ring outline-0 -outline-offset-1 outline-transparent transition-[outline-width,outline-color] duration-100 ease-out outline-solid focus-visible:outline-2 focus-visible:-outline-offset-1",
         hasFade && "[--scroll-fade-size:min(12%,2.5rem)]",
         // Mask amounts come from CSS variables driven by scroll-driven
         // animations where supported, and from a static fallback otherwise.

@@ -4,7 +4,7 @@ import {
   SkillLayout,
   SkillLayoutPending,
   skillLayoutHeaders,
-} from "~/lib/skill-routes";
+} from "@/lib/skill-routes";
 
 // A GitHub skill page. Source is `org/repo`.
 // Everything else lives in src/lib/skill-routes.tsx, shared by both trees.

@@ -1,5 +1,5 @@
-import { SITE_URL } from "~/lib/site-url";
-import { OG_CONTENT_TYPE, OG_SIZE } from "~/lib/og/theme";
+import { SITE_URL } from "@/lib/site-url";
+import { OG_CONTENT_TYPE, OG_SIZE } from "@/lib/og/theme";
 
 /**
  * The tags for a page's OG card: `og:image` with its alt, type and size, and

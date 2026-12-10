@@ -7,7 +7,7 @@ import {
   ViewOffSlashIcon,
 } from "@hugeicons/core-free-icons";
 
-import type { Condition, GroupKey } from "~/lib/monitoring/conditions";
+import type { Condition, GroupKey } from "@/lib/monitoring/conditions";
 
 /**
  * How each condition presents: glyph, the words that carry it, and its hue.

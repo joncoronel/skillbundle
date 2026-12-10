@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { track } from "~/lib/analytics";
+import { track } from "@/lib/analytics";
 
 /**
  * Reports that an error boundary rendered. A rate signal, not error monitoring:

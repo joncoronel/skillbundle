@@ -9,8 +9,8 @@ import { ThemeProvider } from "next-themes";
 import {
   ToastProvider,
   AnchoredToastProvider,
-} from "~/components/ui/cubby-ui/toast/toast";
-import { TooltipProvider } from "~/components/ui/cubby-ui/tooltip";
+} from "@/components/ui/cubby-ui/toast/toast";
+import { TooltipProvider } from "@/components/ui/cubby-ui/tooltip";
 import { AuthStateSync } from "./lib/auth-gates";
 // Starts analytics (screen views) on every page; see the module.
 import "./lib/openpanel";

@@ -4,7 +4,7 @@ import {
   SkillLayout,
   SkillLayoutPending,
   skillLayoutHeaders,
-} from "~/lib/skill-routes";
+} from "@/lib/skill-routes";
 
 // A well-known skill page. Source is the site's domain.
 // Everything else lives in src/lib/skill-routes.tsx, shared by both trees.

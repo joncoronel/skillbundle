@@ -4,7 +4,7 @@ import {
   RefreshIcon,
   ViewOffSlashIcon,
 } from "@hugeicons/core-free-icons";
-import { SignalIcon, type SignalTone } from "~/components/skill-badges";
+import { SignalIcon, type SignalTone } from "@/components/skill-badges";
 
 export type SkillStatus = "delisted" | "fetch-error" | "updated" | null;
 

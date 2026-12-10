@@ -5,13 +5,13 @@ import {
   homeParamUrlKeys,
   type HomeParams,
   type CatalogSortValue,
-} from "~/lib/search-params";
+} from "@/lib/search-params";
 import {
   activeNarrowingKeys,
   type FacetCount,
   type FacetScope,
   type SkillFilters,
-} from "~/lib/search/typesense";
+} from "@/lib/search/typesense";
 
 /**
  * The home explorer's shared state: the URL params plus the derivations every

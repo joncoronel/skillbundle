@@ -3,9 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { convexQuery } from "@convex-dev/react-query";
 import { useConvex, useConvexAuth } from "convex/react";
 import { ConvexError } from "convex/values";
-import Link from "~/components/link";
+import Link from "@/components/link";
 import { useNavigate } from "@tanstack/react-router";
-import { convexErrorMessage } from "~/lib/convex-error";
+import { convexErrorMessage } from "@/lib/convex-error";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   ArrowDown01Icon,
@@ -29,37 +29,37 @@ import {
   BOT_REFUSED,
   CHECK_CANCELLED,
   SIGNED_OUT_UNAVAILABLE,
-} from "~/lib/repo-match";
-import { signInUrl } from "~/components/auth/shared";
-import { analyzeRepoSignedOut } from "~/server/signed-out-repo-match";
-import { Button } from "~/components/ui/cubby-ui/button";
-import { Toggle } from "~/components/ui/cubby-ui/toggle";
+} from "@/lib/repo-match";
+import { signInUrl } from "@/components/auth/shared";
+import { analyzeRepoSignedOut } from "@/server/signed-out-repo-match";
+import { Button } from "@/components/ui/cubby-ui/button";
+import { Toggle } from "@/components/ui/cubby-ui/toggle";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "~/components/ui/cubby-ui/select";
-import { api } from "@/convex/_generated/api";
-import type { AnalyzeRepoResult } from "@/convex/recommendations";
+} from "@/components/ui/cubby-ui/select";
+import { api } from "@convex/_generated/api";
+import type { AnalyzeRepoResult } from "@convex/recommendations";
 import {
   rowPositionClassName,
   SelectableSkillRow,
   type SkillData,
-} from "~/components/skill-card";
-import { useExplorerState } from "~/components/explorer-state";
-import { RepoPicker } from "~/components/repo-picker";
-import { useUserPlan } from "~/hooks/use-user-plan";
-import { Skeleton } from "~/components/ui/cubby-ui/skeleton/skeleton";
-import { Crossfade } from "~/components/ui/cubby-ui/crossfade";
+} from "@/components/skill-card";
+import { useExplorerState } from "@/components/explorer-state";
+import { RepoPicker } from "@/components/repo-picker";
+import { useUserPlan } from "@/hooks/use-user-plan";
+import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
+import { Crossfade } from "@/components/ui/cubby-ui/crossfade";
 import {
   Collapsible,
   CollapsibleTrigger,
   CollapsibleContent,
-} from "~/components/ui/cubby-ui/collapsible";
-import { cn } from "~/lib/utils";
-import { track } from "~/lib/analytics";
+} from "@/components/ui/cubby-ui/collapsible";
+import { cn } from "@/lib/utils";
+import { track } from "@/lib/analytics";
 type GroupedRecommendation = AnalyzeRepoResult["recommendations"][number];
 
 // Refusals that signing in fixes (besides ANON_LIMIT, which has its own copy).

@@ -13,9 +13,9 @@
  * folder-derived slug. This reports on the INPUT.
  */
 
-import { parseSkillInput } from "~/lib/parse-skill-input";
-import { addSkillErrorText } from "~/lib/add-skill-copy";
-import { isGitHubSource } from "~/lib/skill-urls";
+import { parseSkillInput } from "@/lib/parse-skill-input";
+import { addSkillErrorText } from "@/lib/add-skill-copy";
+import { isGitHubSource } from "@/lib/skill-urls";
 
 /**
  * One real catalog entry per accepted form, so clicking one and submitting

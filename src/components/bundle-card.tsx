@@ -1,4 +1,4 @@
-import Link from "~/components/link";
+import Link from "@/components/link";
 import {
   Card,
   CardHeader,
@@ -6,15 +6,15 @@ import {
   CardDescription,
   CardFooter,
   CardAction,
-} from "~/components/ui/cubby-ui/card";
-import { Badge } from "~/components/ui/cubby-ui/badge";
+} from "@/components/ui/cubby-ui/card";
+import { Badge } from "@/components/ui/cubby-ui/badge";
 import {
   Avatar,
   AvatarImage,
   AvatarFallback,
-} from "~/components/ui/cubby-ui/avatar";
-import { Skeleton } from "~/components/ui/cubby-ui/skeleton/skeleton";
-import { cn, timeAgo, getInitials } from "~/lib/utils";
+} from "@/components/ui/cubby-ui/avatar";
+import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
+import { cn, timeAgo, getInitials } from "@/lib/utils";
 
 interface BundleCardProps {
   name: string;

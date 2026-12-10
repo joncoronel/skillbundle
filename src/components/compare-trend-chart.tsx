@@ -1,17 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
-import { useHeldFlag } from "~/hooks/use-held-flag";
+import { useHeldFlag } from "@/hooks/use-held-flag";
 import { defineChart, lineY } from "@tanstack/charts";
 import { scaleUtc } from "d3-scale";
 import { scaleLinear } from "@tanstack/charts/scales/linear";
 import { RendererChart } from "@tanstack/charts/react/tooltip";
-import { cn } from "~/lib/utils";
-import { solidSurface } from "~/lib/cubby-ui/elevated";
+import { cn } from "@/lib/utils";
+import { solidSurface } from "@/lib/cubby-ui/elevated";
 import {
   CHART_REVEAL_CLASS,
   INITIAL_WIDTH,
   chartHostProps,
   useMeasuredHost,
-} from "~/components/charts/chart";
+} from "@/components/charts/chart";
 import {
   AXIS_TICK_LABELS,
   calendarTicks,
@@ -19,26 +19,26 @@ import {
   datePillOffset,
   X_AXIS_LABEL_MARGIN_WITH_Y_AXIS,
   X_AXIS_LABEL_PADDING_WITH_Y_AXIS,
-} from "~/components/charts/chart-theme";
+} from "@/components/charts/chart-theme";
 import {
   ChartHoverOverlay,
   useChartHoverOverlay,
-} from "~/components/charts/chart-hover-overlay";
-import { focusCrosshair } from "~/components/charts/focus-crosshair";
-import { CHART_TOOLTIP } from "~/components/charts/chart-tooltip";
+} from "@/components/charts/chart-hover-overlay";
+import { focusCrosshair } from "@/components/charts/focus-crosshair";
+import { CHART_TOOLTIP } from "@/components/charts/chart-tooltip";
 import {
   ChartTooltipPanel,
   tooltipRows,
-} from "~/components/charts/chart-tooltip-panel";
-import { CHART_CURVE, HOVER_DIM } from "~/components/charts/series-state";
-import { RANGE_TWEEN } from "~/components/charts/chart-motion";
-import { fadeEdgesGradient, fadeEdgesId } from "~/components/charts/fade-edges";
+} from "@/components/charts/chart-tooltip-panel";
+import { CHART_CURVE, HOVER_DIM } from "@/components/charts/series-state";
+import { RANGE_TWEEN } from "@/components/charts/chart-motion";
+import { fadeEdgesGradient, fadeEdgesId } from "@/components/charts/fade-edges";
 import {
   STRIP_HEIGHT,
   RangeBrush,
   RangeControl,
   useDayRange,
-} from "~/components/skill-install-range";
+} from "@/components/skill-install-range";
 import {
   compactCount,
   dayLabel,
@@ -49,7 +49,7 @@ import {
   seriesSummary,
   toDate,
   type SkillInsights,
-} from "~/components/skill-chart-shared";
+} from "@/components/skill-chart-shared";
 
 // One categorical color per compared skill, anchored on the brand accent. The
 // compare page maps each column to its index here so the column header dot,

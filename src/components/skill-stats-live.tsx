@@ -1,10 +1,10 @@
-import { Skeleton } from "~/components/ui/cubby-ui/skeleton/skeleton";
-import { SkillTabEmpty } from "~/components/skill-tab-empty";
-import { InstallChart } from "~/components/skill-install-chart";
-import { InstallSparklineGhost } from "~/components/skill-install-sparkline";
-import { MIN_POINTS, intFmt, weekGain } from "~/components/skill-chart-shared";
-import { formatInstalls } from "~/lib/utils";
-import { useLiveInsights } from "~/hooks/use-live-insights";
+import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
+import { SkillTabEmpty } from "@/components/skill-tab-empty";
+import { InstallChart } from "@/components/skill-install-chart";
+import { InstallSparklineGhost } from "@/components/skill-install-sparkline";
+import { MIN_POINTS, intFmt, weekGain } from "@/components/skill-chart-shared";
+import { formatInstalls } from "@/lib/utils";
+import { useLiveInsights } from "@/hooks/use-live-insights";
 
 /**
  * The Stats tab's figures and chart, loaded in the browser

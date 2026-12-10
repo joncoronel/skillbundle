@@ -1,5 +1,5 @@
-import type { PageMeta } from "~/lib/page-head";
-import { CustomSettingsPage } from "~/components/auth/settings/custom-settings-page";
+import type { PageMeta } from "@/lib/page-head";
+import { CustomSettingsPage } from "@/components/auth/settings/custom-settings-page";
 
 // The page is the same for everyone: the route's `beforeLoad` sends signed-out
 // visitors to sign-in (src/lib/auth-gates.tsx), and all tab content is

@@ -3,9 +3,9 @@ import {
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from "~/components/ui/cubby-ui/accordion";
-import { FREE_WATCHED_SKILLS, PLANS, yearlySavingsPercent } from "~/lib/plans";
-import { FREE_MONTHLY_REPOS } from "~/lib/repo-match";
+} from "@/components/ui/cubby-ui/accordion";
+import { FREE_WATCHED_SKILLS, PLANS, yearlySavingsPercent } from "@/lib/plans";
+import { FREE_MONTHLY_REPOS } from "@/lib/repo-match";
 
 const savings = yearlySavingsPercent(PLANS.pro);
 

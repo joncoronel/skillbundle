@@ -279,8 +279,8 @@ Two POST server functions run per request, never cached:
   to this site's origin) before calling Clerk's API, and revoke checks the
   session belongs to the caller.
 
-Components import both directly (`~/server/signed-out-repo-match`,
-`~/server/settings-actions`).
+Components import both directly (`@/server/signed-out-repo-match`,
+`@/server/settings-actions`).
 
 The site has no `/api/skills-token`. The Vercel OIDC relay for the skills.sh
 sync has to run on Vercel, so it is its own one-function Vercel project,
@@ -1055,7 +1055,8 @@ Things that bite:
 
 ## 16. How the code is organised
 
-Two path aliases: `~/` is `src/`, `@/` is the repo root.
+Two path aliases: `@/` is `src/`, `@convex/` is `convex/` (AGENTS.md
+"Path aliases" says why `@/` must stay `src/`).
 
 - **`src/routes/`** holds TanStack Router's file routes: loaders, `head()`,
   `headers()`, `pendingComponent`.

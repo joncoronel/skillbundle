@@ -1,39 +1,39 @@
-import Link from "~/components/link";
+import Link from "@/components/link";
 import type { CSSProperties } from "react";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { GitCompareIcon } from "@hugeicons/core-free-icons";
-import { Button } from "~/components/ui/cubby-ui/button";
+import { Button } from "@/components/ui/cubby-ui/button";
 import {
   InstallCommandBlock,
   InstallCommandBlockSkeleton,
   InstallCommandUnavailable,
-} from "~/components/install-command-block";
-import { Skeleton } from "~/components/ui/cubby-ui/skeleton/skeleton";
-import type { PreHighlightedCode } from "~/lib/highlight-markdown-code";
-import { compareHref } from "~/lib/compare";
-import { cn, formatDate } from "~/lib/utils";
-import { extractOutline, normalizeOutline } from "~/lib/markdown-outline";
-import { RECORD_SURFACE } from "~/components/skill-record";
-import { SkillSidebar, SkillSidebarShell } from "~/components/skill-sidebar";
-import { SkillSection } from "~/components/skill-section";
+} from "@/components/install-command-block";
+import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
+import type { PreHighlightedCode } from "@/lib/highlight-markdown-code";
+import { compareHref } from "@/lib/compare";
+import { cn, formatDate } from "@/lib/utils";
+import { extractOutline, normalizeOutline } from "@/lib/markdown-outline";
+import { RECORD_SURFACE } from "@/components/skill-record";
+import { SkillSidebar, SkillSidebarShell } from "@/components/skill-sidebar";
+import { SkillSection } from "@/components/skill-section";
 import {
   SkillSectionNavSkeleton,
   type SectionNavItem,
-} from "~/components/skill-section-nav";
-import { SkillDocument, SkillDocumentMeta } from "~/components/skill-document";
-import { BundleToggleButton } from "~/components/bundle-toggle-button";
-import { skillHref } from "~/lib/skill-urls";
-import { isCategoryKey } from "@/convex/lib/categories";
-import type { UncoveredReason } from "~/lib/install-commands";
-import { JsonLd } from "~/components/json-ld";
-import { skillBreadcrumbLd, skillLd } from "~/lib/structured-data";
-import { RecordInstallsSkeleton } from "~/components/skill-record";
-import { copyCount } from "~/lib/skill-copies";
+} from "@/components/skill-section-nav";
+import { SkillDocument, SkillDocumentMeta } from "@/components/skill-document";
+import { BundleToggleButton } from "@/components/bundle-toggle-button";
+import { skillHref } from "@/lib/skill-urls";
+import { isCategoryKey } from "@convex/lib/categories";
+import type { UncoveredReason } from "@/lib/install-commands";
+import { JsonLd } from "@/components/json-ld";
+import { skillBreadcrumbLd, skillLd } from "@/lib/structured-data";
+import { RecordInstallsSkeleton } from "@/components/skill-record";
+import { copyCount } from "@/lib/skill-copies";
 import type {
   loadAudits,
   loadSkill,
   loadSkillRelations,
-} from "~/lib/skill-cache";
+} from "@/lib/skill-cache";
 
 /**
  * The two-column geometry, as variables because the masthead's right padding

@@ -1,7 +1,7 @@
 import "@tanstack/react-start/server-only";
-import { fetchQuery } from "~/lib/convex-server";
-import { api } from "@/convex/_generated/api";
-import { SKILL_VERSION_LIMIT } from "~/lib/skill-copies";
+import { fetchQuery } from "@/lib/convex-server";
+import { api } from "@convex/_generated/api";
+import { SKILL_VERSION_LIMIT } from "@/lib/skill-copies";
 
 /**
  * The server-side reads behind every skill page (Overview and tabs), called by

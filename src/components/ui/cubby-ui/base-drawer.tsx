@@ -7,35 +7,39 @@ import { mergeProps } from "@base-ui/react/merge-props";
 import { Radio as RadioPrimitive } from "@base-ui/react/radio";
 import { RadioGroup as RadioGroupPrimitive } from "@base-ui/react/radio-group";
 import { useRender } from "@base-ui/react/use-render";
-import { cn } from "~/lib/utils";
-import { Button } from "~/components/ui/cubby-ui/button";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/cubby-ui/button";
 import {
   INNER_EDGE_FROM_ATTACH_SIDE,
   elevatedSurface,
   flushSurface,
   type SurfaceLevel,
-} from "~/lib/cubby-ui/elevated";
-import { ScrollArea } from "~/components/ui/cubby-ui/scroll-area/scroll-area";
+} from "@/lib/cubby-ui/elevated";
+import { ScrollArea } from "@/components/ui/cubby-ui/scroll-area/scroll-area";
 import {
   SwitchVisual,
   type SwitchVisualProps,
-} from "~/components/ui/cubby-ui/switch/switch";
+} from "@/components/ui/cubby-ui/switch/switch";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import ArrowRight01Icon from "@hugeicons/core-free-icons/ArrowRight01Icon";
-import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
-import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
+import {
+  Cancel01Icon,
+  CheckIcon,
+  ChevronRightIcon,
+} from "@hugeicons/core-free-icons";
 
-// The tick draws itself in on check. `pathLength` restates the path as 1 unit
+// The check draws itself in. `pathLength` restates the path as 1 unit
 // long, so the dash values are fractions of the stroke and survive a HugeIcons
 // reshape. Deriving the icon array is the only way to reach the path.
-const tickIcon = Tick02Icon.map(([tag, attrs]) => [
+const checkIcon = CheckIcon.map(([tag, attrs]) => [
   tag,
   { ...attrs, pathLength: 1 },
-]) as typeof Tick02Icon;
+]) as typeof CheckIcon;
 
 const checkmarkClasses =
-  "[&_path]:ease-out-expo [&_path]:transition-[stroke-dashoffset] [&_path]:duration-150 [&_path]:[stroke-dasharray:1] in-data-checked:[&_path]:[stroke-dashoffset:0] in-data-unchecked:[&_path]:[stroke-dashoffset:1] motion-reduce:[&_path]:transition-none";
+  "[&_path]:ease-out-expo [&_path]:transition-[stroke-dashoffset] [&_path]:duration-150 [&_path]:[stroke-dasharray:1] in-data-checked:[&_path]:[stroke-dashoffset:0] in-data-unchecked:[&_path]:[stroke-dashoffset:1] motion-reduce:[&_path]:transition-none" +
+  // Fade the unchecked mark out to hide the round-cap dot an undrawn dash leaves.
+  " transition-opacity duration-150 ease-out in-data-unchecked:opacity-0 motion-reduce:transition-none";
 
 type DrawerPosition = "right" | "left" | "top" | "bottom";
 
@@ -103,7 +107,9 @@ function BaseDrawerIndent({
       data-slot="base-drawer-indent"
       className={cn(
         "transition-[transform,border-radius] duration-400 ease-[cubic-bezier(.32,.72,0,1)]",
-        "data-active:scale-[0.94] data-active:overflow-hidden data-active:rounded-lg",
+        // The page recedes behind an open drawer; with reduced motion it
+        // stays put and the backdrop alone marks the drawer.
+        "data-active:overflow-hidden motion-safe:data-active:scale-[0.94] motion-safe:data-active:rounded-lg",
         className,
       )}
       {...props}
@@ -157,7 +163,7 @@ function BaseDrawerBackdrop({
   return (
     <DrawerPrimitive.Backdrop
       className={cn(
-        "fixed inset-0 z-50 bg-black/40 opacity-[calc(1-var(--drawer-swipe-progress))] backdrop-blur-sm transition-opacity duration-300 data-ending-style:opacity-0 data-ending-style:duration-[calc(var(--drawer-swipe-strength)*300ms)] data-starting-style:opacity-0 data-swiping:duration-0 supports-[-webkit-touch-callout:none]:absolute",
+        "fixed inset-0 z-50 min-h-dvh bg-black/40 opacity-[calc(1-var(--drawer-swipe-progress))] backdrop-blur-sm transition-opacity duration-300 data-ending-style:opacity-0 data-ending-style:duration-[calc(var(--drawer-swipe-strength)*300ms)] data-starting-style:opacity-0 data-swiping:duration-0 supports-[-webkit-touch-callout:none]:absolute",
         className,
       )}
       data-slot="base-drawer-backdrop"
@@ -179,6 +185,10 @@ function BaseDrawerViewport({
     <DrawerPrimitive.Viewport
       className={cn(
         "fixed inset-0 z-50 [--bleed:3rem] [--inset:0px]",
+        // Android Chrome: env(safe-area-inset-bottom) on a fixed element brings
+        // back its gesture-bar chin, and removing it leaves the layout viewport
+        // stuck at the URL-bar-shown height. Only read the inset on iOS.
+        "[--safe-bottom:0px] supports-[-webkit-touch-callout:none]:[--safe-bottom:env(safe-area-inset-bottom,0px)]",
         "touch-none",
         position === "bottom" && "grid grid-rows-[1fr_auto] pt-12",
         position === "top" && "grid grid-rows-[auto_1fr] pb-12",
@@ -218,7 +228,7 @@ function BaseDrawerPopup({
   const { position: contextPosition } = React.useContext(DrawerContext);
   const position = positionProp ?? contextPosition;
 
-  return (
+  const portal = (
     <BaseDrawerPortal>
       <BaseDrawerBackdrop />
       <BaseDrawerViewport position={position} variant={variant}>
@@ -256,11 +266,11 @@ function BaseDrawerPopup({
                 "row-start-2",
                 // Transform
                 "transform-[translateY(calc(var(--drawer-snap-point-offset)+var(--drawer-swipe-movement-y)))]",
-                "data-starting-style:transform-[translateY(calc(100%+env(safe-area-inset-bottom,0px)+var(--inset)))]",
-                "data-ending-style:transform-[translateY(calc(100%+env(safe-area-inset-bottom,0px)+var(--inset)))]",
+                "data-starting-style:transform-[translateY(calc(100%+var(--safe-bottom)+var(--inset)))]",
+                "data-ending-style:transform-[translateY(calc(100%+var(--safe-bottom)+var(--inset)))]",
                 // Dynamic bleed: adjusts for snap points automatically
                 "-mb-[max(0px,calc(var(--drawer-snap-point-offset,0px)+clamp(0,1,var(--drawer-snap-point-offset,0px)/1px)*var(--drawer-swipe-movement-y,0px)))]",
-                "pb-[max(0px,calc(env(safe-area-inset-bottom,0px)+var(--drawer-snap-point-offset,0px)+clamp(0,1,var(--drawer-snap-point-offset,0px)/1px)*var(--drawer-swipe-movement-y,0px)))]",
+                "pb-[max(0px,calc(var(--safe-bottom)+var(--drawer-snap-point-offset,0px)+clamp(0,1,var(--drawer-snap-point-offset,0px)/1px)*var(--drawer-swipe-movement-y,0px)))]",
                 "data-ending-style:mb-0 data-starting-style:mb-0",
                 "data-ending-style:pb-0 data-starting-style:pb-0",
                 // Transition includes margin/padding for snap changes but not enter/exit
@@ -349,6 +359,16 @@ function BaseDrawerPopup({
       </BaseDrawerViewport>
     </BaseDrawerPortal>
   );
+
+  // Bottom sheets scroll focused fields clear of the software keyboard and
+  // expose --drawer-keyboard-inset while it's open.
+  if (position !== "bottom") return portal;
+
+  return (
+    <DrawerPrimitive.VirtualKeyboardProvider>
+      {portal}
+    </DrawerPrimitive.VirtualKeyboardProvider>
+  );
 }
 
 function BaseDrawerHeader({
@@ -387,12 +407,19 @@ function BaseDrawerFooter({
 }) {
   const defaultProps = {
     className: cn(
-      "mt-auto flex flex-col-reverse gap-2 px-6 pb-[env(safe-area-inset-bottom,0px)] sm:flex-row sm:justify-end",
+      "mt-auto flex flex-col-reverse gap-2 px-6 sm:flex-row sm:justify-end",
+      // Bottom inset under the footer content. While a field in the footer has
+      // the software keyboard open, it becomes the keyboard inset: the
+      // (auto-height) popup grows so the footer sits above the keyboard, and
+      // the panel scrolls once the popup hits max height.
+      "[--footer-bottom:var(--safe-bottom,0px)]",
+      "focus-within:[--footer-bottom:max(var(--safe-bottom,0px),var(--drawer-keyboard-inset,0px))]",
+      "transition-[padding] duration-260 ease-[cubic-bezier(.32,.72,0,1)] motion-reduce:transition-none",
       !allowSelection && "cursor-default",
       variant === "default" &&
-        "in-[[data-slot=base-drawer-popup]:has([data-slot=base-drawer-panel])]:pt-3 pt-4 pb-[calc(env(safe-area-inset-bottom,0px)+1.5rem)]",
+        "in-[[data-slot=base-drawer-popup]:has([data-slot=base-drawer-panel])]:pt-3 pt-4 pb-[calc(var(--footer-bottom)+1.5rem)]",
       variant === "inset" &&
-        "border-t bg-muted pt-4 pb-[calc(env(safe-area-inset-bottom,0px)+1rem)]",
+        "border-t bg-muted pt-4 pb-[calc(var(--footer-bottom)+1rem)]",
       className,
     ),
     "data-slot": "base-drawer-footer",
@@ -532,7 +559,7 @@ function BaseDrawerMenuItem({
 }) {
   const defaultProps = {
     className: cn(
-      "flex min-h-9 w-full cursor-default select-none items-center gap-2 rounded-sm px-2 py-1 text-base text-foreground outline-none focus-visible:outline-ring/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid hover:bg-surface-hover hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-60 data-[variant=destructive]:text-destructive-foreground sm:min-h-8 sm:text-sm [&>svg:not([class*='opacity-'])]:opacity-80 [&>svg:not([class*='size-'])]:size-4.5 sm:[&>svg:not([class*='size-'])]:size-4 [&>svg]:pointer-events-none [&>svg]:-mx-0.5 [&>svg]:shrink-0",
+      "flex min-h-9 w-full cursor-default select-none items-center gap-2 rounded-sm px-2 py-1 text-base text-foreground outline-none focus-visible:outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid hover:bg-surface-hover hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-60 data-[variant=destructive]:text-destructive-foreground sm:not-pointer-coarse:min-h-8 sm:text-sm [&>svg:not([class*='opacity-'])]:opacity-80 [&>svg:not([class*='size-'])]:size-4.5 sm:not-pointer-coarse:[&>svg:not([class*='size-'])]:size-4 [&>svg]:pointer-events-none [&>svg]:-mx-0.5 [&>svg]:shrink-0",
       className,
     ),
     "data-slot": "base-drawer-menu-item",
@@ -610,7 +637,7 @@ function BaseDrawerMenuTrigger({
   return (
     <BaseDrawerTrigger
       className={cn(
-        "text-foreground hover:bg-surface-hover hover:text-accent-foreground focus-visible:outline-ring/50 flex min-h-9 w-full cursor-default items-center gap-2 rounded-sm px-2 py-1 text-base outline-none select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid sm:min-h-8 sm:text-sm [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4",
+        "text-foreground hover:bg-surface-hover hover:text-accent-foreground focus-visible:outline-ring flex min-h-9 w-full cursor-default items-center gap-2 rounded-sm px-2 py-1 text-base outline-none select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid sm:text-sm sm:not-pointer-coarse:min-h-8 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4.5 sm:not-pointer-coarse:[&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       data-slot="base-drawer-menu-trigger"
@@ -618,7 +645,7 @@ function BaseDrawerMenuTrigger({
     >
       {children}
       <HugeiconsIcon
-        icon={ArrowRight01Icon}
+        icon={ChevronRightIcon}
         className="ms-auto -me-0.5 opacity-80"
         strokeWidth={2}
       />
@@ -657,14 +684,14 @@ function BaseDrawerMenuCheckboxItem({
     <CheckboxPrimitive.Root
       checked={checked}
       className={cn(
-        "text-foreground hover:bg-surface-hover hover:text-accent-foreground focus-visible:outline-ring/50 grid min-h-9 w-full cursor-default items-center gap-2 rounded-sm px-2 py-1 text-base outline-none select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid data-disabled:pointer-events-none data-disabled:opacity-60 sm:min-h-8 sm:text-sm [&_svg]:pointer-events-none [&_svg]:-mx-0.5 [&_svg]:shrink-0 [&_svg:not([class*='opacity-'])]:opacity-80 [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4",
+        "text-foreground hover:bg-surface-hover hover:text-accent-foreground focus-visible:outline-ring grid min-h-9 w-full cursor-default items-center gap-2 rounded-sm px-2 py-1 text-base outline-none select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid data-disabled:pointer-events-none data-disabled:opacity-60 sm:text-sm sm:not-pointer-coarse:min-h-8 [&_svg]:pointer-events-none [&_svg]:-mx-0.5 [&_svg]:shrink-0 [&_svg:not([class*='opacity-'])]:opacity-80 [&_svg:not([class*='size-'])]:size-4.5 sm:not-pointer-coarse:[&_svg:not([class*='size-'])]:size-4",
         // `group/switch` lets a switch indicator pick up the row's press
         // state, so the whole row behaves as the control rather than just the
         // switch. Named, so an unrelated `.group` on an ancestor cannot.
         "group/switch",
         indicator === "switch"
           ? "grid-cols-[1fr_auto] gap-4 pe-1.5"
-          : "grid-cols-[1fr_1.125rem] pe-2 sm:grid-cols-[1fr_1rem]",
+          : "grid-cols-[1fr_1.125rem] pe-2 sm:not-pointer-coarse:grid-cols-[1fr_1rem]",
         className,
       )}
       data-slot="base-drawer-menu-checkbox-item"
@@ -686,7 +713,7 @@ function BaseDrawerMenuCheckboxItem({
           // Touch-sized on mobile, matching the taller drawer rows; drops to
           // the same 14px thumb the desktop menus use (`size="xs"`) from `sm`
           // up. Responsive sizing can't come from the cva variant.
-          className="col-start-2 sm:[--thumb-size:--spacing(3.5)]"
+          className="col-start-2 sm:not-pointer-coarse:[--thumb-size:--spacing(3.5)]"
           // Checkbox.Indicator does not inject aria-hidden the way the menu
           // primitives do, and this span sits inside the row's accessible name.
           aria-hidden
@@ -699,9 +726,12 @@ function BaseDrawerMenuCheckboxItem({
           keepMounted
         >
           <HugeiconsIcon
-            icon={tickIcon}
+            icon={checkIcon}
             strokeWidth={2.5}
-            className={cn("size-4.5 sm:size-4", checkmarkClasses)}
+            className={cn(
+              "size-4.5 sm:not-pointer-coarse:size-4",
+              checkmarkClasses,
+            )}
           />
         </CheckboxPrimitive.Indicator>
       )}
@@ -736,8 +766,8 @@ function BaseDrawerMenuRadioItem({
   return (
     <RadioPrimitive.Root
       className={cn(
-        "text-foreground hover:bg-surface-hover hover:text-accent-foreground focus-visible:outline-ring/50 grid min-h-9 w-full cursor-default items-center gap-2 rounded-sm px-2 py-1 text-base outline-none select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid data-disabled:pointer-events-none data-disabled:opacity-60 sm:min-h-8 sm:text-sm [&_svg]:pointer-events-none [&_svg]:-mx-0.5 [&_svg]:shrink-0 [&_svg:not([class*='opacity-'])]:opacity-80 [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4",
-        "grid-cols-[1fr_1.125rem] items-center pe-2 sm:grid-cols-[1fr_1rem]",
+        "text-foreground hover:bg-surface-hover hover:text-accent-foreground focus-visible:outline-ring grid min-h-9 w-full cursor-default items-center gap-2 rounded-sm px-2 py-1 text-base outline-none select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid data-disabled:pointer-events-none data-disabled:opacity-60 sm:text-sm sm:not-pointer-coarse:min-h-8 [&_svg]:pointer-events-none [&_svg]:-mx-0.5 [&_svg]:shrink-0 [&_svg:not([class*='opacity-'])]:opacity-80 [&_svg:not([class*='size-'])]:size-4.5 sm:not-pointer-coarse:[&_svg:not([class*='size-'])]:size-4",
+        "grid-cols-[1fr_1.125rem] items-center pe-2 sm:not-pointer-coarse:grid-cols-[1fr_1rem]",
         className,
       )}
       data-slot="base-drawer-menu-radio-item"
@@ -756,9 +786,12 @@ function BaseDrawerMenuRadioItem({
         keepMounted
       >
         <HugeiconsIcon
-          icon={tickIcon}
+          icon={checkIcon}
           strokeWidth={2.5}
-          className={cn("size-4.5 sm:size-4", checkmarkClasses)}
+          className={cn(
+            "size-4.5 sm:not-pointer-coarse:size-4",
+            checkmarkClasses,
+          )}
         />
       </RadioPrimitive.Indicator>
     </RadioPrimitive.Root>

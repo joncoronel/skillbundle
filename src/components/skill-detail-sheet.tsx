@@ -1,10 +1,10 @@
 import { createContext, lazy, Suspense, use, useMemo } from "react";
 import { ClientOnly } from "@tanstack/react-router";
-import Link from "~/components/link";
+import Link from "@/components/link";
 import { useQuery } from "@tanstack/react-query";
 import { convexQuery } from "@convex-dev/react-query";
-import { LabeledSection } from "~/components/labeled-section";
-import { api } from "@/convex/_generated/api";
+import { LabeledSection } from "@/components/labeled-section";
+import { api } from "@convex/_generated/api";
 import {
   Sheet,
   SheetContent,
@@ -14,7 +14,7 @@ import {
   SheetTitle,
   SheetDescription,
   createSheetHandle,
-} from "~/components/ui/cubby-ui/sheet";
+} from "@/components/ui/cubby-ui/sheet";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   ArrowRight01Icon,
@@ -24,26 +24,26 @@ import {
   MinusSignIcon,
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
-import { Button, buttonVariants } from "~/components/ui/cubby-ui/button";
-import { Skeleton } from "~/components/ui/cubby-ui/skeleton/skeleton";
-import { toast } from "~/components/ui/cubby-ui/toast/toast";
-import { useCopyToClipboard } from "~/components/ui/cubby-ui/copy-button/hooks/use-copy-to-clipboard";
-import { useBundleActions, useIsSkillSelected } from "~/lib/bundle-selection";
-import { buildSkillInstallCommand } from "~/lib/install-commands";
-import { useWellKnownIndexes } from "~/hooks/use-well-known-indexes";
-import { compareHref } from "~/lib/compare";
-import { formatInstalls } from "~/lib/utils";
-import type { SkillData } from "~/components/skill-card";
-import { OfficialBadge } from "~/components/skill-badges";
-import { SkillAuditSection } from "~/components/skill-audit-section";
-import { skillHref } from "~/lib/skill-urls";
+import { Button, buttonVariants } from "@/components/ui/cubby-ui/button";
+import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
+import { toast } from "@/components/ui/cubby-ui/toast/toast";
+import { useCopyToClipboard } from "@/components/ui/cubby-ui/copy-button/hooks/use-copy-to-clipboard";
+import { useBundleActions, useIsSkillSelected } from "@/lib/bundle-selection";
+import { buildSkillInstallCommand } from "@/lib/install-commands";
+import { useWellKnownIndexes } from "@/hooks/use-well-known-indexes";
+import { compareHref } from "@/lib/compare";
+import { formatInstalls } from "@/lib/utils";
+import type { SkillData } from "@/components/skill-card";
+import { OfficialBadge } from "@/components/skill-badges";
+import { SkillAuditSection } from "@/components/skill-audit-section";
+import { skillHref } from "@/lib/skill-urls";
 
 // Streamdown + shiki are heavy and only render after the user opens a sheet,
 // so keep them out of the discovery list's initial JS payload, and off the
 // server: a sheet opened from the URL shows the skeleton in the server render
 // (<ClientOnly>) and loads the renderer in the browser.
 const MarkdownContent = lazy(() =>
-  import("~/components/markdown-content").then((m) => ({
+  import("@/components/markdown-content").then((m) => ({
     default: m.MarkdownContent,
   })),
 );

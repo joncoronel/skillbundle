@@ -1,4 +1,4 @@
-import type { PageMeta } from "~/lib/page-head";
+import type { PageMeta } from "@/lib/page-head";
 
 // The home page's <head> (src/routes/_main/index.tsx renders the page).
 

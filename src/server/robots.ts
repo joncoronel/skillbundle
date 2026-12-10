@@ -1,5 +1,5 @@
-import { SITE_URL } from "~/lib/site-url";
-import { SKILL_TAB_IDS } from "~/lib/skill-urls";
+import { SITE_URL } from "@/lib/site-url";
+import { SKILL_TAB_IDS } from "@/lib/skill-urls";
 
 /** Every non-Overview skill tab, derived so a new tab is blocked on arrival. */
 const SKILL_TAB_SEGMENTS = SKILL_TAB_IDS.filter((tab) => tab !== "overview");

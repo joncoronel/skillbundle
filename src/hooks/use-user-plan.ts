@@ -1,8 +1,8 @@
 import { useConvexAuth } from "convex/react";
 import { useQuery } from "@tanstack/react-query";
 import { convexQuery } from "@convex-dev/react-query";
-import { api } from "@/convex/_generated/api";
-import type { Plan } from "~/lib/plans";
+import { api } from "@convex/_generated/api";
+import type { Plan } from "@/lib/plans";
 
 export function useUserPlan() {
   const { isAuthenticated, isLoading: authLoading } = useConvexAuth();

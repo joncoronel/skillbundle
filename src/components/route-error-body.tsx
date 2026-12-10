@@ -1,7 +1,7 @@
 import { useState } from "react";
-import Link from "~/components/link";
-import { Button } from "~/components/ui/cubby-ui/button";
-import { useErrorReport } from "~/hooks/use-error-report";
+import Link from "@/components/link";
+import { Button } from "@/components/ui/cubby-ui/button";
+import { useErrorReport } from "@/hooks/use-error-report";
 
 /** Stable ref callback — see the note on the element below. */
 function focusOnMount(node: HTMLElement | null) {

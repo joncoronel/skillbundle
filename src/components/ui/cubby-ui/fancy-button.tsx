@@ -3,13 +3,13 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { Button as BaseButton } from "@base-ui/react/button";
-import { cn } from "~/lib/utils";
+import { cn } from "@/lib/utils";
 
 // Intentionally non-themeable: hardcoded OKLCH values because this renders as
 // a dark glossy button in both light AND dark — it can't map to --neutral,
 // which inverts to near-white in dark mode.
 const fancyButtonVariants = cva(
-  "relative inline-flex cursor-pointer items-center justify-center whitespace-nowrap text-sm font-medium transition-[color,background-color,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to,transform,scale,opacity,outline-width,outline-offset,outline-color]  outline-0 outline-offset-0 outline-transparent  disabled:pointer-events-none disabled:opacity-60 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 rounded-lg active:scale-[0.98] focus-visible:outline-ring/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid",
+  "relative inline-flex cursor-pointer items-center justify-center whitespace-nowrap text-sm font-medium transition-[color,background-color,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to,transform,scale,opacity,outline-width,outline-color]  outline-0 -outline-offset-1 outline-transparent  disabled:pointer-events-none disabled:opacity-60 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 rounded-lg motion-safe:active:scale-[0.98] focus-visible:outline-ring focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-solid",
   {
     variants: {
       variant: {
@@ -19,14 +19,14 @@ const fancyButtonVariants = cva(
           "shadow-[inset_0_1px_1px_oklch(1_0_0_/_0.4),0_1px_2px_0_oklch(0.1_0_0_/_0.07),inset_0_-0.5px_1px_oklch(0_0_0_/_0.1)] dark:shadow-[inset_0_1px_1px_oklch(1_0_0_/_0.2),0_1px_2px_0_oklch(0.1_0_0_/_0.07),inset_0_-1px_1px_oklch(0_0_0_/_0.1)] text-white ring-1 hover:opacity-90",
       },
       size: {
-        default: "h-10 sm:h-9 px-3 py-2 gap-1",
-        xs: "h-8 sm:h-7 px-2 py-1.5 gap-0.5 text-xs rounded-md",
-        sm: "h-9 sm:h-8  px-2 py-1.5 gap-0.5",
-        lg: "h-11 sm:h-10  px-3.5 py-2.5 gap-1",
-        icon: "size-10 sm:size-9",
-        icon_xs: "size-8 sm:size-7 rounded-md",
-        icon_sm: "size-9 sm:size-8",
-        icon_lg: "size-11 sm:size-10",
+        default: "h-10 sm:not-pointer-coarse:h-9 px-3 py-2 gap-1",
+        xs: "h-8 sm:not-pointer-coarse:h-7 px-2 py-1.5 gap-0.5 text-xs rounded-md",
+        sm: "h-9 sm:not-pointer-coarse:h-8  px-2 py-1.5 gap-0.5",
+        lg: "h-11 sm:not-pointer-coarse:h-10  px-3.5 py-2.5 gap-1",
+        icon: "size-10 sm:not-pointer-coarse:size-9",
+        icon_xs: "size-8 sm:not-pointer-coarse:size-7 rounded-md",
+        icon_sm: "size-9 sm:not-pointer-coarse:size-8",
+        icon_lg: "size-11 sm:not-pointer-coarse:size-10",
       },
     },
     defaultVariants: {
@@ -39,16 +39,16 @@ const fancyButtonVariants = cva(
 type FancyButtonProps = BaseButton.Props &
   VariantProps<typeof fancyButtonVariants> & {
     color?: string;
-    leadingIcon?: React.ReactNode;
-    trailingIcon?: React.ReactNode;
+    leftSection?: React.ReactNode;
+    rightSection?: React.ReactNode;
   };
 
 export const FancyButton = ({
   children,
   size,
   color,
-  leadingIcon,
-  trailingIcon,
+  leftSection,
+  rightSection,
   className,
   style,
   ...props
@@ -72,9 +72,9 @@ export const FancyButton = ({
 
   const buttonContent = (
     <>
-      {leadingIcon}
+      {leftSection}
       <span className="px-1">{children}</span>
-      {trailingIcon}
+      {rightSection}
     </>
   );
 

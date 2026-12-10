@@ -1,42 +1,35 @@
 import "@tanstack/react-start/server-only";
-import regularUrl from "@/assets/og/OpenRunde-Regular.otf?inline";
-import mediumUrl from "@/assets/og/OpenRunde-Medium.otf?inline";
-import semiboldUrl from "@/assets/og/OpenRunde-Semibold.otf?inline";
-import boldUrl from "@/assets/og/OpenRunde-Bold.otf?inline";
-import monoUrl from "@/assets/og/GeistMono-Regular.ttf?inline";
+import regularUrl from "@/assets/og/Allo-Regular.ttf?inline";
+import mediumUrl from "@/assets/og/Allo-Medium.ttf?inline";
+import semiboldUrl from "@/assets/og/Allo-Semibold.ttf?inline";
+import boldUrl from "@/assets/og/Allo-Bold.ttf?inline";
+import monoUrl from "@/assets/og/GoogleSansCode-Regular.ttf?inline";
 
 /**
- * Fonts for `ImageResponse`. Satori needs the raw font bytes (ttf/otf/woff —
- * NOT woff2), so the brand faces are committed uncompressed under `assets/og/`:
- *   - Open Runde (400/500/600/700) — body + headings, the app's own sans.
- *   - Geist Mono (400) — machine strings.
+ * Fonts for `ImageResponse`: the site's own two faces, so a card reads like
+ * the page it links to.
+ *   - Allo (400/500/600/700): body and headings.
+ *   - Google Sans Code (400): machine strings.
  *
- * The sans is the app's face. It could not be while the app ran on SN Pro,
- * which is vendored only as a VARIABLE woff2; Open Runde ships static
- * instances, so `scripts/build-open-runde.py` cuts these straight from the
- * upstream release. Regenerate them with that script, not by hand.
+ * Satori needs raw font bytes (ttf/otf/woff, NOT woff2) and can't use variable
+ * fonts, and the site's files are both variable woff2. So
+ * `scripts/build-og-fonts.py` cuts static ttf instances of the same faces into
+ * src/assets/og/. Regenerate them with that script, not by hand. Its header
+ * explains the optical size each Allo weight is pinned to.
  *
  * 700 is here although no reader downloads it: these bytes are used
  * server-side only, so the weight costs a card nothing. Satori has no
  * font-matching fallback: a weight it cannot find is substituted, not
  * synthesised, so every weight a template names has to be in this array.
  *
- * The card sizes in `templates.tsx` carried over from Geist untouched. Geist
- * and Open Runde measured within 2% on x-height and equal on average advance
- * at the swap, but Geist is deleted, so that is history rather than something
- * you can re-derive here. What holds the cards now is `Title`: it is
+ * What keeps long names inside the card is `Title` in `templates.tsx`: it is
  * `nowrap` + `overflow: hidden` + `textOverflow: ellipsis`, so a name too wide
  * for the 1056px content box ellipsizes instead of clipping. Re-check by
- * rendering a long id, not by trusting the numbers above.
- *
- * The mono half stays on Geist Mono. The app's Google Sans Code is a woff2
- * (src/fonts/), which Satori can't read, so matching it here needs a ttf or
- * otf these files do not have.
+ * rendering a long id after any font change.
  *
  * A Worker has no disk, so the files are bundled into it as base64
  * (`?inline`) and decoded on the first OG render of an isolate, not at
- * startup, so other requests don't pay for it. (Until Dec 2026 this file read
- * them from disk for Next, and a Vite plugin swapped in a bundled copy.)
+ * startup, so other requests don't pay for it.
  */
 type OgFont = {
   name: string;
@@ -57,32 +50,22 @@ let fonts: OgFont[] | undefined;
 
 export function loadOgFonts(): Promise<OgFont[]> {
   fonts ??= [
+    { name: "Allo", data: decode(regularUrl), weight: 400, style: "normal" },
+    { name: "Allo", data: decode(mediumUrl), weight: 500, style: "normal" },
+    { name: "Allo", data: decode(semiboldUrl), weight: 600, style: "normal" },
+    { name: "Allo", data: decode(boldUrl), weight: 700, style: "normal" },
     {
-      name: "Open Runde",
-      data: decode(regularUrl),
+      name: "Google Sans Code",
+      data: decode(monoUrl),
       weight: 400,
       style: "normal",
     },
-    {
-      name: "Open Runde",
-      data: decode(mediumUrl),
-      weight: 500,
-      style: "normal",
-    },
-    {
-      name: "Open Runde",
-      data: decode(semiboldUrl),
-      weight: 600,
-      style: "normal",
-    },
-    { name: "Open Runde", data: decode(boldUrl), weight: 700, style: "normal" },
-    { name: "Geist Mono", data: decode(monoUrl), weight: 400, style: "normal" },
   ];
   return Promise.resolve(fonts);
 }
 
 /** Font family stacks for use in inline styles. */
 export const FONT = {
-  sans: "Open Runde",
-  mono: "Geist Mono",
+  sans: "Allo",
+  mono: "Google Sans Code",
 } as const;

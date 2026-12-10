@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { useAnimatedHeight } from "~/hooks/cubby-ui/use-animated-height";
-import { cn } from "~/lib/utils";
+import { useAnimatedHeight } from "@/hooks/cubby-ui/use-animated-height";
+import { cn } from "@/lib/utils";
 
 const CROSSFADE_BASE = cn(
   "transition-[opacity,filter,translate,display] duration-240 ease-[cubic-bezier(0.32,0.72,0,1)] transition-discrete",

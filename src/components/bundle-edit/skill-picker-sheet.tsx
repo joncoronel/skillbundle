@@ -7,7 +7,7 @@ import {
   SheetHeader,
   SheetTitle,
   SheetDescription,
-} from "~/components/ui/cubby-ui/sheet";
+} from "@/components/ui/cubby-ui/sheet";
 import {
   PickerPopularResults,
   PickerProvider,
@@ -15,10 +15,10 @@ import {
   SkillSearchField,
   type PickerSkill,
   type SkillPickerCopy,
-} from "~/components/skill-picker";
-import { useSkillPickerSearch } from "~/hooks/use-skill-picker-search";
-import { cn } from "~/lib/utils";
-import { MAX_BUNDLE_SKILLS } from "~/lib/bundle-limits";
+} from "@/components/skill-picker";
+import { useSkillPickerSearch } from "@/hooks/use-skill-picker-search";
+import { cn } from "@/lib/utils";
+import { MAX_BUNDLE_SKILLS } from "@/lib/bundle-limits";
 
 // Show the cap status line once the staged count is within this many slots
 // of the cap. Picked so the user gets a heads-up before adds start failing,

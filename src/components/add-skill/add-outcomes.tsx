@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { GitHubAddQuota } from "~/components/add-skill/github-add-quota";
+import { GitHubAddQuota } from "@/components/add-skill/github-add-quota";
 
 /**
  * The three answers a submit can come back with, one line each.

@@ -1,4 +1,4 @@
-import type { BackendSession } from "~/components/auth/settings/sessions-tab";
+import type { BackendSession } from "@/components/auth/settings/sessions-tab";
 import { getSessionsFn, revokeSessionFn } from "./settings";
 
 // The settings page's two calls, as the settings components

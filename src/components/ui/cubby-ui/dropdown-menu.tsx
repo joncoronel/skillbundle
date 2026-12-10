@@ -3,35 +3,53 @@
 import * as React from "react";
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { HugeiconsIcon } from "@hugeicons/react";
-import ArrowRight01Icon from "@hugeicons/core-free-icons/ArrowRight01Icon";
-import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
+import {
+  Cancel01Icon,
+  CheckIcon,
+  ChevronRightIcon,
+  Search01Icon,
+} from "@hugeicons/core-free-icons";
 
-import { cn } from "~/lib/utils";
+import { cn } from "@/lib/utils";
 import {
   solidSurface,
   type SurfaceLevel,
-} from "~/lib/cubby-ui/elevated";
+} from "@/lib/cubby-ui/elevated";
+import {
+  POPUP_ITEM,
+  POPUP_SEARCH_CLEAR,
+  POPUP_SEARCH_FIELD,
+  POPUP_SEARCH_ICON,
+  POPUP_SEARCH_INPUT,
+  POPUP_SEARCH_MENU_FIELD,
+} from "@/lib/cubby-ui/popup-search";
+import { ScrollArea } from "@/components/ui/cubby-ui/scroll-area/scroll-area";
 import {
   SwitchVisual,
   type SwitchVisualProps,
-} from "~/components/ui/cubby-ui/switch/switch";
+} from "@/components/ui/cubby-ui/switch/switch";
 
 // Shared shell for checkbox and radio items. Padding matches the plain menu
 // item so labels line up across every item type; the indicator lives in a
 // reserved right-hand column so toggling never shifts the label.
-const toggleItemClasses =
-  "group/switch data-highlighted:bg-surface-hover data-highlighted:text-accent-foreground grid cursor-default items-center rounded-md px-2.5 py-1.5 text-sm outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-60 data-inset:pl-8 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
+const toggleItemClasses = [
+  POPUP_ITEM,
+  "group/switch data-highlighted:bg-surface-hover data-highlighted:text-accent-foreground grid cursor-default items-center outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-60 data-inset:pl-8 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+];
 
-// The tick draws itself in on check. `pathLength` restates the path as 1 unit
+// The check draws itself in. `pathLength` restates the path as 1 unit
 // long, so the dash values are fractions of the stroke and survive a HugeIcons
 // reshape. Deriving the icon array is the only way to reach the path.
-const tickIcon = Tick02Icon.map(([tag, attrs]) => [
+const checkIcon = CheckIcon.map(([tag, attrs]) => [
   tag,
   { ...attrs, pathLength: 1 },
-]) as typeof Tick02Icon;
+]) as typeof CheckIcon;
 
 const checkmarkClasses =
-  "[&_path]:ease-out-expo [&_path]:transition-[stroke-dashoffset] [&_path]:duration-150 [&_path]:[stroke-dasharray:1] in-data-checked:[&_path]:[stroke-dashoffset:0] in-data-unchecked:[&_path]:[stroke-dashoffset:1] motion-reduce:[&_path]:transition-none";
+  "[&_path]:ease-out-expo [&_path]:transition-[stroke-dashoffset] [&_path]:duration-150 [&_path]:[stroke-dasharray:1] in-data-checked:[&_path]:[stroke-dashoffset:0] in-data-unchecked:[&_path]:[stroke-dashoffset:1] motion-reduce:[&_path]:transition-none" +
+  // Fully undrawn, the dash leaves a zero-length piece whose round cap shows
+  // as a dot on high-density screens. Fading the unchecked mark out hides it.
+  " transition-opacity duration-150 ease-out in-data-unchecked:opacity-0 motion-reduce:transition-none";
 
 function DropdownMenu<Payload = unknown>({
   ...props
@@ -59,101 +77,146 @@ function DropdownMenuPositioner({
   );
 }
 
+// The level of the nearest menu popup, so a submenu defaults to its parent's.
+const DropdownMenuLevelContext = React.createContext<SurfaceLevel>(3);
+
+function DropdownMenuPopup({
+  className,
+  level = 3,
+  shadowLevel = 3,
+  children,
+  ...props
+}: React.ComponentProps<typeof BaseMenu.Popup> & {
+  /** Surface elevation (1-8) for the popup bg. Bump inside a Dialog or other elevated container. Defaults to 3. */
+  level?: SurfaceLevel;
+  /** Shadow weight (1-8). Defaults to 3 so the menu looks the same at any nesting depth. */
+  shadowLevel?: SurfaceLevel;
+}) {
+  return (
+    <BaseMenu.Popup
+      data-slot="dropdown-menu-popup"
+      data-level={level}
+      className={cn(
+        "text-popover-foreground relative max-h-(--available-height) max-w-(--available-width) min-w-[12rem] overflow-hidden rounded-xl outline-none",
+        solidSurface(level, shadowLevel),
+        "origin-(--transform-origin) transition-[scale,opacity] duration-100 ease-(--ease-out-expo)",
+        "data-starting-style:scale-95 data-starting-style:opacity-0",
+        "data-ending-style:scale-95 data-ending-style:opacity-0",
+        // Own compositor layer while mounted. The scale-in puts each row at a
+        // different sub-pixel offset, which reads as a ripple; promoted, the
+        // rows raster once.
+        "will-change-transform",
+        "motion-reduce:transition-none motion-reduce:will-change-auto",
+        // Only 'trigger-change'. Base UI waits on this transition to unmount, so
+        // suppressing 'dismiss' kills the exit, and 'click' is inferred from
+        // `event.detail === 0`, which every right-click matches.
+        "data-[instant=trigger-change]:transition-none",
+        className,
+      )}
+      {...props}
+    >
+      <DropdownMenuLevelContext.Provider value={level}>
+        {children}
+      </DropdownMenuLevelContext.Provider>
+    </BaseMenu.Popup>
+  );
+}
+
+/**
+ * Crossfades content when a detached trigger swaps what the menu shows. Its
+ * presence also switches Base UI's positioner from `transform` to `top`/`left`
+ * so the popup can grow from the right edge. Leave it out of menus that never
+ * swap content.
+ */
+function DropdownMenuViewport({
+  className,
+  ...props
+}: React.ComponentProps<typeof BaseMenu.Viewport>) {
+  return (
+    <BaseMenu.Viewport
+      data-slot="dropdown-menu-viewport"
+      className={cn(
+        // `h-full` and the cap both matter. At rest --popup-height is `auto`, so
+        // only the cap bounds the viewport and engages overflow-y. Mid-swap it is
+        // a transitioning px value that `h-full` tracks; without it the viewport
+        // snaps to the new content's height and clips the outgoing rows.
+        // No `max-w`: `w-full` inherits the popup's capped width.
+        "relative h-full max-h-(--available-height) w-full overflow-clip p-1 [--viewport-padding:0.25rem]",
+        // A column down to Base UI's content wrapper, so a filterable list shrinks
+        // to fit a short screen. Off during swaps: the animating height would
+        // collapse the new content's separators.
+        "flex flex-col *:data-current:flex *:data-current:flex-col not-data-transitioning:*:data-current:min-h-0",
+        "not-data-transitioning:overflow-y-auto",
+        // Content width only during a swap, so content doesn't re-flow as the popup
+        // morphs. Base UI pins --popup-width to the natural width during the
+        // entrance, which a popup width or dropped padding would contradict.
+        "data-transitioning:**:data-current:w-[calc(var(--popup-width)-2*var(--viewport-padding))]",
+        "**:data-previous:w-[calc(var(--popup-width)-2*var(--viewport-padding))]",
+        // Non-directional crossfade, matching Popover: both halves recede to 0.96
+        // in place and the popup's size morph carries the movement.
+        "**:data-current:scale-100 **:data-current:opacity-100",
+        "**:data-previous:scale-100 **:data-previous:opacity-100",
+        "**:data-current:transition-[scale,opacity] **:data-current:duration-150 **:data-current:ease-[cubic-bezier(0.22,1,0.36,1)]",
+        "**:data-previous:transition-[scale,opacity] **:data-previous:duration-150 **:data-previous:ease-[cubic-bezier(0.22,1,0.36,1)]",
+        "**:data-current:data-starting-style:scale-[0.96] **:data-current:data-starting-style:opacity-0",
+        "**:data-previous:data-ending-style:scale-[0.96] **:data-previous:data-ending-style:opacity-0",
+        // Same guard as the popup's. Targets the content: the viewport has no
+        // transitions and transition-property doesn't inherit.
+        "[[data-instant=trigger-change]_&_[data-current]]:transition-none [[data-instant=trigger-change]_&_[data-previous]]:transition-none",
+        "motion-reduce:**:data-current:transition-none motion-reduce:**:data-previous:transition-none",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
 function DropdownMenuContent({
   className,
+  positionerClassName,
+  viewportClassName,
   children,
   sideOffset = 4,
   align = "center",
   side = "bottom",
-  level = 3,
-  shadowLevel = 3,
   ...props
-}: React.ComponentProps<typeof BaseMenu.Popup> & {
+}: React.ComponentProps<typeof DropdownMenuPopup> & {
+  /** Classes for the positioner (the element Base UI moves into place), merged last. */
+  positionerClassName?: string;
+  /** Classes for the padded box around the items, e.g. `p-0` for a filterable menu. */
+  viewportClassName?: string;
   align?: BaseMenu.Positioner.Props["align"];
   sideOffset?: BaseMenu.Positioner.Props["sideOffset"];
   side?: BaseMenu.Positioner.Props["side"];
-  /** Surface elevation level for the popup bg (1-8). Bump when nesting inside a Dialog or other elevated container. Defaults to 3. */
-  level?: SurfaceLevel;
-  /** Shadow weight (1-8). Pinned to 3 by default so the menu reads the same regardless of nesting depth. */
-  shadowLevel?: SurfaceLevel;
 }) {
   return (
     <DropdownMenuPortal>
       <DropdownMenuPositioner
-        className="z-50 h-(--positioner-height) max-h-(--available-height) w-(--positioner-width) max-w-(--available-width) transition-[top,left,right,bottom,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] data-instant:transition-none motion-reduce:transition-none"
+        className={cn(
+          "z-50 h-(--positioner-height) max-h-(--available-height) w-(--positioner-width) max-w-(--available-width) transition-[top,left,right,bottom,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-instant:transition-none motion-reduce:transition-none",
+          positionerClassName,
+        )}
         sideOffset={sideOffset}
         align={align}
         side={side}
       >
-        <BaseMenu.Popup
+        <DropdownMenuPopup
           data-slot="dropdown-menu-content"
-          data-level={level}
           className={cn(
             // Base UI derives --popup-width by measuring at `width:auto`, so two
             // menus that both sit on this floor morph position and height but not
             // width. That is the accepted trade: menus narrower than 12rem read
             // as cramped, and width is the least visible of the three.
-            "text-popover-foreground relative max-h-(--available-height) max-w-(--available-width) min-w-[12rem] overflow-hidden rounded-xl outline-none",
-            solidSurface(level, shadowLevel),
             "h-(--popup-height,auto) w-(--popup-width,auto)",
-            "origin-(--transform-origin) transition-[width,height,scale,opacity] duration-[150ms,150ms,100ms,100ms] ease-[cubic-bezier(0.22,1,0.36,1),cubic-bezier(0.22,1,0.36,1),var(--ease-out-expo),var(--ease-out-expo)]",
-            "data-starting-style:scale-95 data-starting-style:opacity-0",
-            "data-ending-style:scale-95 data-ending-style:opacity-0",
-            // Own compositor layer while mounted. The scale stretches the popup
-            // downward from an origin just above it, so the top edge moves
-            // ~0.2px and the bottom ~7px; every row lands on a different
-            // sub-pixel offset, which on an evenly spaced stack of identical
-            // text reads as a ripple. Promoted, the rows raster once.
-            "will-change-transform",
-            "motion-reduce:transition-none motion-reduce:will-change-auto",
-            // Only 'trigger-change', which fires once a detached-trigger swap has
-            // settled. The others must animate: Base UI waits on this transition
-            // before unmounting, so suppressing 'dismiss' means no exit at all,
-            // and 'click' is inferred from `event.detail === 0`, which every
-            // right-click matches.
-            "data-[instant=trigger-change]:transition-none",
+            "transition-[width,height,scale,opacity] duration-[150ms,150ms,100ms,100ms] ease-[cubic-bezier(0.22,1,0.36,1),cubic-bezier(0.22,1,0.36,1),var(--ease-out-expo),var(--ease-out-expo)]",
             className,
           )}
           {...props}
         >
-          <BaseMenu.Viewport
-            data-slot="dropdown-menu-viewport"
-            className={cn(
-              // `h-full` and the cap do different jobs; both are load-bearing. At
-              // rest --popup-height is `auto`, so the percentage is indefinite and
-              // only the cap bounds the viewport, which is what engages the
-              // overflow-y below. Mid-swap it is a definite px that transitions,
-              // and the percentage tracks it. Without that the viewport snaps to
-              // the incoming content's height on frame one, because Base UI takes
-              // the outgoing content out of flow with position:absolute, and
-              // overflow-clip cuts its extra rows instead of letting them fade.
-              // No `max-w`: `w-full` resolves against the popup's already-capped
-              // content box, so the width bound is inherited for free.
-              "relative h-full max-h-(--available-height) w-full overflow-clip p-1 [--viewport-padding:0.25rem]",
-              "not-data-transitioning:overflow-y-auto",
-              // Content width
-              "**:data-current:w-[calc(var(--popup-width)-2*var(--viewport-padding))]",
-              "**:data-previous:w-[calc(var(--popup-width)-2*var(--viewport-padding))]",
-              // Non-directional crossfade, matching Popover: the two halves
-              // dissolve in place and both recede to 0.96, so the swap reads
-              // the same whichever trigger you came from and the popup's own
-              // width/height morph carries the movement.
-              "**:data-current:scale-100 **:data-current:opacity-100",
-              "**:data-previous:scale-100 **:data-previous:opacity-100",
-              "**:data-current:transition-[scale,opacity] **:data-current:duration-150 **:data-current:ease-[cubic-bezier(0.22,1,0.36,1)]",
-              "**:data-previous:transition-[scale,opacity] **:data-previous:duration-150 **:data-previous:ease-[cubic-bezier(0.22,1,0.36,1)]",
-              "**:data-current:data-starting-style:scale-[0.96] **:data-current:data-starting-style:opacity-0",
-              "**:data-previous:data-ending-style:scale-[0.96] **:data-previous:data-ending-style:opacity-0",
-              // Value-matched to the popup's guard above so one policy governs the
-              // subtree. Targets the content: the viewport has no transitions of
-              // its own and transition-property does not inherit.
-              "[[data-instant=trigger-change]_&_[data-current]]:transition-none [[data-instant=trigger-change]_&_[data-previous]]:transition-none",
-              "motion-reduce:**:data-current:transition-none motion-reduce:**:data-previous:transition-none",
-            )}
-          >
+          <DropdownMenuViewport className={viewportClassName}>
             {children}
-          </BaseMenu.Viewport>
-        </BaseMenu.Popup>
+          </DropdownMenuViewport>
+        </DropdownMenuPopup>
       </DropdownMenuPositioner>
     </DropdownMenuPortal>
   );
@@ -180,7 +243,8 @@ function DropdownMenuItem({
       data-inset={inset || undefined}
       data-variant={variant}
       className={cn(
-        "data-highlighted:bg-surface-hover data-highlighted:text-accent-foreground data-[variant=destructive]:text-destructive data-[variant=destructive]:data-highlighted:bg-destructive/20 data-[variant=destructive]:data-highlighted:text-destructive-foreground data-[variant=destructive]:*:[svg]:text-destructive! data-highlighted:data-[variant=destructive]:*:[svg]:text-destructive-foreground! [&_svg:not([class*='text-'])]:text-muted-foreground relative flex cursor-default items-center gap-2 rounded-md px-2.5 py-1.5 text-sm outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-60 data-inset:pl-8 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        POPUP_ITEM,
+        "data-highlighted:bg-surface-hover data-highlighted:text-accent-foreground data-[variant=destructive]:text-destructive data-[variant=destructive]:data-highlighted:bg-destructive/20 data-[variant=destructive]:data-highlighted:text-destructive-foreground data-[variant=destructive]:*:[svg]:text-destructive! data-highlighted:data-[variant=destructive]:*:[svg]:text-destructive-foreground! [&_svg:not([class*='text-'])]:text-muted-foreground relative flex cursor-default items-center gap-2 outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-60 data-inset:pl-8 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       {...props}
@@ -214,7 +278,13 @@ function DropdownMenuSeparator({
       // Inset to the item label, not the popup edge: mx-2.5 clears the
       // viewport's p-1 plus the item's px-2.5, so the rule starts where the
       // text does instead of running into the popup's rounded corners.
-      className={cn("bg-border mx-2.5 my-1 h-px", className)}
+      className={cn(
+        "bg-border mx-2.5 my-1 h-px",
+        // While filtering, Base UI hides emptied groups. Drop a rule that
+        // would follow one, or that has nothing left to separate below it.
+        "[&:not(:has(~:not([hidden]):not([role=separator])))]:hidden [[hidden]+&]:hidden",
+        className,
+      )}
       {...props}
     />
   );
@@ -320,7 +390,7 @@ function DropdownMenuCheckboxItem({
           className="col-start-2 flex items-center justify-center"
         >
           <HugeiconsIcon
-            icon={tickIcon}
+            icon={checkIcon}
             strokeWidth={2.5}
             className={cn("size-4", checkmarkClasses)}
           />
@@ -361,7 +431,7 @@ function DropdownMenuRadioItem({
         className="col-start-2 flex items-center justify-center"
       >
         <HugeiconsIcon
-          icon={tickIcon}
+          icon={checkIcon}
           strokeWidth={2.5}
           className={cn("size-4", checkmarkClasses)}
         />
@@ -382,7 +452,8 @@ function DropdownMenuLinkItem({
       data-slot="dropdown-menu-link-item"
       data-inset={inset || undefined}
       className={cn(
-        "data-highlighted:bg-surface-hover data-highlighted:text-accent-foreground [&_svg:not([class*='text-'])]:text-muted-foreground relative flex cursor-default items-center gap-2 rounded-md px-2.5 py-1.5 text-sm no-underline outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-60 data-inset:pl-8 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        POPUP_ITEM,
+        "data-highlighted:bg-surface-hover data-highlighted:text-accent-foreground [&_svg:not([class*='text-'])]:text-muted-foreground relative flex cursor-default items-center gap-2 no-underline outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-60 data-inset:pl-8 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       {...props}
@@ -413,14 +484,15 @@ function DropdownMenuSubTrigger({
       delay={delay}
       closeDelay={closeDelay}
       className={cn(
-        "data-highlighted:bg-surface-hover data-highlighted:text-accent-foreground data-popup-open:bg-surface-hover data-popup-open:text-accent-foreground [&_svg:not([class*='text-'])]:text-muted-foreground flex cursor-default items-center gap-2 rounded-md px-2.5 py-1.5 text-sm outline-hidden select-none data-inset:pl-8 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        POPUP_ITEM,
+        "data-highlighted:bg-surface-hover data-highlighted:text-accent-foreground data-popup-open:bg-surface-hover data-popup-open:text-accent-foreground [&_svg:not([class*='text-'])]:text-muted-foreground flex cursor-default items-center gap-2 outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-60 data-inset:pl-8 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       {...props}
     >
       {children}
       <HugeiconsIcon
-        icon={ArrowRight01Icon}
+        icon={ChevronRightIcon}
         className="ml-auto size-4"
         strokeWidth={2}
       />
@@ -430,6 +502,8 @@ function DropdownMenuSubTrigger({
 
 function DropdownMenuSubContent({
   className,
+  positionerClassName,
+  viewportClassName,
   children,
   // 8px, not 0: the positioner anchors to the sub-trigger, which sits 4px
   // inside the parent popup because of its p-1. A 0 offset therefore overlaps
@@ -437,55 +511,170 @@ function DropdownMenuSubContent({
   sideOffset = 8,
   align = "start",
   alignOffset,
-  level = 5,
+  level,
   shadowLevel = 3,
   ...props
 }: React.ComponentProps<typeof BaseMenu.Popup> & {
+  /** Classes for the positioner (the element Base UI moves into place), merged last. */
+  positionerClassName?: string;
   align?: BaseMenu.Positioner.Props["align"];
   alignOffset?: BaseMenu.Positioner.Props["alignOffset"];
   sideOffset?: BaseMenu.Positioner.Props["sideOffset"];
-  /** Surface elevation level for the submenu bg (1-8). Defaults to 5 — one tier above the parent menu's default of 3. Bump higher when nesting inside a Dialog. */
+  /** Surface elevation level for the submenu bg (1-8). Defaults to the parent menu's level. */
   level?: SurfaceLevel;
   /** Shadow weight (1-8). Pinned to 3 by default so the submenu reads the same dropdown weight as its parent. */
   shadowLevel?: SurfaceLevel;
+  /** Classes for the padded box around the items, e.g. `p-0` for a filterable menu. */
+  viewportClassName?: string;
 }) {
+  const parentLevel = React.use(DropdownMenuLevelContext);
   // Default alignOffset to -5 when align is not "center" to line up first item with trigger
   const defaultAlignOffset = align !== "center" ? -4 : undefined;
 
   return (
     <DropdownMenuPortal>
+      {/* Base UI re-places a submenu a frame after its parent moves; the
+          parent's glide hides the lag. */}
       <DropdownMenuPositioner
-        className="z-50 max-h-(--available-height) max-w-(--available-width)"
+        className={cn(
+          "z-50 max-h-(--available-height) max-w-(--available-width) transition-[top,left,right,bottom,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-instant:transition-none motion-reduce:transition-none",
+          positionerClassName,
+        )}
         sideOffset={sideOffset}
         align={align}
         alignOffset={alignOffset ?? defaultAlignOffset}
       >
-        <BaseMenu.Popup
+        <DropdownMenuPopup
           data-slot="dropdown-menu-content"
-          data-level={level}
-          className={cn(
-            "text-popover-foreground relative max-h-(--available-height) max-w-(--available-width) min-w-[12rem] overflow-hidden rounded-xl outline-none",
-            solidSurface(level, shadowLevel),
-            "ease-out-expo origin-(--transform-origin) transition-[transform,scale,opacity] duration-100",
-            "data-starting-style:scale-95 data-starting-style:opacity-0",
-            "data-ending-style:scale-95 data-ending-style:opacity-0",
-            "motion-reduce:transition-none",
-            className,
-          )}
+          level={level ?? parentLevel}
+          shadowLevel={shadowLevel}
+          className={className}
           {...props}
         >
           {/* The popup above is capped at --available-height and clips, so the
             scroll container has to live here or a tall submenu silently
             truncates. The main popups get this from Menu.Viewport; a
             submenu has none, so it is spelled out. */}
-          <div className="max-h-(--available-height) overflow-x-hidden overflow-y-auto p-1">
+          <div
+            className={cn(
+              "flex max-h-(--available-height) flex-col overflow-x-hidden overflow-y-auto p-1",
+              viewportClassName,
+            )}
+          >
             {children}
           </div>
-        </BaseMenu.Popup>
+        </DropdownMenuPopup>
       </DropdownMenuPositioner>
     </DropdownMenuPortal>
   );
 }
+
+// Filtering (Base UI preview API). Wrap `DropdownMenu` or `DropdownMenuSub` in
+// the provider, then put a `DropdownMenuInput` above a `DropdownMenuList`.
+function DropdownMenuFilter({
+  autoHighlight = true,
+  ...props
+}: BaseMenu.FilterProvider.Props) {
+  // Highlight the top match while typing, so Enter runs it.
+  return <BaseMenu.FilterProvider autoHighlight={autoHighlight} {...props} />;
+}
+
+function DropdownMenuInput({
+  className,
+  inputClassName,
+  showClear = true,
+  clearLabel,
+  "aria-label": ariaLabel = "Search",
+  ...props
+}: BaseMenu.Input.Props & {
+  /** Class applied to the inner `<input>`. `className` styles the field. */
+  inputClassName?: string;
+  /** Show a clear button while the query has text. */
+  showClear?: boolean;
+  /** Accessible name of the clear button. Defaults to "Clear search". */
+  clearLabel?: string;
+}) {
+  return (
+    <div
+      data-slot="dropdown-menu-input-group"
+      // Outside the list's scroll, as in Base UI's filter demo. An item's height
+      // (32px); the list's own padding forms the gap below it.
+      className={cn(POPUP_SEARCH_FIELD, POPUP_SEARCH_MENU_FIELD, className)}
+    >
+      <HugeiconsIcon
+        icon={Search01Icon}
+        strokeWidth={2}
+        className={POPUP_SEARCH_ICON}
+      />
+      <BaseMenu.Input
+        data-slot="dropdown-menu-input"
+        className={cn(POPUP_SEARCH_INPUT, inputClassName)}
+        // The placeholder isn't a name; pass a specific label when you can.
+        aria-label={ariaLabel}
+        {...props}
+      />
+      {showClear && <DropdownMenuClear aria-label={clearLabel} />}
+    </div>
+  );
+}
+
+function DropdownMenuClear({
+  className,
+  children,
+  "aria-label": ariaLabel = "Clear search",
+  ...props
+}: BaseMenu.Clear.Props) {
+  return (
+    <BaseMenu.Clear
+      data-slot="dropdown-menu-clear"
+      aria-label={ariaLabel}
+      className={cn(POPUP_SEARCH_CLEAR, className)}
+      {...props}
+    >
+      {children ?? (
+        <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} className="size-4" />
+      )}
+    </BaseMenu.Clear>
+  );
+}
+
+function DropdownMenuList({
+  className,
+  ...props
+}: Omit<BaseMenu.List.Props, "className"> & {
+  /** Styles the scroll area around the list, e.g. to change its height cap. */
+  className?: string;
+}) {
+  return (
+    // Scrolls on its own so the field stays put. Padding sits inside the scroll so
+    // rows reach the popup's edges. Capped at 20rem; shrinks as a flex item to
+    // fit a short screen, as Combobox's and Select's lists do.
+    <ScrollArea fadeEdges="y" className={cn("max-h-80", className)}>
+      <BaseMenu.List
+        data-slot="dropdown-menu-list"
+        className="p-1"
+        {...props}
+      />
+    </ScrollArea>
+  );
+}
+
+function DropdownMenuEmpty({ className, ...props }: BaseMenu.Empty.Props) {
+  return (
+    <BaseMenu.Empty
+      data-slot="dropdown-menu-empty"
+      // Lines up with the item labels. The list's 8px padding still renders below,
+      // so it sits 10px from the field and the bottom.
+      className={cn(
+        "text-muted-foreground shrink-0 px-3.5 pt-2.5 pb-0.5 text-sm",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+const useDropdownMenuFilter = BaseMenu.useFilter;
 
 const createDropdownMenuHandle = BaseMenu.createHandle;
 
@@ -493,6 +682,10 @@ export {
   DropdownMenu,
   DropdownMenuPortal,
   DropdownMenuTrigger,
+  DropdownMenuPositioner,
+  DropdownMenuPopup,
+  DropdownMenuLevelContext,
+  DropdownMenuViewport,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuLabel,
@@ -507,5 +700,11 @@ export {
   DropdownMenuSub,
   DropdownMenuSubTrigger,
   DropdownMenuSubContent,
+  DropdownMenuFilter,
+  DropdownMenuInput,
+  DropdownMenuClear,
+  DropdownMenuList,
+  DropdownMenuEmpty,
+  useDropdownMenuFilter,
   createDropdownMenuHandle,
 };

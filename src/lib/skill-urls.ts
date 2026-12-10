@@ -1,4 +1,4 @@
-import type { CategoryKey } from "@/convex/lib/categories";
+import type { CategoryKey } from "@convex/lib/categories";
 
 /**
  * URL helpers for skill detail / source pages.

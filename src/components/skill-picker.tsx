@@ -9,19 +9,19 @@ import {
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
 
-import { api } from "@/convex/_generated/api";
-import { Button } from "~/components/ui/cubby-ui/button";
+import { api } from "@convex/_generated/api";
+import { Button } from "@/components/ui/cubby-ui/button";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
-} from "~/components/ui/cubby-ui/input-group";
-import { Skeleton } from "~/components/ui/cubby-ui/skeleton/skeleton";
-import { Spinner } from "~/components/ui/spinner";
-import { skillPickerSearchOptions } from "~/hooks/use-skill-picker-search";
-import { renderHighlight } from "~/lib/search/highlight";
-import { formatInstalls } from "~/lib/utils";
+} from "@/components/ui/cubby-ui/input-group";
+import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
+import { Spinner } from "@/components/ui/spinner";
+import { skillPickerSearchOptions } from "@/hooks/use-skill-picker-search";
+import { renderHighlight } from "@/lib/search/highlight";
+import { formatInstalls } from "@/lib/utils";
 
 // Shared skill-picker building blocks: a search field plus a result list with
 // add/remove actions per row. The bundle-edit sheet and the compare picker
@@ -71,7 +71,7 @@ export function SkillSearchField({
   placeholder?: string;
 }) {
   return (
-    <InputGroup variant="elevated">
+    <InputGroup>
       <InputGroupAddon>
         {loading ? (
           <Spinner size="xs" />
@@ -90,7 +90,7 @@ export function SkillSearchField({
       {value && (
         <InputGroupAddon align="inline-end">
           <InputGroupButton
-            size="icon_xs"
+            size="icon"
             aria-label="Clear search"
             onClick={() => onChange("")}
           >

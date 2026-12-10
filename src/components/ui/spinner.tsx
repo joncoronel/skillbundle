@@ -1,7 +1,7 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import { LoaderCircle } from "@hugeicons/core-free-icons";
 
-import { cn } from "~/lib/utils";
+import { cn } from "@/lib/utils";
 
 type SpinnerSize = "xs" | "sm" | "md" | "lg";
 

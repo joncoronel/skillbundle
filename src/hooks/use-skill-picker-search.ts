@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { searchSkills, type SkillSearchResult } from "~/lib/search/typesense";
+import { searchSkills, type SkillSearchResult } from "@/lib/search/typesense";
 import {
   deriveInputLoading,
   useDebouncedQueryValue,
   SEARCH_RESULT_CACHE,
-} from "~/hooks/use-debounced-query-value";
+} from "@/hooks/use-debounced-query-value";
 
 // The pickers show a flat, non-paginated list — one page, capped here. Deep
 // results past this are reachable by typing a tighter query.

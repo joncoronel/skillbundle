@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import FilterHorizontalIcon from "@hugeicons/core-free-icons/FilterHorizontalIcon";
+import { FilterHorizontalIcon } from "@hugeicons/core-free-icons";
 
 import {
   DropdownMenu,
@@ -10,9 +10,9 @@ import {
   DropdownMenuContent,
   DropdownMenuLabel,
   DropdownMenuCheckboxItem,
-} from "~/components/ui/cubby-ui/dropdown-menu";
-import { Button } from "~/components/ui/cubby-ui/button";
-import { useDataTable } from "~/components/ui/cubby-ui/data-table/data-table-context";
+} from "@/components/ui/cubby-ui/dropdown-menu";
+import { Button } from "@/components/ui/cubby-ui/button";
+import { useDataTable } from "@/components/ui/cubby-ui/data-table/data-table-context";
 
 function DataTableColumnToggle() {
   const { table } = useDataTable();

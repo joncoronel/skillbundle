@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
-import MainLayout from "~/pages/main-layout";
-import NotFound from "~/pages/not-found";
+import MainLayout from "@/pages/main-layout";
+import NotFound from "@/pages/not-found";
 
 // The main layout's chrome: skip link, header, <main>, footer, bundle bar.
 // The layout itself is src/pages/main-layout.tsx.

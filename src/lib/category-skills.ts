@@ -1,9 +1,9 @@
 import "@tanstack/react-start/server-only";
-import { searchSkills } from "~/lib/search/typesense";
-import type { SkillHit } from "~/lib/search/typesense";
-import type { SkillData } from "~/components/skill-card";
-import type { CategoryKey } from "@/convex/lib/categories";
-import { TYPESENSE_AVAILABLE } from "~/lib/typesense-required";
+import { searchSkills } from "@/lib/search/typesense";
+import type { SkillHit } from "@/lib/search/typesense";
+import type { SkillData } from "@/components/skill-card";
+import type { CategoryKey } from "@convex/lib/categories";
+import { TYPESENSE_AVAILABLE } from "@/lib/typesense-required";
 
 /**
  * The skills on one category page.

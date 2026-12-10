@@ -7,7 +7,7 @@ import {
   INITIAL_WIDTH,
   chartHostProps,
   useUntransformedHost,
-} from "~/components/charts/chart";
+} from "@/components/charts/chart";
 import {
   AXIS_TICK_COUNT,
   AXIS_TICK_LABELS,
@@ -16,27 +16,27 @@ import {
   datePillOffset,
   X_AXIS_LABEL_MARGIN,
   X_AXIS_LABEL_PADDING,
-} from "~/components/charts/chart-theme";
+} from "@/components/charts/chart-theme";
 import {
   ChartHoverOverlay,
   useChartHoverOverlay,
-} from "~/components/charts/chart-hover-overlay";
-import { focusCrosshair } from "~/components/charts/focus-crosshair";
-import { CHART_TOOLTIP } from "~/components/charts/chart-tooltip";
+} from "@/components/charts/chart-hover-overlay";
+import { focusCrosshair } from "@/components/charts/focus-crosshair";
+import { CHART_TOOLTIP } from "@/components/charts/chart-tooltip";
 import {
   ChartTooltipPanel,
   tooltipRows,
-} from "~/components/charts/chart-tooltip-panel";
+} from "@/components/charts/chart-tooltip-panel";
 import {
   BAR_UNFOCUSED_DIM,
   CHART_CURVE,
   HOVER_DIM,
-} from "~/components/charts/series-state";
-import { fadeEdgesGradient, fadeEdgesId } from "~/components/charts/fade-edges";
+} from "@/components/charts/series-state";
+import { fadeEdgesGradient, fadeEdgesId } from "@/components/charts/fade-edges";
 import {
   chartMotionEntrance,
   RANGE_TWEEN,
-} from "~/components/charts/chart-motion";
+} from "@/components/charts/chart-motion";
 import {
   dayLabel,
   dayLabelAt,
@@ -45,12 +45,12 @@ import {
   seriesSummary,
   toDate,
   type SkillInsights,
-} from "~/components/skill-chart-shared";
+} from "@/components/skill-chart-shared";
 import {
   RangeBrush,
   RangeControl,
   useDayRange,
-} from "~/components/skill-install-range";
+} from "@/components/skill-install-range";
 
 // Daily bars are the secondary series: the design system's neutral fill,
 // softened so the Signal Blue total line stays the one accent.

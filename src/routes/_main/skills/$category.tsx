@@ -5,14 +5,14 @@ import {
   CategoryHeaderView,
   CategoryListSkeleton,
   CategoryListView,
-} from "~/components/catalog-pages";
-import { DataErrorBoundary } from "~/components/data-error-boundary";
-import { CATEGORY_LABELS } from "@/convex/lib/categories";
-import { categoryHref } from "~/lib/skill-urls";
-import { truncateWords } from "~/lib/seo";
-import { categorySkillsQuery } from "~/lib/catalog-queries";
-import { listingHead } from "~/lib/page-head";
-import { listingCacheHeaders } from "~/server/cache-headers";
+} from "@/components/catalog-pages";
+import { DataErrorBoundary } from "@/components/data-error-boundary";
+import { CATEGORY_LABELS } from "@convex/lib/categories";
+import { categoryHref } from "@/lib/skill-urls";
+import { truncateWords } from "@/lib/seo";
+import { categorySkillsQuery } from "@/lib/catalog-queries";
+import { listingHead } from "@/lib/page-head";
+import { listingCacheHeaders } from "@/server/cache-headers";
 
 /**
  * One category's landing page: its 60 most installed skills from

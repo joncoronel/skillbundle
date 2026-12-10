@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import Page, { metadata } from "~/pages/auth/sign-in/reset/page";
-import { pageHead } from "~/lib/page-head";
-import { staticPageCacheHeaders } from "~/server/cache-headers";
-import { redirectIfSignedIn } from "~/lib/auth-gates";
+import Page, { metadata } from "@/pages/auth/sign-in/reset/page";
+import { pageHead } from "@/lib/page-head";
+import { staticPageCacheHeaders } from "@/server/cache-headers";
+import { redirectIfSignedIn } from "@/lib/auth-gates";
 
 // Already signed in leaves: see redirectIfSignedIn.
 // The page body is src/pages/auth/sign-in/reset/page.tsx.

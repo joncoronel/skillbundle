@@ -26,7 +26,7 @@
  */
 
 import { useState } from "react";
-import Link from "~/components/link";
+import Link from "@/components/link";
 import {
   Authenticated,
   AuthLoading,
@@ -39,21 +39,21 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Tick02Icon } from "@hugeicons/core-free-icons";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
-import { api } from "@/convex/_generated/api";
+import { api } from "@convex/_generated/api";
 import {
   FREE_WATCHED_SKILLS,
   PLANS,
   yearlySavingsDollars,
   type Plan,
-} from "~/lib/plans";
-import { useUserPlan } from "~/hooks/use-user-plan";
-import { Button } from "~/components/ui/cubby-ui/button";
-import { toast } from "~/components/ui/cubby-ui/toast/toast";
-import { convexErrorMessage } from "~/lib/convex-error";
-import { Skeleton } from "~/components/ui/cubby-ui/skeleton/skeleton";
-import { solidSurface } from "~/lib/cubby-ui/elevated";
-import { track } from "~/lib/analytics";
-import { cn } from "~/lib/utils";
+} from "@/lib/plans";
+import { useUserPlan } from "@/hooks/use-user-plan";
+import { Button } from "@/components/ui/cubby-ui/button";
+import { toast } from "@/components/ui/cubby-ui/toast/toast";
+import { convexErrorMessage } from "@/lib/convex-error";
+import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
+import { solidSurface } from "@/lib/cubby-ui/elevated";
+import { track } from "@/lib/analytics";
+import { cn } from "@/lib/utils";
 
 const PRO_MONTHLY_PRODUCT_ID = import.meta.env
   .VITE_POLAR_PRO_MONTHLY_PRODUCT_ID!;

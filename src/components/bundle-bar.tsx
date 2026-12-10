@@ -9,27 +9,27 @@ import {
   ArrowUp01Icon,
   Album02Icon,
 } from "@hugeicons/core-free-icons";
-import { Button } from "~/components/ui/cubby-ui/button";
+import { Button } from "@/components/ui/cubby-ui/button";
 import {
   Collapsible,
   CollapsibleContent,
-} from "~/components/ui/cubby-ui/collapsible";
-import { Sheet, SheetContent } from "~/components/ui/cubby-ui/sheet";
+} from "@/components/ui/cubby-ui/collapsible";
+import { Sheet, SheetContent } from "@/components/ui/cubby-ui/sheet";
 import {
   Tooltip,
   TooltipTrigger,
   TooltipContent,
-} from "~/components/ui/cubby-ui/tooltip";
-import { useBundleActions, useSelectedSkills } from "~/lib/bundle-selection";
-import { compareHref } from "~/lib/compare";
-import { generateAllCommandsText } from "~/lib/install-commands";
-import { useWellKnownIndexes } from "~/hooks/use-well-known-indexes";
+} from "@/components/ui/cubby-ui/tooltip";
+import { useBundleActions, useSelectedSkills } from "@/lib/bundle-selection";
+import { compareHref } from "@/lib/compare";
+import { generateAllCommandsText } from "@/lib/install-commands";
+import { useWellKnownIndexes } from "@/hooks/use-well-known-indexes";
 import {
   SaveBundleDialog,
   createSaveBundleDialogHandle,
-} from "~/components/save-bundle-dialog";
-import { toast } from "~/components/ui/cubby-ui/toast/toast";
-import { cn } from "~/lib/utils";
+} from "@/components/save-bundle-dialog";
+import { toast } from "@/components/ui/cubby-ui/toast/toast";
+import { cn } from "@/lib/utils";
 
 const saveBundleDialogHandle = createSaveBundleDialogHandle();
 

@@ -30,7 +30,7 @@
  */
 
 import { useId, useState } from "react";
-import Link from "~/components/link";
+import Link from "@/components/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   ArrowRight01Icon,
@@ -45,20 +45,20 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "~/components/ui/cubby-ui/table";
-import { Button } from "~/components/ui/cubby-ui/button";
-import { MarchingBorder } from "~/components/ui/cubby-ui/marching-border/marching-border";
-import { OfficialBadge } from "~/components/skill-badges";
+} from "@/components/ui/cubby-ui/table";
+import { Button } from "@/components/ui/cubby-ui/button";
+import { MarchingBorder } from "@/components/ui/cubby-ui/marching-border/marching-border";
+import { OfficialBadge } from "@/components/skill-badges";
 import {
   CONDITION_META,
   GROUP_LABEL,
   formatVerdict,
-} from "~/components/monitoring/condition-meta";
-import { DescriptionDelta } from "~/components/monitoring/description-delta";
+} from "@/components/monitoring/condition-meta";
+import { DescriptionDelta } from "@/components/monitoring/description-delta";
 import {
   StatusLight,
   TONE_OF_GROUP,
-} from "~/components/monitoring/status-light";
+} from "@/components/monitoring/status-light";
 import {
   CONDITION_RANK,
   GROUP_OF,
@@ -67,9 +67,9 @@ import {
   type ChangeKind,
   type Condition,
   type GroupKey,
-} from "~/lib/monitoring/conditions";
-import { skillHref } from "~/lib/skill-urls";
-import { cn, timeAgo } from "~/lib/utils";
+} from "@/lib/monitoring/conditions";
+import { skillHref } from "@/lib/skill-urls";
+import { cn, timeAgo } from "@/lib/utils";
 
 export type { GroupKey };
 

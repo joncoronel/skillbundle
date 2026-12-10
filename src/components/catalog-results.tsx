@@ -2,18 +2,18 @@ import type {
   HiddenByFilters,
   SkillFilters,
   SkillSort,
-} from "~/lib/search/typesense";
-import { useCatalogSearch } from "~/hooks/use-catalog-search";
-import { useInfiniteScrollSentinel } from "~/hooks/use-infinite-scroll-sentinel";
-import { useExplorerState } from "~/components/explorer-state";
+} from "@/lib/search/typesense";
+import { useCatalogSearch } from "@/hooks/use-catalog-search";
+import { useInfiniteScrollSentinel } from "@/hooks/use-infinite-scroll-sentinel";
+import { useExplorerState } from "@/components/explorer-state";
 import {
   EmptyState,
   LoadingMoreFooter,
   SkillRowGrid,
-} from "~/components/default-skills-list";
-import { Button } from "~/components/ui/cubby-ui/button";
-import { AddSkillDialog } from "~/components/add-skill/add-skill-dialog";
-import { cn } from "~/lib/utils";
+} from "@/components/default-skills-list";
+import { Button } from "@/components/ui/cubby-ui/button";
+import { AddSkillDialog } from "@/components/add-skill/add-skill-dialog";
+import { cn } from "@/lib/utils";
 
 interface ActiveCatalogResultsProps {
   /**

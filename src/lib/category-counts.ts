@@ -1,7 +1,7 @@
 import "@tanstack/react-start/server-only";
-import { listFacetCounts } from "~/lib/search/typesense";
-import { TYPESENSE_AVAILABLE } from "~/lib/typesense-required";
-import { CATEGORY_KEYS, type CategoryKey } from "@/convex/lib/categories";
+import { listFacetCounts } from "@/lib/search/typesense";
+import { TYPESENSE_AVAILABLE } from "@/lib/typesense-required";
+import { CATEGORY_KEYS, type CategoryKey } from "@convex/lib/categories";
 
 /**
  * How many skills each category holds, for the `/skills` hub.

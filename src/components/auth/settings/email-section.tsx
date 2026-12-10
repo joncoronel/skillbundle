@@ -3,23 +3,23 @@ import { useUser, useReverification } from "@clerk/react";
 import { isReverificationCancelledError } from "@clerk/react/errors";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Add01Icon, MoreHorizontalIcon } from "@hugeicons/core-free-icons";
-import { Button } from "~/components/ui/cubby-ui/button";
-import { Input } from "~/components/ui/cubby-ui/input";
-import { Label } from "~/components/ui/cubby-ui/label";
-import { Badge } from "~/components/ui/cubby-ui/badge";
-import { Separator } from "~/components/ui/cubby-ui/separator";
+import { Button } from "@/components/ui/cubby-ui/button";
+import { Input } from "@/components/ui/cubby-ui/input";
+import { Label } from "@/components/ui/cubby-ui/label";
+import { Badge } from "@/components/ui/cubby-ui/badge";
+import { Separator } from "@/components/ui/cubby-ui/separator";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
-} from "~/components/ui/cubby-ui/dropdown-menu";
-import { toastClerkError } from "~/components/auth/shared";
-import { CodeField } from "~/components/auth/code-field";
-import { Crossfade } from "~/components/ui/cubby-ui/crossfade";
-import { useResendTimer } from "~/hooks/use-resend-timer";
-import { useReverificationFlow } from "~/components/auth/reverification-provider";
-import { cn, getClerkErrorMessage } from "~/lib/utils";
+} from "@/components/ui/cubby-ui/dropdown-menu";
+import { toastClerkError } from "@/components/auth/shared";
+import { CodeField } from "@/components/auth/code-field";
+import { Crossfade } from "@/components/ui/cubby-ui/crossfade";
+import { useResendTimer } from "@/hooks/use-resend-timer";
+import { useReverificationFlow } from "@/components/auth/reverification-provider";
+import { cn, getClerkErrorMessage } from "@/lib/utils";
 
 export function EmailSection() {
   const { user } = useUser();

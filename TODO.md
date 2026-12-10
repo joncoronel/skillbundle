@@ -1920,34 +1920,24 @@ matched your repo" properly.
 
 ## Local cubby-ui divergences (re-apply after `shadcn add @cubby-ui/all`)
 
-`components/ui/cubby-ui/**` is vendored, so a registry add overwrites local
+`src/components/ui/cubby-ui/**` is vendored, so a registry add overwrites local
 edits silently. Keep this list to exactly what is still local — everything that
 gets upstreamed should be deleted from it, or the list becomes a to-do nobody
 trusts.
 
-**Currently three entries.** An earlier round of this list had nine; the other eight
+**Currently one entry.** An earlier round of this list had nine; the other eight
 were fixed upstream in cubby-ui and came back in the next `shadcn add`, which is
 the outcome to aim for. That round is worth copying: the Switch's `squash`
 variant, CopyButton's `display: contents` wrapper and the `sr-only` removal from
 Button all landed upstream in better shape than the local patch had them.
 
-- **`drawer/drawer.css` — the horizontal-drawer scroll rules are deleted.**
-  Upstream anchors them on the document root with
-  `html:has([data-slot="drawer-viewport"][data-direction="left"|"right"])`. An
-  `:has()` on `html` makes the engine re-check the root on every DOM mutation
-  anywhere in the document, so it is charged to every page that imports the
-  drawer whether or not one is open — and the rules are never unloaded, so one
-  visit to a route with a drawer taxes every later route in the tab. Measured
-  against the install chart: handler p90 4.5ms to 5.3ms, frame p90 12.6ms to
-  16.6ms, with no drawer open. **Re-apply by deleting the two `html:has(...)`
-  blocks.** Nothing replaces them: `drawer.tsx` already puts
-  `overscroll-x-none` and `overflow-y-hidden` on that same viewport for
-  horizontal directions, so a rescoped rule would only have added
-  `overscroll-behavior-y: none` to an axis that cannot scroll. What goes with
-  them is hiding the PAGE scrollbar while a horizontal drawer is open; nothing
-  here uses `direction="left"|"right"`. Worth upstreaming: the intent is to stop
-  scroll chaining out of the drawer, which the component already does on the
-  scrolling element.
+The Dec 2026 update retired three more. Upstream deleted the drawer's
+`html:has()` scroll rules itself. Button's local loading defaults (our `Spinner`,
+label kept visible) were dropped rather than re-applied: the one button that
+shows a pending label, in `save-bundle-dialog.tsx`, now uses `disabled` and
+`aria-busy` instead of `loading`. The tooltip's local `chrome` variant gave way
+to upstream's `inverse`, which matches it in light mode and is near-white in
+dark mode.
 
 - **`transition-panel.tsx` — `@starting-style` is gated on `hasActivated`, not
   on a mount effect.** Upstream holds a separate `mounted` flag, flipped in a
@@ -1965,62 +1955,12 @@ Button all landed upstream in better shape than the local patch had them.
   **Re-apply by deleting the `mounted` state and its effect, and passing
   `hasActivated` through the context in its place** (the context field and the
   two `TransitionPanelView` call sites are renamed to match). Verified only
-  indirectly: nothing in this app renders `TransitionPanel`, so the measurement
-  behind it is from `src/components/ui/cubby-ui/crossfade.tsx` (ours, not vendored
+  indirectly. `reset-password-form.tsx` renders `TransitionPanel` now, but the
+  measurement behind it is from `src/components/ui/cubby-ui/crossfade.tsx` (ours, not vendored
   — it just lives in that folder), which had the same bug in
   the same shape — `transitionstart` for `opacity`, `filter` and `translate`
   fired ~430ms into a `/settings` load, on both tabs, until the same change
   landed. Worth upstreaming; if it does, this entry goes away.
-
-- **`button.tsx` — two default values.** `DEFAULT_LOADING_INDICATOR` and
-  `DEFAULT_LOADING_LAYOUT`, both at the top of the file, both one line. The
-  props they feed (`loadingIndicator`, `loadingLayout`) are implemented here and
-  are meant to go upstream verbatim — see the proposal below. Once they land,
-  re-applying this after a `shadcn add` is changing two literals rather than
-  restructuring the component, and if cubby-ui ever grows a defaults provider it
-  stops being a patch at all.
-
-### Proposal for cubby-ui: consumer-owned loading visual and layout
-
-Implemented locally in `src/components/ui/cubby-ui/button.tsx`; copy it up. Two
-hardcoded decisions currently force a consumer to patch the vendored file, which
-the next `shadcn add` reverts.
-
-**1. `loadingIndicator?: React.ReactNode`.** Upstream hardcodes a spinning
-HugeIcon. That is the correct default — a registry component cannot import a
-consumer's component — but an app with its own loading idiom then shows two
-different busy visuals depending on whether the busy thing is a button or a
-field, and the only fix is editing the file.
-
-Render it in the existing slot, inside the existing `aria-hidden` wrapper. **That
-wrapper becomes part of the contract once this is a prop and should be
-documented on it.** Loading indicators commonly ship their own `role="status"
-aria-live`; inside a `<button>` such a region is pruned as presentational
-anyway, so hiding it costs nothing and stops a consumer from unknowingly
-creating a live region that never fires. `aria-busy` stays the announcement.
-
-**2. `loadingLayout?: "overlay" | "inline"`, defaulting to `overlay`.** Today's
-behaviour is `overlay`: content at `opacity-0`, indicator centred over it. Its
-comment names the real benefit — the button never changes width. The cost is
-that a consumer swapping in a pending label is writing text nobody can see; that
-regressed five call sites in this app silently. The labels still reach screen
-readers, since `opacity: 0` stays in the accessibility tree, which is exactly
-why it is easy to ship without noticing.
-
-`inline` gives the indicator an icon slot and leaves the label visible. It
-replaces `leadingIcon` when there is one (no width change), otherwise sits after
-the label and the button grows by the indicator's width — the honest trade for
-keeping the label. Two details the implementation here already handles:
-`iconLeft`/`iconRight` must be computed from the _resolved_ slots so the optical
-padding follows the indicator, and icon-only sizes have no label to keep, so
-there `inline` lets the indicator stand in for the children.
-
-**Open question worth deciding alongside it.** A per-call-site prop still means
-repeating `loadingIndicator={…}` at every button in an app with one house
-indicator — this app has about ten. A `ButtonDefaults` provider, or an exported
-defaults object the vendored file reads, would let an app set it once and retire
-the patch entirely. Less conventional for a copy-in registry, so it may be worth
-shipping the props first and seeing whether the repetition actually bites.
 
 ### Upstream to cubby-ui: three `tabs.tsx` motion bugs (Sep 2026)
 
@@ -2202,27 +2142,14 @@ true` — that half had already been repaired by the earlier one-shot, so
   The compare chart is lines only and needs neither change. The range control already
   makes a longer window cheap to look at, which is most of what raising it would buy.
 
-- **OG cards moved to Open Runde. Reversed and done, Sep 2026.** This entry used to
-  record the opposite: the cards stayed on Geist Sans, declined on value. Two of the
-  three reasons were about SN Pro specifically and expired when the app changed face.
-
-  - "Geist Sans and SN Pro are both geometric sans faces, so the difference at card
-    scale is slight" — Open Runde is a rounded face, and the difference is not slight.
-  - "Satori wants static ttf/otf/woff, SN Pro is a variable woff2, so this needs
-    hand-cut instances somebody has to redo whenever the font moves" — Open Runde ships
-    static instances, and `scripts/build-open-runde.py` cuts both the browser and the
-    `ImageResponse` sets in one run, so nothing is hand-cut.
-
-  The third reason still stands and the cards still set code in Geist Mono: matching the
-  app's Google Sans Code needs a TTF that `next/font/google` never writes to disk. That
-  is now the only face the cards do not share with the app, and it is the half nobody
-  reads as brand.
-
-  The side-effect check from the original entry held: `lib/og/*` is `server-only` and
-  used only by the `opengraph-image` routes, the cards are CDN-cached, and
-  `next.config.ts` traces `assets/og/**` as a glob, so the renamed files travel without
-  a config change. The reads stay at module scope in `src/lib/og/fonts.ts` — that is what
-  keeps those routes prerendering static.
+- **OG cards on the app's own faces. Done, Dec 2026.** The cards went from Geist Sans
+  to Open Runde in Sep 2026, then were left on Open Runde and Geist Mono when the app
+  moved to Allo (Dec 8 2026), because Satori can't read the app's variable woff2
+  files. `scripts/build-og-fonts.py` now cuts static TTF instances of Allo (pinned
+  optical size per weight) and Google Sans Code into `src/assets/og/`, so the cards
+  share both faces with the site. Manual tracking came off the cards at the same time,
+  as it had on the site: Allo's optical size tightens large text itself. The Open
+  Runde files and `scripts/build-open-runde.py` are deleted.
 
 ### Duplicate DOM ids across the auth routes (Sep 2026)
 

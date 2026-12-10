@@ -1,17 +1,17 @@
 import "@tanstack/react-start/server-only";
-import { fetchQuery } from "~/lib/convex-server";
+import { fetchQuery } from "@/lib/convex-server";
 import type { FunctionReturnType } from "convex/server";
-import { api } from "@/convex/_generated/api";
-import { CATALOG_MAX_ROWS, maxIterForRows } from "@/convex/lib/pagination";
-import { IS_PRODUCTION_DEPLOYMENT } from "~/lib/deployment-env";
-import { SITE_URL } from "~/lib/site-url";
+import { api } from "@convex/_generated/api";
+import { CATALOG_MAX_ROWS, maxIterForRows } from "@convex/lib/pagination";
+import { IS_PRODUCTION_DEPLOYMENT } from "@/lib/deployment-env";
+import { SITE_URL } from "@/lib/site-url";
 import {
   buildSitemapEntries,
   SITEMAP_FILES,
   SITEMAP_MIN_INSTALLS,
   type SitemapEntry,
   type SitemapSkillRow,
-} from "~/lib/sitemap-entries";
+} from "@/lib/sitemap-entries";
 
 /**
  * The catalog sitemap: every indexable skill page plus the directory pages

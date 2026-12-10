@@ -2,16 +2,16 @@ import { useEffect, useRef } from "react";
 import { useConvexAuth, useMutation } from "convex/react";
 import { useSetAtom } from "jotai";
 import { useNavigate } from "@tanstack/react-router";
-import { api } from "@/convex/_generated/api";
-import { toast } from "~/components/ui/cubby-ui/toast/toast";
-import { useHydrated } from "~/hooks/use-hydrated";
+import { api } from "@convex/_generated/api";
+import { toast } from "@/components/ui/cubby-ui/toast/toast";
+import { useHydrated } from "@/hooks/use-hydrated";
 import {
   importSettledAtom,
   LOCAL_BUNDLES_KEY,
   useLocalBundleActions,
   type LocalBundle,
-} from "~/lib/local-bundles";
-import { plural } from "~/lib/utils";
+} from "@/lib/local-bundles";
+import { plural } from "@/lib/utils";
 
 /** The set of left-behind bundles the last toast was about. */
 const SKIPPED_KEY = "skillbundle:import-skipped";

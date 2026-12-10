@@ -1,9 +1,9 @@
-import { Skeleton } from "~/components/ui/cubby-ui/skeleton/skeleton";
-import { SkillSection } from "~/components/skill-section";
-import { SkillHistory } from "~/components/skill-history";
-import { SkillTabEmpty } from "~/components/skill-tab-empty";
-import { BundleToggleButton } from "~/components/bundle-toggle-button";
-import type { loadSkillRelations } from "~/lib/skill-cache";
+import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
+import { SkillSection } from "@/components/skill-section";
+import { SkillHistory } from "@/components/skill-history";
+import { SkillTabEmpty } from "@/components/skill-tab-empty";
+import { BundleToggleButton } from "@/components/bundle-toggle-button";
+import type { loadSkillRelations } from "@/lib/skill-cache";
 
 /**
  * The History tab's body, given its data (src/lib/skill-routes.tsx loads it).

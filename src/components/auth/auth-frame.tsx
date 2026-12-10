@@ -1,8 +1,8 @@
-import Link from "~/components/link";
+import Link from "@/components/link";
 import * as React from "react";
-import { LogoMark } from "~/components/brand-mark";
-import { Card, CardContent, CardFooter } from "~/components/ui/cubby-ui/card";
-import { Spinner } from "~/components/ui/spinner";
+import { LogoMark } from "@/components/brand-mark";
+import { Card, CardContent, CardFooter } from "@/components/ui/cubby-ui/card";
+import { Spinner } from "@/components/ui/spinner";
 
 type AuthFrameProps = AuthFrameHeader & {
   footer?: React.ReactNode;

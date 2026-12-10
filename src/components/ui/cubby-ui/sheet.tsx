@@ -3,21 +3,21 @@
 import * as React from "react";
 import { Dialog as BaseSheet } from "@base-ui/react/dialog";
 import { cva, type VariantProps } from "class-variance-authority";
-import { cn } from "~/lib/utils";
-import { Button } from "~/components/ui/cubby-ui/button";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/cubby-ui/button";
 import {
   INNER_EDGE_FROM_ATTACH_SIDE,
   elevatedSurface,
   flushSurface,
   type SurfaceLevel,
-} from "~/lib/cubby-ui/elevated";
+} from "@/lib/cubby-ui/elevated";
 import {
   ScrollArea,
   type ScrollAreaProps,
-} from "~/components/ui/cubby-ui/scroll-area/scroll-area";
+} from "@/components/ui/cubby-ui/scroll-area/scroll-area";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
 const sheetContentVariants = cva(
   [
     "text-popover-foreground fixed z-50 flex max-h-full min-h-0 w-full max-w-full min-w-0 flex-col outline-hidden",
@@ -331,8 +331,8 @@ function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
         "in-[[data-slot=sheet-content]:not(:has([data-slot=sheet-header])):not(:has([data-slot=sheet-body]))]:pt-6",
         // Reduce top padding when body is present
         "not-in-data-[footer-variant=inset]:in-[[data-slot=sheet-content]:has([data-slot=sheet-body])]:pt-3",
-        // Inset variant: muted background with top border for separation
-        "in-data-[footer-variant=inset]:border-border in-data-[footer-variant=inset]:bg-muted in-data-[footer-variant=inset]:border-t in-data-[footer-variant=inset]:pt-4 in-data-[footer-variant=inset]:pb-4",
+        // Inset variant: muted background; the fill alone separates it
+        "in-data-[footer-variant=inset]:bg-muted in-data-[footer-variant=inset]:border-t in-data-[footer-variant=inset]:border-transparent in-data-[footer-variant=inset]:pt-4 in-data-[footer-variant=inset]:pb-4",
         className,
       )}
       {...props}

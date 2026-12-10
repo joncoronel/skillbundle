@@ -14,15 +14,15 @@ import { RendererChart } from "@tanstack/charts/react/tooltip";
 import {
   ToggleGroup,
   ToggleGroupItem,
-} from "~/components/ui/cubby-ui/toggle-group";
-import { chartHostProps, INITIAL_WIDTH } from "~/components/charts/chart";
-import { CHART_THEME } from "~/components/charts/chart-theme";
-import { CHART_CURVE } from "~/components/charts/series-state";
+} from "@/components/ui/cubby-ui/toggle-group";
+import { chartHostProps, INITIAL_WIDTH } from "@/components/charts/chart";
+import { CHART_THEME } from "@/components/charts/chart-theme";
+import { CHART_CURVE } from "@/components/charts/series-state";
 import {
   dayLabelLongAt,
   dayWindow,
   MIN_POINTS,
-} from "~/components/skill-chart-shared";
+} from "@/components/skill-chart-shared";
 
 /** A day-keyed row. The chart's own row type structurally satisfies this. */
 export type DayRow = { day: string };

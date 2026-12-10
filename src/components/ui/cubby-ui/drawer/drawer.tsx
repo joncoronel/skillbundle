@@ -8,18 +8,18 @@ import {
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { cva } from "class-variance-authority";
-import { cn } from "~/lib/utils";
-import { Button } from "~/components/ui/cubby-ui/button";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/cubby-ui/button";
 import {
   INNER_EDGE_FROM_ATTACH_SIDE,
   elevatedSurface,
   flushSurface,
   type SurfaceLevel,
-} from "~/lib/cubby-ui/elevated";
+} from "@/lib/cubby-ui/elevated";
 import {
   ScrollArea,
   type ScrollAreaProps,
-} from "~/components/ui/cubby-ui/scroll-area/scroll-area";
+} from "@/components/ui/cubby-ui/scroll-area/scroll-area";
 
 import "./drawer.css";
 
@@ -38,7 +38,7 @@ import { useVirtualKeyboard } from "./hooks/use-virtual-keyboard";
 import { useVisualViewportHeight } from "./hooks/use-visual-viewport-height";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
 export type { SnapPoint, DrawerDirection };
 
 const createDrawerHandle = BaseDialog.createHandle;
@@ -905,6 +905,19 @@ function DrawerContentInner({
     parentNesting?.setNestedDragging(isDragging);
   }, [isDragging, parentNesting]);
 
+  // Counts mounted side drawers on <html> for drawer.css. An `html:has()`
+  // would re-check <html> on every DOM change.
+  React.useLayoutEffect(() => {
+    if (isVertical) return;
+    const { dataset } = document.documentElement;
+    dataset.sideDrawers = String(Number(dataset.sideDrawers ?? 0) + 1);
+    return () => {
+      const count = Number(dataset.sideDrawers ?? 1) - 1;
+      if (count > 0) dataset.sideDrawers = String(count);
+      else delete dataset.sideDrawers;
+    };
+  }, [isVertical]);
+
   React.useLayoutEffect(() => {
     if (!open) {
       parentNesting?.clearNestedDragProgress();
@@ -1186,7 +1199,7 @@ function DrawerHandle({
     onClick: handleClick,
     className: cn(
       "appearance-none border-0 bg-transparent p-0",
-      "focus-visible:outline-ring/50 rounded-sm outline-0 outline-offset-0 outline-transparent outline-solid focus-visible:outline-2 focus-visible:outline-offset-2",
+      "focus-visible:outline-ring rounded-sm outline-0 -outline-offset-1 outline-transparent outline-solid focus-visible:outline-2 focus-visible:-outline-offset-1",
       "bg-muted-foreground/30 shrink-0 cursor-pointer rounded-full",
       isVertical ? "mx-auto my-3 h-1 w-12" : "mx-3 my-auto h-12 w-1",
       "hover:bg-muted-foreground/50 transition-[color,opacity]",
@@ -1240,7 +1253,7 @@ function DrawerFooter({ className, ...props }: React.ComponentProps<"div">) {
         "[@supports(-webkit-touch-callout:none)]:transform-[translateZ(0)]",
         "in-[[data-slot=drawer-content]:not(:has([data-slot=drawer-header])):not(:has([data-slot=drawer-body]))]:pt-6",
         "not-in-data-[footer-variant=inset]:in-[[data-slot=drawer-content]:has([data-slot=drawer-body])]:pt-3",
-        "in-data-[footer-variant=inset]:border-border in-data-[footer-variant=inset]:bg-muted in-data-[footer-variant=inset]:border-t in-data-[footer-variant=inset]:pt-4 in-data-[footer-variant=inset]:pb-4",
+        "in-data-[footer-variant=inset]:bg-muted in-data-[footer-variant=inset]:border-t in-data-[footer-variant=inset]:border-transparent in-data-[footer-variant=inset]:pt-4 in-data-[footer-variant=inset]:pb-4",
         // "transition-opacity in-data-nested-dialog-open:opacity-0 in-data-nested-dragging:opacity-100",
         className,
       )}

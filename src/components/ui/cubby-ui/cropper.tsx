@@ -2,7 +2,7 @@
 
 import { Cropper as CropperPrimitive } from "@origin-space/image-cropper";
 import { forwardRef, useCallback, useEffect, useRef, useState } from "react";
-import { cn } from "~/lib/utils";
+import { cn } from "@/lib/utils";
 
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import {

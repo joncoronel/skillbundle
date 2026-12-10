@@ -6,28 +6,28 @@ import {
   ComboboxList,
   ComboboxStatus,
   ComboboxTrigger,
-} from "~/components/ui/cubby-ui/combobox/combobox";
-import { Spinner } from "~/components/ui/spinner";
+} from "@/components/ui/cubby-ui/combobox/combobox";
+import { Spinner } from "@/components/ui/spinner";
 import {
   FilterPickerClear,
   FilterPickerPopup,
   FilterPickerSearch,
   FilterPickerTrigger,
   PICKER_ITEM_COLUMNS,
-} from "~/components/filter-picker";
-import { ItemCount } from "~/components/item-count";
-import type { ControlSurface } from "~/components/catalog-controls";
+} from "@/components/filter-picker";
+import { ItemCount } from "@/components/item-count";
+import type { ControlSurface } from "@/components/catalog-controls";
 import {
   deriveInputLoading,
   useDebouncedQueryValue,
-} from "~/hooks/use-debounced-query-value";
-import { useFacetScope } from "~/components/explorer-state";
+} from "@/hooks/use-debounced-query-value";
+import { useFacetScope } from "@/components/explorer-state";
 import {
   listFacetCounts,
   type FacetCount,
   type FacetScope,
-} from "~/lib/search/typesense";
-import { cn } from "~/lib/utils";
+} from "@/lib/search/typesense";
+import { cn } from "@/lib/utils";
 
 /** A publisher row for the picker (`id` = the owner slug). */
 type OwnerItem = { id: string; count: number };

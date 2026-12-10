@@ -1,5 +1,5 @@
 import "@tanstack/react-start/server-only";
-import { isTypesenseConfigured } from "~/lib/search/typesense";
+import { isTypesenseConfigured } from "@/lib/search/typesense";
 
 /**
  * Whether the `/skills` loaders should query Typesense.

@@ -1,9 +1,9 @@
 import { useCallback, useEffect } from "react";
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { useQueryErrorResetBoundary } from "@tanstack/react-query";
-import MainError from "~/pages/main-error";
-import AuthError from "~/pages/auth/error";
-import { RouteErrorBody } from "~/components/route-error-body";
+import MainError from "@/pages/main-error";
+import AuthError from "@/pages/auth/error";
+import { RouteErrorBody } from "@/components/route-error-body";
 
 /**
  * The route-level error pages.

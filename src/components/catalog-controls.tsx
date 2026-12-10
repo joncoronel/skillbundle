@@ -6,7 +6,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "~/components/ui/cubby-ui/select";
+} from "@/components/ui/cubby-ui/select";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -16,25 +16,25 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-} from "~/components/ui/cubby-ui/dropdown-menu";
-import { Button } from "~/components/ui/cubby-ui/button";
-import { Switch } from "~/components/ui/cubby-ui/switch/switch";
+} from "@/components/ui/cubby-ui/dropdown-menu";
+import { Button } from "@/components/ui/cubby-ui/button";
+import { Switch } from "@/components/ui/cubby-ui/switch/switch";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "~/components/ui/cubby-ui/tooltip";
-import { LabeledSection } from "~/components/labeled-section";
-import { ItemCount } from "~/components/item-count";
-import { PublisherSelect } from "~/components/publisher-select";
-import { CategorySelect } from "~/components/category-select";
+} from "@/components/ui/cubby-ui/tooltip";
+import { LabeledSection } from "@/components/labeled-section";
+import { ItemCount } from "@/components/item-count";
+import { PublisherSelect } from "@/components/publisher-select";
+import { CategorySelect } from "@/components/category-select";
 import {
   useCatalogFacets,
   useExplorerState,
-} from "~/components/explorer-state";
-import { formatInstalls, cn } from "~/lib/utils";
-import type { FacetCount } from "~/lib/search/typesense";
-import type { AuditFilterValue, CatalogSortValue } from "~/lib/search-params";
+} from "@/components/explorer-state";
+import { formatInstalls, cn } from "@/lib/utils";
+import type { FacetCount } from "@/lib/search/typesense";
+import type { AuditFilterValue, CatalogSortValue } from "@/lib/search-params";
 
 const SORT_LABELS: Record<CatalogSortValue, string> = {
   relevance: "Relevance",
@@ -85,7 +85,7 @@ const MIN_INSTALL_ITEMS = {
 // Where a control renders decides its popup behavior + trigger chrome:
 // - chin (desktop composer): ghost triggers (the chin stays quiet; selected
 //   values carry the state), popups one tier above the composer card.
-// - sheet (mobile drawer): elevated triggers; selects must NOT lock body
+// - sheet (mobile drawer): filled triggers; selects must NOT lock body
 //   scroll (the sheet already does — double-locking flickers the
 //   scrollbar-compensation padding), alignItemWithTrigger is dropped (its
 //   measure-then-reposition is unstable in a scrollable sheet), and popups
@@ -98,7 +98,7 @@ const surfaceProps = (surface: ControlSurface) =>
     selectModal: surface === "sheet" ? false : undefined,
     popupLevel: surface === "sheet" ? 7 : 5,
     triggerVariant:
-      surface === "sheet" ? ("elevated" as const) : ("ghost" as const),
+      surface === "sheet" ? ("default" as const) : ("ghost" as const),
   }) as const;
 
 /** The small primary count pill shown on a filter trigger (chin "More", the
@@ -144,7 +144,7 @@ export function SortSelect({
     >
       <SelectTrigger
         size="sm"
-        variant={inSheet ? "elevated" : "ghost"}
+        variant={inSheet ? "default" : "ghost"}
         aria-label="Sort catalog"
         className={className}
       >

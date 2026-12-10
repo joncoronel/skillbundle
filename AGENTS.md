@@ -226,14 +226,18 @@ names in the SKILL.md, and Jev judges which ones the skill is actually about.
 
 ## Conventions
 
-- **Path aliases:** `~/*` maps to `src/` and is what app code uses
-  (`~/components/...`, `~/lib/...`, `~/hooks/...`). `@/*` maps to the project
-  root and is only for things outside `src/` (`@/convex/...`, `@/assets/...`).
-  All app code lives under `src/` because the shadcn CLI installs registry
-  items there in any project that has a `src/` folder, whatever
-  `components.json` says. With the code at the root, `shadcn add @cubby-ui/...`
-  made duplicate copies in `src/`. Convex and `tests/` import from `src/lib`
-  by relative path.
+- **Path aliases:** `@/*` maps to `src/`, where all app code lives
+  (`@/components/...`, `@/lib/...`, `@/hooks/...`). `@convex/*` maps to
+  `convex/`, the one folder outside `src/` that app code imports from
+  (`@convex/_generated/api`). Convex and `tests/` import from `src/lib` by
+  relative path. This is the standard shadcn layout for a `src/` project, and
+  the shadcn CLI depends on it. It installs registry items under `src/` in any
+  project that has a `src/` folder, whatever `components.json` says, and it
+  only maps a registry file's internal imports (`@/registry/default/...`)
+  to where it installs them when `@/` points at that same folder. With
+  `@/` mapped to the repo root, `shadcn add @cubby-ui/...` wrote imports
+  like `@/components/button/button` that resolve to nothing. Keep any new
+  alias off the `@/` prefix.
 - **Class names:** Use `cn()` from `src/lib/utils.ts` (clsx + tailwind-merge)
 - **Component variants:** Use `class-variance-authority` (cva)
 - **UI components config:** See `components.json` for shadcn/ui style ("new-york"), icon library, and path aliases

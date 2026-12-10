@@ -6,7 +6,7 @@ import {
   Moon02Icon,
   ComputerIcon,
 } from "@hugeicons/core-free-icons";
-import { Button } from "~/components/ui/cubby-ui/button";
+import { Button } from "@/components/ui/cubby-ui/button";
 
 const CYCLE = ["light", "dark", "system"] as const;
 const LABELS: Record<string, string> = {

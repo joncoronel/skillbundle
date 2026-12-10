@@ -5,10 +5,10 @@ import {
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from "~/components/ui/cubby-ui/accordion";
-import { LabeledSection } from "~/components/labeled-section";
-import { cn, formatDate } from "~/lib/utils";
-import { externalAuditDetailUrl } from "~/lib/skill-urls";
+} from "@/components/ui/cubby-ui/accordion";
+import { LabeledSection } from "@/components/labeled-section";
+import { cn, formatDate } from "@/lib/utils";
+import { externalAuditDetailUrl } from "@/lib/skill-urls";
 
 // Verdict pill — the at-a-glance trust signal. Unknown statuses fall back to a
 // neutral chip.

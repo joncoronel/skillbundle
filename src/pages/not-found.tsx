@@ -1,6 +1,6 @@
-import Link from "~/components/link";
+import Link from "@/components/link";
 import { useLocation } from "@tanstack/react-router";
-import { Button } from "~/components/ui/cubby-ui/button";
+import { Button } from "@/components/ui/cubby-ui/button";
 
 export default function NotFound() {
   const pathname = useLocation({ select: (l) => l.pathname });

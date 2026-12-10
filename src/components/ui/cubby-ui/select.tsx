@@ -4,20 +4,23 @@ import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { Select as BaseSelect } from "@base-ui/react/select";
 import { HugeiconsIcon } from "@hugeicons/react";
-import UnfoldMoreIcon from "@hugeicons/core-free-icons/UnfoldMoreIcon";
-import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
-import ArrowDown01Icon from "@hugeicons/core-free-icons/ArrowDown01Icon";
-import ArrowUp01Icon from "@hugeicons/core-free-icons/ArrowUp01Icon";
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  UnfoldMoreIcon,
+} from "@hugeicons/core-free-icons";
 
-import { cn } from "~/lib/utils";
+import { cn } from "@/lib/utils";
+import { POPUP_ITEM } from "@/lib/cubby-ui/popup-search";
 import {
   elevatedSurface,
   type SurfaceLevel,
-} from "~/lib/cubby-ui/elevated";
+} from "@/lib/cubby-ui/elevated";
 import {
   ScrollArea,
   type ScrollAreaProps,
-} from "~/components/ui/cubby-ui/scroll-area/scroll-area";
+} from "@/components/ui/cubby-ui/scroll-area/scroll-area";
 
 const Select = BaseSelect.Root;
 
@@ -37,7 +40,7 @@ function SelectValue({ className, ...props }: BaseSelect.Value.Props) {
   return (
     <BaseSelect.Value
       data-slot="select-value"
-      className={cn(`text-sm`, className)}
+      className={className}
       {...props}
     />
   );
@@ -46,13 +49,13 @@ function SelectValue({ className, ...props }: BaseSelect.Value.Props) {
 const selectTriggerVariants = cva(
   [
     // Layout — w-fit by default since selects size to their value, not full-width
-    "group/select-trigger relative inline-flex w-fit items-center justify-between gap-2.5 rounded-lg border bg-clip-padding",
+    "group/select-trigger relative inline-flex w-fit items-center justify-between gap-2.5 rounded-lg border border-transparent",
     // Focus ring
-    "focus-visible:outline-ring/50 ease-out-expo outline-0 outline-offset-0 outline-transparent transition-[outline-width,outline-offset,outline-color] duration-100 outline-solid focus-visible:outline-2 focus-visible:outline-offset-2",
+    "focus-visible:outline-ring ease-out-expo outline-0 -outline-offset-1 outline-transparent transition-[outline-width,outline-color] duration-100 outline-solid focus-visible:outline-2 focus-visible:-outline-offset-1",
     // Invalid state
-    "aria-invalid:outline-destructive/50 aria-invalid:outline-2 aria-invalid:outline-offset-2 aria-invalid:outline-solid",
+    "aria-invalid:outline-destructive aria-invalid:outline-2 aria-invalid:-outline-offset-1 aria-invalid:outline-solid",
     // Text + placeholder + icon
-    "text-base font-normal whitespace-nowrap md:text-sm",
+    "text-base font-normal whitespace-nowrap sm:not-pointer-coarse:text-sm",
     "data-placeholder:text-muted-foreground",
     "[&_svg:not([class*='text-'])]:text-muted-foreground",
     "*:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 *:data-[slot=select-value]:overflow-hidden",
@@ -65,25 +68,22 @@ const selectTriggerVariants = cva(
   {
     variants: {
       variant: {
-        // Opaque bg for page-level or non-elevated substrates. --outline-hover
-        // is a deliberate -5% darken of --card/--input for a sharp hover delta.
-        default:
-          "bg-input hover:bg-(--outline-hover) data-popup-open:bg-(--outline-hover)",
-        // Translucent overlay for Cards, Dialogs, etc. --surface-hover (alpha
-        // overlay) preserves translucency on any substrate depth.
-        elevated:
-          "bg-input-elevated hover:bg-surface-hover data-popup-open:bg-surface-hover",
+        // Filled: a translucent tint on any surface; hover deepens it.
+        default: "bg-input hover:bg-input-hover data-popup-open:bg-input-hover",
+        // Outline: the outline Button's fill and edge.
+        outline:
+          "bg-(--outline) border-(--outline-border) bg-clip-padding hover:bg-(--outline-hover) data-popup-open:bg-(--outline-hover)",
         // Chromeless — mirrors the button's ghost variant for use in toolbars
         // and inline next to ghost buttons. Chevron follows the text on hover.
         ghost:
           "border-transparent bg-transparent text-muted-foreground hover:bg-surface-hover hover:text-foreground data-popup-open:bg-surface-hover data-popup-open:text-foreground group-hover/select-trigger:[&_svg:not([class*='text-'])]:text-foreground",
       },
       size: {
-        default: "h-10 px-3.5 pr-2.5 py-2 sm:h-9",
+        default: "h-10 px-3.5 pr-2.5 py-2 sm:not-pointer-coarse:h-9",
         // Compact trigger. Note: tighter than the Button sm size (px-3), so
         // ghost triggers in toolbars pair best with icon-size ghost buttons,
         // which carry no horizontal padding.
-        sm: "h-9 px-3 pr-2 py-1.5 sm:h-8",
+        sm: "h-9 px-3 pr-2 py-1.5 sm:not-pointer-coarse:h-8",
       },
     },
     defaultVariants: {
@@ -109,6 +109,9 @@ function SelectTrigger({
   return (
     <BaseSelect.Trigger
       data-slot="select-trigger"
+      // Unset when no variant is passed, like Button, so a Button Group still
+      // treats a plain trigger as one of its quiet items.
+      data-variant={variant ?? undefined}
       className={cn(selectTriggerVariants({ size, variant }), className)}
       {...props}
     >
@@ -191,7 +194,7 @@ function SelectContent({
               <HugeiconsIcon
                 className="size-4"
                 strokeWidth={2}
-                icon={ArrowUp01Icon}
+                icon={ChevronUpIcon}
               />
             </BaseSelect.ScrollUpArrow>
           )}
@@ -227,7 +230,7 @@ function SelectContent({
               <HugeiconsIcon
                 className="size-4"
                 strokeWidth={2}
-                icon={ArrowDown01Icon}
+                icon={ChevronDownIcon}
               />
             </BaseSelect.ScrollDownArrow>
           )}
@@ -243,9 +246,12 @@ function SelectItem({ className, children, ...props }: BaseSelect.Item.Props) {
       data-slot="select-item"
       className={cn(
         // Combobox-style item with grid layout
-        "relative grid cursor-default grid-cols-[1fr_1rem] items-center gap-2 rounded-md px-3 py-2 text-sm outline-none select-none in-data-[side=none]:min-w-[calc(var(--anchor-width))]",
-        // Size variants (inherited from SelectContent via data-size attribute)
-        "in-data-[size=sm]:px-2.5 in-data-[size=sm]:py-1.5",
+        POPUP_ITEM,
+        "relative grid cursor-default grid-cols-[1fr_1rem] items-center gap-2 outline-none select-none in-data-[side=none]:min-w-[calc(var(--anchor-width))]",
+        // Over the trigger (alignItemWithTrigger), rows take its height, text
+        // size and inset plus 1px, so the popup covers the trigger's edge.
+        "in-data-[side=none]:min-h-(--anchor-height) in-data-[side=none]:px-3 in-data-[side=none]:py-0 in-data-[side=none]:pointer-coarse:py-0 [[data-side=none]_[data-size=sm]_&]:px-2.5",
+        "in-data-[side=none]:text-base in-data-[side=none]:sm:not-pointer-coarse:text-sm",
         // Spacing from list edges
         "mx-1 first:mt-1 last:mb-1",
         // Hover and highlight states — uses --surface-hover overlay so the
@@ -264,7 +270,7 @@ function SelectItem({ className, children, ...props }: BaseSelect.Item.Props) {
         {children}
       </BaseSelect.ItemText>
       <BaseSelect.ItemIndicator>
-        <HugeiconsIcon strokeWidth={2} icon={Tick02Icon} />
+        <HugeiconsIcon strokeWidth={2} icon={CheckIcon} />
       </BaseSelect.ItemIndicator>
     </BaseSelect.Item>
   );

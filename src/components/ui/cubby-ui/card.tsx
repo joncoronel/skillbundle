@@ -1,11 +1,11 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 
-import { cn } from "~/lib/utils";
+import { cn } from "@/lib/utils";
 import {
   solidSurface,
   type SurfaceLevel,
-} from "~/lib/cubby-ui/elevated";
+} from "@/lib/cubby-ui/elevated";
 
 const cardVariants = cva("text-card-foreground flex flex-col", {
   variants: {
@@ -43,8 +43,10 @@ function Card({
         cardVariants({ variant }),
         solidSurface(level, shadowLevel),
         // bg-muted overrides solidSurface's bg, making the outer a gray frame
-        // while keeping its shadow, rim, and --popup-surface.
+        // while keeping its shadow, rim, and --popup-surface. The default
+        // ring-only shadow would show as a pale fringe outside it, so drop it.
         variant === "inset" && "bg-muted",
+        variant === "inset" && shadowLevel === 1 && "shadow-none",
         className,
       )}
       {...props}

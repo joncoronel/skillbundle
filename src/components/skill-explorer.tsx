@@ -4,24 +4,24 @@ import {
   CatalogFacetsProvider,
   ExplorerStateProvider,
   useExplorerState,
-} from "~/components/explorer-state";
+} from "@/components/explorer-state";
 import {
   catalogSearchQueryKey,
   useCatalogSearchStatus,
-} from "~/hooks/use-catalog-search";
-import { useDebouncedQueryValue } from "~/hooks/use-debounced-query-value";
-import { PopularList } from "~/components/default-skills-list";
-import { SkillComposer } from "~/components/skill-composer";
-import { ActiveCatalogResults } from "~/components/catalog-results";
-import { LeaderboardSheet } from "~/components/leaderboard-sheet";
-import { RepoAnalysisResults } from "~/components/repo-url-input";
+} from "@/hooks/use-catalog-search";
+import { useDebouncedQueryValue } from "@/hooks/use-debounced-query-value";
+import { PopularList } from "@/components/default-skills-list";
+import { SkillComposer } from "@/components/skill-composer";
+import { ActiveCatalogResults } from "@/components/catalog-results";
+import { LeaderboardSheet } from "@/components/leaderboard-sheet";
+import { RepoAnalysisResults } from "@/components/repo-url-input";
 import {
   SkillDetailSheet,
   SkillDetailHandleProvider,
   createSkillDetailHandle,
-} from "~/components/skill-detail-sheet";
-import type { api } from "@/convex/_generated/api";
-import { cn } from "~/lib/utils";
+} from "@/components/skill-detail-sheet";
+import type { api } from "@convex/_generated/api";
+import { cn } from "@/lib/utils";
 
 interface SkillExplorerProps {
   initialPopularSkills: FunctionReturnType<typeof api.skills.listPopularSkills>;

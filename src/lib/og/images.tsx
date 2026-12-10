@@ -1,11 +1,11 @@
 import "@tanstack/react-start/server-only";
-import { fetchQuery } from "~/lib/convex-server";
-import { api } from "@/convex/_generated/api";
-import { formatInstalls } from "~/lib/utils";
+import { fetchQuery } from "@/lib/convex-server";
+import { api } from "@convex/_generated/api";
+import { formatInstalls } from "@/lib/utils";
 import {
   buildSkillInstallCommand,
   isSafeSkillRef,
-} from "~/lib/install-commands";
+} from "@/lib/install-commands";
 import { og } from "./theme";
 import { FONT } from "./fonts";
 import {
@@ -34,10 +34,11 @@ import {
  * caches for a year rather than a day. It is also by far the most requested,
  * at ~16k URLs. See `skillOgImage` for what that cost and why.
  *
- * Identity rule: one family, with the display end built from weight and
- * tracking. Section words, the wordmark and every figure are set at 700 and
- * tracked hard so the card reads at a glance; variable-length names and prose
- * stay at body weight and normal tracking.
+ * Identity rule: one family, with the display end built from weight and size.
+ * Section words, the wordmark and every figure are set at 700 so the card
+ * reads at a glance; variable-length names and prose stay at body weight. No
+ * manual letter-spacing anywhere: Allo's optical size tightens large text
+ * itself (see the design notes in templates.tsx).
  */
 
 // ── Cached loaders ──────────────────────────────────────────────────────────
@@ -106,7 +107,6 @@ export function brandOgImage() {
           marginTop: 40,
           fontSize: 52,
           fontWeight: 700,
-          letterSpacing: "-0.03em",
           lineHeight: 1.08,
           color: og.fg,
           maxWidth: 940,

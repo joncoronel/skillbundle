@@ -1,4 +1,4 @@
-import { op } from "~/lib/openpanel";
+import { op } from "@/lib/openpanel";
 
 /**
  * Product analytics events, and the only place they are named.

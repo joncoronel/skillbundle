@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { GithubIcon, Link04Icon } from "@hugeicons/core-free-icons";
-import { readSkillInput, SKILL_INPUT_EXAMPLES } from "~/lib/add-skill-reading";
-import { busyButtonProps } from "~/hooks/use-add-skill-field-a11y";
-import { Button } from "~/components/ui/cubby-ui/button";
-import { Crossfade } from "~/components/ui/cubby-ui/crossfade";
-import { cn } from "~/lib/utils";
+import { readSkillInput, SKILL_INPUT_EXAMPLES } from "@/lib/add-skill-reading";
+import { busyButtonProps } from "@/hooks/use-add-skill-field-a11y";
+import { Button } from "@/components/ui/cubby-ui/button";
+import { Crossfade } from "@/components/ui/cubby-ui/crossfade";
+import { cn } from "@/lib/utils";
 
 /**
  * The entry the field is about to create, drawn as it will sit in the catalog.

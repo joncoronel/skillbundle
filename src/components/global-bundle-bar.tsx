@@ -1,5 +1,5 @@
 import { useLocation } from "@tanstack/react-router";
-import { BundleBar } from "~/components/bundle-bar";
+import { BundleBar } from "@/components/bundle-bar";
 
 // The bar belongs on every browse/discovery surface — anywhere a user can find
 // and add skills. Those include the dynamic source/skill routes (`/:org`,

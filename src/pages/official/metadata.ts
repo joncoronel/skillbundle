@@ -1,4 +1,4 @@
-import type { PageMeta } from "~/lib/page-head";
+import type { PageMeta } from "@/lib/page-head";
 
 // The /official page's <head> (src/routes/_main/official.tsx renders the page).
 export const metadata: PageMeta = {

@@ -3,7 +3,7 @@ import { useUser, useClerk, useReverification } from "@clerk/react";
 import { useNavigate } from "@tanstack/react-router";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { DangerIcon } from "@hugeicons/core-free-icons";
-import { Button } from "~/components/ui/cubby-ui/button";
+import { Button } from "@/components/ui/cubby-ui/button";
 import {
   AlertDialog,
   AlertDialogTrigger,
@@ -13,10 +13,10 @@ import {
   AlertDialogTitle,
   AlertDialogDescription,
   AlertDialogClose,
-} from "~/components/ui/cubby-ui/alert-dialog";
-import { Skeleton } from "~/components/ui/cubby-ui/skeleton/skeleton";
-import { useReverificationFlow } from "~/components/auth/reverification-provider";
-import { toastClerkError } from "~/components/auth/shared";
+} from "@/components/ui/cubby-ui/alert-dialog";
+import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
+import { useReverificationFlow } from "@/components/auth/reverification-provider";
+import { toastClerkError } from "@/components/auth/shared";
 
 function DangerZoneSkeleton() {
   return <Skeleton className="h-9 w-32" />;

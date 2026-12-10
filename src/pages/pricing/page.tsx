@@ -1,5 +1,5 @@
-import type { PageMeta } from "~/lib/page-head";
-import { FREE_WATCHED_SKILLS, PLANS } from "~/lib/plans";
+import type { PageMeta } from "@/lib/page-head";
+import { FREE_WATCHED_SKILLS, PLANS } from "@/lib/plans";
 import { PricingCards } from "./pricing-cards";
 import { PricingFaq } from "./pricing-faq";
 

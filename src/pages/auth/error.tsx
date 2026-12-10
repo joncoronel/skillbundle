@@ -1,4 +1,4 @@
-import { RouteErrorBody } from "~/components/route-error-body";
+import { RouteErrorBody } from "@/components/route-error-body";
 
 /**
  * Error page body for the sign-in and sign-up flows: src/lib/route-errors.tsx

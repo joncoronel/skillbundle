@@ -1,15 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { convexQuery } from "@convex-dev/react-query";
-import { api } from "@/convex/_generated/api";
-import { Skeleton } from "~/components/ui/cubby-ui/skeleton/skeleton";
-import { SkillSection } from "~/components/skill-section";
+import { api } from "@convex/_generated/api";
+import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
+import { SkillSection } from "@/components/skill-section";
 import {
   COPIES_SECTION,
   SkillCopies,
   type CopyEntry,
   type CopyKind,
-} from "~/components/skill-copies";
-import { LIVE_GC_TIME, useLiveInsights } from "~/hooks/use-live-insights";
+} from "@/components/skill-copies";
+import { LIVE_GC_TIME, useLiveInsights } from "@/hooks/use-live-insights";
 
 /**
  * The Copies tab's ranked list, loaded in the browser.

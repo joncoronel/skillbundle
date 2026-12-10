@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useUser, useSession } from "@clerk/react";
-import { Button } from "~/components/ui/cubby-ui/button";
+import { Button } from "@/components/ui/cubby-ui/button";
 import {
   Dialog,
   DialogContent,
@@ -9,10 +9,10 @@ import {
   DialogFooter,
   DialogTitle,
   DialogDescription,
-} from "~/components/ui/cubby-ui/dialog";
-import { CodeField } from "~/components/auth/code-field";
-import { useResendTimer } from "~/hooks/use-resend-timer";
-import { cn, getClerkErrorMessage } from "~/lib/utils";
+} from "@/components/ui/cubby-ui/dialog";
+import { CodeField } from "@/components/auth/code-field";
+import { useResendTimer } from "@/hooks/use-resend-timer";
+import { cn, getClerkErrorMessage } from "@/lib/utils";
 
 // ---------------------------------------------------------------------------
 // Reverification context
@@ -204,7 +204,6 @@ function ReverificationDialog({
             onComplete={ready ? handleVerify : undefined}
             disabled={!ready}
             invalid={!!error}
-            variant="elevated"
             autoFocus
           />
           <button

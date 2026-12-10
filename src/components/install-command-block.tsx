@@ -1,6 +1,6 @@
-import { CopyButton } from "~/components/ui/cubby-ui/copy-button/copy-button";
-import { cn } from "~/lib/utils";
-import type { UncoveredReason } from "~/lib/install-commands";
+import { CopyButton } from "@/components/ui/cubby-ui/copy-button/copy-button";
+import { cn } from "@/lib/utils";
+import type { UncoveredReason } from "@/lib/install-commands";
 
 const SURFACE = "w-fit max-w-full rounded-xl bg-muted";
 const LINE = "overflow-x-auto px-4 py-3 pr-16 font-mono text-sm";

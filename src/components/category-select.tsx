@@ -6,23 +6,23 @@ import {
   ComboboxItem,
   ComboboxList,
   ComboboxTrigger,
-} from "~/components/ui/cubby-ui/combobox/combobox";
-import { ItemCount } from "~/components/item-count";
+} from "@/components/ui/cubby-ui/combobox/combobox";
+import { ItemCount } from "@/components/item-count";
 import {
   FilterPickerClear,
   FilterPickerPopup,
   FilterPickerSearch,
   FilterPickerTrigger,
   PICKER_ITEM_COLUMNS,
-} from "~/components/filter-picker";
-import type { ControlSurface } from "~/components/catalog-controls";
+} from "@/components/filter-picker";
+import type { ControlSurface } from "@/components/catalog-controls";
 import {
   CATEGORY_KEYS,
   CATEGORY_LABELS,
   type CategoryKey,
-} from "@/convex/lib/categories";
-import { useFacetScope } from "~/components/explorer-state";
-import { listFacetCounts } from "~/lib/search/typesense";
+} from "@convex/lib/categories";
+import { useFacetScope } from "@/components/explorer-state";
+import { listFacetCounts } from "@/lib/search/typesense";
 
 type CategoryItem = { id: CategoryKey; label: string };
 

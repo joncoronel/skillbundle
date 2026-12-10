@@ -1,5 +1,5 @@
-import type { PageMeta } from "~/lib/page-head";
-import { ResetPasswordForm } from "~/components/auth/reset-password-form";
+import type { PageMeta } from "@/lib/page-head";
+import { ResetPasswordForm } from "@/components/auth/reset-password-form";
 
 /**
  * Nested under `/sign-in` rather than sitting at `/reset-password`:

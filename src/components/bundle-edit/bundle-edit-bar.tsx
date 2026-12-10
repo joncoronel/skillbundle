@@ -1,14 +1,14 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Add01Icon, Album02Icon } from "@hugeicons/core-free-icons";
-import { Button } from "~/components/ui/cubby-ui/button";
-import { Sheet, SheetContent } from "~/components/ui/cubby-ui/sheet";
+import { Button } from "@/components/ui/cubby-ui/button";
+import { Sheet, SheetContent } from "@/components/ui/cubby-ui/sheet";
 import {
   Tooltip,
   TooltipTrigger,
   TooltipContent,
-} from "~/components/ui/cubby-ui/tooltip";
-import { cn } from "~/lib/utils";
-import { MAX_BUNDLE_SKILLS } from "~/lib/bundle-limits";
+} from "@/components/ui/cubby-ui/tooltip";
+import { cn } from "@/lib/utils";
+import { MAX_BUNDLE_SKILLS } from "@/lib/bundle-limits";
 
 export interface BundleEditBarProps {
   /** Drives the Sheet's open state so it animates in/out as edit mode

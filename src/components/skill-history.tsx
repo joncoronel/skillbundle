@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { SkillSection } from "~/components/skill-section";
-import { formatDate } from "~/lib/utils";
-import { SKILL_VERSION_LIMIT } from "~/lib/skill-copies";
-import { HistoryRow, type VersionEntry } from "~/components/skill-history-row";
+import { SkillSection } from "@/components/skill-section";
+import { formatDate } from "@/lib/utils";
+import { SKILL_VERSION_LIMIT } from "@/lib/skill-copies";
+import { HistoryRow, type VersionEntry } from "@/components/skill-history-row";
 
 /**
  * The History section — rendered on the server into the cached page.

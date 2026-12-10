@@ -1,6 +1,6 @@
 import "@tanstack/react-start/server-only";
-import { fetchQuery } from "~/lib/convex-server";
-import { api } from "@/convex/_generated/api";
+import { fetchQuery } from "@/lib/convex-server";
+import { api } from "@convex/_generated/api";
 
 // Shared loader for the two source-directory routes — the GitHub repo page
 // (`/[org]/[repo]`) and the well-known source page (`/site/[source]`). Both

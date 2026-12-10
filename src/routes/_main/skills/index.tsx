@@ -4,12 +4,12 @@ import {
   CategoriesHeader,
   CategoryGridSkeleton,
   CategoryGridView,
-} from "~/components/catalog-pages";
-import { DataErrorBoundary } from "~/components/data-error-boundary";
-import { metadata } from "~/pages/skills/metadata";
-import { categoryCountsQuery } from "~/lib/catalog-queries";
-import { pageHead } from "~/lib/page-head";
-import { listingCacheHeaders } from "~/server/cache-headers";
+} from "@/components/catalog-pages";
+import { DataErrorBoundary } from "@/components/data-error-boundary";
+import { metadata } from "@/pages/skills/metadata";
+import { categoryCountsQuery } from "@/lib/catalog-queries";
+import { pageHead } from "@/lib/page-head";
+import { listingCacheHeaders } from "@/server/cache-headers";
 
 /** The category hub. Untagged, cached a day. */
 export const Route = createFileRoute("/_main/skills/")({

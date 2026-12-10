@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { Button } from "~/components/ui/cubby-ui/button";
+import { Button } from "@/components/ui/cubby-ui/button";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -8,11 +8,11 @@ import {
   AlertDialogFooter,
   AlertDialogTitle,
   AlertDialogDescription,
-} from "~/components/ui/cubby-ui/alert-dialog";
+} from "@/components/ui/cubby-ui/alert-dialog";
 import {
   useEditChromeState,
   type BundleEditSession,
-} from "~/hooks/use-bundle-edit-session";
+} from "@/hooks/use-bundle-edit-session";
 import { BundleEditSkillPicker } from "./skill-picker-sheet";
 import { BundleEditBar } from "./bundle-edit-bar";
 

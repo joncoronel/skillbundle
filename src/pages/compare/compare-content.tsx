@@ -5,7 +5,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import Link from "~/components/link";
+import Link from "@/components/link";
 import { useQueryState } from "nuqs";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { convexQuery } from "@convex-dev/react-query";
@@ -16,29 +16,29 @@ import {
   PencilEdit02Icon,
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
-import { api } from "@/convex/_generated/api";
-import { LabeledSection } from "~/components/labeled-section";
-import { MarkdownContent } from "~/components/markdown-content";
-import { OfficialBadge } from "~/components/skill-badges";
-import { AuditBadge } from "~/components/skill-audit-section";
+import { api } from "@convex/_generated/api";
+import { LabeledSection } from "@/components/labeled-section";
+import { MarkdownContent } from "@/components/markdown-content";
+import { OfficialBadge } from "@/components/skill-badges";
+import { AuditBadge } from "@/components/skill-audit-section";
 import {
   CompareTrendChart,
   COMPARE_LINE_COLORS,
   type CompareSeries,
-} from "~/components/compare-trend-chart";
-import { Button } from "~/components/ui/cubby-ui/button";
-import { Skeleton } from "~/components/ui/cubby-ui/skeleton/skeleton";
-import type { PickerSkill } from "~/components/skill-picker";
-import { useCopyToClipboard } from "~/components/ui/cubby-ui/copy-button/hooks/use-copy-to-clipboard";
-import { cn, formatInstalls } from "~/lib/utils";
-import { compareSkillsParser } from "~/lib/search-params";
+} from "@/components/compare-trend-chart";
+import { Button } from "@/components/ui/cubby-ui/button";
+import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
+import type { PickerSkill } from "@/components/skill-picker";
+import { useCopyToClipboard } from "@/components/ui/cubby-ui/copy-button/hooks/use-copy-to-clipboard";
+import { cn, formatInstalls } from "@/lib/utils";
+import { compareSkillsParser } from "@/lib/search-params";
 import {
   MAX_COMPARE_SKILLS,
   compareHref,
   refKey,
   type SkillRef,
-} from "~/lib/compare";
-import { BundleToggleButton } from "~/components/bundle-toggle-button";
+} from "@/lib/compare";
+import { BundleToggleButton } from "@/components/bundle-toggle-button";
 import {
   ComparePickerEmptyTrigger,
   ComparePickerRailTrigger,

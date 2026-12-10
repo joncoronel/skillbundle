@@ -3,8 +3,8 @@
 import * as React from "react";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
-import { useAnimatedHeight } from "~/hooks/cubby-ui/use-animated-height";
-import { cn } from "~/lib/utils";
+import { useAnimatedHeight } from "@/hooks/cubby-ui/use-animated-height";
+import { cn } from "@/lib/utils";
 
 type TransitionPanelInitialFocus =
   | boolean
@@ -280,20 +280,15 @@ function TransitionPanel({
 
   // Direction from registry order (not React.Children, so views can be wrapped
   // / conditional / Suspense-gated). On first render `orderedKeys` is empty and
-  // direction defaults to forward, but `hasActivated` is also false then so no
-  // slide observes the placeholder.
+  // direction defaults to forward, but `hasActivated` is also false then so no slide
+  // observes the placeholder.
   const currentIdx = orderedKeys.indexOf(activeKey);
   const previousIdx = orderedKeys.indexOf(previousKey);
   const direction = currentIdx >= previousIdx ? 1 : -1;
 
   // False only on initial render (both keys start equal); the first swap flips
   // it permanently. Gates `data-activation-direction` so consumers can tell
-  // "first paint" from a real swap, and the views' `@starting-style` so the
-  // initial view doesn't animate in on mount. A swap is exactly when a view
-  // goes `display: none` to displayed, so deriving the flag here turns it on in
-  // the same commit as that change — which a mount effect cannot do reliably,
-  // even deferred through `requestAnimationFrame`. See `crossfade.tsx`, which
-  // carries the same guard and the reason in full.
+  // "first paint" from a real swap.
   const hasActivated = activeKey !== previousKey;
 
   // Dev warning, gated on a populated registry (view layout effects run after
@@ -307,6 +302,15 @@ function TransitionPanel({
       );
     }
   }
+
+  // LOCAL DIVERGENCE: see TODO.md "Local cubby-ui divergences". Upstream gates
+  // `@starting-style` on a `mounted` flag set in an effect deferred through
+  // requestAnimationFrame. React flushes pending passive effects synchronously
+  // when another update arrives first, so the `starting:` classes can land
+  // before the browser has resolved style for the new subtree, and a panel that
+  // mounts mid-session plays its entrance once. `hasActivated` (above) is the
+  // exact condition the starting styles are for, and it is derived during
+  // render, in the same commit as the `display` change.
 
   // Focus management for swaps. Views stay mounted, so "autoFocus on mount"
   // can't fire on re-activation. `useLayoutEffect` (not `useEffect`) runs the
@@ -475,14 +479,8 @@ function TransitionPanelView({
       "TransitionPanelView must be rendered inside a TransitionPanel.",
     );
   }
-  const {
-    activeKey,
-    transition,
-    enterFrom,
-    exitTo,
-    hasActivated,
-    registerView,
-  } = ctx;
+  const { activeKey, transition, enterFrom, exitTo, hasActivated, registerView } =
+    ctx;
   const isActive = viewKey === activeKey;
   const isFade = transition === "fade";
   const cssExit = useCssExitSupported();

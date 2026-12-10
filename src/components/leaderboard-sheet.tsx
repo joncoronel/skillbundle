@@ -9,20 +9,20 @@ import {
   SheetHeader,
   SheetTitle,
   SheetBody,
-} from "~/components/ui/cubby-ui/sheet";
-import { Button } from "~/components/ui/cubby-ui/button";
-import { Skeleton } from "~/components/ui/cubby-ui/skeleton/skeleton";
-import { LIST_ROW_ON_RAISED, rowPositionClassName } from "~/lib/listing-styles";
-import { cn } from "~/lib/utils";
-import { Tabs, TabsList, TabsTrigger } from "~/components/ui/cubby-ui/tabs";
-import { LiveStatus } from "~/components/ui/live-status";
+} from "@/components/ui/cubby-ui/sheet";
+import { Button } from "@/components/ui/cubby-ui/button";
+import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
+import { LIST_ROW_ON_RAISED, rowPositionClassName } from "@/lib/listing-styles";
+import { cn } from "@/lib/utils";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/cubby-ui/tabs";
+import { LiveStatus } from "@/components/ui/live-status";
 import {
   SkillRowGrid,
   EmptyState,
   rowToSkill,
-} from "~/components/default-skills-list";
-import { api } from "@/convex/_generated/api";
-import type { LeaderboardViewValue } from "~/lib/search-params";
+} from "@/components/default-skills-list";
+import { api } from "@convex/_generated/api";
+import type { LeaderboardViewValue } from "@/lib/search-params";
 
 interface LeaderboardSheetProps {
   /** null = closed; "hot"/"trending" = open on that tab (URL-backed, ?view=). */

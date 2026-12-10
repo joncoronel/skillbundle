@@ -1,20 +1,20 @@
 import { useMemo } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Album02Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
-import { Button } from "~/components/ui/cubby-ui/button";
+import { Button } from "@/components/ui/cubby-ui/button";
 import {
   rowPositionClassName,
   SelectableSkillRow,
   type SkillData,
-} from "~/components/skill-card";
-import { toast } from "~/components/ui/cubby-ui/toast/toast";
-import { useHydrated } from "~/hooks/use-hydrated";
+} from "@/components/skill-card";
+import { toast } from "@/components/ui/cubby-ui/toast/toast";
+import { useHydrated } from "@/hooks/use-hydrated";
 import {
   useBundleActions,
   useSelectedSkills,
   type SelectedSkill,
-} from "~/lib/bundle-selection";
-import { plural } from "~/lib/utils";
+} from "@/lib/bundle-selection";
+import { plural } from "@/lib/utils";
 
 /**
  * Client island for a catalog listing's skill rows. Renders the selectable rows

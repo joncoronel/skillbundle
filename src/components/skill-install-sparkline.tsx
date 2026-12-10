@@ -3,18 +3,18 @@ import { defineChart, lineY } from "@tanstack/charts";
 import { scalePoint } from "@tanstack/charts/scales/point";
 import { scaleLinear } from "@tanstack/charts/scales/linear";
 import { RendererChart } from "@tanstack/charts/react/tooltip";
-import { INITIAL_WIDTH, chartHostProps } from "~/components/charts/chart";
-import { CHART_THEME } from "~/components/charts/chart-theme";
+import { INITIAL_WIDTH, chartHostProps } from "@/components/charts/chart";
+import { CHART_THEME } from "@/components/charts/chart-theme";
 import {
   ChartHoverOverlay,
   useChartHoverOverlay,
-} from "~/components/charts/chart-hover-overlay";
-import { CHART_CURVE, HOVER_DIM } from "~/components/charts/series-state";
+} from "@/components/charts/chart-hover-overlay";
+import { CHART_CURVE, HOVER_DIM } from "@/components/charts/series-state";
 import {
   seriesSummary,
   type SkillInsights,
   type SparklineHoverState,
-} from "~/components/skill-chart-shared";
+} from "@/components/skill-chart-shared";
 
 const LINE_ID = "installs";
 

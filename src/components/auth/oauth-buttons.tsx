@@ -1,5 +1,5 @@
 import { useSignIn, useSignUp } from "@clerk/react";
-import { Button } from "~/components/ui/cubby-ui/button";
+import { Button } from "@/components/ui/cubby-ui/button";
 import { getSafeRedirectUrl, oauthProviderLabel } from "./shared";
 
 type OAuthStrategy = "oauth_google" | "oauth_github";

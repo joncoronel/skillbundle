@@ -1,10 +1,10 @@
 import * as React from "react";
 import { useSignIn } from "@clerk/react";
-import Link from "~/components/link";
+import Link from "@/components/link";
 import { useNavigate } from "@tanstack/react-router";
-import { Input } from "~/components/ui/cubby-ui/input";
-import { useResendTimer } from "~/hooks/use-resend-timer";
-import { track } from "~/lib/analytics";
+import { Input } from "@/components/ui/cubby-ui/input";
+import { useResendTimer } from "@/hooks/use-resend-timer";
+import { track } from "@/lib/analytics";
 import { AuthFrame } from "./auth-frame";
 import { OAuthButtons } from "./oauth-buttons";
 import {
@@ -217,7 +217,6 @@ export function SignInForm() {
             <Input
               id="email"
               type="email"
-              variant="elevated"
               placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}

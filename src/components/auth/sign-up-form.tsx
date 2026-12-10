@@ -1,9 +1,9 @@
 import * as React from "react";
 import { useSignUp, useAuth } from "@clerk/react";
 import { useNavigate } from "@tanstack/react-router";
-import { Input } from "~/components/ui/cubby-ui/input";
-import { useResendTimer } from "~/hooks/use-resend-timer";
-import { track } from "~/lib/analytics";
+import { Input } from "@/components/ui/cubby-ui/input";
+import { useResendTimer } from "@/hooks/use-resend-timer";
+import { track } from "@/lib/analytics";
 import { AuthFrame, AuthPendingBody } from "./auth-frame";
 import { OAuthButtons } from "./oauth-buttons";
 import {
@@ -212,7 +212,6 @@ export function SignUpForm() {
             <Input
               id="email"
               type="email"
-              variant="elevated"
               placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}

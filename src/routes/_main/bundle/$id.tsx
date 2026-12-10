@@ -4,13 +4,13 @@ import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { useConvexAuth, useQuery, type Preloaded } from "convex/react";
 import { getFunctionName, type FunctionReference } from "convex/server";
 import { convexToJson } from "convex/values";
-import { api } from "@/convex/_generated/api";
-import { BundleView } from "~/pages/bundle/bundle-view";
-import { BundleShell } from "~/pages/bundle/loading";
-import { SITE_URL } from "~/lib/site-url";
-import { getBundlePage } from "~/server/bundle-page";
-import { ogImageMeta } from "~/lib/og-meta";
-import { uncachedPageHeaders } from "~/server/cache-headers";
+import { api } from "@convex/_generated/api";
+import { BundleView } from "@/pages/bundle/bundle-view";
+import { BundleShell } from "@/pages/bundle/loading";
+import { SITE_URL } from "@/lib/site-url";
+import { getBundlePage } from "@/server/bundle-page";
+import { ogImageMeta } from "@/lib/og-meta";
+import { uncachedPageHeaders } from "@/server/cache-headers";
 
 /**
  * A bundle.

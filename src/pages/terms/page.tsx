@@ -1,8 +1,8 @@
-import type { PageMeta } from "~/lib/page-head";
-import Link from "~/components/link";
-import { LegalDocument, LegalSection } from "~/components/legal-document";
-import { PLANS } from "~/lib/plans";
-import { GOVERNING_LAW, OPERATOR, SUPPORT_EMAIL } from "~/lib/legal";
+import type { PageMeta } from "@/lib/page-head";
+import Link from "@/components/link";
+import { LegalDocument, LegalSection } from "@/components/legal-document";
+import { PLANS } from "@/lib/plans";
+import { GOVERNING_LAW, OPERATOR, SUPPORT_EMAIL } from "@/lib/legal";
 
 /**
  * The terms of service.

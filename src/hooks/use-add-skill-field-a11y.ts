@@ -31,8 +31,8 @@
  */
 import { useId } from "react";
 import type { ComponentProps } from "react";
-import type { Button } from "~/components/ui/cubby-ui/button";
-import type { Input } from "~/components/ui/cubby-ui/input";
+import type { Button } from "@/components/ui/cubby-ui/button";
+import type { Input } from "@/components/ui/cubby-ui/input";
 
 type ButtonA11y = Pick<
   ComponentProps<typeof Button>,

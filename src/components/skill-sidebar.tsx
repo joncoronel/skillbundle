@@ -1,11 +1,11 @@
 import type { ComponentProps, ReactNode } from "react";
-import { SkillRecord } from "~/components/skill-record";
+import { SkillRecord } from "@/components/skill-record";
 import {
   SkillSectionNav,
   type SectionNavItem,
-} from "~/components/skill-section-nav";
-import { useEnteredSection } from "~/hooks/use-entered-section";
-import { useMediaQuery } from "~/hooks/use-media-query";
+} from "@/components/skill-section-nav";
+import { useEnteredSection } from "@/hooks/use-entered-section";
+import { useMediaQuery } from "@/hooks/use-media-query";
 
 /** Tailwind's `lg`, where this column becomes a sticky sidebar. */
 const DESKTOP = "(min-width: 64rem)";

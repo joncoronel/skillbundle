@@ -1,15 +1,15 @@
 import { useMemo } from "react";
 import { atom, useAtomValue, useSetAtom } from "jotai";
 import { atomWithStorage, selectAtom } from "jotai/utils";
-import { useHydrated } from "~/hooks/use-hydrated";
-import { MAX_BUNDLE_SKILLS } from "~/lib/bundle-limits";
+import { useHydrated } from "@/hooks/use-hydrated";
+import { MAX_BUNDLE_SKILLS } from "@/lib/bundle-limits";
 import {
   planBulkAdd,
   selectionKey as key,
   type SelectedSkill,
-} from "~/lib/bundle-selection-core";
+} from "@/lib/bundle-selection-core";
 
-export type { SelectedSkill } from "~/lib/bundle-selection-core";
+export type { SelectedSkill } from "@/lib/bundle-selection-core";
 
 // getOnInit: false keeps SSR stable — the initial render returns [], then the
 // stored value pops in once the atom is subscribed on the client. That matches
