@@ -5,6 +5,7 @@ import {
   SkillOverview,
   skillOverviewHead,
 } from "@/lib/skill-routes";
+import { withPendingScrollReset } from "@/lib/pending-scroll";
 
 type Params = { source: string; skillId: string };
 const ref = (params: Params) => ({
@@ -16,7 +17,7 @@ export const Route = createFileRoute("/_main/site/$source/$skillId/")({
   loader: ({ context, params }) =>
     loadSkillOverview(context.queryClient, ref(params)),
   head: ({ params, loaderData }) => skillOverviewHead(ref(params), loaderData),
-  pendingComponent: SkillDetailPageLoading,
+  pendingComponent: withPendingScrollReset(SkillDetailPageLoading),
   component: Page,
 });
 

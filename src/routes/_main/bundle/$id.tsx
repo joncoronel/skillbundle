@@ -11,6 +11,7 @@ import { SITE_URL } from "@/lib/site-url";
 import { getBundlePage } from "@/server/bundle-page";
 import { ogImageMeta } from "@/lib/og-meta";
 import { uncachedPageHeaders } from "@/server/cache-headers";
+import { withPendingScrollReset } from "@/lib/pending-scroll";
 
 /**
  * A bundle.
@@ -71,7 +72,7 @@ export const Route = createFileRoute("/_main/bundle/$id")({
       links: [{ rel: "canonical", href: url }],
     };
   },
-  pendingComponent: () => <BundleShell />,
+  pendingComponent: withPendingScrollReset(() => <BundleShell />),
   component: BundlePage,
 });
 

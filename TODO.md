@@ -1925,7 +1925,7 @@ edits silently. Keep this list to exactly what is still local — everything tha
 gets upstreamed should be deleted from it, or the list becomes a to-do nobody
 trusts.
 
-**Currently one entry.** An earlier round of this list had nine; the other eight
+**Currently two entries.** An earlier round of this list had nine; the other eight
 were fixed upstream in cubby-ui and came back in the next `shadcn add`, which is
 the outcome to aim for. That round is worth copying: the Switch's `squash`
 variant, CopyButton's `display: contents` wrapper and the `sr-only` removal from
@@ -1961,6 +1961,24 @@ dark mode.
   the same shape — `transitionstart` for `opacity`, `filter` and `translate`
   fired ~430ms into a `/settings` load, on both tabs, until the same change
   landed. Worth upstreaming; if it does, this entry goes away.
+
+- **`skeleton/skeleton.css` — the shimmer waits 300ms before sweeping.**
+  Upstream runs `shimmer 1.5s -0.75s linear infinite`, starting the moment a
+  skeleton mounts. Chrome on Android stalls drawing for 200 to 900ms when
+  anything animates within about 300ms of a URL change (measured on a Galaxy
+  S25 Ultra, Chrome 158, Dec 2026: a transition alone and a `pushState` alone
+  were smooth, both together froze the screen), and a route's
+  `pendingComponent` skeleton mounts on exactly that frame. A tap to an
+  uncached repo page froze until ~1s; with the sweep held it was on screen at
+  ~200ms. **Re-apply by changing the animation to
+  `shimmer 1.5s 300ms linear infinite backwards` and giving `@keyframes
+shimmer` a `from { background-position-x: -100% }` and
+  `to { background-position-x: -300% }`**, which holds the same half-cycle
+  frame upstream starts on. Worth upstreaming: a skeleton visible for a moment
+  never shimmers, which is calmer anyway. Separately, the sweep animates
+  `background-position`, which repaints every frame (it held that phone to
+  ~24fps while running); a `transform` on a pseudo-element would fix that
+  upstream.
 
 ### Upstream to cubby-ui: three `tabs.tsx` motion bugs (Sep 2026)
 

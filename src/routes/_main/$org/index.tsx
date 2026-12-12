@@ -12,6 +12,7 @@ import { orgListingQuery } from "@/lib/listing-queries";
 import { listingHead } from "@/lib/page-head";
 import { plural } from "@/lib/utils";
 import { listingCacheHeaders } from "@/server/cache-headers";
+import { withPendingScrollReset } from "@/lib/pending-scroll";
 
 /**
  * An org's repos. Also what any top-level URL with no route of its own
@@ -38,12 +39,12 @@ export const Route = createFileRoute("/_main/$org/")({
           "Organization on SkillBundle",
         )
       : {},
-  pendingComponent: () => (
+  pendingComponent: withPendingScrollReset(() => (
     <Frame>
       <OrgHeaderSkeleton />
       <OrgListSkeleton />
     </Frame>
-  ),
+  )),
   component: OrgPage,
 });
 

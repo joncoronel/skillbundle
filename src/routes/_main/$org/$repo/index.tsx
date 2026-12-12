@@ -14,6 +14,7 @@ import { sourceListingQuery } from "@/lib/listing-queries";
 import { listingHead } from "@/lib/page-head";
 import { plural } from "@/lib/utils";
 import { listingCacheHeaders } from "@/server/cache-headers";
+import { withPendingScrollReset } from "@/lib/pending-scroll";
 
 /** A GitHub repo's skills. */
 export const Route = createFileRoute("/_main/$org/$repo/")({
@@ -38,12 +39,12 @@ export const Route = createFileRoute("/_main/$org/$repo/")({
       "Repository skills on SkillBundle",
     );
   },
-  pendingComponent: () => (
+  pendingComponent: withPendingScrollReset(() => (
     <Frame>
       <RepoHeaderSkeleton />
       <SourceListSkeleton rows={6} />
     </Frame>
-  ),
+  )),
   component: RepoPage,
 });
 

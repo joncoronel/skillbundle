@@ -1,21 +1,34 @@
 /* -------------------------------------------------------------------------------------------------
  * Skeleton shimmer animation.
  *
- * Uses background-position-x on a static gradient (bg-size 200%) so the
- * browser can composite the shift instead of re-rasterizing the gradient
- * every frame. Combined with bg-fixed on the skeleton element, all skeletons
- * on the page sample the same viewport-aligned gradient and stay in phase.
+ * Animates background-position-x on a static gradient (bg-size 200%).
+ * Combined with bg-fixed on the skeleton element, all skeletons on the page
+ * sample the same viewport-aligned gradient and stay in phase.
  * -------------------------------------------------------------------------------------------------*/
 
 .skeleton-shimmer {
-  /* Negative animation-delay shifts the start phase so the sheen enters
-     from the viewport's left edge at page load instead of sitting in the
-     center. Matches the shadcn convention of -1s on 2s (half-cycle). */
-  animation: shimmer 1.5s -0.75s linear infinite;
+  /* LOCAL DIVERGENCE: see TODO.md "Local cubby-ui divergences". Upstream
+     starts at once with a -0.75s delay (half a cycle, so the sheen enters
+     from the viewport's left edge). Here the sweep waits 300ms instead, held
+     at that same half-cycle frame (`backwards` fill plus the `from` below).
+
+     Why: Chrome on Android stalls drawing for 200 to 900ms when anything
+     animates within about 300ms of a URL change, and a route's skeleton
+     mounts on exactly that frame. Measured on a phone: a tap to an uncached
+     page froze the screen until ~1s; with the sweep held for 300ms the page
+     was on screen at ~200ms. A skeleton that only shows for a moment now
+     never shimmers, which reads calmer too. */
+  animation: shimmer 1.5s 300ms linear infinite backwards;
 }
 
 @keyframes shimmer {
+  /* Half a cycle in, so the held frame matches upstream's starting look.
+     One cycle is 200% (the gradient tiles every 200%), so the loop is
+     seamless. */
+  from {
+    background-position-x: -100%;
+  }
   to {
-    background-position-x: -200%;
+    background-position-x: -300%;
   }
 }

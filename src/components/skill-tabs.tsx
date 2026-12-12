@@ -22,6 +22,13 @@ import { skillTabHref } from "@/lib/skill-urls";
  *     Base UI thinks a tab was picked. `activateOnFocus` is off for the same
  *     reason: arrow keys move focus between the links, Enter follows one, and
  *     Base UI never activates a tab the router hasn't.
+ *   - Each tab REPLACES the history entry rather than adding one, so Back
+ *     leaves the skill instead of walking back through every tab visited.
+ *     It also keeps the switch quick on phones: Chrome on Android holds the
+ *     first frame after a `pushState` for 300-400ms, freezing the new tab
+ *     with it: a revisited tab took 540-777ms to show on a Galaxy S25 Ultra,
+ *     and 160-176ms with `replace`. Each tab still has its own URL to share
+ *     or reload.
  *   - There are no `TabsPanels`, and no entrance on the content. The panel is
  *     whatever page the router renders below, arriving through its own
  *     `pendingComponent`; a fade on top of that was tried and cut.
@@ -83,7 +90,16 @@ export function SkillTabs({
           // The frame draws the divider as a full-width hairline; the list's
           // own two-pixel divider would double it. `-mb-px` sits the sliding
           // indicator on the frame's line.
-          className="-mb-px [&_[data-slot=tabs-divider]]:hidden"
+          //
+          // On touch screens the indicator jumps and the labels recolour at
+          // once. Chrome on Android still holds frames for ~340ms around the
+          // URL change when something is animating, even with `replace`, so
+          // the slide froze partway (filmed on a Galaxy S25 Ultra). The new
+          // tab itself shows in ~170ms.
+          className={cn(
+            "-mb-px [&_[data-slot=tabs-divider]]:hidden",
+            "pointer-coarse:[&_[data-slot=tab-indicator]]:transition-none pointer-coarse:[&_[data-slot=tabs-trigger]]:transition-none",
+          )}
           aria-label="Skill sections"
         >
           {tabs.map((tab) => (
@@ -91,7 +107,7 @@ export function SkillTabs({
               key={tab.slug}
               value={tab.slug}
               nativeButton={false}
-              render={<Link href={skillTabHref(base, tab.slug)} />}
+              render={<Link href={skillTabHref(base, tab.slug)} replace />}
             >
               {tab.label}
             </TabsTrigger>

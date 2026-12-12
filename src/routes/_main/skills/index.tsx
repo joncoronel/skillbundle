@@ -10,6 +10,7 @@ import { metadata } from "@/pages/skills/metadata";
 import { categoryCountsQuery } from "@/lib/catalog-queries";
 import { pageHead } from "@/lib/page-head";
 import { listingCacheHeaders } from "@/server/cache-headers";
+import { withPendingScrollReset } from "@/lib/pending-scroll";
 
 /** The category hub. Untagged, cached a day. */
 export const Route = createFileRoute("/_main/skills/")({
@@ -17,12 +18,12 @@ export const Route = createFileRoute("/_main/skills/")({
     context.queryClient.ensureQueryData(categoryCountsQuery()),
   headers: () => listingCacheHeaders(null),
   head: () => pageHead(metadata),
-  pendingComponent: () => (
+  pendingComponent: withPendingScrollReset(() => (
     <Frame>
       <CategoriesHeader />
       <CategoryGridSkeleton />
     </Frame>
-  ),
+  )),
   component: CategoriesPage,
 });
 
