@@ -24,6 +24,9 @@ type Props = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
    *  not ctrl/cmd/shift or a new tab). Calling `preventDefault` on its event
    *  cancels the navigation. */
   onNavigate?: (event: { preventDefault: () => void }) => void;
+  /** Replace the current history entry instead of adding one (the router's
+   *  `replace`). Ignored on external links. */
+  replace?: boolean;
   children?: ReactNode;
   ref?: Ref<HTMLAnchorElement>;
 };
@@ -46,6 +49,7 @@ const isExternal = (href: string) => /^([a-z][a-z0-9+.-]*:|\/\/)/i.test(href);
 export default function Link({
   href,
   onNavigate,
+  replace,
   onClick,
   children,
   ref,
@@ -78,6 +82,7 @@ export default function Link({
       to={to as never}
       search={search as never}
       hash={hash}
+      replace={replace}
       onClick={handleClick}
       {...rest}
     >

@@ -13,6 +13,7 @@ import { truncateWords } from "@/lib/seo";
 import { categorySkillsQuery } from "@/lib/catalog-queries";
 import { listingHead } from "@/lib/page-head";
 import { listingCacheHeaders } from "@/server/cache-headers";
+import { withPendingScrollReset } from "@/lib/pending-scroll";
 
 /**
  * One category's landing page: its 60 most installed skills from
@@ -40,12 +41,12 @@ export const Route = createFileRoute("/_main/skills/$category")({
       categoryHref(loaderData.category),
     );
   },
-  pendingComponent: () => (
+  pendingComponent: withPendingScrollReset(() => (
     <Frame>
       <CategoryHeaderSkeleton />
       <CategoryListSkeleton />
     </Frame>
-  ),
+  )),
   component: CategoryPage,
 });
 

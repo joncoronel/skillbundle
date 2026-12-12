@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SkillHistoryTabSkeleton } from "@/components/skill-history-tab";
 import { loadSkillTab, SkillTabBody, skillTabHead } from "@/lib/skill-routes";
+import { withPendingScrollReset } from "@/lib/pending-scroll";
 
 type Params = { org: string; repo: string; skillId: string };
 const ref = (params: Params) => ({
@@ -13,7 +14,7 @@ export const Route = createFileRoute("/_main/$org/$repo/$skillId/history")({
     loadSkillTab(context.queryClient, ref(params), "history"),
   head: ({ params, loaderData }) =>
     skillTabHead("history", ref(params), loaderData),
-  pendingComponent: SkillHistoryTabSkeleton,
+  pendingComponent: withPendingScrollReset(SkillHistoryTabSkeleton),
   component: Page,
 });
 

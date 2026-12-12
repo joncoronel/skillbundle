@@ -11,6 +11,7 @@ import {
   sourceHref,
 } from "@/lib/skill-urls";
 import { CATEGORY_KEYS } from "@convex/lib/categories";
+import { SERVER_FN_PATH } from "./server-fn-path";
 
 /** One `<url>` in a sitemap file. */
 export type SitemapEntry = { url: string; lastModified?: Date };
@@ -137,7 +138,7 @@ export const RESERVED_ROOT_SEGMENTS: ReadonlySet<string> = new Set([
   "skills",
   // TanStack Start's data calls. No GitHub org can contain `_`, so nothing
   // is dropped; it is listed because robots.txt disallows it.
-  "_serverFn",
+  SERVER_FN_PATH.replaceAll("/", ""),
 ]);
 
 /**

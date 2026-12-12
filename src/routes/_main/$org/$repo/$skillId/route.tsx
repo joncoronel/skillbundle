@@ -5,6 +5,7 @@ import {
   SkillLayoutPending,
   skillLayoutHeaders,
 } from "@/lib/skill-routes";
+import { withPendingScrollReset } from "@/lib/pending-scroll";
 
 // A GitHub skill page. Source is `org/repo`.
 // Everything else lives in src/lib/skill-routes.tsx, shared by both trees.
@@ -20,7 +21,7 @@ export const Route = createFileRoute("/_main/$org/$repo/$skillId")({
     loadSkillLayout(context.queryClient, ref(params)),
   headers: ({ params, loaderData }) =>
     skillLayoutHeaders(ref(params), loaderData),
-  pendingComponent: SkillLayoutPending,
+  pendingComponent: withPendingScrollReset(SkillLayoutPending),
   component: Layout,
 });
 

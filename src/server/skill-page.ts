@@ -1,11 +1,20 @@
 import { createServerFn } from "@tanstack/react-start";
-import { setResponseHeaders } from "@tanstack/react-start/server";
+import { getRequest, setResponseHeaders } from "@tanstack/react-start/server";
 import { loadAudits, loadSkill, loadSkillRelations } from "@/lib/skill-cache";
 import { skillPageTag } from "@/lib/cache-tags";
+import { SERVER_FN_PATH } from "@/lib/server-fn-path";
 import { isSafeSkillRef } from "@/lib/install-commands";
 import { loadWellKnownIndexes } from "@/lib/well-known-index";
 import { highlightMarkdownHast } from "./highlight-hast";
+import { loadStars } from "./github-stars";
 import { skillPageCacheHeaders } from "./cache-headers";
+
+/** Input for both skill page calls: a source and a skill id. */
+function validateSkillRef(input: { source: string; skillId: string }) {
+  if (typeof input?.source !== "string" || typeof input?.skillId !== "string")
+    throw new Error("invalid input");
+  return { source: input.source, skillId: input.skillId };
+}
 
 /**
  * Everything a skill page renders from the server, in one call.
@@ -16,7 +25,8 @@ import { skillPageCacheHeaders } from "./cache-headers";
  * purge clears both.
  *
  * Install counts, rank and the sparkline are not here: they load live in the
- * browser (src/hooks/use-live-insights.ts).
+ * browser (src/hooks/use-live-insights.ts). Neither is the highlighted
+ * SKILL.md, which only the Overview shows: `getSkillDocument` below.
  *
  * `wellKnown` is the site's skills-index probe result, which decides whether a
  * well-known skill's Overview can show an install command (convex/wellKnown.ts
@@ -29,11 +39,7 @@ import { skillPageCacheHeaders } from "./cache-headers";
  * the route's `headers()`, not from this call.
  */
 export const getSkillPage = createServerFn({ method: "GET" })
-  .validator((input: { source: string; skillId: string }) => {
-    if (typeof input?.source !== "string" || typeof input?.skillId !== "string")
-      throw new Error("invalid input");
-    return { source: input.source, skillId: input.skillId };
-  })
+  .validator(validateSkillRef)
   .handler(async ({ data: { source, skillId } }) => {
     if (!isSafeSkillRef(source, skillId)) return null;
 
@@ -46,9 +52,6 @@ export const getSkillPage = createServerFn({ method: "GET" })
         loadWellKnownIndexes(source),
       ]);
     const starsFailed = starsResult === "failed";
-    const preHighlighted = skill?.content
-      ? await highlightMarkdownHast(skill.content)
-      : undefined;
 
     // Only once everything is in: a server function that throws still
     // answers 200 (the error is in the body), so headers set earlier would
@@ -69,7 +72,6 @@ export const getSkillPage = createServerFn({ method: "GET" })
       stars: starsFailed ? null : starsResult,
       starsFailed,
       wellKnown,
-      preHighlighted,
     };
   });
 
@@ -78,37 +80,38 @@ export type SkillPageData = NonNullable<
 >;
 
 /**
- * GitHub star count for the repo behind a skill, fetched only for skills
- * someone views (as part of the page, which Workers Cache then keeps for a
- * week). Set GITHUB_TOKEN to lift GitHub's 60/hr unauthenticated limit to
- * 5000/hr.
+ * The SKILL.md's code blocks, highlighted, for the Overview only.
  *
- * `null` means no repo (a well-known source), which is permanent; `"failed"`
- * means GitHub didn't answer (rate limit, 5xx, network), which the page
- * caches only for an hour so the stars come back soon. `isSafeSkillRef` above
- * rejects dot segments, which encodeURIComponent would leave alone, so the
- * request can't climb out of `/repos/`.
+ * Split from `getSkillPage` in Dec 2026. Every tab shares that call, so each
+ * tab's page (`/history`, `/stats`, `/security`, `/copies`), built on its own
+ * when first requested, highlighted a document it never shows. Crawlers
+ * request every tab, so a skill was highlighted up to five times. The Next.js
+ * app highlighted on the Overview only, in its own `'use cache'` function;
+ * this restores that.
+ *
+ * It reads the skill row itself, so an uncached Overview render reads it
+ * twice (here and in `getSkillPage`): one extra Convex read, only for the
+ * Overview, against highlighting on every tab before.
+ *
+ * Cached like the page (same headers, same tag, so a purge clears it too),
+ * but only when it answers its own HTTP request on a client navigation.
+ * During a page render the route's `headers()` and `getSkillPage` set the
+ * page's headers, and a week from here could overwrite the hour that
+ * `getSkillPage` asks for when the star count failed.
  */
-async function loadStars(source: string): Promise<number | null | "failed"> {
-  if (!source.includes("/")) return null;
-  try {
-    const path = source.split("/").map(encodeURIComponent).join("/");
-    const res = await fetch(`https://api.github.com/repos/${path}`, {
-      headers: {
-        Accept: "application/vnd.github+json",
-        // GitHub rejects requests without one.
-        "User-Agent": "skillbundle",
-        ...(process.env.GITHUB_TOKEN
-          ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` }
-          : {}),
-      },
-    });
-    if (!res.ok) return "failed";
-    const data = (await res.json()) as { stargazers_count?: unknown };
-    return typeof data.stargazers_count === "number"
-      ? data.stargazers_count
-      : "failed";
-  } catch {
-    return "failed";
-  }
-}
+export const getSkillDocument = createServerFn({ method: "GET" })
+  .validator(validateSkillRef)
+  .handler(async ({ data: { source, skillId } }) => {
+    if (!isSafeSkillRef(source, skillId)) return null;
+    const skill = await loadSkill(source, skillId);
+    const preHighlighted = skill?.content
+      ? await highlightMarkdownHast(skill.content)
+      : null;
+
+    if (new URL(getRequest().url).pathname.startsWith(SERVER_FN_PATH)) {
+      setResponseHeaders(
+        new Headers(skillPageCacheHeaders(skillPageTag(source, skillId))),
+      );
+    }
+    return preHighlighted;
+  });

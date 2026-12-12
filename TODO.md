@@ -271,6 +271,23 @@ from more work is a faster uncached page, not money. Open options:
    each language's grammar is its own large chunk (`cpp` 838 KB,
    `emacs-lisp` 793 KB). Profile one cold skill page before changing anything.
 
+**Tried and dropped, Dec 12 2026: minifying the server build**
+(`environments: { ssr: { build: { minify: true } } }` in vite.config.mts).
+It took `router-*.mjs` from 5.1 to 2.2 MB, but the same 18 uncached staging
+pages measured median 439 ms CPU minified against 350 ms before: no gain
+inside the noise. V8 compiles a function when it first runs, whatever the
+file size, so bytes alone are not the cost. Don't retry it for CPU.
+
+**Where the Dec 2026 CPU actually came from** (21M CPU-ms a day on Dec 10-11,
+~125k Worker requests a day, from Cloudflare's GraphQL analytics): crawlers.
+A distributed one (Windows Chrome 145/143 user agents, thousands of US IPs at
+~40 requests each) walks every skill page and tab plus `/compare`, and each
+uncached page rebuilds in a fresh isolate. Each uncached page also asked
+GitHub for stars, now cached per repo (`src/server/github-stars.ts`), and
+highlighted the SKILL.md on every tab, now Overview only (`getSkillDocument`
+in `src/server/skill-page.ts`). Still open: a Cloudflare rate-limit or
+challenge rule for that crawler.
+
 ### Branch testing and previews; dev Convex has a stale catalog (Dec 2026)
 
 **Decided Dec 9 2026: no automatic branch previews for now.** Branches are
@@ -1925,7 +1942,7 @@ edits silently. Keep this list to exactly what is still local — everything tha
 gets upstreamed should be deleted from it, or the list becomes a to-do nobody
 trusts.
 
-**Currently one entry.** An earlier round of this list had nine; the other eight
+**Currently two entries.** An earlier round of this list had nine; the other eight
 were fixed upstream in cubby-ui and came back in the next `shadcn add`, which is
 the outcome to aim for. That round is worth copying: the Switch's `squash`
 variant, CopyButton's `display: contents` wrapper and the `sr-only` removal from
@@ -1961,6 +1978,26 @@ dark mode.
   the same shape — `transitionstart` for `opacity`, `filter` and `translate`
   fired ~430ms into a `/settings` load, on both tabs, until the same change
   landed. Worth upstreaming; if it does, this entry goes away.
+
+- **`skeleton/skeleton.css` — the shimmer waits 300ms before sweeping.**
+  Upstream runs `shimmer 1.5s -0.75s linear infinite`, starting the moment a
+  skeleton mounts. Chrome on Android stalls drawing for 200 to 900ms when
+  anything animates within about 300ms of a URL change (measured on a Galaxy
+  S25 Ultra, Chrome 158, Dec 2026: a transition alone and a `pushState` alone
+  were smooth, both together froze the screen), and a route's
+  `pendingComponent` skeleton mounts on exactly that frame. A tap to an
+  uncached repo page froze until ~1s; with the sweep held it was on screen at
+  ~200ms. **Re-apply by changing the animation to
+  `shimmer 1.5s 300ms linear infinite backwards` and giving `@keyframes
+shimmer` a `from { background-position-x: -100% }` and
+  `to { background-position-x: -300% }`**, which holds the same half-cycle
+  frame upstream starts on. Worth upstreaming: a skeleton visible for a moment
+  never shimmers, which is calmer anyway. Separately, the sweep animates
+  `background-position`, which repaints every frame (it held that phone to
+  ~24fps while running); a `transform` on a pseudo-element would fix that
+  upstream. **Also re-apply** the `@media (prefers-reduced-motion: reduce)`
+  rule that sets `.skeleton-shimmer { animation: none }`: upstream's skeleton
+  has none, though its `shimmer.css` does.
 
 ### Upstream to cubby-ui: three `tabs.tsx` motion bugs (Sep 2026)
 

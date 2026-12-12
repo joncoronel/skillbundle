@@ -92,6 +92,19 @@ Router defaults are in `src/router.tsx`: `defaultPreload: "intent"`,
 `defaultPendingMs: 0` and `defaultPendingMinMs: 0` (the skeleton appears at
 once, never after Start's 1-second default).
 
+**Chrome on Android holds the first frame after a `pushState` for 300 to
+400ms,** and anything animating at that moment freezes with it. The router
+writes the URL before it renders, so every push navigation waits that long to
+show anything: a revisited skill tab reached the screen at 540-777ms, a skill
+tapped from a list at 768ms (Galaxy S25 Ultra, Chrome 158). `replaceState` is
+not held (20-31ms). Desktop Chrome, mobile emulation included, does not hold
+the frame, so a desktop browser cannot show it. Moving the URL write after the
+paint fixed it (157-161ms and 144ms), but only by patching
+`window.history.pushState` underneath the router's history and reading its
+private state, so that was dropped. The old Next.js app had the same hold.
+The skill tabs navigate with `replace` (`src/components/skill-tabs.tsx`),
+which avoids the hold where it hurt most and keeps tab switches out of Back.
+
 ### Route inventory
 
 Policies are the four functions in `src/server/cache-headers.ts`, plus OG
@@ -203,6 +216,10 @@ could). The skill page's GitHub star count is the case that forced this:
 when the fetch fails, `getSkillPage` returns `starsFailed`, and both the page
 and its data call are cached for **an hour** instead of a week, so the next
 rebuild retries GitHub. The Worker has a `GITHUB_TOKEN` so this is rare.
+The count itself is cached per repo in the Workers Cache API for a day (a
+failure for 15 minutes), in `src/server/github-stars.ts`, because every
+uncached page used to ask GitHub: ~107,000 calls on Dec 11 2026, mostly from
+crawlers, against a 5,000-an-hour limit.
 
 The general rule: anything on a page that can fail or change on its own
 schedule either shortens the page's lifetime when it fails, or moves out of
@@ -347,7 +364,19 @@ Two things about nested routes:
   into a skill showed the masthead skeleton above an empty body.
 - **Switching tabs fetches nothing.** The layout, the Overview and every tab
   read the same React Query entry (`skillPageQuery`), so a tab change renders
-  at once.
+  at once. The one exception is the highlighted SKILL.md, which only the
+  Overview shows: `skillDocumentQuery` (`getSkillDocument`), its own cached
+  call, so a tab's page never runs the highlighter. Each tab URL is its own
+  page in Workers Cache, built separately when first requested, and crawlers
+  request every one; before the split each of them highlighted the document.
+
+**Wrap every `pendingComponent` in `withPendingScrollReset`**
+(`src/lib/pending-scroll.tsx`). The router scrolls to the top only on
+`onRendered`, after the real page renders, so a bare skeleton opens at the
+old page's scroll position: tap a link far down a list and the skeleton sits
+above the viewport. The wrapper scrolls up as the skeleton commits when the
+path changes; on Back the router still restores the saved position when the
+page renders.
 
 ### Keep the skeleton in step with the page
 
@@ -670,7 +699,7 @@ export const Route = createFileRoute("/_main/$org/")({
     context.queryClient.ensureQueryData(orgListingQuery(params.org)),
   headers: () => listingCacheHeaders(),
   head: ({ loaderData }) => /* title, description, canonical, og tags */,
-  pendingComponent: OrgSkeleton,
+  pendingComponent: withPendingScrollReset(OrgSkeleton),
   component: () => {
     const { data } = useSuspenseQuery(orgListingQuery(Route.useParams().org));
     return <OrgListView {...data} />;

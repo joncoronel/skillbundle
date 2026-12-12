@@ -12,6 +12,7 @@ import { curatedOwnersQuery } from "@/lib/catalog-queries";
 import { pageHead } from "@/lib/page-head";
 import { ogImageMeta } from "@/lib/og-meta";
 import { listingCacheHeaders } from "@/server/cache-headers";
+import { withPendingScrollReset } from "@/lib/pending-scroll";
 
 /** The curated publishers. */
 export const Route = createFileRoute("/_main/official")({
@@ -28,14 +29,14 @@ export const Route = createFileRoute("/_main/official")({
     );
     return head;
   },
-  pendingComponent: () => (
+  pendingComponent: withPendingScrollReset(() => (
     <Frame>
       <OfficialHeader />
       <div className="mt-12">
         <OfficialPageSkeleton />
       </div>
     </Frame>
-  ),
+  )),
   component: OfficialPage,
 });
 
