@@ -1,8 +1,8 @@
 /**
- * The path TanStack Start serves server functions under: its default base,
- * which vite.config.mts leaves alone (`tanstackStart()` gets no
- * `serverFns.base`). Set one there and this must change with it, or
- * robots.txt stops covering the data calls and `getSkillDocument`
- * (src/server/skill-page.ts) stops caching its own responses.
+ * The path TanStack Start serves server functions under: `serverFns.base`
+ * in vite.config.mts, plus the trailing slash Start adds. robots.txt, the
+ * sitemap's reserved segments and `getSkillDocument`
+ * (src/server/skill-page.ts) match against it. The config keeps its own
+ * literal, and tests/server-fn-path.test.ts fails if the two differ.
  */
 export const SERVER_FN_PATH = "/_serverFn/";
