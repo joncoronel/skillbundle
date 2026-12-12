@@ -271,6 +271,23 @@ from more work is a faster uncached page, not money. Open options:
    each language's grammar is its own large chunk (`cpp` 838 KB,
    `emacs-lisp` 793 KB). Profile one cold skill page before changing anything.
 
+**Tried and dropped, Dec 12 2026: minifying the server build**
+(`environments: { ssr: { build: { minify: true } } }` in vite.config.mts).
+It took `router-*.mjs` from 5.1 to 2.2 MB, but the same 18 uncached staging
+pages measured median 439 ms CPU minified against 350 ms before: no gain
+inside the noise. V8 compiles a function when it first runs, whatever the
+file size, so bytes alone are not the cost. Don't retry it for CPU.
+
+**Where the Dec 2026 CPU actually came from** (21M CPU-ms a day on Dec 10-11,
+~125k Worker requests a day, from Cloudflare's GraphQL analytics): crawlers.
+A distributed one (Windows Chrome 145/143 user agents, thousands of US IPs at
+~40 requests each) walks every skill page and tab plus `/compare`, and each
+uncached page rebuilds in a fresh isolate. Each uncached page also asked
+GitHub for stars, now cached per repo (`src/server/github-stars.ts`). Still
+open: a Cloudflare rate-limit or challenge rule for that crawler, and not
+highlighting the SKILL.md on tabs that don't show it (History, Stats,
+Security share `getSkillPage` with Overview).
+
 ### Branch testing and previews; dev Convex has a stale catalog (Dec 2026)
 
 **Decided Dec 9 2026: no automatic branch previews for now.** Branches are

@@ -364,7 +364,11 @@ Two things about nested routes:
   into a skill showed the masthead skeleton above an empty body.
 - **Switching tabs fetches nothing.** The layout, the Overview and every tab
   read the same React Query entry (`skillPageQuery`), so a tab change renders
-  at once.
+  at once. The one exception is the highlighted SKILL.md, which only the
+  Overview shows: `skillDocumentQuery` (`getSkillDocument`), its own cached
+  call, so a tab's page never runs the highlighter. Each tab URL is its own
+  page in Workers Cache, built separately when first requested, and crawlers
+  request every one; before the split each of them highlighted the document.
 
 **Wrap every `pendingComponent` in `withPendingScrollReset`**
 (`src/lib/pending-scroll.tsx`). The router scrolls to the top only on

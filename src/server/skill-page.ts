@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { setResponseHeaders } from "@tanstack/react-start/server";
+import { getRequest, setResponseHeaders } from "@tanstack/react-start/server";
 import { loadAudits, loadSkill, loadSkillRelations } from "@/lib/skill-cache";
 import { skillPageTag } from "@/lib/cache-tags";
 import { isSafeSkillRef } from "@/lib/install-commands";
@@ -17,7 +17,8 @@ import { skillPageCacheHeaders } from "./cache-headers";
  * purge clears both.
  *
  * Install counts, rank and the sparkline are not here: they load live in the
- * browser (src/hooks/use-live-insights.ts).
+ * browser (src/hooks/use-live-insights.ts). Neither is the highlighted
+ * SKILL.md, which only the Overview shows: `getSkillDocument` below.
  *
  * `wellKnown` is the site's skills-index probe result, which decides whether a
  * well-known skill's Overview can show an install command (convex/wellKnown.ts
@@ -47,9 +48,6 @@ export const getSkillPage = createServerFn({ method: "GET" })
         loadWellKnownIndexes(source),
       ]);
     const starsFailed = starsResult === "failed";
-    const preHighlighted = skill?.content
-      ? await highlightMarkdownHast(skill.content)
-      : undefined;
 
     // Only once everything is in: a server function that throws still
     // answers 200 (the error is in the body), so headers set earlier would
@@ -70,10 +68,46 @@ export const getSkillPage = createServerFn({ method: "GET" })
       stars: starsFailed ? null : starsResult,
       starsFailed,
       wellKnown,
-      preHighlighted,
     };
   });
 
 export type SkillPageData = NonNullable<
   Awaited<ReturnType<typeof getSkillPage>>
 >;
+
+/**
+ * The SKILL.md's code blocks, highlighted, for the Overview only.
+ *
+ * Split from `getSkillPage` in Dec 2026. Every tab shares that call, so each
+ * tab's page (`/history`, `/stats`, `/security`, `/copies`), built on its own
+ * when first requested, highlighted a document it never shows. Crawlers
+ * request every tab, so a skill was highlighted up to five times. The Next.js
+ * app highlighted on the Overview only, in its own `'use cache'` function;
+ * this restores that.
+ *
+ * Cached like the page (same headers, same tag, so a purge clears it too),
+ * but only when it answers its own HTTP request on a client navigation.
+ * During a page render the route's `headers()` and `getSkillPage` set the
+ * page's headers, and a week from here could overwrite the hour that
+ * `getSkillPage` asks for when the star count failed.
+ */
+export const getSkillDocument = createServerFn({ method: "GET" })
+  .validator((input: { source: string; skillId: string }) => {
+    if (typeof input?.source !== "string" || typeof input?.skillId !== "string")
+      throw new Error("invalid input");
+    return { source: input.source, skillId: input.skillId };
+  })
+  .handler(async ({ data: { source, skillId } }) => {
+    if (!isSafeSkillRef(source, skillId)) return null;
+    const skill = await loadSkill(source, skillId);
+    const preHighlighted = skill?.content
+      ? await highlightMarkdownHast(skill.content)
+      : null;
+
+    if (new URL(getRequest().url).pathname.startsWith("/_serverFn/")) {
+      setResponseHeaders(
+        new Headers(skillPageCacheHeaders(skillPageTag(source, skillId))),
+      );
+    }
+    return preHighlighted;
+  });

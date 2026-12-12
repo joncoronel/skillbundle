@@ -56,7 +56,7 @@ import { SITE_URL } from "@/lib/site-url";
 import { ogImageMeta } from "./og-meta";
 import { skillPageCacheHeaders } from "../server/cache-headers";
 import { hastToPreHighlighted } from "./hast-to-react";
-import { skillPageQuery } from "./skill-page-query";
+import { skillDocumentQuery, skillPageQuery } from "./skill-page-query";
 
 /**
  * Everything a skill page's routes do, for both URL shapes:
@@ -69,7 +69,9 @@ import { skillPageQuery } from "./skill-page-query";
  *
  * All of it reads ONE cached server call (src/server/skill-page.ts) through
  * React Query: the layout's loader fetches it, and the Overview and every tab
- * read the same entry, so switching tabs fetches nothing.
+ * read the same entry, so switching between tabs fetches nothing. The
+ * Overview also reads the highlighted SKILL.md, a second call only it makes,
+ * so opening the Overview from a tab fetches that one (preloaded on intent).
  */
 
 export type SkillRef = { source: string; skillId: string };
@@ -185,9 +187,11 @@ function Crumb({ label, href }: { label: string; href: string }) {
 // ── Overview ─────────────────────────────────────────────────────────────
 
 export async function loadSkillOverview(qc: QueryClient, ref: SkillRef) {
-  const data = await qc.ensureQueryData(
-    skillPageQuery(ref.source, ref.skillId),
-  );
+  const [data] = await Promise.all([
+    qc.ensureQueryData(skillPageQuery(ref.source, ref.skillId)),
+    // The highlighted SKILL.md, which only the Overview shows.
+    qc.ensureQueryData(skillDocumentQuery(ref.source, ref.skillId)),
+  ]);
   return data
     ? {
         name: data.skill.name,
@@ -232,9 +236,12 @@ export function skillOverviewHead(
 export function SkillOverview({ skillRef: ref }: { skillRef: SkillRef }) {
   const { source, skillId } = ref;
   const { data } = useSuspenseQuery(skillPageQuery(source, skillId));
+  const { data: document } = useSuspenseQuery(
+    skillDocumentQuery(source, skillId),
+  );
   const preHighlighted = useMemo(
-    () => hastToPreHighlighted(data?.preHighlighted),
-    [data?.preHighlighted],
+    () => hastToPreHighlighted(document ?? undefined),
+    [document],
   );
   if (!data) return null;
 
