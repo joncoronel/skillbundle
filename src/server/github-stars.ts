@@ -16,17 +16,20 @@ import "@tanstack/react-start/server-only";
  * The Cache API is per Cloudflare location, and does nothing on workers.dev
  * (staging), so staging still calls GitHub every time.
  *
- * `null` means no repo (a well-known source), which is permanent; `"failed"`
- * means GitHub didn't answer (rate limit, 5xx, network). `isSafeSkillRef`
- * rejects dot segments before this runs, which encodeURIComponent would leave
- * alone, so the request can't climb out of `/repos/`. Set GITHUB_TOKEN to
+ * `null` means no repo (a well-known source, or one GitHub says is gone),
+ * which is permanent; `"failed"` means GitHub didn't answer (rate limit,
+ * 5xx, network). Dot segments, which encodeURIComponent would leave alone,
+ * are rejected here so the request can't climb out of `/repos/`. Set GITHUB_TOKEN to
  * lift GitHub's 60/hr unauthenticated limit to 5000/hr.
  */
 export async function loadStars(
   source: string,
 ): Promise<number | null | "failed"> {
-  if (!source.includes("/")) return null;
-  const path = source.split("/").map(encodeURIComponent).join("/");
+  const segments = source.split("/");
+  if (segments.length !== 2) return null;
+  // Checked here too, not only by the caller: the request carries the token.
+  if (segments.some((s) => !s || s === "." || s === "..")) return null;
+  const path = segments.map(encodeURIComponent).join("/");
 
   // Any URL works as a Cache API key; it is never fetched.
   const key = new Request(`https://skillbundle.dev/__stars/${path}`);
@@ -36,8 +39,12 @@ export async function loadStars(
       : undefined;
   const hit = await cache?.match(key).catch(() => undefined);
   if (hit) {
-    const cached = (await hit.json()) as { stars: number | "failed" };
-    return cached.stars;
+    // An unreadable entry (a bad body, or a shape from an older deploy) is a
+    // miss, not an error for the whole page.
+    const cached = await hit.json().catch(() => undefined);
+    const stars = (cached as { stars?: unknown } | undefined)?.stars;
+    if (typeof stars === "number" || stars === null || stars === "failed")
+      return stars;
   }
 
   const stars = await fetchStars(path);
@@ -57,7 +64,9 @@ export async function loadStars(
   return stars;
 }
 
-async function fetchStars(path: string): Promise<number | "failed"> {
+/** `null` for a repo GitHub says is gone (404: deleted, renamed or made
+ *  private), which is permanent, so it caches a day like a count. */
+async function fetchStars(path: string): Promise<number | null | "failed"> {
   try {
     const res = await fetch(`https://api.github.com/repos/${path}`, {
       headers: {
@@ -69,6 +78,7 @@ async function fetchStars(path: string): Promise<number | "failed"> {
           : {}),
       },
     });
+    if (res.status === 404) return null;
     if (!res.ok) return "failed";
     const data = (await res.json()) as { stargazers_count?: unknown };
     return typeof data.stargazers_count === "number"

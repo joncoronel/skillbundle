@@ -99,6 +99,9 @@ export function SkillTabs({
           className={cn(
             "-mb-px [&_[data-slot=tabs-divider]]:hidden",
             "pointer-coarse:[&_[data-slot=tab-indicator]]:transition-none pointer-coarse:[&_[data-slot=tabs-trigger]]:transition-none",
+            // Reduced motion: the same jump everywhere. Upstream's indicator
+            // has no reduced-motion rule.
+            "motion-reduce:[&_[data-slot=tab-indicator]]:transition-none",
           )}
           aria-label="Skill sections"
         >

@@ -21,6 +21,14 @@
   animation: shimmer 1.5s 300ms linear infinite backwards;
 }
 
+/* LOCAL DIVERGENCE, same TODO.md entry: no endless sweep for reduced motion.
+   The skeleton stays, still. cubby-ui's shimmer.css already does this. */
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer {
+    animation: none;
+  }
+}
+
 @keyframes shimmer {
   /* Half a cycle in, so the held frame matches upstream's starting look.
      One cycle is 200% (the gradient tiles every 200%), so the loop is

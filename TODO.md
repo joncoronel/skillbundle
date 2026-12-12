@@ -283,10 +283,10 @@ file size, so bytes alone are not the cost. Don't retry it for CPU.
 A distributed one (Windows Chrome 145/143 user agents, thousands of US IPs at
 ~40 requests each) walks every skill page and tab plus `/compare`, and each
 uncached page rebuilds in a fresh isolate. Each uncached page also asked
-GitHub for stars, now cached per repo (`src/server/github-stars.ts`). Still
-open: a Cloudflare rate-limit or challenge rule for that crawler, and not
-highlighting the SKILL.md on tabs that don't show it (History, Stats,
-Security share `getSkillPage` with Overview).
+GitHub for stars, now cached per repo (`src/server/github-stars.ts`), and
+highlighted the SKILL.md on every tab, now Overview only (`getSkillDocument`
+in `src/server/skill-page.ts`). Still open: a Cloudflare rate-limit or
+challenge rule for that crawler.
 
 ### Branch testing and previews; dev Convex has a stale catalog (Dec 2026)
 
@@ -1995,7 +1995,9 @@ shimmer` a `from { background-position-x: -100% }` and
   never shimmers, which is calmer anyway. Separately, the sweep animates
   `background-position`, which repaints every frame (it held that phone to
   ~24fps while running); a `transform` on a pseudo-element would fix that
-  upstream.
+  upstream. **Also re-apply** the `@media (prefers-reduced-motion: reduce)`
+  rule that sets `.skeleton-shimmer { animation: none }`: upstream's skeleton
+  has none, though its `shimmer.css` does.
 
 ### Upstream to cubby-ui: three `tabs.tsx` motion bugs (Sep 2026)
 

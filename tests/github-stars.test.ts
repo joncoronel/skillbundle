@@ -60,3 +60,26 @@ test("without the Cache API it still answers, asking GitHub each time", async ()
   expect(await loadStars("owner/repo")).toBe(7);
   expect(fetchMock).toHaveBeenCalledTimes(2);
 });
+
+test("a repo GitHub says is gone has no stars, cached for a day", async () => {
+  fetchMock.mockResolvedValue(new Response("not found", { status: 404 }));
+  expect(await loadStars("owner/gone")).toBeNull();
+  expect(await loadStars("owner/gone")).toBeNull();
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect([...store.values()][0].maxAge).toBe(86400);
+});
+
+test("an unreadable cache entry is a miss, not an error", async () => {
+  store.set("https://skillbundle.dev/__stars/owner/repo", {
+    body: "not json",
+    maxAge: 86400,
+  });
+  fetchMock.mockResolvedValue(Response.json({ stargazers_count: 3 }));
+  expect(await loadStars("owner/repo")).toBe(3);
+});
+
+test("dot segments never reach GitHub", async () => {
+  expect(await loadStars("owner/..")).toBeNull();
+  expect(await loadStars("../repo")).toBeNull();
+  expect(fetchMock).not.toHaveBeenCalled();
+});

@@ -1,5 +1,6 @@
 import { SITE_URL } from "@/lib/site-url";
 import { SKILL_TAB_IDS } from "@/lib/skill-urls";
+import { SERVER_FN_PATH } from "@/lib/server-fn-path";
 
 /** Every non-Overview skill tab, derived so a new tab is blocked on arrival. */
 const SKILL_TAB_SEGMENTS = SKILL_TAB_IDS.filter((tab) => tab !== "overview");
@@ -100,7 +101,7 @@ const DISALLOW = [
   // fetched ahead for a link (on hover here), never a page itself. A crawler
   // rendering a page doesn't need them, since a full page load carries its
   // data in the HTML.
-  "/_serverFn/",
+  SERVER_FN_PATH,
 ];
 
 /**

@@ -2,11 +2,19 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest, setResponseHeaders } from "@tanstack/react-start/server";
 import { loadAudits, loadSkill, loadSkillRelations } from "@/lib/skill-cache";
 import { skillPageTag } from "@/lib/cache-tags";
+import { SERVER_FN_PATH } from "@/lib/server-fn-path";
 import { isSafeSkillRef } from "@/lib/install-commands";
 import { loadWellKnownIndexes } from "@/lib/well-known-index";
 import { highlightMarkdownHast } from "./highlight-hast";
 import { loadStars } from "./github-stars";
 import { skillPageCacheHeaders } from "./cache-headers";
+
+/** Input for both skill page calls: a source and a skill id. */
+function validateSkillRef(input: { source: string; skillId: string }) {
+  if (typeof input?.source !== "string" || typeof input?.skillId !== "string")
+    throw new Error("invalid input");
+  return { source: input.source, skillId: input.skillId };
+}
 
 /**
  * Everything a skill page renders from the server, in one call.
@@ -31,11 +39,7 @@ import { skillPageCacheHeaders } from "./cache-headers";
  * the route's `headers()`, not from this call.
  */
 export const getSkillPage = createServerFn({ method: "GET" })
-  .validator((input: { source: string; skillId: string }) => {
-    if (typeof input?.source !== "string" || typeof input?.skillId !== "string")
-      throw new Error("invalid input");
-    return { source: input.source, skillId: input.skillId };
-  })
+  .validator(validateSkillRef)
   .handler(async ({ data: { source, skillId } }) => {
     if (!isSafeSkillRef(source, skillId)) return null;
 
@@ -85,6 +89,10 @@ export type SkillPageData = NonNullable<
  * app highlighted on the Overview only, in its own `'use cache'` function;
  * this restores that.
  *
+ * It reads the skill row itself, so an uncached Overview render reads it
+ * twice (here and in `getSkillPage`): one extra Convex read, only for the
+ * Overview, against highlighting on every tab before.
+ *
  * Cached like the page (same headers, same tag, so a purge clears it too),
  * but only when it answers its own HTTP request on a client navigation.
  * During a page render the route's `headers()` and `getSkillPage` set the
@@ -92,11 +100,7 @@ export type SkillPageData = NonNullable<
  * `getSkillPage` asks for when the star count failed.
  */
 export const getSkillDocument = createServerFn({ method: "GET" })
-  .validator((input: { source: string; skillId: string }) => {
-    if (typeof input?.source !== "string" || typeof input?.skillId !== "string")
-      throw new Error("invalid input");
-    return { source: input.source, skillId: input.skillId };
-  })
+  .validator(validateSkillRef)
   .handler(async ({ data: { source, skillId } }) => {
     if (!isSafeSkillRef(source, skillId)) return null;
     const skill = await loadSkill(source, skillId);
@@ -104,7 +108,7 @@ export const getSkillDocument = createServerFn({ method: "GET" })
       ? await highlightMarkdownHast(skill.content)
       : null;
 
-    if (new URL(getRequest().url).pathname.startsWith("/_serverFn/")) {
+    if (new URL(getRequest().url).pathname.startsWith(SERVER_FN_PATH)) {
       setResponseHeaders(
         new Headers(skillPageCacheHeaders(skillPageTag(source, skillId))),
       );
