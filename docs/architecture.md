@@ -216,6 +216,10 @@ could). The skill page's GitHub star count is the case that forced this:
 when the fetch fails, `getSkillPage` returns `starsFailed`, and both the page
 and its data call are cached for **an hour** instead of a week, so the next
 rebuild retries GitHub. The Worker has a `GITHUB_TOKEN` so this is rare.
+The count itself is cached per repo in the Workers Cache API for a day (a
+failure for 15 minutes), in `src/server/github-stars.ts`, because every
+uncached page used to ask GitHub: ~107,000 calls on Dec 11 2026, mostly from
+crawlers, against a 5,000-an-hour limit.
 
 The general rule: anything on a page that can fail or change on its own
 schedule either shortens the page's lifetime when it fails, or moves out of

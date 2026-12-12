@@ -5,6 +5,7 @@ import { skillPageTag } from "@/lib/cache-tags";
 import { isSafeSkillRef } from "@/lib/install-commands";
 import { loadWellKnownIndexes } from "@/lib/well-known-index";
 import { highlightMarkdownHast } from "./highlight-hast";
+import { loadStars } from "./github-stars";
 import { skillPageCacheHeaders } from "./cache-headers";
 
 /**
@@ -76,39 +77,3 @@ export const getSkillPage = createServerFn({ method: "GET" })
 export type SkillPageData = NonNullable<
   Awaited<ReturnType<typeof getSkillPage>>
 >;
-
-/**
- * GitHub star count for the repo behind a skill, fetched only for skills
- * someone views (as part of the page, which Workers Cache then keeps for a
- * week). Set GITHUB_TOKEN to lift GitHub's 60/hr unauthenticated limit to
- * 5000/hr.
- *
- * `null` means no repo (a well-known source), which is permanent; `"failed"`
- * means GitHub didn't answer (rate limit, 5xx, network), which the page
- * caches only for an hour so the stars come back soon. `isSafeSkillRef` above
- * rejects dot segments, which encodeURIComponent would leave alone, so the
- * request can't climb out of `/repos/`.
- */
-async function loadStars(source: string): Promise<number | null | "failed"> {
-  if (!source.includes("/")) return null;
-  try {
-    const path = source.split("/").map(encodeURIComponent).join("/");
-    const res = await fetch(`https://api.github.com/repos/${path}`, {
-      headers: {
-        Accept: "application/vnd.github+json",
-        // GitHub rejects requests without one.
-        "User-Agent": "skillbundle",
-        ...(process.env.GITHUB_TOKEN
-          ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` }
-          : {}),
-      },
-    });
-    if (!res.ok) return "failed";
-    const data = (await res.json()) as { stargazers_count?: unknown };
-    return typeof data.stargazers_count === "number"
-      ? data.stargazers_count
-      : "failed";
-  } catch {
-    return "failed";
-  }
-}
