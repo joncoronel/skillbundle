@@ -71,7 +71,14 @@ export default defineConfig(({ command, mode }) => {
         resolvePath: (path) => `${root}src/${path.replace(/^\.\//, "")}`,
       }),
       cloudflare({ viteEnvironment: { name: "ssr" } }),
-      tanstackStart({ srcDirectory: "src" }),
+      tanstackStart({
+        srcDirectory: "src",
+        // Must match SERVER_FN_PATH in src/lib/server-fn-path.ts, which
+        // robots.txt, the sitemap and getSkillDocument match against
+        // (tests/server-fn-path.test.ts checks). A literal, not an import:
+        // Vite's native config loader can't load an extensionless .ts import.
+        serverFns: { base: "/_serverFn" },
+      }),
       viteReact(),
       tailwindcss(),
     ],
