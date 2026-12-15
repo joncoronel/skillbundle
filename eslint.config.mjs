@@ -63,7 +63,7 @@ const eslintConfig = defineConfig([
     "src/routeTree.gen.ts",
     // Build output and local state.
     "dist/**",
-    ".wrangler/**",
+    ".cloudflare/**",
   ]),
 ]);
 

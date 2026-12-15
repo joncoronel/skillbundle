@@ -1,6 +1,7 @@
 // Carries the live release's JS/CSS/font files into the new build, so both
 // releases' files are served while a deploy switches over. Run between
-// `vite build` and `wrangler deploy` (pnpm deploy:staging, deploy:production).
+// `vite build` and `cf deploy --prebuilt` (pnpm deploy:staging,
+// deploy:production).
 //
 // Why: for a while after a deploy, requests land on the old and the new
 // Worker version at random (measured Dec 8 2026). A page from one release can
@@ -10,7 +11,7 @@
 // Vite's content-hashed names let both sets sit side by side.
 //
 // How:
-//   1. List this build's own files in dist/client/assets.
+//   1. List this build's own files in the Build Output's assets/ folder.
 //   2. Fetch the live release's list from `${WORKER_URL}/asset-manifest.json`
 //      and download every file this build doesn't have.
 //   3. Write this build's OWN list (not the carried files) as the new
@@ -26,7 +27,10 @@
 import { readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-const DIST = "dist/client";
+// Where @cloudflare/vite-plugin v2 writes the Worker's static assets (its
+// Build Output, .cloudflare/output/v1). `cf deploy --prebuilt` uploads them
+// from here.
+const DIST = ".cloudflare/output/v1/workers/default/assets";
 const ASSETS = join(DIST, "assets");
 const MANIFEST = "asset-manifest.json";
 const CONCURRENCY = 16;

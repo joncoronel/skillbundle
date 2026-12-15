@@ -7,12 +7,12 @@ and in docs/architecture.md §17.
 
 Values live in four places:
 
-| Where                  | What                                    | Set with                                     |
-| ---------------------- | --------------------------------------- | -------------------------------------------- |
-| One env file per mode  | Public `VITE_*` values, built into code | editing the file                             |
-| `.env.local`           | Local secrets only                      | editing the file                             |
-| Each Worker            | Server secrets                          | `wrangler secret put <NAME> --name <worker>` |
-| Each Convex deployment | Backend values                          | `npx convex env set <NAME> <value>`          |
+| Where                  | What                                    | Set with                                             |
+| ---------------------- | --------------------------------------- | ---------------------------------------------------- |
+| One env file per mode  | Public `VITE_*` values, built into code | editing the file                                     |
+| `.env.local`           | Local secrets only                      | editing the file                                     |
+| Each Worker            | Server secrets                          | `cf workers secrets update <NAME> --worker <worker>` |
+| Each Convex deployment | Backend values                          | `npx convex env set <NAME> <value>`                  |
 
 `.env.example` is a template for the files.
 
@@ -66,12 +66,14 @@ Rules the build enforces (`checkBuildEnv` and the required-value check in
 - **A build fails if any `VITE_` value the code reads is unset,** except the
   ones in `OPTIONAL_OUTSIDE_PRODUCTION` on a non-production build. The names
   come from the source, so there is no list to keep current.
-- **`.env` and `.env.local` may hold no `VITE_` or `CLOUDFLARE_` value.**
+- **`.env` and `.env.local` may hold no `VITE_` value.**
   Vite reads them in every mode, so a dev value there would reach production
   wherever the production file lacks that key.
-- **`.env.production` is committed** and holds only `CLOUDFLARE_ENV=production`.
-  The Cloudflare Vite plugin reads it to target wrangler.jsonc's `production`
-  environment, and a production build refuses to run without it.
+- **The mode picks the Worker.** `cloudflare.config.ts` returns
+  `skillbundle-production` for `--mode production` and the staging Worker
+  for any other mode. No variable is involved: the committed
+  `.env.production` that set `CLOUDFLARE_ENV=production` for Wrangler is
+  gone, because Vite plugin v2 and cf ignore `CLOUDFLARE_ENV`.
 
 **Keep a `CONVEX_URL=` line in `.env.local`.** `npx convex dev` saves the dev
 deployment's URL into `.env.local`. If the file already has a line under one
@@ -108,9 +110,14 @@ No public values. Only secrets that local tools read:
 
 Server secrets have no prefix. They are read on the server with
 `process.env`, and set on each Worker (`skillbundle` and
-`skillbundle-production`) with `wrangler secret put <NAME> --name <worker>`
-or in the dashboard. Setting one makes a new Worker version, which starts
-with an empty cache.
+`skillbundle-production`) with
+`cf workers secrets update <NAME> --worker <worker>` or in the dashboard. In
+a terminal cf asks for the type (`secret_text`) and the value, masked; in a
+script, pipe the value in with `--type secret_text`. Don't pass it with
+`--text`, which leaves it in shell history. Setting one makes a new Worker
+version, which starts with an empty cache. Deploys keep the secrets already
+on the Worker (cf uploads with `keepSecrets`), so none is declared in
+`cloudflare.config.ts`.
 
 - `REVALIDATE_SECRET`: checked by `/api/revalidate`. Must match the
   `REVALIDATE_SECRET` of the Convex deployment that calls it.
@@ -128,9 +135,9 @@ with an empty cache.
 The production Worker builds and deploys on Cloudflare when the production
 branch changes. Those builds can't see local files, so every `VITE_` value in
 `.env.production.local`, plus `WORKER_URL`, is set as a **build variable**
-(Worker > Settings > Build > Build variables and secrets). `CLOUDFLARE_ENV`
-comes from the committed `.env.production`. A missing value fails the build
-and names itself. The Worker secrets above stay where they are; the build
+(Worker > Settings > Build > Build variables and secrets). A missing value
+fails the build and names itself. The deploy command is
+`npx cf deploy --prebuilt --mode production` (docs/architecture.md §17). The Worker secrets above stay where they are; the build
 doesn't need them. Details: "Deploying from GitHub" in
 docs/tanstack-start-migration.md.
 

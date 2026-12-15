@@ -1,0 +1,66 @@
+import { bindings, defineConfig, type WorkerConfig } from "cf/config";
+
+// The two Workers, built from the same code. Converted from wrangler.jsonc by
+// `cf migrate` (Dec 2026); how they're built and deployed is
+// docs/architecture.md §17.
+//
+// The Vite mode picks the Worker, and nothing else does: `vite build --mode
+// production` (or `cf deploy --mode production`) is skillbundle-production,
+// every other mode is the staging Worker, `vite dev` included. The Vite plugin
+// passes its mode in as `ctx.mode`. (With Wrangler it was CLOUDFLARE_ENV, set
+// by a committed .env.production; Vite plugin v2 no longer reads it.)
+//
+// `cf migrate` flags `production` as clashing with Vite's default build mode.
+// Here that's the point: the mode names match the env files
+// (.env.production.local is the production Worker's values), and
+// vite.config.mts refuses a build without an explicit --mode, so no build
+// lands on production by default. The selection itself is at the bottom.
+
+// What both Workers share. One object, so the two can't drift.
+const shared = {
+  compatibilityDate: "2026-12-01",
+  compatibilityFlags: ["nodejs_compat"],
+  // TanStack Start's handler plus an X-Worker-Version header.
+  entrypoint: "src/server.ts",
+  // Workers Cache: a tiered cache in front of the Worker, driven by the
+  // response's Cache-Control / CDN-Cache-Control headers and purged by
+  // Cache-Tag (src/routes/api/revalidate.ts).
+  //
+  // No `crossVersionCache` (it defaults to false), deliberately: with it,
+  // entries would survive a deploy, and cached HTML would reference the
+  // previous build's hashed JS, which the new build no longer serves. Without
+  // it each deploy starts the cache empty (measured Dec 8 2026). A miss costs
+  // only CPU, not a write fee.
+  cache: { enabled: true },
+  observability: { enabled: true },
+  env: {
+    // The deployed version's ID, for the X-Worker-Version header
+    // (src/server.ts).
+    CF_VERSION_METADATA: bindings.versionMetadata(),
+  },
+} satisfies Partial<WorkerConfig>;
+
+// Staging: the workers.dev Worker, on dev Convex and Clerk's development
+// instance (`pnpm deploy:staging`, values in .env.staging.local). With no
+// `domains`, workers.dev is on by default, as are its version URLs.
+const staging = { ...shared, name: "skillbundle" } satisfies WorkerConfig;
+
+// Production: a separate Worker, `skillbundle-production`
+// (`pnpm deploy:production`, values in .env.production.local). Its own
+// secrets, its own cache. It serves skillbundle.dev (since the switch, Dec 9
+// 2026) and preview.skillbundle.dev, which got the cutover rehearsal and now
+// sends noindex (src/server.ts). www.skillbundle.dev is not a domain here: a
+// Cloudflare redirect rule sends it to skillbundle.dev, as Cloudflare's
+// custom-domain docs recommend.
+const production = {
+  ...shared,
+  name: "skillbundle-production",
+  workersDev: false,
+  // Plain strings serve production traffic only, like Wrangler's
+  // `custom_domain: true` routes did.
+  domains: ["skillbundle.dev", "preview.skillbundle.dev"],
+} satisfies WorkerConfig;
+
+export default defineConfig((ctx) => ({
+  worker: ctx.mode === "production" ? production : staging,
+}));

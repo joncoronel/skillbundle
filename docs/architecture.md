@@ -27,7 +27,7 @@ backend and database, Clerk for sign-in.
 
 ```text
 @tanstack/react-start   @tanstack/react-router   @tanstack/react-router-ssr-query
-@cloudflare/vite-plugin   wrangler
+@cloudflare/vite-plugin   cf
 convex   convex/react-clerk   @convex-dev/react-query   @convex-dev/polar
 @clerk/react   @clerk/backend
 @tanstack/react-query
@@ -325,7 +325,7 @@ for cards that read Convex, a week for section cards. Pages emit their
 ### Deploys and version skew
 
 - **Each deploy starts the cache empty.** Each Worker version keys its own
-  entries (`cross_version_cache` is off in `wrangler.jsonc`, on purpose: an
+  entries (`crossVersionCache` is off in `cloudflare.config.ts`, on purpose: an
   old page would ask for JS files the new build doesn't have). Uploading a
   secret also makes a new version.
 - **For a few minutes after a deploy, old and new versions both answer,**
@@ -1130,24 +1130,25 @@ imported directly:
 
 ## 17. Building and deploying
 
-There are two Workers, built from the same code (`wrangler.jsonc`):
+There are two Workers, built from the same code (`cloudflare.config.ts`,
+which returns one or the other by Vite mode):
 
 | Worker                   | Data and sign-in                 | Address                                                                   |
 | ------------------------ | -------------------------------- | ------------------------------------------------------------------------- |
 | `skillbundle` (staging)  | dev Convex, Clerk's dev instance | skillbundle.joncorone.workers.dev (and start.skillbundle.dev)             |
 | `skillbundle-production` | production Convex and Clerk      | skillbundle.dev (since Dec 9 2026), and preview.skillbundle.dev (noindex) |
 
-| Command                                        | Does                                                                   |
-| ---------------------------------------------- | ---------------------------------------------------------------------- |
-| `pnpm dev`                                     | Vite dev server in workerd, port 3200 (`.env.development.local`)       |
-| `pnpm build:staging`                           | Staging build (`.env.staging.local`)                                   |
-| `pnpm build:production`                        | Production build (`.env.production.local`)                             |
-| `pnpm preview`                                 | Serves the last build locally                                          |
-| `pnpm deploy:staging`                          | Build, carry the previous release's files, `wrangler deploy` (staging) |
-| `pnpm deploy:production`                       | The same for the production Worker                                     |
-| `pnpm purge:staging` / `pnpm purge:production` | Purge that Worker's whole cache (emergencies)                          |
-| `pnpm deploy:relay`                            | Deploy `skills-token-relay/` (the skills.sh OIDC relay) to Vercel      |
-| `npx convex dev` / `npx convex deploy`         | Convex runs and deploys separately; production deploys are by hand     |
+| Command                                        | Does                                                                        |
+| ---------------------------------------------- | --------------------------------------------------------------------------- |
+| `pnpm dev`                                     | Vite dev server in workerd, port 3200 (`.env.development.local`)            |
+| `pnpm build:staging`                           | Staging build (`.env.staging.local`)                                        |
+| `pnpm build:production`                        | Production build (`.env.production.local`)                                  |
+| `pnpm preview`                                 | Serves the last build locally                                               |
+| `pnpm deploy:staging`                          | Build, carry the previous release's files, `cf deploy --prebuilt` (staging) |
+| `pnpm deploy:production`                       | The same for the production Worker                                          |
+| `pnpm purge:staging` / `pnpm purge:production` | Purge that Worker's whole cache (emergencies)                               |
+| `pnpm deploy:relay`                            | Deploy `skills-token-relay/` (the skills.sh OIDC relay) to Vercel           |
+| `npx convex dev` / `npx convex deploy`         | Convex runs and deploys separately; production deploys are by hand          |
 
 **Environment variables** follow TanStack Start's and Cloudflare's docs. The
 full notes are at the top of `vite.config.mts`.
@@ -1159,11 +1160,14 @@ full notes are at the top of `vite.config.mts`.
   `.env.staging.local`, `.env.production.local` (all gitignored). Each sets
   `VITE_SITE_URL`, the site's own https origin (canonical URLs, `og:image`,
   robots.txt, sitemaps); the dev server uses its own address.
-- **`.env.production` is committed** and holds only
-  `CLOUDFLARE_ENV=production`. That is how a production build targets the
-  production Worker: the Cloudflare Vite plugin reads it ("Combining
-  Cloudflare environments and Vite modes" in Cloudflare's docs).
-- **`.env` and `.env.local` may hold no `VITE_` or `CLOUDFLARE_` value.**
+- **The mode also picks the Worker.** The Cloudflare Vite plugin passes it
+  to `cloudflare.config.ts` as `ctx.mode`: `production` is
+  `skillbundle-production`, anything else the staging Worker. The build
+  records its mode in `.cloudflare/output/v1/config.json`, and
+  `cf deploy --prebuilt --mode <mode>` refuses a build of another mode.
+  (Until Dec 2026 a committed `.env.production` set `CLOUDFLARE_ENV`;
+  Vite plugin v2 and cf ignore that variable.)
+- **`.env` and `.env.local` may hold no `VITE_` value.**
   Vite reads them in every mode, so a dev value there would reach production
   wherever the production file lacks that key. `.env.local` holds only local
   secrets: `CLERK_SECRET_KEY` for the signed-in e2e tests,
@@ -1171,7 +1175,7 @@ full notes are at the top of `vite.config.mts`.
   the like.
 - **The build refuses to run** if a `VITE_` value the code reads is unset,
   if `.env`/`.env.local` hold public values, or if a production build has a
-  dev Clerk key, a Turnstile test key or the wrong Worker. The names are
+  dev Clerk key or a Turnstile test key. The names are
   collected from the source, so there is no list to keep current. Outside
   production a few may be empty (`OPTIONAL_OUTSIDE_PRODUCTION` in
   `vite.config.mts`): the OpenPanel id, which turns analytics off, and the
@@ -1182,7 +1186,7 @@ full notes are at the top of `vite.config.mts`.
   production build fails if browser code imports one. On older Vite
   (8.0.11, rolldown 1.0.0-rc.18) that check crashed the build instead of
   reporting (TODO.md, "Server-only protection").
-- **Worker secrets** (`wrangler secret put <NAME> --name <worker>`), set on
+- **Worker secrets** (`cf workers secrets update <NAME> --worker <worker>`), set on
   each Worker: `REVALIDATE_SECRET`, `REPO_MATCH_SECRET`, `CLERK_SECRET_KEY`,
   `TURNSTILE_SECRET_KEY`, `GITHUB_TOKEN`. No `VITE_` prefix.
 - **`WORKER_URL` and `REVALIDATE_SECRET`** in the mode files are for the
@@ -1196,6 +1200,23 @@ full notes are at the top of `vite.config.mts`.
   public `VITE_` values as Cloudflare build variables, and build watch paths
   that skip pushes changing only docs, tests or tooling. Staging is deployed
   by hand. Details: "Deploying from GitHub" in docs/tanstack-start-migration.md.
+- **Workers Builds commands since the move to cf (Dec 2026).** Build
+  command: `pnpm build:production && node scripts/keep-previous-assets.mjs`.
+  Deploy command: `npx cf deploy --prebuilt --mode production`. The deploy
+  command is set in the dashboard (Worker `skillbundle-production` >
+  Settings > Build), not in the repo. Its old default, `npx wrangler deploy`,
+  can't deploy a Vite plugin v2 build, so it had to be changed by hand when
+  this landed. `--prebuilt` deploys the build the build command made,
+  carried files included; without it cf builds again and drops them.
+- **The cf CLI replaced Wrangler (Dec 2026).** Wrangler commands map to:
+  `wrangler deploy` → `cf deploy` (here always `--prebuilt` after
+  `vite build`), `wrangler secret put` → `cf workers secrets update <NAME>
+--worker <worker>`, `wrangler tail` → `cf observability tail --worker
+<worker>` (it streams Workers Logs, which `observability` turns on),
+  `wrangler versions upload` → `cf workers versions create`,
+  `wrangler check startup` → `cf workers check`. cf has its own sign-in
+  (`cf auth login`); it doesn't reuse Wrangler's. Cloudflare's map:
+  developers.cloudflare.com/cf/wrangler/reference/.
 
 ---
 
@@ -1249,9 +1270,8 @@ e2e/
   auth.setup.ts authenticated/
 playwright.config.ts        # e2e against the staging build on 127.0.0.1:3100
 vite.config.mts             # env modes and build checks (§17), aliases (§16), fontaine, Cloudflare + Start plugins
-.env.production             # committed: CLOUDFLARE_ENV=production, nothing else
 src/vite-env.d.ts           # types for the VITE_ values
-wrangler.jsonc              # staging Worker + `production` environment, Workers Cache on
+cloudflare.config.ts        # the two Workers (staging, and production by Vite mode), Workers Cache on
 scripts/
   keep-previous-assets.mjs  # carries the previous release's files into each deploy
   purge-workers-cache.mjs   # pnpm purge:staging / purge:production

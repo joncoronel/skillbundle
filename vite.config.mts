@@ -19,20 +19,20 @@ const DEV_PORT = 3200;
 
 // Environment variables, as TanStack Start's and Cloudflare's docs lay them
 // out. Public values are `VITE_*`, read with `import.meta.env`; secrets have
-// no prefix and are Worker secrets (`wrangler secret put`), read on the
-// server with `process.env`. Each Vite mode is one Worker and has its own
-// file ("Combining Cloudflare environments and Vite modes", Cloudflare's Vite
-// plugin docs):
+// no prefix and are Worker secrets (`cf workers secrets update`), read on
+// the server with `process.env`. Each Vite mode is one Worker and has its own
+// file:
 //
 //   vite dev                      development  .env.development.local
 //   vite build --mode staging     staging      .env.staging.local     -> skillbundle (workers.dev)
 //   vite build --mode production  production   .env.production.local  -> skillbundle-production
 //
-// `.env.production` (committed, no secrets) sets CLOUDFLARE_ENV=production,
-// which the Cloudflare plugin reads to pick wrangler.jsonc's `production`
-// environment. Vite also loads `.env` and `.env.local` in EVERY mode, so a
-// public value left there would leak a dev value into production wherever
-// the production file lacks that key. checkBuildEnv() refuses that.
+// The mode also picks the Worker: the Cloudflare plugin passes it to
+// cloudflare.config.ts, which returns the production Worker for
+// `production` and the staging one otherwise. Vite also loads `.env` and
+// `.env.local` in EVERY mode, so a public value left there would leak a dev
+// value into production wherever the production file lacks that key.
+// checkBuildEnv() refuses that.
 export default defineConfig(({ command, mode }) => {
   // The site's own origin (src/lib/site-url.ts): canonical URLs, og:image,
   // robots.txt, the sitemaps. Each build's file sets it; the dev server is
@@ -70,7 +70,14 @@ export default defineConfig(({ command, mode }) => {
         skipFontFaceGeneration: (name) => name === "Google Sans Code fallback",
         resolvePath: (path) => `${root}src/${path.replace(/^\.\//, "")}`,
       }),
-      cloudflare({ viteEnvironment: { name: "ssr" } }),
+      cloudflare({
+        viteEnvironment: { name: "ssr" },
+        // The plugin would write .cloudflare/types/index.d.ts on every build:
+        // 650 KB of workerd globals that would retype the browser code,
+        // Convex and tests too. src/cloudflare-workers.d.ts declares the few
+        // runtime APIs the app uses instead.
+        types: { generate: false },
+      }),
       tanstackStart({
         srcDirectory: "src",
         // Must match SERVER_FN_PATH in src/lib/server-fn-path.ts, which
@@ -95,12 +102,12 @@ function checkBuildEnv(mode: string) {
     );
   }
   // Loaded in every mode, so these may hold only what every build shares:
-  // nothing public, and never the Worker choice.
+  // nothing public.
   for (const file of [".env", ".env.local"]) {
     const path = `${root}${file}`;
     if (!existsSync(path)) continue;
-    const bad = Object.keys(parseEnv(readFileSync(path, "utf8"))).filter(
-      (k) => k.startsWith("VITE_") || k.startsWith("CLOUDFLARE_"),
+    const bad = Object.keys(parseEnv(readFileSync(path, "utf8"))).filter((k) =>
+      k.startsWith("VITE_"),
     );
     if (bad.length) {
       throw new Error(
@@ -108,18 +115,13 @@ function checkBuildEnv(mode: string) {
       );
     }
   }
-  const env = loadEnv(mode, root, ["VITE_", "CLOUDFLARE_"]);
+  const env = loadEnv(mode, root, "VITE_");
   if (!env.VITE_SITE_URL?.startsWith("https://")) {
     throw new Error(
       `Set VITE_SITE_URL in .env.${mode}.local to the deployed https origin.`,
     );
   }
   if (mode !== "production") return;
-  if (env.CLOUDFLARE_ENV !== "production") {
-    throw new Error(
-      "A production build must target the production Worker: .env.production (committed) sets CLOUDFLARE_ENV=production.",
-    );
-  }
   if (!env.VITE_CLERK_PUBLISHABLE_KEY?.startsWith("pk_live_")) {
     throw new Error(
       "A production build needs Clerk's production key (pk_live_...).",

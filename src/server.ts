@@ -3,7 +3,7 @@ import handler from "@tanstack/react-start/server-entry";
 // The Worker's entry: TanStack Start's handler, plus five things.
 //
 // 1. `X-Worker-Version` is the deployed version's ID (the CF_VERSION_METADATA
-//    binding in wrangler.jsonc). Workers Cache stores it with each cached
+//    binding in cloudflare.config.ts). Workers Cache stores it with each cached
 //    response, so a cache HIT shows which version built that page. That is
 //    how stale copies are told from fresh ones.
 //
@@ -32,7 +32,7 @@ import handler from "@tanstack/react-start/server-entry";
 //
 // 5. Only the site's own host is indexed. The production Worker is built
 //    for https://skillbundle.dev but also serves preview.skillbundle.dev
-//    (wrangler.jsonc), with the same pages; `X-Robots-Tag: noindex` keeps
+//    (cloudflare.config.ts), with the same pages; `X-Robots-Tag: noindex` keeps
 //    that copy out of search. The cache key includes the host, so the
 //    header never reaches skillbundle.dev's cached pages.
 

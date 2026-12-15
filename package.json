@@ -8,8 +8,8 @@
     "build:staging": "vite build --mode staging",
     "build:production": "vite build --mode production",
     "preview": "vite preview",
-    "deploy:staging": "vite build --mode staging && node --env-file-if-exists=.env.local --env-file-if-exists=.env.staging.local scripts/keep-previous-assets.mjs && wrangler deploy",
-    "deploy:production": "vite build --mode production && node --env-file=.env.production.local scripts/keep-previous-assets.mjs && wrangler deploy",
+    "deploy:staging": "vite build --mode staging && node --env-file-if-exists=.env.local --env-file-if-exists=.env.staging.local scripts/keep-previous-assets.mjs && cf deploy --prebuilt --mode staging",
+    "deploy:production": "vite build --mode production && node --env-file=.env.production.local scripts/keep-previous-assets.mjs && cf deploy --prebuilt --mode production",
     "deploy:relay": "vercel deploy --prod --cwd skills-token-relay",
     "purge:staging": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.staging.local scripts/purge-workers-cache.mjs",
     "purge:production": "node --env-file=.env.production.local scripts/purge-workers-cache.mjs",
@@ -80,7 +80,7 @@
   },
   "devDependencies": {
     "@clerk/testing": "^2.2.19",
-    "@cloudflare/vite-plugin": "^1.72.1",
+    "@cloudflare/vite-plugin": "^2.0.3",
     "@edge-runtime/vm": "^5.0.0",
     "@playwright/test": "^1.62.1",
     "@tailwindcss/vite": "^4.3.5",
@@ -92,6 +92,7 @@
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.3.1",
     "allo-font": "^1.2.4",
+    "cf": "^1.1.0",
     "convex-test": "^0.0.51",
     "eslint": "^9",
     "eslint-plugin-import": "^2.32.0",
@@ -107,7 +108,6 @@
     "typescript": "^5",
     "typescript-eslint": "^8.54.0",
     "vite": "^8.4.2",
-    "vitest": "^4.1.5",
-    "wrangler": "^4.171.1"
+    "vitest": "^4.1.5"
   }
 }

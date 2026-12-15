@@ -1135,6 +1135,9 @@ deliberately not set up (TODO.md "Branch testing and previews").
   **Deploy command:** `npx wrangler deploy` (the default). Not
   `pnpm start:deploy:production` as the deploy command: it builds again, and Cloudflare
   warns about building twice.
+  **Since the move to the cf CLI (Dec 2026)** the deploy command is
+  `npx cf deploy --prebuilt --mode production`; Wrangler can't deploy a
+  Vite plugin v2 build. Current commands: docs/architecture.md §17.
 - **Production branch** (Branch control): pushes to it deploy the live
   Worker: `master`, since the merge (Dec 9 2026). It was `tanstack-start`
   while the migration was on that branch.

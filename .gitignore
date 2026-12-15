@@ -29,8 +29,6 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 !.env.example
-# No secrets: only selects the production Worker (vite.config.mts).
-!.env.production
 
 # vercel
 .vercel
@@ -65,5 +63,6 @@ __pycache__/
 
 # TanStack Start / Cloudflare build output, tooling temp files and local state
 /dist
-/.wrangler
 /.tanstack
+# @cloudflare/vite-plugin v2 and cf: Build Output, generated types, local state.
+/.cloudflare

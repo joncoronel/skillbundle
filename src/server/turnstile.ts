@@ -11,7 +11,7 @@
  *   the caller.
  * - "off": no TURNSTILE_SECRET_KEY on this deployment, so nothing to check
  *   with. The caller proceeds. Set the secret
- *   (`wrangler secret put TURNSTILE_SECRET_KEY`) on every real deployment.
+ *   (`cf workers secrets update TURNSTILE_SECRET_KEY`) on every real deployment.
  */
 export type TurnstileOutcome = "ok" | "refused" | "unavailable" | "off";
 
