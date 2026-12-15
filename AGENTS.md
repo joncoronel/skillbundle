@@ -21,8 +21,8 @@ ideas get lost in chat.
   Worker (workers.dev, dev Convex) or the production Worker (skillbundle.dev)
 - `pnpm preview` — serve the last build locally
 - `pnpm deploy:staging` / `pnpm deploy:production` — build and deploy by
-  hand. Production normally deploys from GitHub (Cloudflare Workers Builds);
-  see docs/architecture.md §17
+  hand (`vite build`, then `cf deploy --prebuilt`). Production normally
+  deploys from GitHub (Cloudflare Workers Builds); see docs/architecture.md §17
 - `pnpm purge:staging` / `pnpm purge:production` — purge a Worker's whole
   cache (emergencies)
 - `pnpm deploy:relay` — deploy `skills-token-relay/`, the one Vercel function
@@ -92,7 +92,10 @@ check its line endings first.
 ## Tech Stack
 
 - **Framework:** TanStack Start (TanStack Router) with React 19, built with
-  Vite 8 and deployed to Cloudflare Workers (Workers Cache in front)
+  Vite 8 and deployed to Cloudflare Workers (Workers Cache in front) with
+  Cloudflare's `cf` CLI. The Workers are configured in `cloudflare.config.ts`;
+  there is no Wrangler and no `wrangler.jsonc` (moved Dec 2026, Wrangler
+  commands mapped in docs/architecture.md §17)
 - **Backend:** Convex (database, serverless functions, cron jobs)
 - **Auth:** Clerk, in the browser only (JWT to Convex; users synced to Convex
   via webhooks)

@@ -13,7 +13,7 @@ import type { BackendSession } from "@/components/auth/settings/sessions-tab";
  * `azp` (the site the token was issued on) must be this request's own origin,
  * so a token minted on another site is refused. POST, so never cached.
  *
- * Needs CLERK_SECRET_KEY on the Worker (`wrangler secret put`).
+ * Needs CLERK_SECRET_KEY on the Worker (`cf workers secrets update`).
  */
 
 async function userIdFrom(token: unknown): Promise<string> {

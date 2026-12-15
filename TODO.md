@@ -246,12 +246,13 @@ build fails if browser code ever imports one:
 ### Worker CPU per request: mostly loading the code (Dec 2026)
 
 Measured Dec 9 2026 with `wrangler tail skillbundle-production --format json`
+(now `cf observability tail --worker skillbundle-production`)
 (52 live requests): median 401 ms CPU. Most of it is a fixed cost: a request
 that lands on a fresh isolate first loads the server bundle (`router-*.mjs`,
 imported lazily by the entry), and with thin traffic most requests do. The
 same skill pages cost 22 to 50 ms on a warm isolate and 450 ms or more on a
 cold one; even `/favicon.ico` was 162 ms. A local profile
-(`wrangler check startup` on a copy of the build that imports the router
+(`wrangler check startup`, now `cf workers check`, on a copy of the build that imports the router
 eagerly) put about 104 of 179 ms in compiling the code, so the cost scales
 with bundle size.
 
@@ -294,8 +295,9 @@ challenge rule for that crawler.
 tested locally (`pnpm start:dev`, dev Convex, `npx convex dev` pushing
 function changes); only the production Worker builds from GitHub, and only
 its production branch. For an occasional look at new code on live data:
-`wrangler versions upload`, open its version URL, then
-`wrangler versions deploy` (or don't). Its limits: signed out only (the
+`cf workers versions create --mode production` (was `wrangler versions
+upload`), open its version URL, then deploy it with
+`cf workers deployments create` (or don't). Its limits: signed out only (the
 version URL is on workers.dev, where production Clerk doesn't work), no new
 Convex functions (production has them only after `npx convex deploy`), and
 anything it writes is real.

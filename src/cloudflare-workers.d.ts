@@ -1,6 +1,8 @@
 // The one part of `cloudflare:workers` this app uses: the Workers Cache handle.
 // Shapes from https://developers.cloudflare.com/workers/cache/purge/.
-// Replace with `wrangler types` output if more of the runtime is needed.
+// Hand-written on purpose: the Cloudflare Vite plugin's generated types
+// (`cf workers types`, turned off in vite.config.mts) declare every workerd
+// global, which would retype the browser code too.
 declare module "cloudflare:workers" {
   type PurgeOptions =
     { tags?: string[]; pathPrefixes?: string[] } | { purgeEverything: true };
