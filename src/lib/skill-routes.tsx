@@ -55,7 +55,7 @@ import {
 import { SITE_URL } from "@/lib/site-url";
 import { ogImageMeta } from "./og-meta";
 import { skillPageCacheHeaders } from "../server/cache-headers";
-import { hastToPreHighlighted } from "./hast-to-react";
+import { htmlToPreHighlighted } from "./highlighted-html";
 import { skillDocumentQuery, skillPageQuery } from "./skill-page-query";
 
 /**
@@ -240,7 +240,7 @@ export function SkillOverview({ skillRef: ref }: { skillRef: SkillRef }) {
     skillDocumentQuery(source, skillId),
   );
   const preHighlighted = useMemo(
-    () => hastToPreHighlighted(document ?? undefined),
+    () => htmlToPreHighlighted(document ?? undefined),
     [document],
   );
   if (!data) return null;

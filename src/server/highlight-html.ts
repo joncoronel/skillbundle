@@ -1,18 +1,32 @@
-import type { Root } from "hast";
 import type { ShikiTransformer } from "shiki/core";
 import { createHighlighterCore } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 import { bundledLanguages } from "shiki/langs";
 import { codeKey } from "@/lib/highlight-markdown-code";
 
-// src/lib/highlight-markdown-code.ts, but returning HAST instead of React
-// elements. A Start server function's result has to be serialisable, and a
-// React element is not, so the browser turns this back into elements
-// (src/lib/hast-to-react.ts). Same themes and transformers as
-// src/components/ui/cubby-ui/code-block/lib/shiki-shared.ts, which is vendored and
-// so not edited here.
+// The SKILL.md's code blocks, highlighted on the server as HTML strings, one
+// per block. The browser renders each string as is (src/lib/highlighted-html.tsx).
+//
+// Strings, not a HAST tree: a Start server function's result has to be
+// serialisable, and until Dec 2026 this returned HAST (one object per element,
+// token and attribute), which the browser turned back into React elements.
+// Packing that tree into the page and rendering it cost about 90 ms of CPU per
+// Overview render, measured locally: ~238 ms with it against ~145 ms with
+// highlighting off. Shiki itself was ~9 ms of that. A page carried up to
+// 870 KB of it. A string packs in one step and renders without React.
+//
+// Same themes and transformers as
+// src/components/ui/cubby-ui/code-block/lib/shiki-shared.ts, which is vendored
+// and so not edited here.
+//
+// The strings go into the page with dangerouslySetInnerHTML, and SKILL.md is
+// third-party text. That is safe only because every string comes from Shiki,
+// which escapes the code it is given: the themes add colours and the
+// transformers below add nothing from the input. Never put markdown or any
+// other text into this map that Shiki did not produce
+// (tests/highlight-html.test.ts checks the escaping).
 
-export type PreHighlightedHast = Record<string, Root>;
+export type PreHighlightedHtml = Record<string, string>;
 
 const highlighter = createHighlighterCore({
   themes: [
@@ -45,7 +59,7 @@ const TRANSFORMERS: ShikiTransformer[] = [
   },
 ];
 
-async function toHast(code: string, requested: string): Promise<Root> {
+async function toHtml(code: string, requested: string): Promise<string> {
   const instance = await highlighter;
   let lang = requested;
   if (!PLAINTEXT.has(lang)) {
@@ -56,7 +70,7 @@ async function toHast(code: string, requested: string): Promise<Root> {
       await instance.loadLanguage((await load()).default);
     }
   }
-  return instance.codeToHast(code, {
+  return instance.codeToHtml(code, {
     lang,
     themes: { light: "github-light", dark: "github-dark" },
     defaultColor: "light-dark()",
@@ -66,22 +80,22 @@ async function toHast(code: string, requested: string): Promise<Root> {
 
 const FENCE_REGEX = /```([\w+-]+)?[ \t]*\n([\s\S]*?)\n```/g;
 
-export async function highlightMarkdownHast(
+export async function highlightMarkdownHtml(
   markdown: string,
-): Promise<PreHighlightedHast> {
+): Promise<PreHighlightedHtml> {
   const fences = [...markdown.matchAll(FENCE_REGEX)].map((m) => ({
     language: m[1] ?? "text",
     code: m[2],
   }));
   const entries = await Promise.all(
     fences.map(async ({ language, code }) => {
-      let hast: Root;
+      let html: string;
       try {
-        hast = await toHast(code, language);
+        html = await toHtml(code, language);
       } catch {
-        hast = await toHast(code, "text");
+        html = await toHtml(code, "text");
       }
-      return [codeKey(language, code), hast] as const;
+      return [codeKey(language, code), html] as const;
     }),
   );
   return Object.fromEntries(entries);

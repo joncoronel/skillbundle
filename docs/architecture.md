@@ -249,8 +249,13 @@ viewer in `src/components/skill-history-row.tsx` only loads when a row is
 expanded.
 
 Code blocks in SKILL.md are highlighted on the server (`src/server/
-highlight-hast.ts`) and sent as HAST, because React elements can't be
-serialised. `src/lib/hast-to-react.ts` turns them back in the browser.
+highlight-html.ts`) and sent as one HTML string per block, which
+`src/lib/highlighted-html.tsx` renders with `dangerouslySetInnerHTML`. Until
+Dec 2026 they went as HAST and were turned back into React elements in the
+browser; packing that tree into the page and rendering it cost about 90 ms of
+CPU per Overview render, against ~9 ms for Shiki itself. Only Shiki output may
+go into that map, because SKILL.md is third-party text
+(`tests/highlight-html.test.ts` checks that it comes out escaped).
 
 ### The bundle page is never cached
 
@@ -1249,7 +1254,7 @@ src/
     skill-page.ts listings.ts catalog.ts bundle-page.ts   # GET server functions (page data)
     signed-out-repo-match.ts turnstile.ts settings.ts     # POST server functions
     settings-actions.ts     # what the settings components call; attaches the Clerk session token
-    og-response.ts highlight-hast.ts openpanel-proxy.ts sitemap-file.ts sitemap-index.ts
+    og-response.ts highlight-html.ts openpanel-proxy.ts sitemap-file.ts sitemap-index.ts
     static-file.ts robots-txt.ts robots.ts manifest.ts
   lib/
     auth-gates.tsx          # AuthState, requireSignIn, redirectIfSignedIn, AuthStateSync, SignedInOnly, AdminOnly
@@ -1257,7 +1262,7 @@ src/
     skill-routes.tsx        # everything both skill URL shapes share, incl. SkillLayoutPending
     skill-page-query.ts listing-queries.ts catalog-queries.ts   # queryOptions per server function
     page-head.ts og-meta.ts                 # head() builders
-    plain-search.ts hast-to-react.ts openpanel.ts turnstile.tsx
+    plain-search.ts highlighted-html.tsx openpanel.ts turnstile.tsx
   pages/                    # page bodies, layouts, error bodies, not-found (§16)
   shims/                    # esm-env-browser, nuqs-adapter (§16)
   assets/                   # favicon, icon, apple-icon (served from (meta)/ routes)

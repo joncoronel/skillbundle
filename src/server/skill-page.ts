@@ -5,7 +5,7 @@ import { skillPageTag } from "@/lib/cache-tags";
 import { SERVER_FN_PATH } from "@/lib/server-fn-path";
 import { isSafeSkillRef } from "@/lib/install-commands";
 import { loadWellKnownIndexes } from "@/lib/well-known-index";
-import { highlightMarkdownHast } from "./highlight-hast";
+import { highlightMarkdownHtml } from "./highlight-html";
 import { loadStars } from "./github-stars";
 import { skillPageCacheHeaders } from "./cache-headers";
 
@@ -105,7 +105,7 @@ export const getSkillDocument = createServerFn({ method: "GET" })
     if (!isSafeSkillRef(source, skillId)) return null;
     const skill = await loadSkill(source, skillId);
     const preHighlighted = skill?.content
-      ? await highlightMarkdownHast(skill.content)
+      ? await highlightMarkdownHtml(skill.content)
       : null;
 
     if (new URL(getRequest().url).pathname.startsWith(SERVER_FN_PATH)) {
