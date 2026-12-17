@@ -4,6 +4,8 @@ import { createHighlighterCore } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 import { bundledLanguages } from "shiki/langs";
 import { fromMarkdown } from "mdast-util-from-markdown";
+import { gfmFromMarkdown } from "mdast-util-gfm";
+import { gfm } from "micromark-extension-gfm";
 import {
   codeKey,
   type HighlightedHtml,
@@ -87,37 +89,42 @@ type MdNode = {
 
 /**
  * Every code block in the document, as the page's markdown renderer
- * (Streamdown, on the same micromark parser) will see it: its language, or
- * "text", and its code. A regex over the raw markdown used to do this and
- * missed fences indented inside lists, whose closing fence is indented too;
- * those blocks rendered unhighlighted, because the browser-side fallback in
- * the vendored code block can't load a grammar.
+ * (Streamdown: micromark with GFM, on \n line endings) will see it: its
+ * language, or "text", and its code. A regex over the raw markdown used to do
+ * this and missed fences indented inside lists, whose closing fence is
+ * indented too; those blocks rendered unhighlighted, because the browser-side
+ * fallback in the vendored code block can't load a grammar.
  */
 function codeBlocks(markdown: string) {
-  const blocks: Array<{ language: string; code: string }> = [];
+  const tree: MdNode = fromMarkdown(markdown.replace(/\r\n?/g, "\n"), {
+    extensions: [gfm()],
+    mdastExtensions: [gfmFromMarkdown()],
+  });
+  const blocks = new Map<string, { language: string; code: string }>();
   const walk = (node: MdNode) => {
     if (node.type === "code") {
-      blocks.push({ language: node.lang || "text", code: node.value ?? "" });
+      const language = node.lang || "text";
+      const code = node.value ?? "";
+      blocks.set(codeKey(language, code), { language, code });
     }
     node.children?.forEach(walk);
   };
-  walk(fromMarkdown(markdown) as MdNode);
+  walk(tree);
   return blocks;
 }
 
 export async function highlightMarkdownHtml(
   markdown: string,
 ): Promise<PreHighlightedCode> {
-  const fences = codeBlocks(markdown);
   const entries = await Promise.all(
-    fences.map(async ({ language, code }) => {
+    [...codeBlocks(markdown)].map(async ([key, { language, code }]) => {
       let html: HighlightedHtml;
       try {
         html = await toHtml(code, language);
       } catch {
         html = await toHtml(code, "text");
       }
-      return [codeKey(language, code), html] as const;
+      return [key, html] as const;
     }),
   );
   return Object.fromEntries(entries);

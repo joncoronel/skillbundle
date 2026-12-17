@@ -83,6 +83,25 @@ describe("highlightMarkdownHtml", () => {
     ]);
   });
 
+  it("keys CRLF files and footnote blocks as the renderer does", async () => {
+    // The renderer reads \n line endings and GFM; footnote bodies are GFM.
+    const crlf = "```ts\r\nconst a = 1;\r\nconst b = 2;\r\n```\r\n";
+    const footnote =
+      "Text[^1]\n\n[^1]: Note\n\n    ```sh\n    echo hi\n    ```\n";
+    const result = await highlightMarkdownHtml(`${crlf}\n${footnote}`);
+    expect(Object.keys(result)).toEqual([
+      codeKey("ts", "const a = 1;\nconst b = 2;"),
+      codeKey("sh", "echo hi"),
+    ]);
+  });
+
+  it("highlights identical blocks once", async () => {
+    const md = `${fence("ts", "x()")}\n\n${fence("ts", "x()")}`;
+    expect(Object.keys(await highlightMarkdownHtml(md))).toEqual([
+      codeKey("ts", "x()"),
+    ]);
+  });
+
   it("returns an empty map for markdown without fences", async () => {
     expect(await highlightMarkdownHtml("just text")).toEqual({});
   });

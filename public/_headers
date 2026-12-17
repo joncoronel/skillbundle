@@ -1,11 +1,6 @@
-# Workers static assets headers (developers.cloudflare.com/workers/static-assets/headers/).
-#
-# Workers serves every static file with `Cache-Control: public, max-age=0,
-# must-revalidate` by default, so browsers asked again for every JS, CSS and
-# font file on each page load (Cloudflare shows them as REVALIDATED, ~29k a
-# day in Dec 2026). Vite names everything under /assets/ by content hash, so
-# a file there never changes and can be kept for a year; a new build ships new
-# names. Nothing in public/ may go under /assets/, or it would be cached the
-# same way without a hash to change.
+# Workers static assets headers. Why hashed files get a year:
+# docs/architecture.md, "Browsers keep /assets/ files for a year".
+# Nothing in public/ may go under /assets/: it would be cached a year with no
+# hash in its name to change.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
