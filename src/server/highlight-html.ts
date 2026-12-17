@@ -96,7 +96,7 @@ type MdNode = {
  * indented too; those blocks rendered unhighlighted, because the browser-side
  * fallback in the vendored code block can't load a grammar.
  */
-function codeBlocks(markdown: string) {
+export function codeBlocks(markdown: string) {
   const tree: MdNode = fromMarkdown(normalizeNewlines(markdown), {
     extensions: [gfm()],
     mdastExtensions: [gfmFromMarkdown()],

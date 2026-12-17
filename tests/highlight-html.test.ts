@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { codeKey } from "../src/lib/code-key";
-import { highlightMarkdownHtml } from "../src/server/highlight-html";
+import {
+  codeBlocks,
+  highlightMarkdownHtml,
+} from "../src/server/highlight-html";
 
 // The safety note in src/server/highlight-html.ts: fence code must come out escaped.
 
@@ -95,10 +98,13 @@ describe("highlightMarkdownHtml", () => {
     ]);
   });
 
-  it("highlights identical blocks once", async () => {
-    const md = `${fence("ts", "x()")}\n\n${fence("ts", "x()")}`;
-    expect(Object.keys(await highlightMarkdownHtml(md))).toEqual([
+  // Checked on codeBlocks, not the result: Object.fromEntries would drop the
+  // duplicate key either way, so only the block list shows Shiki runs once.
+  it("lists identical blocks once, so each is highlighted once", () => {
+    const md = `${fence("ts", "x()")}\n\n${fence("ts", "x()")}\n\n${fence("sh", "x()")}`;
+    expect([...codeBlocks(md).keys()]).toEqual([
       codeKey("ts", "x()"),
+      codeKey("sh", "x()"),
     ]);
   });
 
