@@ -8,6 +8,7 @@ import { gfmFromMarkdown } from "mdast-util-gfm";
 import { gfm } from "micromark-extension-gfm";
 import {
   codeKey,
+  normalizeNewlines,
   type HighlightedHtml,
   type PreHighlightedCode,
 } from "@/lib/code-key";
@@ -89,14 +90,14 @@ type MdNode = {
 
 /**
  * Every code block in the document, as the page's markdown renderer
- * (Streamdown: micromark with GFM, on \n line endings) will see it: its
+ * (Streamdown: micromark with GFM, after normalizeNewlines) will see it: its
  * language, or "text", and its code. A regex over the raw markdown used to do
  * this and missed fences indented inside lists, whose closing fence is
  * indented too; those blocks rendered unhighlighted, because the browser-side
  * fallback in the vendored code block can't load a grammar.
  */
 function codeBlocks(markdown: string) {
-  const tree: MdNode = fromMarkdown(markdown.replace(/\r\n?/g, "\n"), {
+  const tree: MdNode = fromMarkdown(normalizeNewlines(markdown), {
     extensions: [gfm()],
     mdastExtensions: [gfmFromMarkdown()],
   });

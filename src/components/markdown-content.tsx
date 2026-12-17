@@ -9,7 +9,11 @@ import {
   CodeBlockFloatingCopy,
   CodeBlockPre,
 } from "@/components/ui/cubby-ui/code-block/code-block";
-import { codeKey, type PreHighlightedCode } from "@/lib/code-key";
+import {
+  codeKey,
+  normalizeNewlines,
+  type PreHighlightedCode,
+} from "@/lib/code-key";
 import { rawToBlobUrl } from "@/lib/github-urls";
 import { docHeadingId } from "@/lib/markdown-outline";
 import { PROSE_LINK_CLASSES, PROSE_TOKEN_CLASSES } from "@/lib/prose-classes";
@@ -496,7 +500,7 @@ export function MarkdownContent({
         className="prose-code:before:content-none prose-code:after:content-none"
         components={components}
       >
-        {children}
+        {normalizeNewlines(children)}
       </Streamdown>
     </div>
   );
