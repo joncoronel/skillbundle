@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { codeKey } from "../src/lib/highlight-markdown-code";
+import { codeKey } from "../src/lib/code-key";
 import { highlightMarkdownHtml } from "../src/server/highlight-html";
 
-// The highlighted strings reach the page through dangerouslySetInnerHTML,
-// and SKILL.md is third-party text, so the code inside a fence must come out
-// escaped. See the safety note in src/server/highlight-html.ts.
+// The safety note in src/server/highlight-html.ts: fence code must come out escaped.
 
 const HOSTILE = `<script>alert("x")</script><img src=x onerror="alert('y')">&amp;`;
 

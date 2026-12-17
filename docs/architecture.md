@@ -250,12 +250,11 @@ expanded.
 
 Code blocks in SKILL.md are highlighted on the server (`src/server/
 highlight-html.ts`) and sent as one HTML string per block, which
-`src/lib/highlighted-html.tsx` renders with `dangerouslySetInnerHTML`. Until
-Dec 2026 they went as HAST and were turned back into React elements in the
-browser; packing that tree into the page and rendering it cost about 90 ms of
-CPU per Overview render, against ~9 ms for Shiki itself. Only Shiki output may
-go into that map, because SKILL.md is third-party text
-(`tests/highlight-html.test.ts` checks that it comes out escaped).
+`src/components/markdown-content.tsx` injects with `dangerouslySetInnerHTML`
+(the safety rule is in that server file). Until Dec 2026 they went as HAST and
+were turned back into React elements in the browser; packing that tree into
+the page and rendering it cost about 90 ms of CPU per Overview render, against
+~9 ms for Shiki itself.
 
 ### The bundle page is never cached
 
@@ -1262,7 +1261,7 @@ src/
     skill-routes.tsx        # everything both skill URL shapes share, incl. SkillLayoutPending
     skill-page-query.ts listing-queries.ts catalog-queries.ts   # queryOptions per server function
     page-head.ts og-meta.ts                 # head() builders
-    plain-search.ts highlighted-html.tsx openpanel.ts turnstile.tsx
+    plain-search.ts openpanel.ts turnstile.tsx
   pages/                    # page bodies, layouts, error bodies, not-found (§16)
   shims/                    # esm-env-browser, nuqs-adapter (§16)
   assets/                   # favicon, icon, apple-icon (served from (meta)/ routes)

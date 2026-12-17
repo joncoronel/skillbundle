@@ -1,32 +1,27 @@
+import "@tanstack/react-start/server-only";
 import type { ShikiTransformer } from "shiki/core";
 import { createHighlighterCore } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 import { bundledLanguages } from "shiki/langs";
-import { codeKey } from "@/lib/highlight-markdown-code";
+import {
+  codeKey,
+  type HighlightedHtml,
+  type PreHighlightedCode,
+} from "@/lib/code-key";
 
-// The SKILL.md's code blocks, highlighted on the server as HTML strings, one
-// per block. The browser renders each string as is (src/lib/highlighted-html.tsx).
-//
-// Strings, not a HAST tree: a Start server function's result has to be
-// serialisable, and until Dec 2026 this returned HAST (one object per element,
-// token and attribute), which the browser turned back into React elements.
-// Packing that tree into the page and rendering it cost about 90 ms of CPU per
-// Overview render, measured locally: ~238 ms with it against ~145 ms with
-// highlighting off. Shiki itself was ~9 ms of that. A page carried up to
-// 870 KB of it. A string packs in one step and renders without React.
+// The SKILL.md's code blocks, highlighted on the server as one HTML string per
+// block, which src/components/markdown-content.tsx injects as is. Strings, not
+// HAST: why, with the measurements, is in docs/architecture.md.
 //
 // Same themes and transformers as
 // src/components/ui/cubby-ui/code-block/lib/shiki-shared.ts, which is vendored
 // and so not edited here.
 //
-// The strings go into the page with dangerouslySetInnerHTML, and SKILL.md is
-// third-party text. That is safe only because every string comes from Shiki,
-// which escapes the code it is given: the themes add colours and the
-// transformers below add nothing from the input. Never put markdown or any
-// other text into this map that Shiki did not produce
-// (tests/highlight-html.test.ts checks the escaping).
-
-export type PreHighlightedHtml = Record<string, string>;
+// Safety: SKILL.md is third-party text and these strings go into the page
+// unescaped. That is safe only because Shiki made them and escapes the code it
+// is given; the themes add colours and the transformers below add nothing from
+// the input. Only `toHtml` creates a HighlightedHtml. Never let markdown or any
+// other text into the map (tests/highlight-html.test.ts checks the escaping).
 
 const highlighter = createHighlighterCore({
   themes: [
@@ -59,7 +54,10 @@ const TRANSFORMERS: ShikiTransformer[] = [
   },
 ];
 
-async function toHtml(code: string, requested: string): Promise<string> {
+async function toHtml(
+  code: string,
+  requested: string,
+): Promise<HighlightedHtml> {
   const instance = await highlighter;
   let lang = requested;
   if (!PLAINTEXT.has(lang)) {
@@ -70,26 +68,27 @@ async function toHtml(code: string, requested: string): Promise<string> {
       await instance.loadLanguage((await load()).default);
     }
   }
-  return instance.codeToHtml(code, {
+  const html = instance.codeToHtml(code, {
     lang,
     themes: { light: "github-light", dark: "github-dark" },
     defaultColor: "light-dark()",
     transformers: TRANSFORMERS,
   });
+  return html as HighlightedHtml;
 }
 
 const FENCE_REGEX = /```([\w+-]+)?[ \t]*\n([\s\S]*?)\n```/g;
 
 export async function highlightMarkdownHtml(
   markdown: string,
-): Promise<PreHighlightedHtml> {
+): Promise<PreHighlightedCode> {
   const fences = [...markdown.matchAll(FENCE_REGEX)].map((m) => ({
     language: m[1] ?? "text",
     code: m[2],
   }));
   const entries = await Promise.all(
     fences.map(async ({ language, code }) => {
-      let html: string;
+      let html: HighlightedHtml;
       try {
         html = await toHtml(code, language);
       } catch {
