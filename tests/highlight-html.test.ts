@@ -46,6 +46,43 @@ describe("highlightMarkdownHtml", () => {
     expect(ts).not.toMatch(/<pre[^>]*style=/);
   });
 
+  // Keys must match what the page's renderer sees, or a block renders
+  // unhighlighted. The regex this replaced missed every case below.
+  it("finds code blocks the way the markdown renderer does", async () => {
+    const md = [
+      "1. **In a list**",
+      "   ```python",
+      "   def f():",
+      "       return 1",
+      "   ```",
+      "",
+      "~~~bash",
+      "echo tilde",
+      "~~~",
+      "",
+      "````md",
+      "```js",
+      "nested()",
+      "```",
+      "````",
+      "",
+      "    indented = True",
+      "",
+      "```",
+      "no language",
+      "```",
+    ].join("\n");
+    const result = await highlightMarkdownHtml(md);
+    expect(Object.keys(result)).toEqual([
+      // The list indent is stripped, as the renderer strips it.
+      codeKey("python", "def f():\n    return 1"),
+      codeKey("bash", "echo tilde"),
+      codeKey("md", "```js\nnested()\n```"),
+      codeKey("text", "indented = True"),
+      codeKey("text", "no language"),
+    ]);
+  });
+
   it("returns an empty map for markdown without fences", async () => {
     expect(await highlightMarkdownHtml("just text")).toEqual({});
   });

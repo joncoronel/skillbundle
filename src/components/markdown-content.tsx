@@ -486,6 +486,12 @@ export function MarkdownContent({
     >
       <Streamdown
         rehypePlugins={rehypePlugins}
+        // A SKILL.md is complete, never streamed. The repair step for
+        // unfinished streamed markdown (remend) rewrote finished documents:
+        // an unmatched `*` earlier in the file put a `*` after the last
+        // closing fence, which reopened the code block. That block then no
+        // longer matched the server's highlighted copy.
+        parseIncompleteMarkdown={false}
         controls={false}
         linkSafety={{ enabled: false }}
         urlTransform={transformUrl}

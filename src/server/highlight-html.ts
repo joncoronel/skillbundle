@@ -3,6 +3,7 @@ import type { ShikiTransformer } from "shiki/core";
 import { createHighlighterCore } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 import { bundledLanguages } from "shiki/langs";
+import { fromMarkdown } from "mdast-util-from-markdown";
 import {
   codeKey,
   type HighlightedHtml,
@@ -77,15 +78,37 @@ async function toHtml(
   return html as HighlightedHtml;
 }
 
-const FENCE_REGEX = /```([\w+-]+)?[ \t]*\n([\s\S]*?)\n```/g;
+type MdNode = {
+  type: string;
+  lang?: string | null;
+  value?: string;
+  children?: MdNode[];
+};
+
+/**
+ * Every code block in the document, as the page's markdown renderer
+ * (Streamdown, on the same micromark parser) will see it: its language, or
+ * "text", and its code. A regex over the raw markdown used to do this and
+ * missed fences indented inside lists, whose closing fence is indented too;
+ * those blocks rendered unhighlighted, because the browser-side fallback in
+ * the vendored code block can't load a grammar.
+ */
+function codeBlocks(markdown: string) {
+  const blocks: Array<{ language: string; code: string }> = [];
+  const walk = (node: MdNode) => {
+    if (node.type === "code") {
+      blocks.push({ language: node.lang || "text", code: node.value ?? "" });
+    }
+    node.children?.forEach(walk);
+  };
+  walk(fromMarkdown(markdown) as MdNode);
+  return blocks;
+}
 
 export async function highlightMarkdownHtml(
   markdown: string,
 ): Promise<PreHighlightedCode> {
-  const fences = [...markdown.matchAll(FENCE_REGEX)].map((m) => ({
-    language: m[1] ?? "text",
-    code: m[2],
-  }));
+  const fences = codeBlocks(markdown);
   const entries = await Promise.all(
     fences.map(async ({ language, code }) => {
       let html: HighlightedHtml;
