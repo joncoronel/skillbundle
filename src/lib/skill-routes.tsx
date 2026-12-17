@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import Link from "@/components/link";
 import type { QueryClient } from "@tanstack/react-query";
 import { useSuspenseQuery } from "@tanstack/react-query";
@@ -55,7 +55,6 @@ import {
 import { SITE_URL } from "@/lib/site-url";
 import { ogImageMeta } from "./og-meta";
 import { skillPageCacheHeaders } from "../server/cache-headers";
-import { hastToPreHighlighted } from "./hast-to-react";
 import { skillDocumentQuery, skillPageQuery } from "./skill-page-query";
 
 /**
@@ -239,10 +238,6 @@ export function SkillOverview({ skillRef: ref }: { skillRef: SkillRef }) {
   const { data: document } = useSuspenseQuery(
     skillDocumentQuery(source, skillId),
   );
-  const preHighlighted = useMemo(
-    () => hastToPreHighlighted(document ?? undefined),
-    [document],
-  );
   if (!data) return null;
 
   // GitHub skills link to their repo, well-known ones to their site.
@@ -268,7 +263,7 @@ export function SkillOverview({ skillRef: ref }: { skillRef: SkillRef }) {
           audits={data.audits}
           copies={data.relations.copies}
           stars={data.stars}
-          preHighlighted={preHighlighted}
+          preHighlighted={document ?? undefined}
         />
       </DataErrorBoundary>
     </div>

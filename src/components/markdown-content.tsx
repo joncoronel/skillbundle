@@ -9,10 +9,7 @@ import {
   CodeBlockFloatingCopy,
   CodeBlockPre,
 } from "@/components/ui/cubby-ui/code-block/code-block";
-import {
-  codeKey,
-  type PreHighlightedCode,
-} from "@/lib/highlight-markdown-code";
+import { codeKey, type PreHighlightedCode } from "@/lib/code-key";
 import { rawToBlobUrl } from "@/lib/github-urls";
 import { docHeadingId } from "@/lib/markdown-outline";
 import { PROSE_LINK_CLASSES, PROSE_TOKEN_CLASSES } from "@/lib/prose-classes";
@@ -376,7 +373,17 @@ export function MarkdownContent({
         .join("")
         .replace(/\n$/, "");
       const language = (fenceLanguage ?? "text") as BundledLanguage;
-      const initial = preHighlighted?.[codeKey(language, code)];
+      const html: unknown = preHighlighted?.[codeKey(language, code)];
+      // Shiki output only (src/server/highlight-html.ts). The string check
+      // covers a deploy, when a page from one build can briefly get data
+      // from the other: anything else falls back to highlighting here.
+      const initial =
+        typeof html === "string" ? (
+          <div
+            className="contents"
+            dangerouslySetInnerHTML={{ __html: html }}
+          />
+        ) : undefined;
       const isCard = surface === "card";
       return (
         <div className="not-prose my-4">

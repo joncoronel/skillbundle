@@ -9,7 +9,7 @@ import {
   InstallCommandUnavailable,
 } from "@/components/install-command-block";
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
-import type { PreHighlightedCode } from "@/lib/highlight-markdown-code";
+import type { PreHighlightedCode } from "@/lib/code-key";
 import { compareHref } from "@/lib/compare";
 import { cn, formatDate } from "@/lib/utils";
 import { extractOutline, normalizeOutline } from "@/lib/markdown-outline";

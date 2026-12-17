@@ -1,18 +1,27 @@
-import type { Root } from "hast";
+import "@tanstack/react-start/server-only";
 import type { ShikiTransformer } from "shiki/core";
 import { createHighlighterCore } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 import { bundledLanguages } from "shiki/langs";
-import { codeKey } from "@/lib/highlight-markdown-code";
+import {
+  codeKey,
+  type HighlightedHtml,
+  type PreHighlightedCode,
+} from "@/lib/code-key";
 
-// src/lib/highlight-markdown-code.ts, but returning HAST instead of React
-// elements. A Start server function's result has to be serialisable, and a
-// React element is not, so the browser turns this back into elements
-// (src/lib/hast-to-react.ts). Same themes and transformers as
-// src/components/ui/cubby-ui/code-block/lib/shiki-shared.ts, which is vendored and
-// so not edited here.
-
-export type PreHighlightedHast = Record<string, Root>;
+// The SKILL.md's code blocks, highlighted on the server as one HTML string per
+// block, which src/components/markdown-content.tsx injects as is. Strings, not
+// HAST: why, with the measurements, is in docs/architecture.md.
+//
+// Same themes and transformers as
+// src/components/ui/cubby-ui/code-block/lib/shiki-shared.ts, which is vendored
+// and so not edited here.
+//
+// Safety: SKILL.md is third-party text and these strings go into the page
+// unescaped. That is safe only because Shiki made them and escapes the code it
+// is given; the themes add colours and the transformers below add nothing from
+// the input. Only `toHtml` creates a HighlightedHtml. Never let markdown or any
+// other text into the map (tests/highlight-html.test.ts checks the escaping).
 
 const highlighter = createHighlighterCore({
   themes: [
@@ -45,7 +54,10 @@ const TRANSFORMERS: ShikiTransformer[] = [
   },
 ];
 
-async function toHast(code: string, requested: string): Promise<Root> {
+async function toHtml(
+  code: string,
+  requested: string,
+): Promise<HighlightedHtml> {
   const instance = await highlighter;
   let lang = requested;
   if (!PLAINTEXT.has(lang)) {
@@ -56,32 +68,33 @@ async function toHast(code: string, requested: string): Promise<Root> {
       await instance.loadLanguage((await load()).default);
     }
   }
-  return instance.codeToHast(code, {
+  const html = instance.codeToHtml(code, {
     lang,
     themes: { light: "github-light", dark: "github-dark" },
     defaultColor: "light-dark()",
     transformers: TRANSFORMERS,
   });
+  return html as HighlightedHtml;
 }
 
 const FENCE_REGEX = /```([\w+-]+)?[ \t]*\n([\s\S]*?)\n```/g;
 
-export async function highlightMarkdownHast(
+export async function highlightMarkdownHtml(
   markdown: string,
-): Promise<PreHighlightedHast> {
+): Promise<PreHighlightedCode> {
   const fences = [...markdown.matchAll(FENCE_REGEX)].map((m) => ({
     language: m[1] ?? "text",
     code: m[2],
   }));
   const entries = await Promise.all(
     fences.map(async ({ language, code }) => {
-      let hast: Root;
+      let html: HighlightedHtml;
       try {
-        hast = await toHast(code, language);
+        html = await toHtml(code, language);
       } catch {
-        hast = await toHast(code, "text");
+        html = await toHtml(code, "text");
       }
-      return [codeKey(language, code), hast] as const;
+      return [codeKey(language, code), html] as const;
     }),
   );
   return Object.fromEntries(entries);

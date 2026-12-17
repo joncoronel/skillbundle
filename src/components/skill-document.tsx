@@ -1,7 +1,7 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
 import { MarkdownContent } from "@/components/markdown-content";
-import type { PreHighlightedCode } from "@/lib/highlight-markdown-code";
+import type { PreHighlightedCode } from "@/lib/code-key";
 import { rawToBlobUrl } from "@/lib/github-urls";
 import { cn } from "@/lib/utils";
 

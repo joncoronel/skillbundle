@@ -64,6 +64,9 @@ const eslintConfig = defineConfig([
     // Build output and local state.
     "dist/**",
     ".cloudflare/**",
+    // Tooling state, as in .prettierignore: Claude Code worktrees under
+    // .claude/worktrees are whole checkouts, build output included.
+    ".claude/**",
   ]),
 ]);
 
