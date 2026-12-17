@@ -125,6 +125,15 @@ importers:
       lucide-react:
         specifier: ^0.563.0
         version: 0.563.0(react@19.3.1)
+      mdast-util-from-markdown:
+        specifier: ^2.0.2
+        version: 2.0.2
+      mdast-util-gfm:
+        specifier: ^3.1.0
+        version: 3.1.0
+      micromark-extension-gfm:
+        specifier: ^3.0.0
+        version: 3.0.0
       micromark-util-decode-numeric-character-reference:
         specifier: ^2.0.2
         version: 2.0.2

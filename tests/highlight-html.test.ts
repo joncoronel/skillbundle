@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { codeKey } from "../src/lib/code-key";
-import { highlightMarkdownHtml } from "../src/server/highlight-html";
+import {
+  codeBlocks,
+  highlightMarkdownHtml,
+} from "../src/server/highlight-html";
 
 // The safety note in src/server/highlight-html.ts: fence code must come out escaped.
 
@@ -44,6 +47,65 @@ describe("highlightMarkdownHtml", () => {
     expect(ts).toContain('<span class="line">');
     // The background transformer strips Shiki's inline pre/code background.
     expect(ts).not.toMatch(/<pre[^>]*style=/);
+  });
+
+  // Keys must match what the page's renderer sees, or a block renders
+  // unhighlighted. The regex this replaced missed every case below.
+  it("finds code blocks the way the markdown renderer does", async () => {
+    const md = [
+      "1. **In a list**",
+      "   ```python",
+      "   def f():",
+      "       return 1",
+      "   ```",
+      "",
+      "~~~bash",
+      "echo tilde",
+      "~~~",
+      "",
+      "````md",
+      "```js",
+      "nested()",
+      "```",
+      "````",
+      "",
+      "    indented = True",
+      "",
+      "```",
+      "no language",
+      "```",
+    ].join("\n");
+    const result = await highlightMarkdownHtml(md);
+    expect(Object.keys(result)).toEqual([
+      // The list indent is stripped, as the renderer strips it.
+      codeKey("python", "def f():\n    return 1"),
+      codeKey("bash", "echo tilde"),
+      codeKey("md", "```js\nnested()\n```"),
+      codeKey("text", "indented = True"),
+      codeKey("text", "no language"),
+    ]);
+  });
+
+  it("keys CRLF files and footnote blocks as the renderer does", async () => {
+    // The renderer reads \n line endings and GFM; footnote bodies are GFM.
+    const crlf = "```ts\r\nconst a = 1;\r\nconst b = 2;\r\n```\r\n";
+    const footnote =
+      "Text[^1]\n\n[^1]: Note\n\n    ```sh\n    echo hi\n    ```\n";
+    const result = await highlightMarkdownHtml(`${crlf}\n${footnote}`);
+    expect(Object.keys(result)).toEqual([
+      codeKey("ts", "const a = 1;\nconst b = 2;"),
+      codeKey("sh", "echo hi"),
+    ]);
+  });
+
+  // Checked on codeBlocks, not the result: Object.fromEntries would drop the
+  // duplicate key either way, so only the block list shows Shiki runs once.
+  it("lists identical blocks once, so each is highlighted once", () => {
+    const md = `${fence("ts", "x()")}\n\n${fence("ts", "x()")}\n\n${fence("sh", "x()")}`;
+    expect([...codeBlocks(md).keys()]).toEqual([
+      codeKey("ts", "x()"),
+      codeKey("sh", "x()"),
+    ]);
   });
 
   it("returns an empty map for markdown without fences", async () => {

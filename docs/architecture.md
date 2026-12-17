@@ -342,6 +342,10 @@ for cards that read Convex, a week for section cards. Pages emit their
 - **A missing `/assets/` file gets a plain, uncached 404** from `src/server.ts`
   rather than reaching the router, which once read `/assets/x.js` as an org
   page and cached that 404 for a day.
+- **Browsers keep `/assets/` files for a year** (`public/_headers`). Workers
+  serves static files with `max-age=0, must-revalidate` by default, so until
+  Dec 2026 every page load re-asked for every JS, CSS and font file. Vite
+  names everything there by content hash, so a changed file gets a new URL.
 
 Local dev doesn't emulate Workers Cache, so hit rates and purges can only be
 checked on a real deploy.
