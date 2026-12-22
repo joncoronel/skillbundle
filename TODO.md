@@ -114,10 +114,16 @@ not ticked, so what remains here is what remains to do.
   carries an immutable `addedBy`, and terms §5 disclaims the catalog. One gap
   worth knowing: the free cap is 3 GitHub-only adds but **Pro is unlimited**, so
   the cheap version of this attack costs $5.
-  Not building a queue before launch. What is genuinely missing is not a report
-  button, it is a REMOVAL path — there is no admin mutation to pull a skill, so
-  today it is a hand-run `npx convex run` or a dashboard edit. That is fine for
-  the first bad row and bad at the tenth.
+  Not building a queue before launch. The missing REMOVAL path exists since Dec
+  2026: `convex/lib/blockedSources.ts` plus `blockedSources:purge`.
+  **"Moderation is theirs" was wrong**, and that campaign is the proof: skills.sh
+  listed 9,566 suspect skills and rated 3,841 of them "pass", and we mirrored
+  both. What followed from it: new sources that arrive already popular are held
+  for review (`convex/lib/sourceHold.ts`), "pass" reads as "No issues found",
+  unscanned skills say so, and a skill points at a much bigger namesake.
+  Decided against: flagging SKILL.mds that tell the agent to run a script.
+  Honest skills do it too, and the campaign's second wave had already reworded
+  itself into a routine-looking check.
 - **Backups: turn on WEEKLY, not daily.** Settled against the docs, Sep 2026:
   "Backups uses database bandwidth to read all documents." So a backup costs
   one full read of the database — 4.85 GB today — against the same Database I/O

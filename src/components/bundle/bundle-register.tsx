@@ -658,7 +658,6 @@ const CHANGE_NOUN: Record<ChangeKind, string> = {
 };
 
 const AUDIT_TONE: Record<string, string> = {
-  pass: "text-success-foreground",
   warn: "text-warning-foreground",
   fail: "text-danger-foreground",
 };

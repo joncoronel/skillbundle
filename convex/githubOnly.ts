@@ -30,6 +30,7 @@ import { internal } from "./_generated/api";
 import { assertAdmin } from "./devStats";
 import { parseSkillInput } from "../src/lib/parse-skill-input";
 import { isGitHubSource } from "./lib/source";
+import { assertSourceNotBlocked } from "./lib/blockedSources";
 import {
   fetchRepoMetadata,
   fetchRepoTree,
@@ -504,6 +505,7 @@ async function previewGitHubCore(
   input: string,
 ): Promise<GitHubPreview> {
   const { source, skillId, path: pathHint } = parseAdminInput(input);
+  assertSourceNotBlocked(source);
 
   // Well-known sources have no repo to read a SKILL.md out of.
   if (!isGitHubSource(source)) return { status: "not_github" };

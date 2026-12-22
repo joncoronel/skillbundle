@@ -672,6 +672,51 @@ export const reresolveStaleRepoIdentities = internalAction({
 // Read query — relationships for the skill detail page
 // ---------------------------------------------------------------------------
 
+// How much more installed the other skill must be before we mention it. Low on
+// purpose: the Dec 2026 fakes had inflated counts of their own, a fifth to a
+// third of the skill they copied.
+const NAMESAKE_RATIO = 2;
+const NAMESAKE_MIN_INSTALLS = 1000;
+
+/**
+ * The most installed skill with this same name, when it belongs to someone else
+ * and is clearly the bigger one. The page mentions it so a copy that borrowed a
+ * well-known name doesn't pass for the original. It says nothing about which is
+ * genuine: installs can be faked, and a fake that outranks the original gets
+ * no line.
+ */
+async function findPopularNamesake(
+  ctx: QueryCtx,
+  self: Doc<"skillSummaries">,
+): Promise<{ source: string; skillId: string; installs: number } | null> {
+  if (self.curatedOwner) return null;
+  const top = await ctx.db
+    .query("skillSummaries")
+    .withIndex("by_isDelisted_skillId_installs", (q) =>
+      q.eq("isDelisted", false).eq("skillId", self.skillId),
+    )
+    .order("desc")
+    .first();
+  if (!top || top._id === self._id) return null;
+  const owner = (source: string) => source.split("/")[0];
+  if (owner(top.source) === owner(self.source)) return null;
+  // The same repo under another name: the rename line covers that.
+  if (
+    self.githubRepoId !== undefined &&
+    self.githubRepoId !== REPO_ID_NONE &&
+    self.githubRepoId === top.githubRepoId
+  ) {
+    return null;
+  }
+  if (
+    top.installs < NAMESAKE_MIN_INSTALLS ||
+    top.installs < self.installs * NAMESAKE_RATIO
+  ) {
+    return null;
+  }
+  return { source: top.source, skillId: top.skillId, installs: top.installs };
+}
+
 export const getSkillCopies = query({
   args: { source: v.string(), skillId: v.string() },
   handler: async (ctx, { source, skillId }) => {
@@ -682,7 +727,12 @@ export const getSkillCopies = query({
       )
       .unique();
     if (!self) {
-      return { renamedTo: null, aliases: [], forks: [] };
+      return {
+        renamedTo: null,
+        aliases: [],
+        forks: [],
+        popularNamesake: null,
+      };
     }
 
     const liveName = self.repoLiveName;
@@ -719,6 +769,8 @@ export const getSkillCopies = query({
       ? { source: liveAlias.source, skillId: liveAlias.skillId }
       : null;
 
-    return { renamedTo, aliases, forks };
+    const popularNamesake = await findPopularNamesake(ctx, self);
+
+    return { renamedTo, aliases, forks, popularNamesake };
   },
 });

@@ -384,6 +384,13 @@ export default defineSchema({
     // highest installs to lowest. Every insert path sets isDelisted explicitly
     // to false, so undefined rows (should be none) are silently excluded.
     .index("by_isDelisted_installs", ["isDelisted", "installs"])
+    // The most installed skill with a given name, for the skill page's
+    // "a more popular skill has this name" line (duplicates.ts).
+    .index("by_isDelisted_skillId_installs", [
+      "isDelisted",
+      "skillId",
+      "installs",
+    ])
     // Powers the staleness scans (markDelistedSkills' 30-day delist, reconcile's
     // 23h refresh): q.eq("isDelisted", false).lt("lastSeenInApi", cutoff) reads
     // only the stale non-delisted rows instead of scanning the whole catalog and
@@ -885,6 +892,24 @@ export default defineSchema({
     deadButInstallable: v.optional(v.number()),
     recalculatedAt: v.number(),
   }),
+
+  // New sources kept out of the catalog for review (lib/sourceHold.ts). One
+  // row per source, kept after the decision so it isn't asked again.
+  heldSources: defineTable({
+    source: v.string(),
+    status: v.union(
+      v.literal("held"),
+      v.literal("approved"),
+      v.literal("rejected"),
+    ),
+    heldAt: v.number(),
+    decidedAt: v.optional(v.number()),
+    // The skill that triggered the hold, with its installs at that moment.
+    skillId: v.string(),
+    installs: v.number(),
+  })
+    .index("by_source", ["source"])
+    .index("by_status", ["status"]),
 
   // Free-plan repo-match allowance (convex/repoMatchQuota.ts): one row per
   // account, keyed by Clerk id, reset in place each month.

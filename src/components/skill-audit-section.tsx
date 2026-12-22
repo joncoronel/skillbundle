@@ -10,10 +10,11 @@ import { LabeledSection } from "@/components/labeled-section";
 import { cn, formatDate } from "@/lib/utils";
 import { externalAuditDetailUrl } from "@/lib/skill-urls";
 
-// Verdict pill — the at-a-glance trust signal. Unknown statuses fall back to a
-// neutral chip.
+// Verdict pill. "pass" is neutral on purpose, along with unknown statuses: the
+// auditors passed 3,841 of the malicious skills in the Dec 2026 campaign
+// (convex/lib/blockedSources.ts), so a pass means nothing was found, and green
+// would say more than that.
 const STATUS_PILL: Record<string, string> = {
-  pass: "bg-success/15 text-success-foreground border-success/30",
   warn: "bg-warning/15 text-warning-foreground border-warning-border",
   fail: "bg-danger/15 text-danger-foreground border-danger-border",
 };
@@ -21,7 +22,7 @@ const STATUS_PILL: Record<string, string> = {
 // Spoken status for accessible names. The visible pill is a short word
 // ("Warn"), but screen readers should hear a natural one.
 const STATUS_LABEL: Record<string, string> = {
-  pass: "passed",
+  pass: "no issues found",
   warn: "warning",
   fail: "failed",
 };
@@ -29,7 +30,7 @@ const STATUS_LABEL: Record<string, string> = {
 // The pill's visible word. The API hands us a lowercase enum; capitalising it
 // beats shouting it, and beats leaving a bare "warn" mid-sentence.
 const STATUS_TEXT: Record<string, string> = {
-  pass: "Pass",
+  pass: "No issues found",
   warn: "Warn",
   fail: "Fail",
 };
@@ -102,8 +103,16 @@ export function SkillAuditSection({
   className?: string;
   as?: "h2" | "h3" | "h4";
 }) {
+  if (audits === undefined) return null; // still loading
   if (!audits || audits.length === 0) {
-    return null;
+    return (
+      <LabeledSection label="Security audits" className={className} as={as}>
+        <p className="text-sm text-muted-foreground">
+          No security audit has been published for this skill. Read its files
+          before you install it.
+        </p>
+      </LabeledSection>
+    );
   }
   return (
     <LabeledSection label="Security audits" className={className} as={as}>

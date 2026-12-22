@@ -4,6 +4,8 @@ export interface BundleSkill {
   source: string;
   skillId: string;
   hasContentFetchError?: boolean;
+  /** Blocked as malicious (convex/lib/blockedSources.ts): never a command. */
+  isBlocked?: boolean;
 }
 
 /**
@@ -150,6 +152,7 @@ export function generateInstallCommands(
   >();
 
   for (const skill of skills) {
+    if (skill.isBlocked) continue;
     const existing = grouped.get(skill.source) ?? {
       skillIds: [],
       hasWarning: false,
@@ -224,6 +227,7 @@ export function uncoveredSkills(
 ): UncoveredGroup[] {
   const bySource = new Map<string, UncoveredGroup>();
   for (const skill of skills) {
+    if (skill.isBlocked) continue;
     if (isGitHubSource(skill.source)) continue;
     if (!isSafeSkillRef(skill.source, skill.skillId)) continue;
     if (installBase(skill.source, wellKnown, skill.skillId) !== null) continue;

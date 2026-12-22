@@ -235,6 +235,24 @@ export function SkillDetailBodyView({
               only covers this one.
             </p>
           )}
+
+          {/* A plain line, not a warning: plenty of honest skills share a name
+              (convex/duplicates.ts findPopularNamesake). */}
+          {copies.popularNamesake && !copies.renamedTo && (
+            <p className="text-sm text-muted-foreground">
+              A more popular skill has the same name:{" "}
+              <Link
+                href={skillHref(
+                  copies.popularNamesake.source,
+                  copies.popularNamesake.skillId,
+                )}
+                className="font-medium text-foreground underline underline-offset-2 hover:no-underline"
+              >
+                {copies.popularNamesake.source}
+              </Link>
+              . Check that this is the one you want before you install it.
+            </p>
+          )}
         </div>
 
         {/* The command to run, on its own. It used to be a labelled section;

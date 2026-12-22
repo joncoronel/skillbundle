@@ -43,6 +43,7 @@ import {
 } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { isGitHubSource } from "./lib/source";
+import { isBlockedSource } from "./lib/blockedSources";
 
 // The two paths the CLI tries, in its order. First one to answer with a
 // parseable index wins, which mirrors what the CLI itself would pick.
@@ -124,6 +125,8 @@ export const listWellKnownSourcePage = internalQuery({
     for (const row of page.page) {
       if (row.isDelisted) continue;
       if (isGitHubSource(row.source)) continue;
+      // Not probed, so no request goes to a malicious host either.
+      if (isBlockedSource(row.source)) continue;
       sources.add(row.source);
     }
 
@@ -504,7 +507,7 @@ export const wellKnownSkillNames = query({
       );
     }
     for (const source of distinct) {
-      if (isGitHubSource(source)) continue;
+      if (isGitHubSource(source) || isBlockedSource(source)) continue;
       const row = await ctx.db
         .query("wellKnownIndexes")
         .withIndex("by_source", (q) => q.eq("source", source))

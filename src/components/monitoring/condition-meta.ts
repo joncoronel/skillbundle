@@ -73,5 +73,7 @@ export const GROUP_LABEL: Record<GroupKey, string> = {
  * word in a sentence, not a constant.
  */
 export function formatVerdict(value: string): string {
+  // Not "Pass": see STATUS_PILL in src/components/skill-audit-section.tsx.
+  if (value === "pass") return "No issues";
   return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
 }

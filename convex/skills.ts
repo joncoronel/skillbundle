@@ -37,6 +37,8 @@ import { queueSkillPage } from "./lib/pageRevalidation";
 import { appDay } from "./lib/appDay";
 import { AI_MIN_INSTALLS, meetsAiFloor } from "./lib/aiFloor";
 import { isGitHubSource } from "./lib/source";
+import { assertSourceNotBlocked, isBlockedSource } from "./lib/blockedSources";
+import { holdNewSource, HOLD_DAYS } from "./lib/sourceHold";
 import { extractFrontmatterVersion } from "./skillVersions";
 import {
   fetchRawText,
@@ -617,6 +619,10 @@ export const upsertSkillsBatch = internalMutation({
     let pagesQueued = 0;
 
     for (const skill of skills) {
+      // Before the relist path below, or a feed that still reports a blocked
+      // source would bring it back (lib/blockedSources.ts).
+      if (isBlockedSource(skill.source)) continue;
+
       const isGitHub = isGitHubSource(skill.source);
 
       // ALWAYS read summary first (~1.3 KB). Mirrors every field upsert
@@ -808,6 +814,16 @@ export const upsertSkillsBatch = internalMutation({
           q.eq("source", skill.source).eq("skillId", skill.skillId),
         )
         .unique();
+
+      // Only the leaderboard feed. Curated sources are skills.sh's own picks,
+      // and the add flows run their own check so they can say why.
+      if (
+        !existing &&
+        leaderboard === "all-time" &&
+        (await holdNewSource(ctx, skill))
+      ) {
+        continue;
+      }
 
       // New or recreated: a visit before this row existed cached a 404 under
       // this skill's tag, for weeks.
@@ -3446,6 +3462,8 @@ export const getById = internalQuery({
 export const getBySourceAndSkillId = query({
   args: { source: v.string(), skillId: v.string() },
   handler: async (ctx, { source, skillId }) => {
+    // null is what makes the skill page a 404. A delisted row still renders.
+    if (isBlockedSource(source)) return null;
     return await ctx.db
       .query("skills")
       .withIndex("by_source_skillId", (q) =>
@@ -3797,6 +3815,7 @@ export const listSitemapEntries = query({
 export const listBySource = query({
   args: { source: v.string() },
   handler: async (ctx, { source }) => {
+    if (isBlockedSource(source)) return [];
     return await ctx.db
       .query("skillSummaries")
       .withIndex("by_source_skillId", (q) => q.eq("source", source))
@@ -4219,6 +4238,7 @@ export const getContent = query({
     skillMdUrl: v.union(v.string(), v.null()),
   }),
   handler: async (ctx, { source, skillId }) => {
+    if (isBlockedSource(source)) return { content: null, skillMdUrl: null };
     const skill = await ctx.db
       .query("skills")
       .withIndex("by_source_skillId", (q) =>
@@ -4478,6 +4498,7 @@ async function manualAddCore(
     if (err instanceof Error) throw new ConvexError(err.message);
     throw err;
   }
+  assertSourceNotBlocked(source);
 
   // Skip the API call if the catalog already has this skill in good standing.
   // Re-adding is harmless (upsertSkillsBatch is idempotent), but we'd rather
@@ -4539,6 +4560,27 @@ async function manualAddCore(
       );
     }
     throw err;
+  }
+
+  // Again on the source skills.sh answered with, which is the one stored.
+  assertSourceNotBlocked(detail.source);
+  // Public adds only, and only for a skill we don't have. Being listed on
+  // skills.sh isn't vetting, so this can't be a way around the sync's hold. An
+  // admin adding a skill by hand has looked at it.
+  if (addedBy && !precheck) {
+    const held: boolean = await ctx.runMutation(
+      internal.heldSources.holdForPublicAdd,
+      {
+        source: detail.source,
+        skillId: detail.slug,
+        installs: detail.installs,
+      },
+    );
+    if (held) {
+      throw new ConvexError(
+        `This source is new and already has a lot of installs, so we're reviewing it before listing it. That takes up to ${HOLD_DAYS} days.`,
+      );
+    }
   }
 
   // Pull the human name out of SKILL.md frontmatter (the listing endpoint

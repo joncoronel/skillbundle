@@ -72,7 +72,7 @@ const parseMinInstalls = (v: string): number | null =>
 
 const AUDIT_ITEMS = {
   [ANY]: "Any audit",
-  pass: "Passed audits only",
+  pass: "No issues found",
   nofail: "Hide failed audits",
 };
 const MIN_INSTALL_ITEMS = {

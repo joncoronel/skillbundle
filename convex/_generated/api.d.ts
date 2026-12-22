@@ -10,6 +10,7 @@
 
 import type * as audits from "../audits.js";
 import type * as bindAudit from "../bindAudit.js";
+import type * as blockedSources from "../blockedSources.js";
 import type * as bundles from "../bundles.js";
 import type * as crons from "../crons.js";
 import type * as curated from "../curated.js";
@@ -24,10 +25,13 @@ import type * as githubAccount from "../githubAccount.js";
 import type * as githubCache from "../githubCache.js";
 import type * as githubOnly from "../githubOnly.js";
 import type * as githubOnlyAudit from "../githubOnlyAudit.js";
+import type * as heldSources from "../heldSources.js";
 import type * as http from "../http.js";
 import type * as leaderboards from "../leaderboards.js";
 import type * as lib_aiFloor from "../lib/aiFloor.js";
 import type * as lib_appDay from "../lib/appDay.js";
+import type * as lib_blockedRepos from "../lib/blockedRepos.js";
+import type * as lib_blockedSources from "../lib/blockedSources.js";
 import type * as lib_categories from "../lib/categories.js";
 import type * as lib_categoryDefinitions from "../lib/categoryDefinitions.js";
 import type * as lib_checkout from "../lib/checkout.js";
@@ -53,6 +57,7 @@ import type * as lib_skillsApi from "../lib/skillsApi.js";
 import type * as lib_skillsAuth from "../lib/skillsAuth.js";
 import type * as lib_slugDecision from "../lib/slugDecision.js";
 import type * as lib_source from "../lib/source.js";
+import type * as lib_sourceHold from "../lib/sourceHold.js";
 import type * as lib_typesense from "../lib/typesense.js";
 import type * as pageRevalidation from "../pageRevalidation.js";
 import type * as plans from "../plans.js";
@@ -79,6 +84,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   audits: typeof audits;
   bindAudit: typeof bindAudit;
+  blockedSources: typeof blockedSources;
   bundles: typeof bundles;
   crons: typeof crons;
   curated: typeof curated;
@@ -93,10 +99,13 @@ declare const fullApi: ApiFromModules<{
   githubCache: typeof githubCache;
   githubOnly: typeof githubOnly;
   githubOnlyAudit: typeof githubOnlyAudit;
+  heldSources: typeof heldSources;
   http: typeof http;
   leaderboards: typeof leaderboards;
   "lib/aiFloor": typeof lib_aiFloor;
   "lib/appDay": typeof lib_appDay;
+  "lib/blockedRepos": typeof lib_blockedRepos;
+  "lib/blockedSources": typeof lib_blockedSources;
   "lib/categories": typeof lib_categories;
   "lib/categoryDefinitions": typeof lib_categoryDefinitions;
   "lib/checkout": typeof lib_checkout;
@@ -122,6 +131,7 @@ declare const fullApi: ApiFromModules<{
   "lib/skillsAuth": typeof lib_skillsAuth;
   "lib/slugDecision": typeof lib_slugDecision;
   "lib/source": typeof lib_source;
+  "lib/sourceHold": typeof lib_sourceHold;
   "lib/typesense": typeof lib_typesense;
   pageRevalidation: typeof pageRevalidation;
   plans: typeof plans;

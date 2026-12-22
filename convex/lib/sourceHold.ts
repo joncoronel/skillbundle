@@ -1,0 +1,74 @@
+/**
+ * Holds back sources that show up already popular.
+ *
+ * A real new publisher starts small: we sync daily, so its first appearance
+ * catches it with a handful of installs. A source we have never seen whose
+ * skill already has hundreds is unusual, and it is what the Dec 2026 campaign
+ * looked like (lib/blockedSources.ts). Measured on production over the eight
+ * weeks to Dec 22 2026: 500+ installs on first sight describes all 521 campaign
+ * sources and 54 of 1,457 legitimate ones, about one a day.
+ *
+ * No content is read. The cost is one small row per newly listed skill.
+ *
+ * What it does not catch: a source that starts under the line and is inflated
+ * later, or an established repo that turns malicious.
+ *
+ * A held source is not in the catalog at all. It is let in when an admin
+ * approves it on /dev, or by itself after HOLD_MS if skills.sh still lists it,
+ * by which time a campaign has usually been reported and removed upstream.
+ */
+import type { MutationCtx } from "../_generated/server";
+
+export const HOLD_MIN_INSTALLS = 500;
+export const HOLD_DAYS = 14;
+const DAY_MS = 86_400_000;
+const HOLD_MS = HOLD_DAYS * DAY_MS;
+
+/**
+ * Should this not-yet-listed skill stay out? Records the hold as a side effect.
+ * Call it only for a skill with no row, on paths where skills.sh (not an admin)
+ * is vouching for the source.
+ */
+export async function holdNewSource(
+  ctx: MutationCtx,
+  skill: { source: string; skillId: string; installs: number },
+): Promise<boolean> {
+  const { source } = skill;
+  const now = Date.now();
+  const record = await ctx.db
+    .query("heldSources")
+    .withIndex("by_source", (q) => q.eq("source", source))
+    .unique();
+
+  if (record) {
+    if (record.status === "approved") return false;
+    if (record.status === "rejected") return true;
+    if (now - record.heldAt < HOLD_MS) return true;
+    await ctx.db.patch(record._id, { status: "approved", decidedAt: now });
+    return false;
+  }
+
+  if (skill.installs < HOLD_MIN_INSTALLS) return false;
+
+  const known = await ctx.db
+    .query("skillSummaries")
+    .withIndex("by_source_skillId", (q) => q.eq("source", source))
+    .first();
+  if (known) return false;
+
+  // On a catalog being filled for the first time every source is new.
+  const oldest = await ctx.db.query("skillSummaries").first();
+  if (!oldest || now - oldest._creationTime < DAY_MS) return false;
+
+  await ctx.db.insert("heldSources", {
+    source,
+    status: "held",
+    heldAt: now,
+    skillId: skill.skillId,
+    installs: skill.installs,
+  });
+  console.log(
+    `Held new source ${source}: first seen with ${skill.installs} installs`,
+  );
+  return true;
+}

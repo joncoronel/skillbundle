@@ -133,6 +133,49 @@ pipeline itself (see [GitHub-only skills](#github-only-skills)).
   fast relist. If the skill reappears in a feed, `upsertSkillsBatch` relists it
   (`isDelisted = false`, re-fetch content).
 
+## Blocked sources (`lib/blockedSources.ts`)
+
+Delisting is not a way to take down a malicious skill: the next feed that reports
+it relists it, and a delisted page still renders with its install command. For
+that there is a blocklist, added Dec 2026 after the "LeaderboardCoup" campaign put
+9,566 skills carrying or suspected of carrying a Windows infostealer in our
+catalog (488 GitHub repos and 33 `surge.sh` sites). skills.sh's own audits had
+rated 3,841 of them "pass", so **an audit verdict is not evidence of safety**.
+
+- **Refused on the way in.** `upsertSkillsBatch` skips a blocked source before
+  its relist path, which covers every sync and add. The add flows also refuse it
+  up front with a message, and a bundle can't be saved with one.
+- **Nothing to read.** `getBySourceAndSkillId` answers null, so the page is a 404. The well-known prober never contacts a blocked site, and a skill already
+  in a bundle shows as delisted with no install command.
+- **`blockedSources:purge`** delists what is already in the catalog, drops the
+  sites' skills-index rows, then re-syncs Typesense and clears the listing pages.
+  Run by hand after adding to the list, with `'{"dryRun": true}'` first. Skill
+  pages clear through the ordinary queue, about 9,600 an hour. If the log says a
+  Typesense sync was already running, run `typesense:syncCatalog` once it ends.
+
+Unblocking is removing the entry and deploying: the next sync relists the rows.
+
+## Held sources (`lib/sourceHold.ts`)
+
+The blocklist only knows campaigns someone has reported. To catch the next one, a
+source we have never seen is kept out when its first skill already has **500+
+installs** (`HOLD_MIN_INSTALLS`). We sync daily, so an ordinary new publisher is
+first seen with a handful. Measured over the eight weeks to Dec 22 2026, the rule
+describes all 521 campaign sources and 54 of 1,457 legitimate ones.
+
+- **Where.** `upsertSkillsBatch`'s insert path, for the all-time feed only. The
+  listing is sorted by installs, so a source's most installed skill arrives first
+  and decides for the rest. Curated sources and admin adds skip it. The public
+  add flow runs the same check and explains the refusal.
+- **What a hold is.** A `heldSources` row and nothing in the catalog: no page, no
+  search entry, no content fetch, no embedding.
+- **How it ends.** Approve or "Keep hidden" on `/dev`, or by itself after 14 days
+  if skills.sh still lists the source. Approved sources appear on the next sync.
+- **What it misses.** A source that starts under 500 and is inflated later, and an
+  established repo that turns malicious.
+- **An empty catalog holds nothing** until its oldest row is a day old, so a fresh
+  deployment can fill itself.
+
 ## GitHub-only skills
 
 A skill can be wanted in the catalog while being **absent from skills.sh
@@ -855,6 +898,7 @@ the websocket). Both feed `src/lib/install-commands.ts`, where an absent entry m
 | Constant                 | Value                                                                                   | Where                                     |
 | ------------------------ | --------------------------------------------------------------------------------------- | ----------------------------------------- |
 | install floor            | **removed** (was `MIN_INSTALLS = 50`)                                                   | `syncSkills` ingests the full leaderboard |
+| `HOLD_MIN_INSTALLS`      | 500 on first sight of a new source (held for review)                                    | `lib/sourceHold.ts`                       |
 | `AI_MIN_INSTALLS`        | 500 (embedding + Jev tagging only; sync is unaffected)                                  | `lib/aiFloor.ts`                          |
 | `RECONCILE_FRESHNESS_MS` | 23h (must be < 24h cron interval)                                                       | `reconcile.ts`                            |
 | `MAX_RECONCILE`          | 3000 (bail = likely broken sync)                                                        | `reconcile.ts`                            |

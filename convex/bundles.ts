@@ -12,6 +12,7 @@ import {
   getOrCreateCurrentUser,
 } from "./users";
 import { getUserPlanWithLimits } from "./lib/plans";
+import { isBlockedSource } from "./lib/blockedSources";
 import {
   MAX_BUNDLE_DESCRIPTION_LENGTH,
   MAX_BUNDLE_NAME_LENGTH,
@@ -140,7 +141,7 @@ async function assertSkillsExist(
 
   const missing: string[] = [];
   for (let i = 0; i < unique.length; i++) {
-    if (results[i] === null) {
+    if (results[i] === null || isBlockedSource(unique[i].source)) {
       missing.push(`${unique[i].source}/${unique[i].skillId}`);
     }
   }
@@ -186,6 +187,9 @@ const bundleSkill = v.object({
   contentUpdatedAt: v.optional(v.number()),
   createdAt: v.optional(v.number()),
   isDelisted: v.boolean(),
+  // The source was blocked as malicious after this was saved. The entry stays
+  // visible so the owner can see it, but gets no install command.
+  isBlocked: v.optional(v.boolean()),
   hasContentFetchError: v.boolean(),
   curatedOwner: v.optional(v.string()),
   worstAuditStatus: v.optional(v.string()),
@@ -218,7 +222,8 @@ async function loadBundleSkill(
     installs: skill?.installs ?? 0,
     contentUpdatedAt: skill?.contentUpdatedAt,
     createdAt: skill?._creationTime,
-    isDelisted: skill?.isDelisted ?? false,
+    isDelisted: (skill?.isDelisted ?? false) || isBlockedSource(s.source),
+    ...(isBlockedSource(s.source) && { isBlocked: true }),
     hasContentFetchError: skill?.hasContentFetchError ?? false,
     // Drives the inline verified-publisher mark on bundle cards.
     curatedOwner: skill?.curatedOwner,
@@ -666,7 +671,7 @@ export const importLocalBundles = mutation({
             q.eq("source", s.source).eq("skillId", s.skillId),
           )
           .unique();
-        if (row) known.add(key);
+        if (row && !isBlockedSource(s.source)) known.add(key);
       }),
     );
 

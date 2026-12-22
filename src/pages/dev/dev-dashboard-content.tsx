@@ -39,6 +39,7 @@ import {
   TooltipTrigger,
   TooltipContent,
 } from "@/components/ui/cubby-ui/tooltip";
+import { HeldSourcesPanel } from "./held-sources-panel";
 import { SkillsAuthPanel } from "./skills-auth-panel";
 
 // ---------------------------------------------------------------------------
@@ -128,6 +129,7 @@ export function DevDashboardContent() {
         onFilterChange={setActiveFilter}
         stats={stats}
       />
+      <HeldSourcesPanel admin={admin} />
       <SkillsAuthPanel admin={admin} />
       <EmbeddingPanel />
       <DelistedAnalysis />
