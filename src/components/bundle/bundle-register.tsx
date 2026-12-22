@@ -79,6 +79,7 @@ export type RegisterSkill = {
   skillId: string;
   name: string;
   isDelisted?: boolean;
+  isBlocked?: boolean;
   hasContentFetchError?: boolean;
   curatedOwner?: string;
   worstAuditStatus?: string;
@@ -492,31 +493,43 @@ function RegisterRowView<S extends RegisterSkill>({
       </TableCell>
 
       <TableCell className="align-top whitespace-normal">
-        <Link
-          href={skillHref(skill.source, skill.skillId)}
-          className={cn(
-            "group inline-flex items-center gap-1 rounded-sm font-medium text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring/50",
-            isRemoved && "line-through",
-          )}
-        >
-          {skill.name}
-          {/* Before the chevron, not after. The chevron is the "open this"
+        {condition === "blocked" ? (
+          // Not a link: a blocked skill's page is a 404.
+          <span
+            className={cn(
+              "font-medium text-foreground",
+              isRemoved && "line-through",
+            )}
+          >
+            {skill.name}
+          </span>
+        ) : (
+          <Link
+            href={skillHref(skill.source, skill.skillId)}
+            className={cn(
+              "group inline-flex items-center gap-1 rounded-sm font-medium text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring/50",
+              isRemoved && "line-through",
+            )}
+          >
+            {skill.name}
+            {/* Before the chevron, not after. The chevron is the "open this"
               affordance and has to be the last thing in the row's reading
               order — with the badge behind it, it read as an arrow pointing at
               the badge rather than out of the row. */}
-          {skill.curatedOwner ? (
-            <OfficialBadge
-              owner={skill.curatedOwner}
-              className="[&_svg]:size-3.5"
+            {skill.curatedOwner ? (
+              <OfficialBadge
+                owner={skill.curatedOwner}
+                className="[&_svg]:size-3.5"
+              />
+            ) : null}
+            <HugeiconsIcon
+              icon={ArrowRight01Icon}
+              strokeWidth={2}
+              aria-hidden
+              className="size-3.5 text-muted-foreground/50 transition-transform duration-100 group-hover:translate-x-0.5 motion-reduce:transition-none"
             />
-          ) : null}
-          <HugeiconsIcon
-            icon={ArrowRight01Icon}
-            strokeWidth={2}
-            aria-hidden
-            className="size-3.5 text-muted-foreground/50 transition-transform duration-100 group-hover:translate-x-0.5 motion-reduce:transition-none"
-          />
-        </Link>
+          </Link>
+        )}
         {status ? (
           <span className="sr-only">
             {status === "removed" ? "Removing" : "Adding"}
@@ -618,6 +631,11 @@ function ConditionDetail({
       ) : (
         <span className="text-sm">{label}</span>
       )}
+      {condition === "blocked" ? (
+        <p className="mt-1 text-xs text-muted-foreground">
+          Remove it from your agent if you installed it.
+        </p>
+      ) : null}
 
       {change?.audit ? (
         <p className="mt-1 text-xs font-medium text-danger-foreground">
@@ -670,12 +688,7 @@ function AuditCell({
   riskLevel?: string;
 }) {
   if (!status || status === "unknown") {
-    return (
-      <span className="text-xs text-muted-foreground">
-        <span className="sr-only">Not audited</span>
-        <span aria-hidden>&mdash;</span>
-      </span>
-    );
+    return <span className="text-xs text-muted-foreground">Not scanned</span>;
   }
   return (
     <span

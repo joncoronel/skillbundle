@@ -12,6 +12,11 @@
  *   2. `npx convex deploy`
  *   3. `npx convex run blockedSources:purge '{"dryRun": true}' --prod` to see
  *      what would go, then the same without dryRun to take it down.
+ *   4. When the Typesense sync it starts has finished (a few minutes),
+ *      `pnpm purge:production`. The category pages are built from Typesense and
+ *      have no cache tag, and pages of rows that were already delisted aren't
+ *      queued, so only a full purge clears both. In Dec 2026, 18 category pages
+ *      still listed blocked skills after step 3.
  *
  * Block exact repos, never a naming pattern: this campaign's repos all ended
  * in "-kit", and so do github/spec-kit and dozens of other real ones.

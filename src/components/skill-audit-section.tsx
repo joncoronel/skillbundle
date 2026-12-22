@@ -39,8 +39,8 @@ const STATUS_TEXT: Record<string, string> = {
 // in the panel the level is detail, so a small dot is enough). Tolerant of
 // values outside our enum — Agent Trust Hub returns "SAFE".
 const RISK_DOT: Record<string, string> = {
-  NONE: "bg-success-foreground",
-  SAFE: "bg-success-foreground",
+  NONE: "bg-muted-foreground",
+  SAFE: "bg-muted-foreground",
   LOW: "bg-muted-foreground",
   MEDIUM: "bg-warning-foreground",
   HIGH: "bg-danger-foreground",
@@ -99,11 +99,10 @@ export function SkillAuditSection({
 }: {
   source: string;
   skillId: string;
-  audits: SkillAuditEntry[] | null | undefined;
+  audits: SkillAuditEntry[] | null;
   className?: string;
   as?: "h2" | "h3" | "h4";
 }) {
-  if (audits === undefined) return null; // still loading
   if (!audits || audits.length === 0) {
     return (
       <LabeledSection label="Security audits" className={className} as={as}>

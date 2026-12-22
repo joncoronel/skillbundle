@@ -630,7 +630,7 @@ function CompareColumn({
             auditStatus === "fail" ? (
               <AuditBadge status={auditStatus} />
             ) : (
-              <StatDash />
+              <span className="text-sm text-muted-foreground">Not scanned</span>
             )}
           </StatCell>
         </>

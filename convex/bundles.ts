@@ -120,7 +120,20 @@ function assertWatchLimit(
 async function assertSkillsExist(
   ctx: MutationCtx,
   skills: Array<{ source: string; skillId: string }>,
+  // Already in the bundle. One of these may have been blocked since, and that
+  // must not stop the owner from editing the rest.
+  alreadySaved: Array<{ source: string; skillId: string }> = [],
 ) {
+  const saved = new Set(alreadySaved.map(watchKey));
+  const blocked = skills.find(
+    (s) => isBlockedSource(s.source) && !saved.has(watchKey(s)),
+  );
+  if (blocked) {
+    throw new ConvexError(
+      `${blocked.source}/${blocked.skillId} is blocked because its source was reported for publishing malicious skills.`,
+    );
+  }
+
   const uniqueByKey = new Map<string, { source: string; skillId: string }>();
   for (const s of skills) {
     uniqueByKey.set(`${s.source}::${s.skillId}`, s);
@@ -141,7 +154,7 @@ async function assertSkillsExist(
 
   const missing: string[] = [];
   for (let i = 0; i < unique.length; i++) {
-    if (results[i] === null || isBlockedSource(unique[i].source)) {
+    if (results[i] === null) {
       missing.push(`${unique[i].source}/${unique[i].skillId}`);
     }
   }
@@ -445,7 +458,7 @@ export const updateBundleSkills = mutation({
       limits.maxWatchedSkills,
     );
 
-    await assertSkillsExist(ctx, skills);
+    await assertSkillsExist(ctx, skills, bundle.skills);
 
     const existingByKey = new Map(
       bundle.skills.map((s) => [`${s.source}::${s.skillId}`, s]),

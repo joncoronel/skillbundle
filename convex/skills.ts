@@ -38,7 +38,7 @@ import { appDay } from "./lib/appDay";
 import { AI_MIN_INSTALLS, meetsAiFloor } from "./lib/aiFloor";
 import { isGitHubSource } from "./lib/source";
 import { assertSourceNotBlocked, isBlockedSource } from "./lib/blockedSources";
-import { holdNewSource, HOLD_DAYS } from "./lib/sourceHold";
+import { assertSourceAllowed, holdNewSource } from "./lib/sourceHold";
 import { extractFrontmatterVersion } from "./skillVersions";
 import {
   fetchRawText,
@@ -820,7 +820,7 @@ export const upsertSkillsBatch = internalMutation({
       if (
         !existing &&
         leaderboard === "all-time" &&
-        (await holdNewSource(ctx, skill))
+        (await holdNewSource(ctx, skill)) !== "allowed"
       ) {
         continue;
       }
@@ -4568,19 +4568,13 @@ async function manualAddCore(
   // skills.sh isn't vetting, so this can't be a way around the sync's hold. An
   // admin adding a skill by hand has looked at it.
   if (addedBy && !precheck) {
-    const held: boolean = await ctx.runMutation(
-      internal.heldSources.holdForPublicAdd,
-      {
+    assertSourceAllowed(
+      await ctx.runMutation(internal.heldSources.checkListedAdd, {
         source: detail.source,
         skillId: detail.slug,
         installs: detail.installs,
-      },
+      }),
     );
-    if (held) {
-      throw new ConvexError(
-        `This source is new and already has a lot of installs, so we're reviewing it before listing it. That takes up to ${HOLD_DAYS} days.`,
-      );
-    }
   }
 
   // Pull the human name out of SKILL.md frontmatter (the listing endpoint
@@ -4672,9 +4666,10 @@ export const addSkillManually = action({
 
 /**
  * Public manual skill add (Branch 1 of the public add flow). Any signed-in
- * user can add a skill that already exists on skills.sh — no quota, since the
- * row is vetted-by-skills.sh and would sync within a day anyway. Attribution
- * is stamped via `addedBy`. A `not_on_skills_sh` result is the client's signal
+ * user can add a skill that already exists on skills.sh. No quota, since the
+ * daily sync would list it anyway, unless its source is new and already popular:
+ * those are held for review here too (lib/sourceHold.ts). Attribution is
+ * stamped via `addedBy`. A `not_on_skills_sh` result is the client's signal
  * to fall through to the GitHub-only path (githubOnly.previewGitHubSkillPublic).
  */
 export const addSkillManuallyPublic = action({

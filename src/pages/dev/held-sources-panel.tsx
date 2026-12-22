@@ -16,35 +16,54 @@ import { toast } from "@/components/ui/cubby-ui/toast/toast";
 import { externalSkillUrl } from "@/lib/skill-urls";
 import { formatInstalls, timeAgo } from "@/lib/utils";
 
+type Decision = "approved" | "rejected" | "held";
+
 /** New sources the sync is holding back (convex/lib/sourceHold.ts). */
 export function HeldSourcesPanel({ admin }: { admin: boolean | undefined }) {
-  const { data: held, error } = useQuery({
+  const { data, error } = useQuery({
     ...convexQuery(api.heldSources.listHeld, {}),
     enabled: !!admin,
   });
+  const held = data?.sources;
   const decide = useMutation(api.heldSources.decide);
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
 
-  async function onDecide(source: string, approve: boolean) {
-    setBusy(source);
+  async function onDecide(source: string, decision: Decision) {
+    setBusy((prev) => new Set(prev).add(source));
     try {
-      await decide({ source, approve });
-      toast.success({
-        title: approve
-          ? `${source} approved. The next daily sync lists it.`
-          : `${source} will stay hidden.`,
+      await decide({ source, decision });
+      if (decision === "held") return;
+      const id = toast.success({
+        title:
+          decision === "approved"
+            ? `${source} approved. The next daily sync lists it.`
+            : `${source} will stay hidden.`,
+        action: {
+          label: "Undo",
+          onClick: () => {
+            void onDecide(source, "held");
+            if (id) toast.dismiss(id);
+          },
+        },
       });
     } catch {
       toast.error({ title: `Couldn't save the decision for ${source}` });
     } finally {
-      setBusy(null);
+      setBusy((prev) => {
+        const next = new Set(prev);
+        next.delete(source);
+        return next;
+      });
     }
   }
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Held Sources{held ? ` (${held.length})` : ""}</CardTitle>
+        <CardTitle>
+          Held Sources
+          {held ? ` (${held.length}${data.hasMore ? "+" : ""})` : ""}
+        </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-sm text-muted-foreground">
@@ -85,18 +104,18 @@ export function HeldSourcesPanel({ admin }: { admin: boolean | undefined }) {
                   <Button
                     size="sm"
                     variant="outline"
-                    disabled={busy === h.source}
+                    disabled={busy.has(h.source)}
                     aria-label={`Approve ${h.source}`}
-                    onClick={() => onDecide(h.source, true)}
+                    onClick={() => onDecide(h.source, "approved")}
                   >
                     Approve
                   </Button>
                   <Button
                     size="sm"
                     variant="outline"
-                    disabled={busy === h.source}
+                    disabled={busy.has(h.source)}
                     aria-label={`Keep ${h.source} hidden`}
-                    onClick={() => onDecide(h.source, false)}
+                    onClick={() => onDecide(h.source, "rejected")}
                   >
                     Keep hidden
                   </Button>

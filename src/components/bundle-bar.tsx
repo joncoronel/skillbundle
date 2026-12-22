@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/cubby-ui/tooltip";
 import { useBundleActions, useSelectedSkills } from "@/lib/bundle-selection";
 import { compareHref } from "@/lib/compare";
+import { useBlockedSources } from "@/hooks/use-blocked-sources";
 import { generateAllCommandsText } from "@/lib/install-commands";
 import { useWellKnownIndexes } from "@/hooks/use-well-known-indexes";
 import {
@@ -44,6 +45,9 @@ export function BundleBar() {
   // default and writes nothing for them.
   const { indexes: wellKnown, pending: wellKnownPending } =
     useWellKnownIndexes(selectedSkills);
+  // The selection is kept in this browser, so it can outlive a block.
+  const { blocked, pending: blockedPending } =
+    useBlockedSources(selectedSkills);
 
   // Hold the sheet closed until two painted frames after mount. On reload
   // with a stored selection, the open would otherwise land inside the brief
@@ -78,7 +82,18 @@ export function BundleBar() {
   }, [isOpen]);
 
   async function handleCopy() {
-    const text = generateAllCommandsText(selectedSkills, wellKnown);
+    const left = selectedSkills.filter((s) => blocked.includes(s.source));
+    const text = generateAllCommandsText(
+      selectedSkills.filter((s) => !blocked.includes(s.source)),
+      wellKnown,
+    );
+    if (left.length > 0) {
+      toast({
+        title: `Left out ${left.length} blocked skill${left.length !== 1 ? "s" : ""}`,
+        description: `Reported as malicious: ${[...new Set(left.map((s) => s.source))].join(", ")}. Remove ${left.length !== 1 ? "them" : "it"} from your agent if you installed ${left.length !== 1 ? "them" : "it"}.`,
+      });
+      if (text === "") return;
+    }
     // Nothing in this selection has a command. Say so instead of flipping the
     // button to "Copied!" over an empty clipboard.
     if (text === "") {
@@ -314,7 +329,7 @@ export function BundleBar() {
               <Button
                 variant="outline"
                 size="sm"
-                disabled={wellKnownPending}
+                disabled={wellKnownPending || blockedPending}
                 onClick={handleCopy}
                 leadingIcon={
                   <HugeiconsIcon

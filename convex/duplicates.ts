@@ -27,6 +27,7 @@ import {
 import type { Doc } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { isGitHubSource } from "./lib/source";
+import { isBlockedSource } from "./lib/blockedSources";
 import { resolveRepoIdentity } from "./lib/github";
 import { maxIterForRows, CATALOG_MAX_ROWS } from "./lib/pagination";
 
@@ -684,19 +685,26 @@ const NAMESAKE_MIN_INSTALLS = 1000;
  * well-known name doesn't pass for the original. It says nothing about which is
  * genuine: installs can be faked, and a fake that outranks the original gets
  * no line.
+ *
+ * Read into the week-long cached page like the copies beside it. Installs move
+ * daily but this answer rarely does, so it returns no count, and it isn't loaded
+ * in the browser because the line sits above the install command and would push
+ * it down on every visit.
  */
 async function findPopularNamesake(
   ctx: QueryCtx,
   self: Doc<"skillSummaries">,
-): Promise<{ source: string; skillId: string; installs: number } | null> {
+): Promise<{ source: string; skillId: string } | null> {
   if (self.curatedOwner) return null;
-  const top = await ctx.db
+  // A few rather than one, in case a source was blocked and not yet purged.
+  const candidates = await ctx.db
     .query("skillSummaries")
     .withIndex("by_isDelisted_skillId_installs", (q) =>
       q.eq("isDelisted", false).eq("skillId", self.skillId),
     )
     .order("desc")
-    .first();
+    .take(5);
+  const top = candidates.find((s) => !isBlockedSource(s.source));
   if (!top || top._id === self._id) return null;
   const owner = (source: string) => source.split("/")[0];
   if (owner(top.source) === owner(self.source)) return null;
@@ -714,7 +722,7 @@ async function findPopularNamesake(
   ) {
     return null;
   }
-  return { source: top.source, skillId: top.skillId, installs: top.installs };
+  return { source: top.source, skillId: top.skillId };
 }
 
 export const getSkillCopies = query({

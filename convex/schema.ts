@@ -909,7 +909,7 @@ export default defineSchema({
     installs: v.number(),
   })
     .index("by_source", ["source"])
-    .index("by_status", ["status"]),
+    .index("by_status_heldAt", ["status", "heldAt"]),
 
   // Free-plan repo-match allowance (convex/repoMatchQuota.ts): one row per
   // account, keyed by Clerk id, reset in place each month.

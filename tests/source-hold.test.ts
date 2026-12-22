@@ -2,10 +2,27 @@
  * The new-source hold (convex/lib/sourceHold.ts) and the skill page's
  * "a more popular skill has this name" line (convex/duplicates.ts).
  */
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
+import rateLimiterTest from "@convex-dev/rate-limiter/test";
 import { api, internal } from "../convex/_generated/api";
 import { HOLD_DAYS, HOLD_MIN_INSTALLS } from "../convex/lib/sourceHold";
+import { getSkillDetail } from "../convex/lib/skillsApi";
 import { makeTest } from "./_setup";
+
+vi.mock("../convex/lib/skillsApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../convex/lib/skillsApi")>()),
+  getSkillDetail: vi.fn(),
+}));
+vi.mock("../convex/lib/skillsAuth", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../convex/lib/skillsAuth")>()),
+  loadSkillsAuth: vi.fn(async () => ({})),
+}));
+
+const ADMIN = "admin@example.com";
+beforeAll(() => {
+  // Read once, when devStats.ts first loads.
+  process.env.ADMIN_EMAILS = ADMIN;
+});
 
 type T = ReturnType<typeof makeTest>;
 const DAY = 86_400_000;
@@ -113,13 +130,8 @@ test("a decision is final: approved is listed next sync, rejected never", async 
     ["good/skills", "a", 9000],
     ["bad/skills", "a", 9000],
   ]);
-  await t.run(async (ctx) => {
-    for (const row of await ctx.db.query("heldSources").collect()) {
-      await ctx.db.patch(row._id, {
-        status: row.source === "good/skills" ? "approved" : "rejected",
-      });
-    }
-  });
+  await decide(t, "good/skills", "approved");
+  await decide(t, "bad/skills", "rejected");
   later(HOLD_DAYS + 10);
   await sync(t, [
     ["good/skills", "a", 9000],
@@ -138,8 +150,100 @@ test("reviewing holds is admin-only", async () => {
   });
   await expect(stranger.query(api.heldSources.listHeld, {})).rejects.toThrow();
   await expect(
-    stranger.mutation(api.heldSources.decide, { source: NEW, approve: true }),
+    stranger.mutation(api.heldSources.decide, {
+      source: NEW,
+      decision: "approved",
+    }),
   ).rejects.toThrow();
+  expect(await holds(t)).toEqual([[NEW, "held"]]);
+});
+
+const asAdmin = (t: T) =>
+  t.withIdentity({ subject: "admin", email: ADMIN, emailVerified: true });
+const decide = (
+  t: T,
+  source: string,
+  decision: "approved" | "rejected" | "held",
+) => asAdmin(t).mutation(api.heldSources.decide, { source, decision });
+
+test("undo puts a source back in the review list, and expired holds leave it", async () => {
+  const t = await established();
+  await sync(t, [[NEW, "a", 9000]]);
+  const waiting = async () =>
+    (await asAdmin(t).query(api.heldSources.listHeld, {})).sources.map(
+      (s) => s.source,
+    );
+  expect(await waiting()).toEqual([NEW]);
+  await decide(t, NEW, "rejected");
+  expect(await waiting()).toEqual([]);
+  await decide(t, NEW, "held");
+  expect(await waiting()).toEqual([NEW]);
+  later(HOLD_DAYS + 1);
+  expect(await waiting()).toEqual([]);
+});
+
+/** A signed-in user, with skills.sh answering for whatever they add. */
+async function publicAdder(t: T, installs: number) {
+  rateLimiterTest.register(t);
+  await t.run((ctx) =>
+    ctx.db.insert("users", { name: "U", externalId: "user_1" }),
+  );
+  vi.mocked(getSkillDetail).mockImplementation(
+    async (_auth, source, slug) =>
+      ({ source, slug, installs, files: [] }) as unknown as Awaited<
+        ReturnType<typeof getSkillDetail>
+      >,
+  );
+  return t.withIdentity({ subject: "user_1", emailVerified: true });
+}
+
+test("a public add of a popular new source is held, and told so", async () => {
+  const t = await established();
+  const user = await publicAdder(t, 9000);
+  const input = `${NEW}/a`;
+  await expect(
+    user.action(api.skills.addSkillManuallyPublic, { input }),
+  ).rejects.toThrow(/reviewing it/);
+  expect(await holds(t)).toEqual([[NEW, "held"]]);
+
+  // Neither GitHub-only path is a way around it.
+  await expect(
+    user.action(api.githubOnly.previewGitHubSkillPublic, { input }),
+  ).rejects.toThrow(/reviewing it/);
+  await expect(
+    user.action(api.githubOnly.addSkillFromGitHubPublic, { input }),
+  ).rejects.toThrow(/reviewing it/);
+
+  await decide(t, NEW, "rejected");
+  await expect(
+    user.action(api.skills.addSkillManuallyPublic, { input }),
+  ).rejects.toThrow(/won't be listed/);
+  expect(await listed(t)).toEqual(["known/skills/a"]);
+});
+
+test("publicly adding one small skill doesn't carry the source past the hold", async () => {
+  const t = await established();
+  await t.run(async (ctx) => {
+    const addedBy = await ctx.db.insert("users", {
+      name: "U",
+      externalId: "user_1",
+    });
+    const row = { source: NEW, skillId: "small", name: "small", installs: 3 };
+    const skillDocId = await ctx.db.insert("skills", {
+      ...row,
+      leaderboard: "manual",
+      lastSynced: 0,
+      addedBy,
+    });
+    await ctx.db.insert("skillSummaries", {
+      ...row,
+      skillDocId,
+      isDelisted: false,
+      lastSeenInApi: Date.now(),
+    });
+  });
+  await sync(t, [[NEW, "big", 9000]]);
+  expect(await listed(t)).not.toContain(`${NEW}/big`);
   expect(await holds(t)).toEqual([[NEW, "held"]]);
 });
 

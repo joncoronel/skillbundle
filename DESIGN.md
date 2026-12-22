@@ -433,7 +433,8 @@ server owned a SHORTER ranking than the client — a dashboard that rendered a
 green all-clear over a delisted dependency the bundle page was calling "Needs
 attention". Add a condition in the shared module or not at all.
 
-**Faults are states, not events.** `delisted` and `fetch-error` have no
+**Faults are states, not events.** `blocked` (the source was reported as
+malicious, ranked above everything), `delisted` and `fetch-error` have no
 timestamp and no read-state: nothing records when a skill was delisted, so
 render no relative time for one, and never let "mark all read" clear it —
 reading that a dependency is gone does not bring it back.

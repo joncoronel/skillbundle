@@ -21,6 +21,11 @@ export const CONDITION_META: Record<
   Condition,
   { icon: IconSvgElement | null; label: string; tone: string }
 > = {
+  blocked: {
+    icon: SecurityWarningIcon,
+    label: "Blocked: reported as malicious",
+    tone: "text-danger-foreground",
+  },
   audit: {
     icon: SecurityWarningIcon,
     label: "Security verdict changed",
@@ -74,6 +79,6 @@ export const GROUP_LABEL: Record<GroupKey, string> = {
  */
 export function formatVerdict(value: string): string {
   // Not "Pass": see STATUS_PILL in src/components/skill-audit-section.tsx.
-  if (value === "pass") return "No issues";
+  if (value === "pass") return "No issues found";
   return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
 }

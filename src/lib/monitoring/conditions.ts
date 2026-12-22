@@ -17,19 +17,26 @@
 /**
  * Row condition, in consequence order.
  *
- * The first three are things that are WRONG (the bundle may not install, or may
+ * The first four are things that are WRONG (the bundle may not install, or may
  * not be safe). The next two are things that MOVED. Steady is the rest, and on
  * a healthy bundle it is every row.
  *
- * `delisted` and `fetch-error` are STATES, not events: nothing records when a
+ * `blocked`, `delisted` and `fetch-error` are STATES, not events: nothing records when a
  * skill was delisted, and unlike a change they do not stop being true because
  * you read about them. Everything downstream has to treat them accordingly —
  * see `isFault`.
  */
 export type Condition =
-  "audit" | "delisted" | "fetch-error" | "description" | "content" | "steady";
+  | "blocked"
+  | "audit"
+  | "delisted"
+  | "fetch-error"
+  | "description"
+  | "content"
+  | "steady";
 
 export const CONDITION_RANK: Record<Condition, number> = {
+  blocked: 6,
   audit: 5,
   delisted: 4,
   "fetch-error": 3,
@@ -49,6 +56,7 @@ export const CONDITION_RANK: Record<Condition, number> = {
 export type GroupKey = "attention" | "changed" | "steady";
 
 export const GROUP_OF: Record<Condition, GroupKey> = {
+  blocked: "attention",
   audit: "attention",
   delisted: "attention",
   "fetch-error": "attention",
@@ -71,7 +79,11 @@ export type ChangeKind = "audit" | "description" | "content";
  * and must not render `timeAgo` for them — we do not know when it happened.
  */
 export function isFault(condition: Condition): boolean {
-  return condition === "delisted" || condition === "fetch-error";
+  return (
+    condition === "blocked" ||
+    condition === "delisted" ||
+    condition === "fetch-error"
+  );
 }
 
 /**
@@ -82,9 +94,15 @@ export function isFault(condition: Condition): boolean {
  * installs is worse than a missing one that cannot hurt you.
  */
 export function resolveCondition(
-  skill: { isDelisted?: boolean; hasContentFetchError?: boolean },
+  skill: {
+    isBlocked?: boolean;
+    isDelisted?: boolean;
+    hasContentFetchError?: boolean;
+  },
   kind: ChangeKind | undefined,
 ): Condition {
+  // Known malware outranks everything, including a verdict about it.
+  if (skill.isBlocked) return "blocked";
   if (kind === "audit") return "audit";
   if (skill.isDelisted) return "delisted";
   if (skill.hasContentFetchError) return "fetch-error";

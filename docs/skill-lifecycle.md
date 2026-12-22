@@ -149,8 +149,9 @@ rated 3,841 of them "pass", so **an audit verdict is not evidence of safety**.
   in a bundle shows as delisted with no install command.
 - **`blockedSources:purge`** delists what is already in the catalog, drops the
   sites' skills-index rows, then re-syncs Typesense and clears the listing pages.
-  Run by hand after adding to the list, with `'{"dryRun": true}'` first. Skill
-  pages clear through the ordinary queue, about 9,600 an hour. If the log says a
+  Run by hand after adding to the list, with `'{"dryRun": true}'` first. Then
+  run `pnpm purge:production` once the search sync has finished: category pages
+  are built from Typesense and carry no cache tag, so nothing else clears them. If the log says a
   Typesense sync was already running, run `typesense:syncCatalog` once it ends.
 
 Unblocking is removing the entry and deploying: the next sync relists the rows.
@@ -166,7 +167,8 @@ describes all 521 campaign sources and 54 of 1,457 legitimate ones.
 - **Where.** `upsertSkillsBatch`'s insert path, for the all-time feed only. The
   listing is sorted by installs, so a source's most installed skill arrives first
   and decides for the rest. Curated sources and admin adds skip it. The public
-  add flow runs the same check and explains the refusal.
+  add flows check too and explain the refusal, and a row from a public add doesn't
+  make its source count as known.
 - **What a hold is.** A `heldSources` row and nothing in the catalog: no page, no
   search entry, no content fetch, no embedding.
 - **How it ends.** Approve or "Keep hidden" on `/dev`, or by itself after 14 days

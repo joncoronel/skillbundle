@@ -17,22 +17,50 @@
  * approves it on /dev, or by itself after HOLD_MS if skills.sh still lists it,
  * by which time a campaign has usually been reported and removed upstream.
  */
-import type { MutationCtx } from "../_generated/server";
+import { ConvexError } from "convex/values";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
 
 export const HOLD_MIN_INSTALLS = 500;
 export const HOLD_DAYS = 14;
 const DAY_MS = 86_400_000;
-const HOLD_MS = HOLD_DAYS * DAY_MS;
+export const HOLD_MS = HOLD_DAYS * DAY_MS;
+
+export type SourceVerdict = "allowed" | "held" | "rejected";
+
+/** What the public add flows say when a source is not allowed in. */
+export function assertSourceAllowed(verdict: SourceVerdict): void {
+  if (verdict === "rejected") {
+    throw new ConvexError("This source was reviewed and won't be listed.");
+  }
+  if (verdict === "held") {
+    throw new ConvexError(
+      `This source is new and already has a lot of installs, so we're reviewing it before listing it. That takes up to ${HOLD_DAYS} days.`,
+    );
+  }
+}
+
+/** The decision on record, without making a new one. */
+export async function sourceVerdict(
+  ctx: QueryCtx,
+  source: string,
+): Promise<SourceVerdict> {
+  const record = await ctx.db
+    .query("heldSources")
+    .withIndex("by_source", (q) => q.eq("source", source))
+    .unique();
+  if (!record || record.status === "approved") return "allowed";
+  return record.status;
+}
 
 /**
- * Should this not-yet-listed skill stay out? Records the hold as a side effect.
+ * May this not-yet-listed skill in? Records a new hold as a side effect.
  * Call it only for a skill with no row, on paths where skills.sh (not an admin)
  * is vouching for the source.
  */
 export async function holdNewSource(
   ctx: MutationCtx,
   skill: { source: string; skillId: string; installs: number },
-): Promise<boolean> {
+): Promise<SourceVerdict> {
   const { source } = skill;
   const now = Date.now();
   const record = await ctx.db
@@ -41,24 +69,27 @@ export async function holdNewSource(
     .unique();
 
   if (record) {
-    if (record.status === "approved") return false;
-    if (record.status === "rejected") return true;
-    if (now - record.heldAt < HOLD_MS) return true;
+    if (record.status === "approved") return "allowed";
+    if (record.status === "rejected") return "rejected";
+    if (now - record.heldAt < HOLD_MS) return "held";
     await ctx.db.patch(record._id, { status: "approved", decidedAt: now });
-    return false;
+    return "allowed";
   }
 
-  if (skill.installs < HOLD_MIN_INSTALLS) return false;
+  if (skill.installs < HOLD_MIN_INSTALLS) return "allowed";
 
+  // Rows from public adds don't count: anyone could add one small skill first
+  // and carry the rest of the repo past the hold.
   const known = await ctx.db
-    .query("skillSummaries")
+    .query("skills")
     .withIndex("by_source_skillId", (q) => q.eq("source", source))
+    .filter((q) => q.eq(q.field("addedBy"), undefined))
     .first();
-  if (known) return false;
+  if (known) return "allowed";
 
   // On a catalog being filled for the first time every source is new.
   const oldest = await ctx.db.query("skillSummaries").first();
-  if (!oldest || now - oldest._creationTime < DAY_MS) return false;
+  if (!oldest || now - oldest._creationTime < DAY_MS) return "allowed";
 
   await ctx.db.insert("heldSources", {
     source,
@@ -70,5 +101,5 @@ export async function holdNewSource(
   console.log(
     `Held new source ${source}: first seen with ${skill.installs} installs`,
   );
-  return true;
+  return "held";
 }

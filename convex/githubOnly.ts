@@ -31,6 +31,7 @@ import { assertAdmin } from "./devStats";
 import { parseSkillInput } from "../src/lib/parse-skill-input";
 import { isGitHubSource } from "./lib/source";
 import { assertSourceNotBlocked } from "./lib/blockedSources";
+import { assertSourceAllowed } from "./lib/sourceHold";
 import {
   fetchRepoMetadata,
   fetchRepoTree,
@@ -981,6 +982,15 @@ type GitHubPreviewPublic =
       quota: GitHubAddQuotaStatus;
     });
 
+/** Public adds only: a held or rejected source can't come in this way either.
+ *  An admin adding by hand has looked at it. */
+async function assertInputSourceAllowed(ctx: ActionCtx, input: string) {
+  const { source } = parseAdminInput(input);
+  assertSourceAllowed(
+    await ctx.runQuery(internal.heldSources.getVerdict, { source }),
+  );
+}
+
 /**
  * Public preview: resolves the repo AND returns the caller's GitHub-only-add
  * quota on the `ok` branch, so the flow can show "N of M used" and swap the
@@ -1002,6 +1012,7 @@ export const previewGitHubSkillPublic = action({
       capped: quota.limit !== null,
     });
     try {
+      await assertInputSourceAllowed(ctx, input);
       const preview = await previewGitHubCore(ctx, input);
       if (preview.status === "ok") {
         return {
@@ -1039,6 +1050,7 @@ export const addSkillFromGitHubPublic = action({
       capped: quota.limit !== null,
     });
     try {
+      await assertInputSourceAllowed(ctx, input);
       return await addGitHubCore(ctx, input, {
         addedBy: quota.userId,
         // Only free users (finite limit) get the atomic gate; Pro is null.
