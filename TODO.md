@@ -35,7 +35,10 @@ chain is spending the rest before it starts costing money.
   The AI floor keeps them out of Voyage and Jev, but they add sync writes,
   snapshots, content fetches and Typesense documents. If that cost matters,
   decide whether the sync should stop at an installs floor (that needs
-  `reconcileUnseenSkills` to skip below-floor rows, or its 3,000-row gate trips).
+  `reconcileUnseenSkills` to skip below-floor rows, or it keeps them alive).
+  The catalog also outgrows the listing itself: skills.sh serves at most 100,000
+  rows, a few hundred skills a day fall off the end, and the weekly refresh now
+  keeps them. Bump `CATALOG_MAX_ROWS` (150,000) before the live count nears it.
 - **Cheaper daily writes.** Every sync inserts an install snapshot and rewrites
   the summary (`lastSeenInApi`) for every skill, changed or not. Snapshot only on
   an installs change (the charts would carry values forward), and stamp

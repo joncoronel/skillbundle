@@ -255,9 +255,9 @@ function StatsCards({
     {
       label: "Dead but installable",
       value: stats.deadButInstallable,
-      warn: stats.deadButInstallable > 20,
+      warn: stats.deadButInstallable > 500,
       tooltip:
-        "Healthy skills (repo still serves SKILL.md) that skills.sh dropped — unseen by any sync for 7+ days, so reconcile keeps failing to refresh them. ~0 normally; if this climbs, it's the signal to revisit the deferred fast-delete (see the 'Fix 2' section in docs/skill-lifecycle.md).",
+        "Healthy skills (repo still serves SKILL.md) that skills.sh dropped — unseen by any sync for 14+ days, so the weekly refresh keeps failing for them. A few hundred is normal; if this jumps, either that refresh has stalled or it's the signal to revisit the deferred fast-delete (see the 'Fix 2' section in docs/skill-lifecycle.md).",
     },
   ];
 

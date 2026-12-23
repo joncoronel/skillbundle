@@ -217,9 +217,10 @@ export const recalculateStatsBatch = internalMutation({
     let delisted = 0;
     let deadButInstallable = 0;
     // "Dead but installable": healthy (repo still serves SKILL.md) but unseen by
-    // any sync for >7 days, i.e. reconcile keeps failing to refresh it = dropped
+    // any sync for >14 days. Reconcile refreshes weekly, so it has had a week of
+    // daily tries and failed = dropped
     // from skills.sh while the repo stays alive. See docs/skill-lifecycle.md.
-    const deadCutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const deadCutoff = Date.now() - 14 * 24 * 60 * 60 * 1000;
 
     for (const s of result.page) {
       totalSkills++;

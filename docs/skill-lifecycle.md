@@ -98,16 +98,15 @@ the delayed retries, since it fails the same way every time.
 
 The terminal chains `reconcileUnseenSkills`, passing the walk's `day`. It used
 to be a fixed 07:00 cron, which breaks once the walk runs past 07:00: a
-reconcile that starts mid-walk counts every not-yet-stamped row as stale and
-bails on `MAX_RECONCILE`.
+reconcile that starts mid-walk can spend calls on rows the walk is about to stamp.
 
 **History, so the old symptom is recognisable.** Until Oct 2026 the walk was one
 action that `break`-ed on any non-429 listing error and then finished as if it
 had walked everything. skills.sh's listing returns intermittent 500s, so most
 days' syncs silently stopped partway: on Oct 22 the walk stamped ~5.5k rows in
 its first four minutes and stopped, leaving 48,048 of 58,971 live skills
-(13,116 of them with 500+ installs) unstamped that day. Reconcile then tripped
-its gate every day, and installs went days without updating.
+(13,116 of them with 500+ installs) unstamped that day. Reconcile, which
+then had a 3,000-row cap, gave up every day, and installs went days without updating.
 
 ## "Seen" and delisting
 
@@ -144,7 +143,8 @@ rated 3,841 of them "pass", so **an audit verdict is not evidence of safety**.
 
 - **Refused on the way in.** `upsertSkillsBatch` skips a blocked source before
   its relist path, which covers every sync and add. The add flows also refuse it
-  up front with a message, and a bundle can't be saved with one.
+  up front with a message, and
+  one can't be added to a bundle (a bundle that already had one can still be edited).
 - **Nothing to read.** `getBySourceAndSkillId` answers null, so the page is a 404. The well-known prober never contacts a blocked site, and a skill already
   in a bundle shows as delisted with no install command.
 - **`blockedSources:purge`** delists what is already in the catalog, drops the
@@ -171,8 +171,16 @@ describes all 521 campaign sources and 54 of 1,457 legitimate ones.
   make its source count as known.
 - **What a hold is.** A `heldSources` row and nothing in the catalog: no page, no
   search entry, no content fetch, no embedding.
-- **How it ends.** Approve or "Keep hidden" on `/dev`, or by itself after 14 days
-  if skills.sh still lists the source. Approved sources appear on the next sync.
+- **Renamed repos are let in.** skills.sh carries installs over to a repo's new
+  name, so a rename looks exactly like a popular stranger: 39 of those 54. After
+  each sync `heldSources:releaseRenamed` asks GitHub for each waiting repo's id,
+  which a rename doesn't change. If we list that repo under another name the hold
+  is approved, and if that other name is blocked it is rejected. A repo whose old
+  name has no id yet waits for the weekly `resolveRepoIdentities`. A skill renamed
+  inside a repo we list was never held.
+- **How it ends.** As above, or approve or "Keep hidden" on `/dev`, or by itself
+  after 14 days if skills.sh still lists the source. Approved sources appear on
+  the next sync. Decisions ignore letter case, as GitHub does.
 - **What it misses.** A source that starts under 500 and is inflated later, and an
   established repo that turns malicious.
 - **An empty catalog holds nothing** until its oldest row is a day old, so a fresh
@@ -433,21 +441,20 @@ deferred, not rejected.
 
 **Trigger to revisit (surfaced where you actually look — not buried in logs).** A
 stats recalc counts this population (`syncStats.deadButInstallable`: healthy +
-unseen >7 days) and the **`/dev` dashboard shows it as a stat card** that flips to a
-warning badge when it climbs (>20).
+unseen >14 days, a week past its due refresh) and the **`/dev` dashboard shows it as
+a stat card** that flips to a warning badge when it climbs (>500).
 
 **That recalc is MANUAL as of Sep 2026** — it was chained off the daily sync and was
 unchained because it full-scans `skillSummaries` to feed a page only an admin opens
 (see `convex/leaderboards.ts` for the bandwidth argument). So the card is only as
 fresh as the last press of "Recalculate stats"; `/dev` states its age and flags it
 stale after 48h. Press it before reading this number, or the tripwire reads 0
-because nobody asked, not because the population is 0. That's the primary signal — it's ~0 in steady
-state, so a non-zero card means skills.sh dropped a batch of skills whose repos are
-still alive. (Secondary breadcrumb: `reconcile` also `console.warn`s when a run's
-`gone` crosses `RECONCILE_GONE_WARN` (50), for anyone streaming logs to alerting.)
-The same buildup is also the **head-of-line starvation** risk noted at reconcile's
-batch slice (≥150 such rows clog the oldest-first scan and starve live rows behind
-them). To quantify on demand, run `devStats.countDeadButInstallable`.
+because nobody asked, not because the population is 0. That's the primary signal. About 3% of
+off-board skills are gone from skills.sh, so a few hundred is normal; a jump means
+skills.sh dropped a batch of skills whose repos are still alive, or reconcile has
+stalled. (Secondary breadcrumb: `reconcile` also `console.warn`s when a run's
+`gone` crosses `RECONCILE_GONE_WARN` (500), for anyone streaming logs to alerting.)
+To quantify on demand, run `devStats.countDeadButInstallable`.
 
 **Pre-decided design IF it ever becomes real** (so this isn't re-litigated):
 
@@ -632,23 +639,40 @@ midnight, or a rate-limit reschedule, still files into one consistent bucket.
 
 1. Scan stale rows via the `by_isDelisted_lastSeenInApi` index range
    (`eq("isDelisted", false).lt("lastSeenInApi", cutoff)`, cutoff =
-   **`RECONCILE_FRESHNESS_MS` (23h)** pinned once per run) — reads only the stale
+   **23h** pinned once per run) — reads only the stale
    set, not the whole catalog. The same index backs `markDelistedSkills`' 30-day
    scan. Both `isDelisted` and `lastSeenInApi` are **required** fields, so the
    range has no `undefined` edge case (see Migration notes).
-2. Keep only **healthy** (`hasSkillMdUrl && !hasContentFetchError &&
-discoveryFailCount < 3`), **not a dead alias** (`repoLiveName === source`),
+2. Keep only rows **due**: 500+ installs (`POPULAR_INSTALLS`), or unseen for
+   `REFRESH_AFTER_MS` (7 days, less an hour for jitter). Of those, only **healthy** (`hasSkillMdUrl && !hasContentFetchError &&
+discoveryFailCount < 3`), **not a dead alias** (`repoLiveName` equals `source`,
+   ignoring case: skills.sh lowercases names and GitHub doesn't),
    and **not `isGitHubOnly`** (detail can only 404 for those — see
    [GitHub-only skills](#github-only-skills)).
-3. Detail-refresh each (installs + snapshot + stamp), batched (`RECONCILE_BATCH`),
-   self-scheduling. Broke/dead-alias skills are left unstamped → they delist.
-4. Safety cap: if the stale set exceeds `MAX_RECONCILE` (3000), bail (a sign
-   `syncSkills` itself failed) rather than mass-hit the API.
+3. Detail-refresh each (installs + snapshot + stamp), one page of 150 per
+   invocation, self-scheduling with a cursor. Broke, renamed and 404ing skills are
+   left unstamped, so they delist, and the cursor moves past them.
+4. Stop after `MAX_REFRESH_PER_RUN` (5,000) calls. The next daily run carries on
+   from the oldest. This is what keeps a long sync outage, when the whole catalog
+   looks due, from flooding the API.
 
-**Why 23h (must be < 24h):** the reconcile both refreshes its skills _and_ runs
-every 24h. If the freshness window were ≥ 24h, a skill it stamped yesterday would
-read as "fresh" the next day and get skipped — refreshing only every _other_ day
-and leaving chart gaps. 23h leaves buffer for cron jitter while staying under 24h.
+**Why so many skills are off-board.** The all-time listing is a full window:
+skills.sh serves at most 100,000 rows, and ours comes to about 92,700. Every new
+skill pushes the least-installed one out, so the lowest listed count rose from
+about 45 to 62 installs between Nov 22 and Dec 22 2026 and a few hundred skills
+left each day, 6,399 of them on Dec 22. They are still live: 62 of 64 sampled had
+a page on skills.sh.
+
+**Why weekly.** Off-board skills barely gain installs, and about 12,000 were due
+in Dec 2026, so weekly is about 2,000 calls a day against a limit of 600 a minute.
+Weekly also leaves three more weeks of tries before the 30-day delist. The cost is
+an install chart with a point a week for these skills. The few live off-board
+skills with 500+ installs (26 on Dec 23 2026) stay daily, because their counts do move.
+
+**History.** Until Dec 2026 this ran daily and gave up entirely when more than
+3,000 rows looked stale, taking that as a failed sync. The off-board population
+passed 3,000 for good in November, so the job did nothing for a month and about
+4,500 live skills, nearly all under 50 installs, were delisted.
 
 ## Category tagging (`tags.tagSkillsBatch`)
 
@@ -790,7 +814,7 @@ request time via two indexed lookups (`by_repo_skill`, `by_syncHash`).
 ### Dead-alias skip
 
 `reconcile` and `getSkillCopies`/`copyCount` skip dead aliases
-(`repoLiveName` set and ≠ `source`). The detail endpoint serves a stale, inflated
+(`repoLiveName` set and ≠ `source`, ignoring case). The detail endpoint serves a stale, inflated
 count for a renamed repo's old name (e.g. qu-skills detail = 320k vs real ~12), so
 refreshing from it would re-introduce inflation. Dead aliases are duplicates of
 the live repo; off-board ones simply delist.
@@ -902,9 +926,9 @@ the websocket). Both feed `src/lib/install-commands.ts`, where an absent entry m
 | install floor            | **removed** (was `MIN_INSTALLS = 50`)                                                   | `syncSkills` ingests the full leaderboard |
 | `HOLD_MIN_INSTALLS`      | 500 on first sight of a new source (held for review)                                    | `lib/sourceHold.ts`                       |
 | `AI_MIN_INSTALLS`        | 500 (embedding + Jev tagging only; sync is unaffected)                                  | `lib/aiFloor.ts`                          |
-| `RECONCILE_FRESHNESS_MS` | 23h (must be < 24h cron interval)                                                       | `reconcile.ts`                            |
-| `MAX_RECONCILE`          | 3000 (bail = likely broken sync)                                                        | `reconcile.ts`                            |
-| `RECONCILE_BATCH`        | 150                                                                                     | `reconcile.ts`                            |
+| `REFRESH_AFTER_MS`       | 7 days less an hour; 23h at `POPULAR_INSTALLS` (500) or more                            | `reconcile.ts`                            |
+| `MAX_REFRESH_PER_RUN`    | 5000 detail calls a day, oldest first                                                   | `reconcile.ts`                            |
+| `RECONCILE_PAGE`         | 150                                                                                     | `reconcile.ts`                            |
 | `DELIST_THRESHOLD_MS`    | 30 days                                                                                 | `skills.ts`                               |
 | `MAX_DISCOVERY_FAILURES` | 3                                                                                       | `devStats.ts`                             |
 | `RERESOLVE_TTL_MS`       | 14 days (re-check a resolved repo's identity at most this often)                        | `duplicates.ts`                           |

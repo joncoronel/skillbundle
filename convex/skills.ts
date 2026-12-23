@@ -98,7 +98,7 @@ const SYNC_PAGE_RETRY_DELAY_MS = 60_000;
  * non-429 listing error and then finished as if it had walked everything. A
  * single 500 from skills.sh cut the day's sync short without a trace beyond
  * one log line: on Oct 22 it stamped ~11k of ~59k live skills, so
- * reconcileUnseenSkills tripped its stale-set gate every day and installs went
+ * reconcileUnseenSkills (which then had a stale-set cap) gave up and installs went
  * days without updating. Now a failing page is retried (inline, then on a
  * delay), and a walk that still can't finish says so at its terminal.
  */
@@ -169,8 +169,7 @@ export const syncSkills = internalAction({
         }
         console.error(
           `syncSkills: GAVE UP at page ${page} after ${pageFailures} delayed retries. ` +
-            `Leaderboard rows from rank ${page * LIST_PER_PAGE + 1} on were not stamped today, ` +
-            `so expect reconcileUnseenSkills to bail on its stale-set gate.`,
+            `Leaderboard rows from rank ${page * LIST_PER_PAGE + 1} on were not stamped today.`,
           e,
         );
         await finishSyncWalk(ctx, day, totalSynced, totalContentFieldChanges);
@@ -265,11 +264,12 @@ async function finishSyncWalk(
 
   // Reconcile the skills this walk didn't see. Chained rather than on a fixed
   // cron: the walk takes about an hour now (~93k rows), and a reconcile that
-  // started mid-walk would count every not-yet-stamped row as stale and bail on
-  // its MAX_RECONCILE gate. Gated like cron registration (prod only), so a
+  // started mid-walk could spend calls on rows the walk is about to stamp. Gated like cron registration (prod only), so a
   // manual dev sync doesn't spend detail calls. Reconcile chains the Typesense
   // sync in turn.
   if (process.env.CRONS_ENABLED === "true") {
+    // Holds this walk made on repos we already list under their old name.
+    await ctx.scheduler.runAfter(0, internal.heldSources.releaseRenamed, {});
     await ctx.scheduler.runAfter(
       60_000,
       internal.reconcile.reconcileUnseenSkills,
