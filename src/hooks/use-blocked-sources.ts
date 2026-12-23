@@ -16,15 +16,21 @@ const EMPTY: readonly string[] = [];
 export function useBlockedSources(skills: readonly { source: string }[]): {
   blocked: readonly string[];
   pending: boolean;
+  /** The check didn't run, so an empty `blocked` means nothing. */
+  failed: boolean;
 } {
   const sources = useMemo(
     () => [...new Set(skills.map((s) => s.source))].sort(),
     [skills],
   );
   const enabled = sources.length > 0;
-  const { data, isPending } = useQuery({
+  const { data, isPending, isError } = useQuery({
     ...convexQuery(api.blockedSources.whichBlocked, { sources }),
     enabled,
   });
-  return { blocked: data ?? EMPTY, pending: enabled && isPending };
+  return {
+    blocked: data ?? EMPTY,
+    pending: enabled && isPending,
+    failed: isError,
+  };
 }

@@ -13,8 +13,13 @@
  * What it does not catch: a source that starts under the line and is inflated
  * later, or an established repo that turns malicious.
  *
- * A held source is not in the catalog at all. It is let in when an admin
- * approves it on /dev, or by itself after HOLD_MS if skills.sh still lists it,
+ * A repo we already list that gets renamed also looks like this, because
+ * skills.sh carries the installs over to the new name: 39 of those 54. So after
+ * each sync, heldSources:releaseRenamed asks GitHub for the repo's id, which a
+ * rename doesn't change, and lets it in if we already list that repo.
+ *
+ * A held source is not in the catalog at all. Otherwise it is let in when an
+ * admin approves it on /dev, or by itself after HOLD_MS if skills.sh still lists it,
  * by which time a campaign has usually been reported and removed upstream.
  */
 import { ConvexError } from "convex/values";
@@ -39,15 +44,21 @@ export function assertSourceAllowed(verdict: SourceVerdict): void {
   }
 }
 
+/** One row per source, keyed lowercase: GitHub names ignore case, so a decision
+ *  about owner/repo has to cover owner/Repo too. */
+export function findHold(ctx: QueryCtx, source: string) {
+  return ctx.db
+    .query("heldSources")
+    .withIndex("by_source", (q) => q.eq("source", source.toLowerCase()))
+    .unique();
+}
+
 /** The decision on record, without making a new one. */
 export async function sourceVerdict(
   ctx: QueryCtx,
   source: string,
 ): Promise<SourceVerdict> {
-  const record = await ctx.db
-    .query("heldSources")
-    .withIndex("by_source", (q) => q.eq("source", source))
-    .unique();
+  const record = await findHold(ctx, source);
   if (!record || record.status === "approved") return "allowed";
   return record.status;
 }
@@ -63,10 +74,7 @@ export async function holdNewSource(
 ): Promise<SourceVerdict> {
   const { source } = skill;
   const now = Date.now();
-  const record = await ctx.db
-    .query("heldSources")
-    .withIndex("by_source", (q) => q.eq("source", source))
-    .unique();
+  const record = await findHold(ctx, source);
 
   if (record) {
     if (record.status === "approved") return "allowed";
@@ -92,7 +100,7 @@ export async function holdNewSource(
   if (!oldest || now - oldest._creationTime < DAY_MS) return "allowed";
 
   await ctx.db.insert("heldSources", {
-    source,
+    source: source.toLowerCase(),
     status: "held",
     heldAt: now,
     skillId: skill.skillId,

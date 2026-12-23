@@ -214,6 +214,8 @@ async function resolveGitHubSkillMd(
   // NOTE: fetchRepoMetadata cannot distinguish 404 from a rate limit (both
   // return null), so the caller's message for no_repo hedges accordingly.
   if (!meta) return { status: "no_repo" };
+  // GitHub redirects an old name, so check the one it answered with too.
+  assertSourceNotBlocked(meta.fullName);
 
   const rawUrl = (branch: string, path: string) =>
     rawGitHubUrl(source, branch, path);

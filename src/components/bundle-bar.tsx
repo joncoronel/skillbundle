@@ -46,8 +46,11 @@ export function BundleBar() {
   const { indexes: wellKnown, pending: wellKnownPending } =
     useWellKnownIndexes(selectedSkills);
   // The selection is kept in this browser, so it can outlive a block.
-  const { blocked, pending: blockedPending } =
-    useBlockedSources(selectedSkills);
+  const {
+    blocked,
+    pending: blockedPending,
+    failed: blockedCheckFailed,
+  } = useBlockedSources(selectedSkills);
 
   // Hold the sheet closed until two painted frames after mount. On reload
   // with a stored selection, the open would otherwise land inside the brief
@@ -82,6 +85,14 @@ export function BundleBar() {
   }, [isOpen]);
 
   async function handleCopy() {
+    if (blockedCheckFailed) {
+      toast({
+        title: "Couldn't check these skills",
+        description:
+          "We check for sources reported as malicious before copying. Reload the page and try again.",
+      });
+      return;
+    }
     const left = selectedSkills.filter((s) => blocked.includes(s.source));
     const text = generateAllCommandsText(
       selectedSkills.filter((s) => !blocked.includes(s.source)),

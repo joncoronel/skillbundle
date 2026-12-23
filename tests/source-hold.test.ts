@@ -5,9 +5,16 @@
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import rateLimiterTest from "@convex-dev/rate-limiter/test";
 import { api, internal } from "../convex/_generated/api";
+import { LEADERBOARD_COUP_REPOS } from "../convex/lib/blockedRepos";
 import { HOLD_DAYS, HOLD_MIN_INSTALLS } from "../convex/lib/sourceHold";
 import { getSkillDetail } from "../convex/lib/skillsApi";
+import { resolveRepoIdentity } from "../convex/lib/github";
 import { makeTest } from "./_setup";
+
+vi.mock("../convex/lib/github", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../convex/lib/github")>()),
+  resolveRepoIdentity: vi.fn(),
+}));
 
 vi.mock("../convex/lib/skillsApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../convex/lib/skillsApi")>()),
@@ -245,6 +252,66 @@ test("publicly adding one small skill doesn't carry the source past the hold", a
   await sync(t, [[NEW, "big", 9000]]);
   expect(await listed(t)).not.toContain(`${NEW}/big`);
   expect(await holds(t)).toEqual([[NEW, "held"]]);
+});
+
+test("a decision covers the source however it is capitalised", async () => {
+  const t = await established();
+  await sync(t, [[NEW, "a", 9000]]);
+  const user = await publicAdder(t, 9000);
+  const input = "Stranger/Skills/unlisted";
+  await decide(t, "Stranger/Skills", "rejected");
+  expect(await holds(t)).toEqual([[NEW, "rejected"]]);
+  await expect(
+    user.action(api.githubOnly.addSkillFromGitHubPublic, { input }),
+  ).rejects.toThrow(/won't be listed/);
+  await sync(t, [["Stranger/Skills", "a", 9000]]);
+  expect(await listed(t)).toEqual(["known/skills/a"]);
+});
+
+/** NEW turns out to be repo 7, which we have as `oldName`. */
+async function heldRename(oldName: string, addedByUser = false) {
+  const t = await established();
+  await sync(t, [[NEW, "a", 9000]]);
+  await t.run(async (ctx) => {
+    const addedBy = addedByUser
+      ? await ctx.db.insert("users", { name: "U", externalId: "user_1" })
+      : undefined;
+    const row = { source: oldName, skillId: "a", name: "a", installs: 9000 };
+    const skillDocId = await ctx.db.insert("skills", {
+      ...row,
+      leaderboard: "all-time",
+      lastSynced: 0,
+      addedBy,
+    });
+    await ctx.db.insert("skillSummaries", {
+      ...row,
+      skillDocId,
+      isDelisted: false,
+      lastSeenInApi: Date.now(),
+      githubRepoId: 7,
+    });
+  });
+  vi.mocked(resolveRepoIdentity).mockResolvedValue({
+    status: "ok",
+    repoId: 7,
+    liveName: "Stranger/Skills",
+  });
+  await t.action(internal.heldSources.releaseRenamed, {});
+  return t;
+}
+
+test("a listed repo's new name is let in without review", async () => {
+  const t = await heldRename("old-name/skills");
+  expect(await holds(t)).toEqual([[NEW, "approved"]]);
+  await sync(t, [[NEW, "a", 9000]]);
+  expect(await listed(t)).toContain(`${NEW}/a`);
+});
+
+test("renaming a blocked repo, or one only a user added, doesn't let it in", async () => {
+  const blocked = await heldRename(LEADERBOARD_COUP_REPOS[0]);
+  expect(await holds(blocked)).toEqual([[NEW, "rejected"]]);
+  const userAdded = await heldRename("old-name/skills", true);
+  expect(await holds(userAdded)).toEqual([[NEW, "held"]]);
 });
 
 const namesake = async (t: T, source: string, skillId = "x") =>

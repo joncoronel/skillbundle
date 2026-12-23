@@ -26,7 +26,7 @@ import {
 } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
-import { isGitHubSource } from "./lib/source";
+import { isGitHubSource, isSameSource } from "./lib/source";
 import { isBlockedSource } from "./lib/blockedSources";
 import { resolveRepoIdentity } from "./lib/github";
 import { maxIterForRows, CATALOG_MAX_ROWS } from "./lib/pagination";
@@ -753,7 +753,9 @@ export const getSkillCopies = query({
         source: r.source,
         skillId: r.skillId,
         installs: r.installs,
-        isLive: r.source === r.repoLiveName,
+        isLive:
+          r.repoLiveName !== undefined &&
+          isSameSource(r.source, r.repoLiveName),
       }));
     const forks = (await forkPeers(ctx, self, COPIES_LIMIT))
       .slice(0, COPIES_LIMIT)
@@ -770,7 +772,7 @@ export const getSkillCopies = query({
     // `repoLiveName` alone would 404 when the live repo was never synced, or when
     // the slug changed on rename.
     const liveAlias =
-      liveName && liveName !== source
+      liveName && !isSameSource(liveName, source)
         ? aliases.find((a) => a.isLive)
         : undefined;
     const renamedTo = liveAlias

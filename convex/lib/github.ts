@@ -45,6 +45,8 @@ export async function resolveDefaultBranch(
 }
 
 export interface RepoMetadata {
+  /** Current "owner/repo", which differs from the one asked for after a rename. */
+  fullName: string;
   defaultBranch: string;
   description: string | null;
   topics: string[];
@@ -72,12 +74,14 @@ export async function fetchRepoMetadata(
     });
     if (!res.ok) return null;
     const data = (await res.json()) as {
+      full_name: string;
       default_branch: string;
       description: string | null;
       topics?: string[];
       private?: boolean;
     };
     return {
+      fullName: data.full_name,
       defaultBranch: data.default_branch,
       description: data.description,
       topics: data.topics ?? [],
