@@ -76,18 +76,24 @@ export function SkillSecurityTabView({
       className="mt-8"
     >
       {hasAudits ? (
-        <AuditReportList source={source} skillId={skillId} audits={audits} />
+        <>
+          <AuditReportList source={source} skillId={skillId} audits={audits} />
+          <p className="mt-4 text-sm text-muted-foreground">
+            These are automated scans, and they miss things. &ldquo;No issues
+            found&rdquo; doesn&apos;t mean a skill is safe.
+          </p>
+        </>
       ) : skill.isGitHubOnly ? (
-        <SkillTabEmpty title="Not audited.">
+        <SkillTabEmpty title="Not scanned.">
           <p>
             skills.sh&apos;s audit partners only review skills listed there, and
-            this one is available only on GitHub. Verdicts appear here once it
-            is listed.
+            this one is available only on GitHub. Read its files before you
+            install it. Verdicts appear here once it is listed.
           </p>
         </SkillTabEmpty>
       ) : (
         <SkillTabEmpty
-          title="No audits yet."
+          title="Not scanned yet."
           action={
             <Button
               variant="outline"
@@ -114,8 +120,8 @@ export function SkillSecurityTabView({
         >
           <p>
             The audit partners review skills on their own schedule, and none has
-            published a verdict for this one. SkillBundle checks for new
-            verdicts daily and shows them here the day they land.
+            published a verdict for this one. Read its files before you install
+            it.
           </p>
         </SkillTabEmpty>
       )}

@@ -217,9 +217,10 @@ export const recalculateStatsBatch = internalMutation({
     let delisted = 0;
     let deadButInstallable = 0;
     // "Dead but installable": healthy (repo still serves SKILL.md) but unseen by
-    // any sync for >7 days, i.e. reconcile keeps failing to refresh it = dropped
+    // any sync for >14 days. Reconcile refreshes weekly, so it has had a week of
+    // daily tries and failed = dropped
     // from skills.sh while the repo stays alive. See docs/skill-lifecycle.md.
-    const deadCutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const deadCutoff = Date.now() - 14 * 24 * 60 * 60 * 1000;
 
     for (const s of result.page) {
       totalSkills++;
@@ -354,12 +355,12 @@ export const upsertStats = internalMutation({
 
 // Diagnostic (read-only): size the "dead but installable" population — non-
 // delisted rows that stay HEALTHY (repo still serves SKILL.md) yet haven't been
-// stamped lastSeenInApi in `days` days. A live off-board skill is re-stamped by
-// reconcile within ~23h, so anything healthy and unseen for several days is one
-// reconcile keeps failing to refresh = dropped from skills.sh but repo-alive.
+// stamped lastSeenInApi in `days` days. Reconcile re-stamps a live off-list skill
+// weekly (daily from 500 installs), so pass more than 7 days: 14 is what the daily
+// stat uses. Healthy and unseen for longer than that means reconcile keeps failing
+// to refresh it = dropped from skills.sh but repo-alive.
 // No external calls; the indexed range scans only the stale tail, not the catalog.
-// `healthyNonAlias` excludes dead renamed aliases (reconcile skips those too), so
-// it's the closest proxy to the head-of-line population in reconcile.ts.
+// `healthyNonAlias` excludes dead renamed aliases, which reconcile skips on purpose.
 // Cap the scan so this can't throw on the per-query read budget during the exact
 // incident it exists to diagnose — a mass off-board event is when the stale tail
 // is largest. `.take` instead of `.collect`; a hit cap reports `truncated: true`

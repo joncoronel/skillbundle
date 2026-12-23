@@ -338,77 +338,93 @@ function worstTone(feed: Feed): Tone {
 
 function ChangeRow({ item }: { item: FeedItem }) {
   const meta = CONDITION_META[item.condition];
+  const blocked = item.condition === "blocked";
   // A change row's payoff is the recorded edit, which lives on the skill's
   // History tab; rows without a version land on the Overview.
   const href = item.version
     ? `${skillHref(item.source, item.skillId)}/history`
     : skillHref(item.source, item.skillId);
 
-  return (
-    <li>
-      <Link
-        href={href}
-        className={cn(
-          "group flex gap-3 px-5 py-3.5 transition-colors duration-100 outline-none sm:px-6",
-          "hover:bg-surface-hover focus-visible:bg-surface-hover",
-          "focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:-outline-offset-2",
-        )}
-      >
-        {meta.icon ? (
-          <HugeiconsIcon
-            icon={meta.icon}
-            strokeWidth={2}
-            aria-hidden
-            className={cn("mt-0.5 size-4 shrink-0", meta.tone)}
-          />
-        ) : (
-          <span aria-hidden className="mt-0.5 size-4 shrink-0" />
-        )}
+  const body = (
+    <>
+      {meta.icon ? (
+        <HugeiconsIcon
+          icon={meta.icon}
+          strokeWidth={2}
+          aria-hidden
+          className={cn("mt-0.5 size-4 shrink-0", meta.tone)}
+        />
+      ) : (
+        <span aria-hidden className="mt-0.5 size-4 shrink-0" />
+      )}
 
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <span className="truncate text-sm font-medium">{item.name}</span>
-            <span className="text-xs text-muted-foreground">{meta.label}</span>
-          </div>
-
-          {item.audit ? (
-            <p className="mt-1 text-xs font-medium text-danger-foreground">
-              {formatVerdict(item.audit.from)} &rarr;{" "}
-              {formatVerdict(item.audit.to)}
-              {item.audit.riskLevel
-                ? ` · ${formatVerdict(item.audit.riskLevel)} risk`
-                : null}
-            </p>
-          ) : null}
-
-          {item.condition === "description" ? (
-            <DescriptionDelta
-              before={item.version?.descriptionBefore}
-              after={item.version?.descriptionAfter}
-            />
-          ) : null}
-
-          <p className="mt-1.5 text-xs text-muted-foreground">
-            in {item.bundleName}
-          </p>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <span className="truncate text-sm font-medium">{item.name}</span>
+          <span className="text-xs text-muted-foreground">{meta.label}</span>
         </div>
 
-        {/* Anchored to the right edge so the row has two ends instead of a
-            long void between the text and the chevron, and so times read down
-            a column. Faults carry no time — see the module header. */}
-        {item.changedAt !== null ? (
-          <span className="shrink-0 pt-px text-xs text-muted-foreground tabular-nums">
-            {timeAgo(item.changedAt)}
-          </span>
+        {item.audit ? (
+          <p className="mt-1 text-xs font-medium text-danger-foreground">
+            {formatVerdict(item.audit.from)} &rarr;{" "}
+            {formatVerdict(item.audit.to)}
+            {item.audit.riskLevel
+              ? ` · ${formatVerdict(item.audit.riskLevel)} risk`
+              : null}
+          </p>
         ) : null}
 
+        {item.condition === "description" ? (
+          <DescriptionDelta
+            before={item.version?.descriptionBefore}
+            after={item.version?.descriptionAfter}
+          />
+        ) : null}
+
+        <p className="mt-1.5 text-xs text-muted-foreground">
+          in {item.bundleName}
+        </p>
+      </div>
+
+      {/* Anchored to the right edge so the row has two ends instead of a
+            long void between the text and the chevron, and so times read down
+            a column. Faults carry no time — see the module header. */}
+      {item.changedAt !== null ? (
+        <span className="shrink-0 pt-px text-xs text-muted-foreground tabular-nums">
+          {timeAgo(item.changedAt)}
+        </span>
+      ) : null}
+
+      {blocked ? null : (
         <HugeiconsIcon
           icon={ArrowRight01Icon}
           strokeWidth={2}
           aria-hidden
           className="mt-0.5 size-4 shrink-0 text-muted-foreground/50 transition-transform duration-100 group-hover:translate-x-0.5 group-hover:text-muted-foreground motion-reduce:transition-none"
         />
-      </Link>
+      )}
+    </>
+  );
+  const row = "flex gap-3 px-5 py-3.5 sm:px-6";
+
+  return (
+    <li>
+      {blocked ? (
+        // Not a link: a blocked skill's page is a 404.
+        <div className={row}>{body}</div>
+      ) : (
+        <Link
+          href={href}
+          className={cn(
+            "group transition-colors duration-100 outline-none",
+            row,
+            "hover:bg-surface-hover focus-visible:bg-surface-hover",
+            "focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:-outline-offset-2",
+          )}
+        >
+          {body}
+        </Link>
+      )}
     </li>
   );
 }

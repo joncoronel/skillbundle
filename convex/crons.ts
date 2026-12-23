@@ -146,8 +146,8 @@ if (process.env.CRONS_ENABLED === "true") {
   // No cron for reconcileUnseenSkills: syncSkills chains it when its walk ends
   // (finishSyncWalk in skills.ts), around 07:00 UTC on a normal day. It used to
   // be a fixed 07:00 cron, which stopped working once the walk grew to ~an hour:
-  // a reconcile that starts mid-walk sees every not-yet-stamped row as stale
-  // and bails on its MAX_RECONCILE gate.
+  // a reconcile that starts mid-walk can spend calls on rows the walk is about to
+  // stamp.
 
   // The Typesense catalog sync is primarily chained off reconcileUnseenSkills'
   // completion (see reconcile.ts chainTypesenseSync) so it indexes settled

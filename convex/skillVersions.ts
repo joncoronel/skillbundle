@@ -35,6 +35,7 @@ import {
   type ChangeKind,
 } from "../src/lib/monitoring/conditions";
 import { queueSkillPage } from "./lib/pageRevalidation";
+import { isBlockedSource } from "./lib/blockedSources";
 
 /**
  * Timeline page size. Generous because entries are small and the common skill
@@ -73,6 +74,7 @@ const AUDIT_RANK: Record<string, number> = {
  * `pass → fail` three weeks ago still matters more than a typo fix an hour ago.
  */
 const CONDITION_VALIDATOR = v.union(
+  v.literal("blocked"),
   v.literal("audit"),
   v.literal("delisted"),
   v.literal("fetch-error"),
@@ -652,7 +654,10 @@ async function resolveSkillChange(
         : "content"
       : undefined;
 
-  const condition = resolveCondition(summary, kind);
+  const condition = resolveCondition(
+    { ...summary, isBlocked: isBlockedSource(summary.source) },
+    kind,
+  );
 
   // Steady means nothing happened AND nothing is wrong — the only case with
   // nothing to report. Faults reach here with no `kind`, which is exactly why

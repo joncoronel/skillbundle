@@ -37,6 +37,8 @@ import { queueSkillPage } from "./lib/pageRevalidation";
 import { appDay } from "./lib/appDay";
 import { AI_MIN_INSTALLS, meetsAiFloor } from "./lib/aiFloor";
 import { isGitHubSource } from "./lib/source";
+import { assertSourceNotBlocked, isBlockedSource } from "./lib/blockedSources";
+import { assertSourceAllowed, holdNewSource } from "./lib/sourceHold";
 import { extractFrontmatterVersion } from "./skillVersions";
 import {
   fetchRawText,
@@ -96,7 +98,7 @@ const SYNC_PAGE_RETRY_DELAY_MS = 60_000;
  * non-429 listing error and then finished as if it had walked everything. A
  * single 500 from skills.sh cut the day's sync short without a trace beyond
  * one log line: on Oct 22 it stamped ~11k of ~59k live skills, so
- * reconcileUnseenSkills tripped its stale-set gate every day and installs went
+ * reconcileUnseenSkills (which then had a stale-set cap) gave up and installs went
  * days without updating. Now a failing page is retried (inline, then on a
  * delay), and a walk that still can't finish says so at its terminal.
  */
@@ -167,8 +169,7 @@ export const syncSkills = internalAction({
         }
         console.error(
           `syncSkills: GAVE UP at page ${page} after ${pageFailures} delayed retries. ` +
-            `Leaderboard rows from rank ${page * LIST_PER_PAGE + 1} on were not stamped today, ` +
-            `so expect reconcileUnseenSkills to bail on its stale-set gate.`,
+            `Leaderboard rows from rank ${page * LIST_PER_PAGE + 1} on were not stamped today.`,
           e,
         );
         await finishSyncWalk(ctx, day, totalSynced, totalContentFieldChanges);
@@ -263,11 +264,12 @@ async function finishSyncWalk(
 
   // Reconcile the skills this walk didn't see. Chained rather than on a fixed
   // cron: the walk takes about an hour now (~93k rows), and a reconcile that
-  // started mid-walk would count every not-yet-stamped row as stale and bail on
-  // its MAX_RECONCILE gate. Gated like cron registration (prod only), so a
+  // started mid-walk could spend calls on rows the walk is about to stamp. Gated like cron registration (prod only), so a
   // manual dev sync doesn't spend detail calls. Reconcile chains the Typesense
   // sync in turn.
   if (process.env.CRONS_ENABLED === "true") {
+    // Holds this walk made on repos we already list under their old name.
+    await ctx.scheduler.runAfter(0, internal.heldSources.releaseRenamed, {});
     await ctx.scheduler.runAfter(
       60_000,
       internal.reconcile.reconcileUnseenSkills,
@@ -617,6 +619,10 @@ export const upsertSkillsBatch = internalMutation({
     let pagesQueued = 0;
 
     for (const skill of skills) {
+      // Before the relist path below, or a feed that still reports a blocked
+      // source would bring it back (lib/blockedSources.ts).
+      if (isBlockedSource(skill.source)) continue;
+
       const isGitHub = isGitHubSource(skill.source);
 
       // ALWAYS read summary first (~1.3 KB). Mirrors every field upsert
@@ -808,6 +814,16 @@ export const upsertSkillsBatch = internalMutation({
           q.eq("source", skill.source).eq("skillId", skill.skillId),
         )
         .unique();
+
+      // Only the leaderboard feed. Curated sources are skills.sh's own picks,
+      // and the add flows run their own check so they can say why.
+      if (
+        !existing &&
+        leaderboard === "all-time" &&
+        (await holdNewSource(ctx, skill)) !== "allowed"
+      ) {
+        continue;
+      }
 
       // New or recreated: a visit before this row existed cached a 404 under
       // this skill's tag, for weeks.
@@ -3446,6 +3462,8 @@ export const getById = internalQuery({
 export const getBySourceAndSkillId = query({
   args: { source: v.string(), skillId: v.string() },
   handler: async (ctx, { source, skillId }) => {
+    // null is what makes the skill page a 404. A delisted row still renders.
+    if (isBlockedSource(source)) return null;
     return await ctx.db
       .query("skills")
       .withIndex("by_source_skillId", (q) =>
@@ -3797,6 +3815,7 @@ export const listSitemapEntries = query({
 export const listBySource = query({
   args: { source: v.string() },
   handler: async (ctx, { source }) => {
+    if (isBlockedSource(source)) return [];
     return await ctx.db
       .query("skillSummaries")
       .withIndex("by_source_skillId", (q) => q.eq("source", source))
@@ -4219,6 +4238,7 @@ export const getContent = query({
     skillMdUrl: v.union(v.string(), v.null()),
   }),
   handler: async (ctx, { source, skillId }) => {
+    if (isBlockedSource(source)) return { content: null, skillMdUrl: null };
     const skill = await ctx.db
       .query("skills")
       .withIndex("by_source_skillId", (q) =>
@@ -4478,6 +4498,7 @@ async function manualAddCore(
     if (err instanceof Error) throw new ConvexError(err.message);
     throw err;
   }
+  assertSourceNotBlocked(source);
 
   // Skip the API call if the catalog already has this skill in good standing.
   // Re-adding is harmless (upsertSkillsBatch is idempotent), but we'd rather
@@ -4539,6 +4560,21 @@ async function manualAddCore(
       );
     }
     throw err;
+  }
+
+  // Again on the source skills.sh answered with, which is the one stored.
+  assertSourceNotBlocked(detail.source);
+  // Public adds only, and only for a skill we don't have. Being listed on
+  // skills.sh isn't vetting, so this can't be a way around the sync's hold. An
+  // admin adding a skill by hand has looked at it.
+  if (addedBy && !precheck) {
+    assertSourceAllowed(
+      await ctx.runMutation(internal.heldSources.checkListedAdd, {
+        source: detail.source,
+        skillId: detail.slug,
+        installs: detail.installs,
+      }),
+    );
   }
 
   // Pull the human name out of SKILL.md frontmatter (the listing endpoint
@@ -4630,9 +4666,10 @@ export const addSkillManually = action({
 
 /**
  * Public manual skill add (Branch 1 of the public add flow). Any signed-in
- * user can add a skill that already exists on skills.sh — no quota, since the
- * row is vetted-by-skills.sh and would sync within a day anyway. Attribution
- * is stamped via `addedBy`. A `not_on_skills_sh` result is the client's signal
+ * user can add a skill that already exists on skills.sh. No quota, since the
+ * daily sync would list it anyway, unless its source is new and already popular:
+ * those are held for review here too (lib/sourceHold.ts). Attribution is
+ * stamped via `addedBy`. A `not_on_skills_sh` result is the client's signal
  * to fall through to the GitHub-only path (githubOnly.previewGitHubSkillPublic).
  */
 export const addSkillManuallyPublic = action({

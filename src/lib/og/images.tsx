@@ -1,6 +1,7 @@
 import "@tanstack/react-start/server-only";
 import { fetchQuery } from "@/lib/convex-server";
 import { api } from "@convex/_generated/api";
+import { isBlockedSource } from "@convex/lib/blockedSources";
 import { formatInstalls } from "@/lib/utils";
 import {
   buildSkillInstallCommand,
@@ -192,7 +193,10 @@ export function skillOgImage(source: string, skillId: string) {
   // saved a render, it only chose which one to draw — and a Convex read that
   // picks between two equally expensive draws is not worth being a data
   // dependency that would drag the lifetime back down to a day.
-  if (!isSafeSkillRef(source, skillId)) {
+  //
+  // A blocked source gets the same card. The list is in code, so that costs no
+  // Convex read either.
+  if (!isSafeSkillRef(source, skillId) || isBlockedSource(source)) {
     return sectionOgImage({
       word: "404",
       subtitle: "This skill may have been delisted or moved.",

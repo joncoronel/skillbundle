@@ -224,7 +224,11 @@ function SkillDetailBody({ skill }: { skill: SkillData }) {
       skillId: skill.skillId,
     }),
   );
-  const { data: auditData, isPending: auditLoading } = useQuery(
+  const {
+    data: auditData,
+    isPending: auditLoading,
+    isError: auditFailed,
+  } = useQuery(
     convexQuery(api.audits.getBySourceAndSkillId, {
       source: skill.source,
       skillId: skill.skillId,
@@ -262,12 +266,20 @@ function SkillDetailBody({ skill }: { skill: SkillData }) {
           </p>
         </LabeledSection>
       )}
-      <SkillAuditSection
-        source={skill.source}
-        skillId={skill.skillId}
-        audits={audits}
-        as="h3"
-      />
+      {auditFailed ? (
+        <LabeledSection label="Security audits" as="h3">
+          <p className="text-sm text-muted-foreground">
+            Couldn&apos;t load the security audits. Close this and try again.
+          </p>
+        </LabeledSection>
+      ) : (
+        <SkillAuditSection
+          source={skill.source}
+          skillId={skill.skillId}
+          audits={audits}
+          as="h3"
+        />
+      )}
       {content && (
         <LabeledSection label="Documentation" as="h3">
           <ClientOnly fallback={<MarkdownSkeleton />}>

@@ -323,6 +323,19 @@ export function SkillRecord({
               </div>
             )}
 
+            {(!audits || audits.length === 0) && (
+              <div className="flex items-center justify-between gap-3 px-4 py-3">
+                <p className="text-xs font-medium text-muted-foreground">
+                  Security
+                </p>
+                <Link
+                  href={`${detailBase}/security`}
+                  className="text-sm text-foreground underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring/50"
+                >
+                  Not scanned
+                </Link>
+              </div>
+            )}
             {audits && audits.length > 0 && (
               <div className="px-4 py-3">
                 <div className="flex items-center justify-between gap-3">

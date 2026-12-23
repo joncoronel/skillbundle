@@ -2,13 +2,15 @@
 // Reconcile skills the leaderboard sync doesn't maintain
 // ---------------------------------------------------------------------------
 //
-// syncSkills only stamps skills it sees on the all-time leaderboard. A skill
-// absent from that feed (a coverage gap — e.g. bklit at 234 installs, or a
-// manually-added skill) stops being updated and, after 30 days unseen, gets
-// auto-deleted by markDelistedSkills — even when it's a perfectly good, live
-// skill. This job keeps the LIVE ones fresh and protected:
+// syncSkills only stamps skills it sees on the all-time leaderboard, and that
+// listing is a full window: skills.sh serves at most 100,000 rows, so every new
+// skill pushes the least-installed one out. Those skills are still live (62 of 64
+// sampled on Dec 23 2026), a few hundred leave a day, and without this job
+// markDelistedSkills would remove them all after 30 days unseen. It also covers
+// skills the listing never had (manual adds, coverage gaps).
 //
-//   1. Find skills no sync touched in ~23h (cheap indexed summary scan).
+//   1. Find skills no sync touched in a week, or in a day for
+//      popular ones (cheap indexed summary scan).
 //   2. Keep only the HEALTHY ones — working SKILL.md URL, no content-fetch
 //      error, discovery not exhausted. The broke ones are genuinely dead/moved
 //      upstream (install fails); leave them unstamped so the 30-day delist
@@ -37,31 +39,31 @@ import { appDay } from "./lib/appDay";
 import { drainRefreshBatch } from "./lib/detailRefresh";
 import { isDeadRenamedAlias } from "./lib/source";
 import { isRefreshHealthy } from "./lib/skillHealth";
-import { maxIterForRows } from "./lib/pagination";
+import { CATALOG_MAX_ROWS, maxIterForRows } from "./lib/pagination";
 
-// A skill is stale if no sync touched it in this window. MUST be under the 24h
-// cron interval: the reconcile both refreshes its skills AND runs daily, so a
-// skill it stamped yesterday (24h ago) has to read as stale today, or it'd only
-// refresh every other day and its chart would skip days. 23h leaves a buffer
-// for jitter while staying under 24h (a skill the sync stamped at 06:00 is
-// about an hour old when the walk ends and chains this job, so it is well
-// within the window and correctly skipped).
-const RECONCILE_FRESHNESS_MS = 23 * 60 * 60 * 1000;
-// If more than this many rows look stale, syncSkills itself almost certainly
-// failed/was incomplete — bail rather than hammer the detail endpoint.
-const MAX_RECONCILE = 3000;
-// Healthy skills refreshed per invocation; the job self-schedules a continuation
-// until the stale set drains (refreshed skills are stamped fresh and drop out of
-// the next scan). Keeps any single action well under Convex's time/log limits.
-const RECONCILE_BATCH = 150;
+// Refresh a skill once it has gone this long unseen. Weekly, not daily: off-list
+// skills barely gain installs, and there are ~12,000 of them. The missing hour
+// absorbs jitter, so a row refreshed at 07:00 is due again on the 7th day and not
+// the 8th.
+const REFRESH_AFTER_MS = (7 * 24 - 1) * 60 * 60 * 1000;
+// Popular ones are the exception: few are off-list (26 on Dec 23 2026), their counts do move,
+// and a week-old number shows. Under 24h so yesterday's refresh is due again.
+const POPULAR_INSTALLS = 500;
+const POPULAR_REFRESH_AFTER_MS = 23 * 60 * 60 * 1000;
+// Detail calls per daily run, oldest rows first. A normal day needs ~2,000. This
+// is what stops a long sync outage, when the whole catalog looks due, from
+// hammering the endpoint. Until Dec 2026 the job instead gave up when more than
+// 3,000 rows looked stale; the off-list population passed that for good in
+// November, so the job did nothing for a month and live skills were delisted.
+export const MAX_REFRESH_PER_RUN = 5000;
+// Rows per invocation. At one call each, well inside an action's 10 minutes.
+const RECONCILE_PAGE = 150;
+const RECONCILE_MAX_ITER = maxIterForRows(CATALOG_MAX_ROWS, RECONCILE_PAGE);
 // Tripwire for the dead-but-installable population (see docs/skill-lifecycle.md,
-// "Dead-but-installable skills & the Fix 2 decision"). `gone` is ~0 in steady
-// state, so a run with this many 404s means skills.sh dropped a batch of skills
-// whose repos are still alive — the signal to revisit the fast-delist decision
-// (and, at ~150, the head-of-line starvation risk documented at the batch slice).
-// Self-firing so nobody has to remember to check; run devStats:countDeadButInstallable
-// to quantify the standing population.
-const RECONCILE_GONE_WARN = 50;
+// "Dead-but-installable skills & the Fix 2 decision"). Each such skill 404s once
+// a day from day 7 to its delisting on day 30. About 3% of off-list skills are
+// gone, so a couple of hundred is normal.
+const RECONCILE_GONE_WARN = 500;
 
 /**
  * Chain the Typesense catalog sync off this job's completion — the last step
@@ -72,22 +74,22 @@ const RECONCILE_GONE_WARN = 50;
  * (CRONS_ENABLED, prod only) so a manual dev reconcile doesn't schedule a sync
  * on a deployment without Typesense env. Audit/content facets may still lag
  * their own pipeline branch by a run — they self-heal the next day.
- * Fired on the bail path too: syncing yesterday's settled data is still
- * strictly better than skipping the day (mark-and-sweep is idempotent).
  */
 async function chainTypesenseSync(ctx: ActionCtx) {
   if (process.env.CRONS_ENABLED !== "true") return;
   await ctx.scheduler.runAfter(0, internal.typesense.syncCatalog, {});
 }
 
-// The per-row projection listUnseenSummaries returns and the action accumulates.
-// Named once so the query's .map() and the stale[] accumulator can't drift apart
+// The per-row projection listUnseenSummaries returns and the action filters.
+// Named once so the query's .map() and the filter can't drift apart
 // (mirrors RefreshableSkill in lib/detailRefresh).
 type UnseenSummary = {
   source: string;
   skillId: string;
   name: string;
   isDuplicate: boolean;
+  installs: number;
+  lastSeenInApi: number;
   hasContentFetchError: boolean;
   hasSkillMdUrl: boolean;
   discoveryFailCount: number;
@@ -100,21 +102,22 @@ export const listUnseenSummaries = internalQuery({
   handler: async (ctx, { cursor, cutoff }) => {
     // Indexed range: only non-delisted rows last seen before the cutoff (caller
     // pins it so the boundary is identical across pages). Same shape as
-    // listStaleSummaries, just a ~23h cutoff instead of 30 days.
+    // listStaleSummaries, just a 23h cutoff instead of 30 days. The caller drops the
+    // rows that are only due weekly.
     const result = await ctx.db
       .query("skillSummaries")
       .withIndex("by_isDelisted_lastSeenInApi", (q) =>
         q.eq("isDelisted", false).lt("lastSeenInApi", cutoff),
       )
-      .paginate(
-        cursor ? { numItems: 200, cursor } : { numItems: 200, cursor: null },
-      );
+      .paginate({ numItems: RECONCILE_PAGE, cursor: cursor ?? null });
 
     const entries = result.page.map((s): UnseenSummary => ({
       source: s.source,
       skillId: s.skillId,
       name: s.name,
       isDuplicate: s.isDuplicate ?? false,
+      installs: s.installs,
+      lastSeenInApi: s.lastSeenInApi,
       hasContentFetchError: s.hasContentFetchError ?? false,
       hasSkillMdUrl: s.hasSkillMdUrl ?? false,
       discoveryFailCount: s.discoveryFailCount ?? 0,
@@ -133,6 +136,13 @@ export const listUnseenSummaries = internalQuery({
   },
 });
 
+/**
+ * One page per invocation, handing its position and totals to the next.
+ *
+ * The cursor is safe while we stamp: `cutoff` is pinned for the whole run, a
+ * refreshed row leaves the range (lastSeenInApi = now), and one that 404s stays
+ * behind the cursor. So skipped rows can never hold up the ones after them.
+ */
 export const reconcileUnseenSkills = internalAction({
   args: {
     // Classify + log without any detail calls or writes (uses only DB fields).
@@ -140,228 +150,140 @@ export const reconcileUnseenSkills = internalAction({
     // Pinned snapshot day, threaded through reschedules so a continuation/retry
     // writes into the same LA-day bucket (see syncSkills' day pinning).
     day: v.optional(v.string()),
-    // Continuation guard — incremented on each self-scheduled batch.
+    // Continuation state; a fresh start passes none of it.
+    cutoff: v.optional(v.number()),
+    cursor: v.optional(v.string()),
     iteration: v.optional(v.number()),
+    refreshed: v.optional(v.number()),
+    gone: v.optional(v.number()),
+    attempted: v.optional(v.number()),
+    skipped: v.optional(v.number()),
   },
+  returns: v.object({
+    due: v.number(), // rows this run would refresh or has tried to
+    skipped: v.number(), // not due yet, broke, renamed or GitHub-only
+    refreshed: v.number(),
+    gone: v.number(),
+    done: v.boolean(),
+  }),
   // Explicit annotation — runQuery/runMutation into internal.* otherwise pulls
   // the whole api type into an inference cycle.
   handler: async (
     ctx,
     args,
   ): Promise<{
-    dryRun: boolean;
-    bailed: boolean;
-    staleTotal: number;
-    healthy: number;
-    broke: number;
+    due: number;
+    skipped: number;
     refreshed: number;
     gone: number;
-    rescheduled: boolean;
+    done: boolean;
   }> => {
-    const dryRun = args.dryRun ?? false;
     const day = args.day ?? appDay(Date.now() - 60 * 60 * 1000);
+    const cutoff = args.cutoff ?? Date.now() - POPULAR_REFRESH_AFTER_MS;
+    const weeklyCutoff = cutoff + POPULAR_REFRESH_AFTER_MS - REFRESH_AFTER_MS;
     const iteration = args.iteration ?? 0;
-    // Pin the cutoff once so every page of the scan queries the same boundary.
-    const cutoff = Date.now() - RECONCILE_FRESHNESS_MS;
+    let refreshed = args.refreshed ?? 0;
+    let gone = args.gone ?? 0;
+    let attempted = args.attempted ?? 0;
+    let skipped = args.skipped ?? 0;
 
-    // 1. Collect the stale set (indexed scan over non-delisted rows < cutoff).
-    const stale: UnseenSummary[] = [];
-    let cursor: string | undefined;
-    let isDone = false;
-    while (!isDone) {
-      const page = await ctx.runQuery(internal.reconcile.listUnseenSummaries, {
-        cursor,
-        cutoff,
-      });
-      stale.push(...page.entries);
-      cursor = page.nextCursor;
-      isDone = page.isDone;
-      // Short-circuit: if the stale set already blew past the cap, stop paging.
-      // An implausibly large stale set means syncSkills failed; the gate below
-      // bails without writes, so there's no point scanning all ~N pages and
-      // holding tens of thousands of rows in memory first.
-      if (stale.length > MAX_RECONCILE) break;
-    }
+    // Dead aliases are excluded because the detail endpoint serves a stale,
+    // inflated count for a renamed repo's old name. They're duplicates of the
+    // live repo anyway; if off-board they delist. GitHub-only rows are excluded
+    // because detail can only 404 for them; their liveness comes from the content
+    // pipeline's GitHub heartbeat instead (see schema.ts).
+    const isDue = (s: UnseenSummary) =>
+      (s.installs >= POPULAR_INSTALLS || s.lastSeenInApi < weeklyCutoff) &&
+      isRefreshHealthy(s) &&
+      !isDeadRenamedAlias(s) &&
+      !s.isGitHubOnly;
+    const readPage = (cursor?: string) =>
+      ctx.runQuery(internal.reconcile.listUnseenSummaries, { cursor, cutoff });
 
-    // Refresh a stale skill only if it's healthy AND not a dead renamed alias.
-    // Dead aliases (repoLiveName set and != source) are excluded because the
-    // detail endpoint serves a stale, inflated count for a renamed repo's old
-    // name — refreshing from it would re-introduce the qu-skills-style inflation.
-    // They're duplicates of the live repo anyway; if off-board they delist.
-    // GitHub-only rows are excluded for the same reason as dead aliases: the
-    // detail endpoint can only 404 for them (skills.sh has never heard of the
-    // skill), so a call would be pure waste — and worse, a "gone" row is never
-    // stamped, so it would sit at the head of this oldest-first scan forever,
-    // exactly the starvation hazard described below. Their liveness comes from
-    // the content pipeline's GitHub heartbeat instead (see schema.ts).
-    const healthyRows = stale.filter(
-      (s) => isRefreshHealthy(s) && !isDeadRenamedAlias(s) && !s.isGitHubOnly,
-    );
-    // GitHub-only rows get their own bucket so they don't inflate `broke` —
-    // that count feeds the "would delist" dry-run label and, together with
-    // deadButInstallable, is the tripwire for the deferred Fix-2 decision
-    // (docs/skill-lifecycle.md). A GitHub-only row sitting stale between
-    // ~7-day heartbeats is healthy by design, not "broke".
-    const githubOnlySkipped = stale.filter((s) => s.isGitHubOnly).length;
-    const broke = stale.length - healthyRows.length - githubOnlySkipped;
-
-    // 2. Safety gate: an implausibly large stale set means syncSkills broke —
-    // bail rather than mass-hit the detail endpoint papering over it.
-    // GitHub-only rows are excluded from the gate's count: they're
-    // stale-by-design ~6 of every 7 days (heartbeat cadence), so a bulk
-    // GitHub-only import could otherwise push a perfectly healthy day over
-    // the cap and freeze ordinary rows toward wrongful delist.
-    if (stale.length - githubOnlySkipped > MAX_RECONCILE) {
-      console.error(
-        `reconcileUnseenSkills: ${stale.length - githubOnlySkipped} stale rows (${stale.length} incl. ${githubOnlySkipped} github-only, which don't count toward the cap) exceed cap ${MAX_RECONCILE} — syncSkills likely failed. Bailing without writes.`,
-      );
-      // Not on a dry run — a diagnostic pass must never schedule real work.
-      if (!dryRun) await chainTypesenseSync(ctx);
-      return {
-        dryRun,
-        bailed: true,
-        staleTotal: stale.length,
-        healthy: healthyRows.length,
-        broke,
-        refreshed: 0,
-        gone: 0,
-        rescheduled: false,
-      };
-    }
-
-    // Dry run: report classification only — no detail calls, no writes. Healthy
-    // vs broke is derived purely from our DB fields, so this is instant.
-    if (dryRun) {
-      console.log(
-        `reconcileUnseenSkills DRY RUN: ${stale.length} stale -> ${healthyRows.length} healthy (would refresh), ${broke} broke (would delist), ${githubOnlySkipped} github-only (skipped by design)`,
-      );
-      for (const s of healthyRows.slice(0, 40)) {
-        console.log(`  refresh: ${s.source}/${s.skillId}`);
+    if (args.dryRun) {
+      let due = 0;
+      let cursor: string | undefined;
+      for (;;) {
+        const page: Awaited<ReturnType<typeof readPage>> =
+          await readPage(cursor);
+        const n = page.entries.filter(isDue).length;
+        due += n;
+        skipped += page.entries.length - n;
+        if (page.isDone) break;
+        cursor = page.nextCursor;
       }
-      return {
-        dryRun,
-        bailed: false,
-        staleTotal: stale.length,
-        healthy: healthyRows.length,
-        broke,
-        refreshed: 0,
-        gone: 0,
-        rescheduled: false,
-      };
+      console.log(
+        `reconcileUnseenSkills DRY RUN: ${due} due (at most ${MAX_REFRESH_PER_RUN} a run), ${skipped} skipped (not due yet, broke, renamed or github-only)`,
+      );
+      return { due, skipped, refreshed: 0, gone: 0, done: true };
     }
 
-    // 3. Refresh up to RECONCILE_BATCH healthy skills via the detail endpoint
-    // (reliable for live skills). Each gets its install count updated, a day-
-    // pinned snapshot, and a lastSeenInApi stamp (which spares it from delisting).
-    // Gone rows (looked healthy in our DB but 404 on detail) are left unstamped so
-    // the 30-day delist removes them. How fast they stop being retried depends on
-    // why detail 404s: a deleted repo also fails the SKILL.md re-fetch, so
-    // markStaleContent exhausts its discovery and it flunks the health filter in
-    // ~days; but a skill merely dropped from skills.sh whose repo still serves
-    // SKILL.md keeps fetching fine, so it stays "healthy" and gets re-attempted
-    // daily until the 30-day delist. The volume is tiny (rate-limit-trivial) and
-    // the progress guard below stops a within-run spin; faster removal would be a
-    // delist-policy change, not handled here.
-    // Always the oldest RECONCILE_BATCH healthy rows (the scan is lastSeenInApi-
-    // ascending and we re-scan from the top each continuation). Latent head-of-
-    // line property to be aware of before "optimizing" this slice or the re-scan:
-    // gone rows are never stamped, so they stay at the front. If 150+ persistent
-    // gone-but-healthy rows ever pile up at once (a mass skills.sh off-board event
-    // where the repos stay alive, so they hold "healthy" for the full 30 days),
-    // they'd fill every batch and starve live rows behind them — which would then
-    // freeze and wrongly delist. Pre-existing and unlikely (needs 150+ at once),
-    // so not mitigated here; the fix would be giving gone rows a "tried recently"
-    // sort key, which isn't worth the complexity speculatively. Tell-tale in the
-    // logs: `refreshed 0, gone >=150` on repeat while live skills go stale.
-    const batch = healthyRows.slice(0, RECONCILE_BATCH);
-    const { refreshed, gone, rateLimitedAfter } = await drainRefreshBatch(
-      ctx,
-      batch,
-      { day, leaderboard: "reconcile" },
-    );
+    const page = await readPage(args.cursor);
+    const due = page.entries.filter(isDue);
+    const batch = due.slice(0, MAX_REFRESH_PER_RUN - attempted);
+    // Each gets its installs, a day-pinned snapshot and a lastSeenInApi stamp
+    // (which spares it from delisting). Gone rows (404) are left unstamped so the
+    // 30-day delist removes them.
+    const result = await drainRefreshBatch(ctx, batch, {
+      day,
+      leaderboard: "reconcile",
+    });
+    refreshed += result.refreshed;
+    gone += result.gone;
 
-    if (refreshed > 0) await revalidateSiteTag("skill-sync");
-
-    if (rateLimitedAfter !== undefined) {
+    const rateLimited = result.rateLimitedAfter !== undefined;
+    if (rateLimited) {
       console.warn(
-        `reconcileUnseenSkills rate-limited; rescheduling in ${rateLimitedAfter}s (refreshed ${refreshed} this batch)`,
+        `reconcileUnseenSkills rate-limited; resuming in ${result.rateLimitedAfter}s`,
       );
-      await ctx.scheduler.runAfter(
-        rateLimitedAfter * 1000,
-        internal.reconcile.reconcileUnseenSkills,
-        { day, iteration: iteration + 1 },
-      );
-      return {
-        dryRun,
-        bailed: false,
-        staleTotal: stale.length,
-        healthy: healthyRows.length,
-        broke,
-        refreshed,
-        gone,
-        rescheduled: true,
-      };
+      // The page is read again: what was refreshed has left it. The few that
+      // 404ed are tried and counted a second time.
+      attempted += result.refreshed + result.gone;
+    } else {
+      attempted += batch.length;
+      skipped += page.entries.length - due.length;
     }
 
-    // 4. More healthy skills than one batch? Self-schedule a fresh continuation
-    // that RE-SCANS from the top (no cursor). The rows we just refreshed are
-    // stamped lastSeenInApi=now, so they drop out of the < cutoff range and the
-    // next scan picks up the remainder. Do NOT "optimize" this into a cursor: a
-    // cursor into the < cutoff range would be invalidated by those same stamps
-    // and silently skip unrefreshed rows. The iteration guard backstops an
-    // unexpected non-draining loop.
-    // +5 slack over the bare page count for cron jitter / re-scan churn (this job
-    // re-scans from the top, so a few iterations can reprocess unstamped rows).
-    const MAX_ITER = maxIterForRows(MAX_RECONCILE, RECONCILE_BATCH) + 5;
-    // Only continue if this batch made progress. A batch that refreshed nothing
-    // means its rows were all "gone" (404) or transient errors — none got stamped,
-    // so a re-scan from the top would just hand back the same oldest rows and spin
-    // to MAX_ITER re-hitting dead endpoints. Bail instead; the next daily run
-    // retries them (and gone repos drain out via the discovery-failure path). This
-    // is coverage-neutral: when real rows are present they refresh (refreshed > 0)
-    // and we continue exactly as before.
-    let rescheduled = false;
+    const more = rateLimited || !page.isDone || batch.length < due.length;
     if (
-      refreshed > 0 &&
-      healthyRows.length > batch.length &&
-      iteration < MAX_ITER
+      more &&
+      attempted < MAX_REFRESH_PER_RUN &&
+      iteration < RECONCILE_MAX_ITER
     ) {
       await ctx.scheduler.runAfter(
-        0,
+        (result.rateLimitedAfter ?? 0) * 1000,
         internal.reconcile.reconcileUnseenSkills,
         {
           day,
+          cutoff,
+          cursor: rateLimited ? args.cursor : page.nextCursor,
           iteration: iteration + 1,
+          refreshed,
+          gone,
+          attempted,
+          skipped,
         },
       );
-      rescheduled = true;
+      return { due: attempted, skipped, refreshed, gone, done: false };
     }
 
+    if (more) {
+      console.warn(
+        `reconcileUnseenSkills: stopped after ${attempted} calls with more still due; the next daily run continues from the oldest. Expected for a few days after a stall, otherwise check syncSkills.`,
+      );
+    }
     console.log(
-      `reconcileUnseenSkills: ${stale.length} stale, ${healthyRows.length} healthy; refreshed ${refreshed}, gone ${gone}, broke(skipped) ${broke}, github-only(skipped) ${githubOnlySkipped}${rescheduled ? "; rescheduled for remainder" : ""}`,
+      `reconcileUnseenSkills: refreshed ${refreshed} of ${attempted} due, gone ${gone}, skipped ${skipped} (not due yet, broke, renamed or github-only)`,
     );
     if (gone >= RECONCILE_GONE_WARN) {
       console.warn(
         `reconcileUnseenSkills: elevated gone=${gone} (>=${RECONCILE_GONE_WARN}). ` +
-          `Possible dead-but-installable buildup (skills.sh dropped repos still alive). ` +
           `See docs/skill-lifecycle.md "Dead-but-installable skills & the Fix 2 decision"; ` +
           `run devStats:countDeadButInstallable to quantify.`,
       );
     }
-
-    // Terminal exit (no continuation scheduled): the daily reconcile is done —
-    // kick the Typesense catalog sync.
-    if (!rescheduled) await chainTypesenseSync(ctx);
-
-    return {
-      dryRun,
-      bailed: false,
-      staleTotal: stale.length,
-      healthy: healthyRows.length,
-      broke,
-      refreshed,
-      gone,
-      rescheduled,
-    };
+    if (refreshed > 0) await revalidateSiteTag("skill-sync");
+    await chainTypesenseSync(ctx);
+    return { due: attempted, skipped, refreshed, gone, done: true };
   },
 });

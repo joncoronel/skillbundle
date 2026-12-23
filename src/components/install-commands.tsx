@@ -70,7 +70,9 @@ export function InstallCommands({ skills }: InstallCommandsProps) {
   // uncovered and the sentence would be false for most of them.
   const uncovered = pending ? [] : uncoveredSkills(skills, indexes);
 
-  if (commands.length === 0 && uncovered.length === 0) return null;
+  const blocked = skills.filter((s) => s.isBlocked).map((s) => s.skillId);
+
+  if (commands.length + uncovered.length + blocked.length === 0) return null;
 
   return (
     <div className="space-y-3">
@@ -91,6 +93,15 @@ export function InstallCommands({ skills }: InstallCommandsProps) {
           )}
         </div>
       ))}
+
+      {blocked.length > 0 && (
+        <p className="text-xs text-danger-foreground">
+          {summarizeIds(blocked)} {blocked.length === 1 ? "was" : "were"}{" "}
+          reported as malicious, so there is no install command. Remove{" "}
+          {blocked.length === 1 ? "it" : "them"} from your agent if you
+          installed {blocked.length === 1 ? "it" : "them"}.
+        </p>
+      )}
 
       {uncovered.map((group) => (
         <p key={group.source} className="text-xs text-muted-foreground">

@@ -235,6 +235,24 @@ export function SkillDetailBodyView({
               only covers this one.
             </p>
           )}
+
+          {/* A plain line, not a warning: plenty of honest skills share a name
+              (convex/duplicates.ts findPopularNamesake). */}
+          {copies.popularNamesake && !copies.renamedTo && (
+            <p className="text-sm text-muted-foreground">
+              A more popular skill has the same name:{" "}
+              <Link
+                href={skillHref(
+                  copies.popularNamesake.source,
+                  copies.popularNamesake.skillId,
+                )}
+                className="font-medium text-foreground underline underline-offset-2 hover:no-underline"
+              >
+                {copies.popularNamesake.source}
+              </Link>
+              . Check that this is the one you want before you install it.
+            </p>
+          )}
         </div>
 
         {/* The command to run, on its own. It used to be a labelled section;
@@ -434,8 +452,20 @@ export function SkillDetailPageSkeleton({
               <Skeleton className="h-6 w-16 rounded-md" />
             </div>
           </div>
-          {/* Updated. Security only renders when a skill has audits, so it
-                is not reserved here. */}
+          {/* Security: always there, as a verdict with its provider line, or
+              as a single "Not scanned" line. Reserves the first, the common
+              case. */}
+          <div className="px-4 py-3">
+            <div className="flex items-center justify-between gap-3">
+              <Skeleton className="h-3 w-14" />
+              <Skeleton className="h-5 w-24 rounded" />
+            </div>
+            <div className="mt-1.5 flex items-center justify-between gap-3">
+              <Skeleton className="h-4 w-20" />
+              <Skeleton className="h-3 w-12" />
+            </div>
+          </div>
+          {/* Updated. */}
           <div className="px-4 py-3">
             <Skeleton className="h-3 w-20" />
             <Skeleton className="mt-2 h-4 w-full max-w-40" />

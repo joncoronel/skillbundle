@@ -12,6 +12,7 @@ import {
   getOrCreateCurrentUser,
 } from "./users";
 import { getUserPlanWithLimits } from "./lib/plans";
+import { isBlockedSource } from "./lib/blockedSources";
 import {
   MAX_BUNDLE_DESCRIPTION_LENGTH,
   MAX_BUNDLE_NAME_LENGTH,
@@ -119,7 +120,20 @@ function assertWatchLimit(
 async function assertSkillsExist(
   ctx: MutationCtx,
   skills: Array<{ source: string; skillId: string }>,
+  // Already in the bundle. One of these may have been blocked since, and that
+  // must not stop the owner from editing the rest.
+  alreadySaved: Array<{ source: string; skillId: string }> = [],
 ) {
+  const saved = new Set(alreadySaved.map(watchKey));
+  const blocked = skills.find(
+    (s) => isBlockedSource(s.source) && !saved.has(watchKey(s)),
+  );
+  if (blocked) {
+    throw new ConvexError(
+      `${blocked.source}/${blocked.skillId} is blocked because its source was reported for publishing malicious skills.`,
+    );
+  }
+
   const uniqueByKey = new Map<string, { source: string; skillId: string }>();
   for (const s of skills) {
     uniqueByKey.set(`${s.source}::${s.skillId}`, s);
@@ -186,6 +200,9 @@ const bundleSkill = v.object({
   contentUpdatedAt: v.optional(v.number()),
   createdAt: v.optional(v.number()),
   isDelisted: v.boolean(),
+  // The source was blocked as malicious after this was saved. The entry stays
+  // visible so the owner can see it, but gets no install command.
+  isBlocked: v.optional(v.boolean()),
   hasContentFetchError: v.boolean(),
   curatedOwner: v.optional(v.string()),
   worstAuditStatus: v.optional(v.string()),
@@ -218,7 +235,8 @@ async function loadBundleSkill(
     installs: skill?.installs ?? 0,
     contentUpdatedAt: skill?.contentUpdatedAt,
     createdAt: skill?._creationTime,
-    isDelisted: skill?.isDelisted ?? false,
+    isDelisted: (skill?.isDelisted ?? false) || isBlockedSource(s.source),
+    ...(isBlockedSource(s.source) && { isBlocked: true }),
     hasContentFetchError: skill?.hasContentFetchError ?? false,
     // Drives the inline verified-publisher mark on bundle cards.
     curatedOwner: skill?.curatedOwner,
@@ -440,7 +458,7 @@ export const updateBundleSkills = mutation({
       limits.maxWatchedSkills,
     );
 
-    await assertSkillsExist(ctx, skills);
+    await assertSkillsExist(ctx, skills, bundle.skills);
 
     const existingByKey = new Map(
       bundle.skills.map((s) => [`${s.source}::${s.skillId}`, s]),
@@ -666,7 +684,7 @@ export const importLocalBundles = mutation({
             q.eq("source", s.source).eq("skillId", s.skillId),
           )
           .unique();
-        if (row) known.add(key);
+        if (row && !isBlockedSource(s.source)) known.add(key);
       }),
     );
 

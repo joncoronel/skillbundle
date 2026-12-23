@@ -30,6 +30,8 @@ import { internal } from "./_generated/api";
 import { assertAdmin } from "./devStats";
 import { parseSkillInput } from "../src/lib/parse-skill-input";
 import { isGitHubSource } from "./lib/source";
+import { assertSourceNotBlocked } from "./lib/blockedSources";
+import { assertSourceAllowed } from "./lib/sourceHold";
 import {
   fetchRepoMetadata,
   fetchRepoTree,
@@ -205,13 +207,17 @@ async function resolveGitHubSkillMd(
   source: string,
   skillId: string,
   /** See `parseSkillInput`'s `path`. A hint to try before walking the tree. */
-  pathHint?: string,
+  pathHint: string | undefined,
+  /** Throws if this source may not be added. */
+  assertAllowed: (source: string) => Promise<void>,
 ): Promise<GitHubSkillResolution> {
   const [owner, repo] = source.split("/");
   const meta = await fetchRepoMetadata(owner, repo);
   // NOTE: fetchRepoMetadata cannot distinguish 404 from a rate limit (both
   // return null), so the caller's message for no_repo hedges accordingly.
   if (!meta) return { status: "no_repo" };
+  // GitHub redirects an old name, so check the one it answered with too.
+  await assertAllowed(meta.fullName);
 
   const rawUrl = (branch: string, path: string) =>
     rawGitHubUrl(source, branch, path);
@@ -502,8 +508,20 @@ async function checkAliasSlug(
 async function previewGitHubCore(
   ctx: ActionCtx,
   input: string,
+  isPublicAdd: boolean,
 ): Promise<GitHubPreview> {
   const { source, skillId, path: pathHint } = parseAdminInput(input);
+  const assertAllowed = async (name: string) => {
+    assertSourceNotBlocked(name);
+    // Held and rejected sources are refused for public adds only. An admin
+    // adding by hand has looked at it.
+    if (isPublicAdd) {
+      assertSourceAllowed(
+        await ctx.runQuery(internal.heldSources.getVerdict, { source: name }),
+      );
+    }
+  };
+  await assertAllowed(source);
 
   // Well-known sources have no repo to read a SKILL.md out of.
   if (!isGitHubSource(source)) return { status: "not_github" };
@@ -515,7 +533,7 @@ async function previewGitHubCore(
       skillId,
     }) as Promise<Precheck>,
     checkSkillsShListing(auth, source, skillId),
-    resolveGitHubSkillMd(source, skillId, pathHint),
+    resolveGitHubSkillMd(source, skillId, pathHint, assertAllowed),
   ]);
 
   const precheck = unwrap(precheckR);
@@ -688,11 +706,16 @@ async function addGitHubCore(
   ctx: ActionCtx,
   input: string,
   opts?: {
+    /** Set by the public flow only, and what marks the add as public. */
     addedBy?: Id<"users">;
     enforceGitHubQuotaFor?: { userId: Id<"users">; limit: number };
   },
 ): Promise<GitHubAddResult> {
-  const preview = await previewGitHubCore(ctx, input);
+  const preview = await previewGitHubCore(
+    ctx,
+    input,
+    opts?.addedBy !== undefined,
+  );
   if (preview.status !== "ok") return preview;
   // The preview owns the slug from here on, not the parse: when the SKILL.md's
   // frontmatter name disagrees with the folder the URL pointed at, it settles
@@ -792,7 +815,7 @@ export const previewGitHubSkill = action({
   returns: v.union(...previewTerminalArms, v.object(previewOkFields)),
   handler: async (ctx, { input }): Promise<GitHubPreviewWire> => {
     await assertAdmin(ctx);
-    const preview = await previewGitHubCore(ctx, input);
+    const preview = await previewGitHubCore(ctx, input, false);
     // Narrowed rather than stripped wholesale: only the `ok` arm carries a
     // body, and mapping over the whole union would collapse the discriminant.
     return preview.status === "ok" ? stripSeedContent(preview) : preview;
@@ -1000,7 +1023,7 @@ export const previewGitHubSkillPublic = action({
       capped: quota.limit !== null,
     });
     try {
-      const preview = await previewGitHubCore(ctx, input);
+      const preview = await previewGitHubCore(ctx, input, true);
       if (preview.status === "ok") {
         return {
           ...stripSeedContent(preview),

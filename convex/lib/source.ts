@@ -13,6 +13,11 @@ export function isGitHubSource(source: string): boolean {
   return parts.length === 2 && !parts[0].includes(".");
 }
 
+/** Same source? GitHub names ignore case, and skills.sh lowercases them. */
+export function isSameSource(a: string, b: string): boolean {
+  return a.toLowerCase() === b.toLowerCase();
+}
+
 /**
  * A row whose repo resolved to a different live name — a dead renamed alias.
  * `repoLiveName` is stamped by resolveRepoIdentities (duplicate detection); when
@@ -24,5 +29,7 @@ export function isDeadRenamedAlias(s: {
   repoLiveName?: string;
   source: string;
 }): boolean {
-  return s.repoLiveName !== undefined && s.repoLiveName !== s.source;
+  return (
+    s.repoLiveName !== undefined && !isSameSource(s.repoLiveName, s.source)
+  );
 }
