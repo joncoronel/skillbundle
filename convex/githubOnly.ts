@@ -207,7 +207,9 @@ async function resolveGitHubSkillMd(
   source: string,
   skillId: string,
   /** See `parseSkillInput`'s `path`. A hint to try before walking the tree. */
-  pathHint?: string,
+  pathHint: string | undefined,
+  /** Throws if this source may not be added. */
+  assertAllowed: (source: string) => Promise<void>,
 ): Promise<GitHubSkillResolution> {
   const [owner, repo] = source.split("/");
   const meta = await fetchRepoMetadata(owner, repo);
@@ -215,7 +217,7 @@ async function resolveGitHubSkillMd(
   // return null), so the caller's message for no_repo hedges accordingly.
   if (!meta) return { status: "no_repo" };
   // GitHub redirects an old name, so check the one it answered with too.
-  assertSourceNotBlocked(meta.fullName);
+  await assertAllowed(meta.fullName);
 
   const rawUrl = (branch: string, path: string) =>
     rawGitHubUrl(source, branch, path);
@@ -506,9 +508,20 @@ async function checkAliasSlug(
 async function previewGitHubCore(
   ctx: ActionCtx,
   input: string,
+  isPublicAdd: boolean,
 ): Promise<GitHubPreview> {
   const { source, skillId, path: pathHint } = parseAdminInput(input);
-  assertSourceNotBlocked(source);
+  const assertAllowed = async (name: string) => {
+    assertSourceNotBlocked(name);
+    // Held and rejected sources are refused for public adds only. An admin
+    // adding by hand has looked at it.
+    if (isPublicAdd) {
+      assertSourceAllowed(
+        await ctx.runQuery(internal.heldSources.getVerdict, { source: name }),
+      );
+    }
+  };
+  await assertAllowed(source);
 
   // Well-known sources have no repo to read a SKILL.md out of.
   if (!isGitHubSource(source)) return { status: "not_github" };
@@ -520,7 +533,7 @@ async function previewGitHubCore(
       skillId,
     }) as Promise<Precheck>,
     checkSkillsShListing(auth, source, skillId),
-    resolveGitHubSkillMd(source, skillId, pathHint),
+    resolveGitHubSkillMd(source, skillId, pathHint, assertAllowed),
   ]);
 
   const precheck = unwrap(precheckR);
@@ -693,11 +706,16 @@ async function addGitHubCore(
   ctx: ActionCtx,
   input: string,
   opts?: {
+    /** Set by the public flow only, and what marks the add as public. */
     addedBy?: Id<"users">;
     enforceGitHubQuotaFor?: { userId: Id<"users">; limit: number };
   },
 ): Promise<GitHubAddResult> {
-  const preview = await previewGitHubCore(ctx, input);
+  const preview = await previewGitHubCore(
+    ctx,
+    input,
+    opts?.addedBy !== undefined,
+  );
   if (preview.status !== "ok") return preview;
   // The preview owns the slug from here on, not the parse: when the SKILL.md's
   // frontmatter name disagrees with the folder the URL pointed at, it settles
@@ -797,7 +815,7 @@ export const previewGitHubSkill = action({
   returns: v.union(...previewTerminalArms, v.object(previewOkFields)),
   handler: async (ctx, { input }): Promise<GitHubPreviewWire> => {
     await assertAdmin(ctx);
-    const preview = await previewGitHubCore(ctx, input);
+    const preview = await previewGitHubCore(ctx, input, false);
     // Narrowed rather than stripped wholesale: only the `ok` arm carries a
     // body, and mapping over the whole union would collapse the discriminant.
     return preview.status === "ok" ? stripSeedContent(preview) : preview;
@@ -984,15 +1002,6 @@ type GitHubPreviewPublic =
       quota: GitHubAddQuotaStatus;
     });
 
-/** Public adds only: a held or rejected source can't come in this way either.
- *  An admin adding by hand has looked at it. */
-async function assertInputSourceAllowed(ctx: ActionCtx, input: string) {
-  const { source } = parseAdminInput(input);
-  assertSourceAllowed(
-    await ctx.runQuery(internal.heldSources.getVerdict, { source }),
-  );
-}
-
 /**
  * Public preview: resolves the repo AND returns the caller's GitHub-only-add
  * quota on the `ok` branch, so the flow can show "N of M used" and swap the
@@ -1014,8 +1023,7 @@ export const previewGitHubSkillPublic = action({
       capped: quota.limit !== null,
     });
     try {
-      await assertInputSourceAllowed(ctx, input);
-      const preview = await previewGitHubCore(ctx, input);
+      const preview = await previewGitHubCore(ctx, input, true);
       if (preview.status === "ok") {
         return {
           ...stripSeedContent(preview),
@@ -1052,7 +1060,6 @@ export const addSkillFromGitHubPublic = action({
       capped: quota.limit !== null,
     });
     try {
-      await assertInputSourceAllowed(ctx, input);
       return await addGitHubCore(ctx, input, {
         addedBy: quota.userId,
         // Only free users (finite limit) get the atomic gate; Pro is null.

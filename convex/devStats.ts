@@ -355,12 +355,12 @@ export const upsertStats = internalMutation({
 
 // Diagnostic (read-only): size the "dead but installable" population — non-
 // delisted rows that stay HEALTHY (repo still serves SKILL.md) yet haven't been
-// stamped lastSeenInApi in `days` days. A live off-board skill is re-stamped by
-// reconcile within ~23h, so anything healthy and unseen for several days is one
-// reconcile keeps failing to refresh = dropped from skills.sh but repo-alive.
+// stamped lastSeenInApi in `days` days. Reconcile re-stamps a live off-list skill
+// weekly (daily from 500 installs), so pass more than 7 days: 14 is what the daily
+// stat uses. Healthy and unseen for longer than that means reconcile keeps failing
+// to refresh it = dropped from skills.sh but repo-alive.
 // No external calls; the indexed range scans only the stale tail, not the catalog.
-// `healthyNonAlias` excludes dead renamed aliases (reconcile skips those too), so
-// it's the closest proxy to the head-of-line population in reconcile.ts.
+// `healthyNonAlias` excludes dead renamed aliases, which reconcile skips on purpose.
 // Cap the scan so this can't throw on the per-query read budget during the exact
 // incident it exists to diagnose — a mass off-board event is when the stale tail
 // is largest. `.take` instead of `.collect`; a hit cap reports `truncated: true`

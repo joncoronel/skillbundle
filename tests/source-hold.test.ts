@@ -7,13 +7,19 @@ import rateLimiterTest from "@convex-dev/rate-limiter/test";
 import { api, internal } from "../convex/_generated/api";
 import { LEADERBOARD_COUP_REPOS } from "../convex/lib/blockedRepos";
 import { HOLD_DAYS, HOLD_MIN_INSTALLS } from "../convex/lib/sourceHold";
-import { getSkillDetail } from "../convex/lib/skillsApi";
-import { resolveRepoIdentity } from "../convex/lib/github";
+import {
+  getSkillDetail,
+  SkillsApiNotFoundError,
+} from "../convex/lib/skillsApi";
+import { fetchRepoMetadata, resolveRepoIdentity } from "../convex/lib/github";
 import { makeTest } from "./_setup";
 
 vi.mock("../convex/lib/github", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../convex/lib/github")>()),
   resolveRepoIdentity: vi.fn(),
+  fetchRepoMetadata: vi.fn(),
+  fetchRepoTree: vi.fn(async () => null),
+  fetchRawText: vi.fn(async () => null),
 }));
 
 vi.mock("../convex/lib/skillsApi", async (importOriginal) => ({
@@ -266,6 +272,36 @@ test("a decision covers the source however it is capitalised", async () => {
   ).rejects.toThrow(/won't be listed/);
   await sync(t, [["Stranger/Skills", "a", 9000]]);
   expect(await listed(t)).toEqual(["known/skills/a"]);
+});
+
+test("an old name that GitHub redirects to a held or rejected source is refused", async () => {
+  const t = await established();
+  await sync(t, [[NEW, "a", 9000]]);
+  const user = await publicAdder(t, 0);
+  vi.mocked(getSkillDetail).mockRejectedValue(
+    new SkillsApiNotFoundError("404"),
+  );
+  vi.mocked(fetchRepoMetadata).mockResolvedValue({
+    fullName: "Stranger/Skills",
+    defaultBranch: "main",
+    description: null,
+    topics: [],
+    private: false,
+  });
+  const input = "old-name/skills/a";
+  const add = () =>
+    user.action(api.githubOnly.addSkillFromGitHubPublic, { input });
+  await expect(add()).rejects.toThrow(/reviewing it/);
+  await decide(t, NEW, "rejected");
+  await expect(add()).rejects.toThrow(/won't be listed/);
+  await expect(
+    user.action(api.githubOnly.previewGitHubSkillPublic, { input }),
+  ).rejects.toThrow(/won't be listed/);
+
+  // An admin gets past the hold, as far as the (mocked, unreadable) file list.
+  expect(
+    await asAdmin(t).action(api.githubOnly.previewGitHubSkill, { input }),
+  ).toEqual({ status: "tree_unavailable" });
 });
 
 /** NEW turns out to be repo 7, which we have as `oldName`. */

@@ -102,7 +102,8 @@ export const listUnseenSummaries = internalQuery({
   handler: async (ctx, { cursor, cutoff }) => {
     // Indexed range: only non-delisted rows last seen before the cutoff (caller
     // pins it so the boundary is identical across pages). Same shape as
-    // listStaleSummaries, just a 23h cutoff instead of 30 days.
+    // listStaleSummaries, just a 23h cutoff instead of 30 days. The caller drops the
+    // rows that are only due weekly.
     const result = await ctx.db
       .query("skillSummaries")
       .withIndex("by_isDelisted_lastSeenInApi", (q) =>
@@ -272,7 +273,7 @@ export const reconcileUnseenSkills = internalAction({
       );
     }
     console.log(
-      `reconcileUnseenSkills: refreshed ${refreshed} of ${attempted} due, gone ${gone}, skipped ${skipped} (broke, renamed or github-only)`,
+      `reconcileUnseenSkills: refreshed ${refreshed} of ${attempted} due, gone ${gone}, skipped ${skipped} (not due yet, broke, renamed or github-only)`,
     );
     if (gone >= RECONCILE_GONE_WARN) {
       console.warn(
