@@ -69,8 +69,8 @@ skills.sh API with its small Vercel token relay, Turnstile, and the page cache.
   bytes read. D1 bills by row, so its fields go back on `skills`. The SKILL.md text
   goes in its own table, `skill_content`, so listing queries don't carry it.
 - **Whole-number ids,** with a unique index on `(source, skill_id)`.
-- **Install history:** `installs(skill_id, day, count)`, keyed on the first two, with
-  no separate id. Rows older than 180 days are pruned, as now, except each skill's
+- **Install history:** `install_history(skill, day, installs)`, keyed on the first two,
+  with no separate id. Rows older than 180 days are pruned, as now, except each skill's
   latest one, or a skill that never changes would lose its history.
 - **`needs*` flags become partial indexes,** which hold only the rows that need work.
 - **No code generator or ORM.** Plain SQL in small typed functions, and numbered
@@ -78,13 +78,13 @@ skills.sh API with its small Vercel token relay, Turnstile, and the page cache.
 
 Limits that shape the code:
 
-| D1 limit                        | What it means here                                                           |
-| ------------------------------- | ---------------------------------------------------------------------------- |
-| 10 GB per database, fixed       | Fine. Expected size is 1.5 to 2 GB, with raw files in R2                     |
-| 100 values per query            | Pass a batch as one JSON value and unpack it with `json_each`                |
-| 2 MB per row or value           | Same size check on SKILL.md files as today                                   |
-| One query at a time             | Batches of about 500 rows with a pause, so the sync can't hold up page loads |
-| No transaction around API calls | Fetch first, then write everything for a batch in one `db.batch()`           |
+| D1 limit                        | What it means here                                                            |
+| ------------------------------- | ----------------------------------------------------------------------------- |
+| 10 GB per database, fixed       | Fine. Expected size is 1.5 to 2 GB, with raw files in R2                      |
+| 100 values per query            | Pass a batch as one JSON value and unpack it with `json_each`                 |
+| 2 MB per row or value           | Same size check on SKILL.md files as today                                    |
+| One query at a time             | Batches of 500 rows. Step 1 showed page loads don't need a pause between them |
+| No transaction around API calls | Fetch first, then write everything for a batch in one `db.batch()`            |
 
 ### The files (R2)
 

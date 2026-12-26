@@ -27,7 +27,7 @@ const sync = (rows: Row[], options: Partial<UpsertOptions> = {}) =>
       isDuplicate: false,
       rank: i + 1,
     })),
-    { origin: "all-time", now, ...options },
+    { feed: "all-time", now, ...options },
   );
 
 const all = async <T>(sql: string) =>
@@ -55,6 +55,25 @@ const purges = async () =>
     (r) => r.tag,
   );
 const run = (sql: string) => env.DB.prepare(sql).run();
+
+/**
+ * The database, with `meanwhile` run right before the first batch that writes:
+ * what another job or an admin does between a page's reads and its writes.
+ */
+function afterFirstRead(
+  meanwhile: () => Promise<unknown>,
+  skipReadsOf?: string,
+): D1Database {
+  let batches = 0;
+  return {
+    prepare: (sql: string) => env.DB.prepare(sql),
+    batch: async (statements: D1PreparedStatement[]) => {
+      // The hold check reads in a batch of its own, before the writes.
+      if (batches++ === (skipReadsOf ? 1 : 0)) await meanwhile();
+      return env.DB.batch(statements);
+    },
+  } as unknown as D1Database;
+}
 
 /** A catalog that has been running long enough for "new" to mean something. */
 async function established() {
@@ -111,7 +130,7 @@ describe("daily counts", () => {
 
   test("the curated feed never overwrites a count or records history", async () => {
     await established();
-    const curated = { origin: "curated", ownsInstalls: false } as const;
+    const curated = { feed: "curated" } as const;
     await sync(
       [
         [KNOWN, "a", 1],
@@ -128,6 +147,26 @@ describe("daily counts", () => {
     expect(await history()).toHaveLength(2);
   });
 
+  test("the curated feed doesn't undo a count written while it was working", async () => {
+    await established();
+    // The daily sync commits between the curated page's read and its write.
+    const db = afterFirstRead(() => sync([[KNOWN, "a", 7000]]));
+    await upsertSkills(
+      db,
+      [
+        {
+          source: KNOWN,
+          skillId: "a",
+          name: "renamed",
+          installs: 1,
+          isDuplicate: false,
+        },
+      ],
+      { feed: "curated", now },
+    );
+    expect(await skill("a")).toMatchObject({ name: "renamed", installs: 7000 });
+  });
+
   test("a feed without ranks leaves the rank alone", async () => {
     await established();
     await upsertSkills(
@@ -141,7 +180,7 @@ describe("daily counts", () => {
           isDuplicate: false,
         },
       ],
-      { origin: "manual", now },
+      { feed: "manual", now },
     );
     expect(await skill("a")).toMatchObject({ install_rank: 1 });
   });
@@ -198,7 +237,7 @@ describe("what a row is queued for", () => {
 
   test("a GitHub-only skill becomes an ordinary one when skills.sh lists it", async () => {
     await established();
-    await sync([[KNOWN, "mine", 0]], { origin: "github", isGitHubOnly: true });
+    await sync([[KNOWN, "mine", 0]], { feed: "github" });
     await run("DELETE FROM pending_purges");
     expect(await skill("mine")).toMatchObject({ is_github_only: 1 });
     await sync([[KNOWN, "mine", 0]]);
@@ -268,7 +307,7 @@ describe("the new-source hold", () => {
       [NEW, "a", HOLD_MIN_INSTALLS - 1],
       [KNOWN, "b", 90_000],
     ]);
-    await sync([["official/skills", "a", 90_000]], { origin: "curated" });
+    await sync([["official/skills", "a", 90_000]], { feed: "curated" });
     expect(await listed()).toEqual([
       `${KNOWN}/a`,
       `${KNOWN}/b`,
@@ -312,9 +351,32 @@ describe("the new-source hold", () => {
     expect(await listed()).toEqual(["good/skills/a", `${KNOWN}/a`]);
   });
 
+  test("a source rejected while its hold is running out stays out", async () => {
+    await established();
+    await sync([[NEW, "a", 9000]]);
+    later(HOLD_DAYS);
+    // The admin's click lands after the page has read the expired hold.
+    const db = afterFirstRead(() => decide(NEW, "rejected"), "held_sources");
+    await upsertSkills(
+      db,
+      [
+        {
+          source: NEW,
+          skillId: "a",
+          name: "a",
+          installs: 9000,
+          isDuplicate: false,
+        },
+      ],
+      { feed: "all-time", now },
+    );
+    expect(await listed()).toEqual([`${KNOWN}/a`]);
+    expect(await holds()).toEqual([[NEW, "rejected"]]);
+  });
+
   test("a small public add doesn't carry its source past the hold", async () => {
     await established();
-    await sync([[NEW, "small", 3]], { origin: "manual" });
+    await sync([[NEW, "small", 3]], { feed: "manual" });
     await run("UPDATE skills SET is_public_add = 1 WHERE skill_id = 'small'");
     await sync([[NEW, "big", 9000]]);
     expect(await listed()).not.toContain(`${NEW}/big`);

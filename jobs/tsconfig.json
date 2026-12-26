@@ -6,8 +6,7 @@
     "target": "ES2022",
     "lib": ["ES2022"],
     "types": ["@cloudflare/workers-types", "@cloudflare/vitest-plugin/types"],
-    "incremental": false,
-    "paths": { "@/*": ["../src/*"], "@convex/*": ["../convex/*"] }
+    "incremental": false
   },
   "include": ["src", "tests", "*.ts", "*.mts"],
   "exclude": []

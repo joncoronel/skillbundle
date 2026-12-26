@@ -21,9 +21,7 @@ export async function holdNewSources(
   now: number,
 ): Promise<{ allowed: FeedSkill[]; writes: D1PreparedStatement[] }> {
   const sources = JSON.stringify([...new Set(skills.map((s) => s.source))]);
-  const [holdRows, knownRows, oldest] = await db.batch<
-    Hold & { created_at: number }
-  >([
+  const [holdRows, knownRows, oldest] = await db.batch([
     db
       .prepare(
         `SELECT source, status, held_at FROM held_sources
@@ -43,10 +41,12 @@ export async function holdNewSources(
   ]);
 
   const holds = new Map<string, Hold>(
-    holdRows.results.map((h) => [h.source, h]),
+    (holdRows.results as Hold[]).map((h) => [h.source, h]),
   );
-  const known = new Set(knownRows.results.map((r) => r.source));
-  const firstRow = oldest.results[0];
+  const known = new Set(
+    (knownRows.results as { source: string }[]).map((r) => r.source),
+  );
+  const [firstRow] = oldest.results as { created_at: number }[];
   // While a catalog is being filled for the first time every source is new.
   const filling = !firstRow || now - firstRow.created_at < DAY_MS;
 
@@ -62,7 +62,7 @@ export async function holdNewSources(
           db
             .prepare(
               `UPDATE held_sources SET status = 'approved', decided_at = ?2
-               WHERE source = ?1`,
+               WHERE source = ?1 AND status = 'held'`,
             )
             .bind(source, now),
         );
@@ -85,7 +85,8 @@ export async function holdNewSources(
       db
         .prepare(
           `INSERT INTO held_sources (source, status, held_at, skill_id, installs)
-           VALUES (?1, 'held', ?2, ?3, ?4)`,
+           VALUES (?1, 'held', ?2, ?3, ?4)
+           ON CONFLICT (source) DO NOTHING`,
         )
         .bind(source, now, skill.skillId, skill.installs),
     );

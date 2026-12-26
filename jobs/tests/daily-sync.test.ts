@@ -81,6 +81,19 @@ test("a rate limit waits, then asks for the same page", async () => {
   expect(asked.slice(0, 6)).toEqual([0, 1, 2, 3, 3, 4]);
 });
 
+test("a rate limit that never lifts ends the walk instead of running for days", async () => {
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  const asked = skillsSh((page) =>
+    page === 2
+      ? new Response(null, { status: 429, headers: { "Retry-After": "3600" } })
+      : null,
+  );
+  expect(await runSync()).toMatchObject({ synced: 2, complete: false });
+  // Three hours of waiting, then one last try.
+  expect(asked.filter((p) => p === 2)).toHaveLength(4);
+  expect(String(error.mock.calls[0]?.[0])).toContain("GAVE UP at page 2");
+});
+
 test("a page that never works ends the walk and says so", async () => {
   const error = vi.spyOn(console, "error").mockImplementation(() => {});
   const asked = skillsSh((page) =>

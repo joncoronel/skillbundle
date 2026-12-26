@@ -16,20 +16,25 @@ export type FeedSkill = {
   rank?: number;
 };
 
+/** What each feed may do. One entry per feed, so the rules can't be mixed up. */
+const FEEDS = {
+  /** The daily leaderboard. The only one that holds back new sources: curated
+   *  ones are skills.sh's own picks, and an admin adding by hand has looked. */
+  "all-time": { ownsInstalls: true, holdsNewSources: true },
+  /** Its counts are unreliable. */
+  curated: { ownsInstalls: false, holdsNewSources: false },
+  manual: { ownsInstalls: true, holdsNewSources: false },
+  /** Added from a repo that skills.sh doesn't list, so there is no count. Any
+   *  other feed reporting the skill makes it an ordinary one. */
+  github: { ownsInstalls: false, holdsNewSources: false },
+} as const;
+
 export type UpsertOptions = {
-  /** Saved on new rows only, as where the skill first came from. */
-  origin: "all-time" | "curated" | "manual" | "github";
-  /**
-   * False for the curated feed, whose counts are unreliable: they seed a new row
-   * but never overwrite one, and never enter the install history.
-   */
-  ownsInstalls?: boolean;
+  /** Saved on new rows as where the skill first came from. */
+  feed: keyof typeof FEEDS;
   /** The day the counts belong to, fixed by the caller so that a sync running
    *  past midnight files everything under the day it started. */
   day?: string;
-  /** Only the "add from GitHub" path. Any skills.sh feed reporting the skill
-   *  clears the mark: it is an ordinary skill from then on. */
-  isGitHubOnly?: boolean;
   now?: number;
 };
 
@@ -45,6 +50,27 @@ type ExistingRow = {
   has_history: number;
 };
 
+// The rows passed to SQL as JSON. Flags are 0 or 1, as SQLite stores them.
+type SeenRow = { id: number; rank: number | null };
+type ChangedRow = SeenRow & {
+  name: string;
+  installs: number | null;
+  isDuplicate: number;
+  isGitHubOnly: number;
+  retryDiscovery: number;
+};
+type RelistedRow = { id: number; isGitHub: number };
+type CountRow = { id: number; installs: number };
+type NewRow = {
+  source: string;
+  skillId: string;
+  name: string;
+  installs: number;
+  rank: number | null;
+  isDuplicate: number;
+  isGitHub: number;
+};
+
 /**
  * Writes one page of a feed. The port of Convex's `upsertSkillsBatch`.
  *
@@ -56,24 +82,21 @@ type ExistingRow = {
  * the last-seen time. SQLite rewrites an index entry whenever an indexed column
  * is in the UPDATE, even with the same value, and D1 bills it.
  *
- * Lists go in as one JSON value each, because a query takes at most 100.
+ * Lists go in as one JSON value each, because a query takes at most 100. The SQL
+ * reads them by the names in the row types below.
  */
 export async function upsertSkills(
   db: D1Database,
-  feed: FeedSkill[],
-  {
-    origin,
-    ownsInstalls = true,
-    now = Date.now(),
-    day = appDay(now),
-    isGitHubOnly = false,
-  }: UpsertOptions,
+  reported: FeedSkill[],
+  { feed, now = Date.now(), day = appDay(now) }: UpsertOptions,
 ): Promise<{ pagesQueued: number; rowsWritten: number }> {
   // The feed can repeat a skill when its order shifts between pages. A blocked
   // source is dropped before anything else, or a feed that still lists it would
   // bring a delisted row back.
+  const { ownsInstalls, holdsNewSources } = FEEDS[feed];
+  const isGitHubOnly = feed === "github";
   const skills = new Map(
-    feed
+    reported
       .filter((s) => !isBlockedSource(s.source))
       .map((s) => [key(s.source, s.skillId), s]),
   );
@@ -87,20 +110,26 @@ export async function upsertSkills(
                 AS has_history
        FROM json_each(?1) j
        CROSS JOIN skills s
-         ON s.source = j.value ->> 0 AND s.skill_id = j.value ->> 1`,
+         ON s.source = j.value ->> 'source'
+         AND s.skill_id = j.value ->> 'skillId'`,
     )
     .bind(
-      JSON.stringify([...skills.values()].map((s) => [s.source, s.skillId])),
+      JSON.stringify(
+        [...skills.values()].map(({ source, skillId }) => ({
+          source,
+          skillId,
+        })),
+      ),
     )
     .all<ExistingRow>();
   const existing = new Map(rows.map((r) => [key(r.source, r.skill_id), r]));
 
-  const unchanged: unknown[] = [];
-  const changed: unknown[] = [];
-  const newCounts: unknown[] = [];
-  const relisted: unknown[] = [];
-  const crossedFloor: number[] = [];
-  const pages: string[] = [];
+  const unchanged: SeenRow[] = [];
+  const changed: ChangedRow[] = [];
+  const newCounts: CountRow[] = [];
+  const relisted: RelistedRow[] = [];
+  const crossedFloor: { id: number }[] = [];
+  const pages: { tag: string }[] = [];
   const unknown: FeedSkill[] = [];
 
   for (const [k, skill] of skills) {
@@ -120,10 +149,10 @@ export async function upsertSkills(
     // The skill page shows these three. Not the count: the page loads that
     // separately, and clearing on it would rebuild every page every day.
     if (nameChanged || adopted || wasDelisted) {
-      pages.push(skillPageTag(skill.source, skill.skillId));
+      pages.push({ tag: skillPageTag(skill.source, skill.skillId) });
     }
     if (ownsInstalls && (installsChanged || !row.has_history)) {
-      newCounts.push([row.id, skill.installs]);
+      newCounts.push({ id: row.id, installs: skill.installs });
     }
     if (
       !wasDelisted &&
@@ -132,19 +161,23 @@ export async function upsertSkills(
       !markChanged &&
       (row.is_duplicate === 1) === skill.isDuplicate
     ) {
-      unchanged.push([row.id, rank]);
+      unchanged.push({ id: row.id, rank });
       continue;
     }
-    changed.push([
-      row.id,
+    changed.push({
+      id: row.id,
       rank,
-      skill.name,
-      ownsInstalls ? skill.installs : row.installs,
-      Number(skill.isDuplicate),
-      Number(isGitHubOnly),
-      Number(installsChanged),
-    ]);
-    if (wasDelisted) relisted.push([row.id, Number(isGitHub)]);
+      name: skill.name,
+      // Null keeps whatever is stored when this commits. `row` was read earlier,
+      // so writing its count back could undo another job's.
+      installs: ownsInstalls ? skill.installs : null,
+      isDuplicate: Number(skill.isDuplicate),
+      isGitHubOnly: Number(isGitHubOnly),
+      retryDiscovery: Number(installsChanged),
+    });
+    if (wasDelisted) {
+      relisted.push({ id: row.id, isGitHub: Number(isGitHub) });
+    }
     // Nothing else flags a skill whose file didn't change, and the workers
     // cleared its flags while it was under the floor (convex/lib/aiFloor.ts).
     if (
@@ -152,41 +185,44 @@ export async function upsertSkills(
       row.installs < AI_MIN_INSTALLS &&
       skill.installs >= AI_MIN_INSTALLS
     ) {
-      crossedFloor.push(row.id);
+      crossedFloor.push({ id: row.id });
     }
   }
 
-  // Only for the leaderboard. Curated sources are skills.sh's own picks, and an
-  // admin adding by hand has looked at the source.
   const { allowed, writes: holdWrites } =
-    origin === "all-time" && unknown.length > 0
+    holdsNewSources && unknown.length > 0
       ? await holdNewSources(db, unknown, now)
       : { allowed: unknown, writes: [] };
   for (const skill of allowed) {
     // A visit before the row existed cached a 404.
-    pages.push(skillPageTag(skill.source, skill.skillId));
+    pages.push({ tag: skillPageTag(skill.source, skill.skillId) });
   }
 
-  const write = (sql: string, list: unknown[], ...values: unknown[]) =>
-    list.length > 0
-      ? [db.prepare(sql).bind(JSON.stringify(list), ...values)]
+  const write = <Row extends object>(
+    sql: string,
+    rows: Row[],
+    ...values: unknown[]
+  ) =>
+    rows.length > 0
+      ? [db.prepare(sql).bind(JSON.stringify(rows), ...values)]
       : [];
-  const inserted = allowed.map((s) => [
-    s.source,
-    s.skillId,
-    s.name,
-    s.installs,
-    s.rank ?? null,
-    Number(s.isDuplicate),
-    Number(isGitHubSource(s.source)),
-  ]);
+  const inserted: NewRow[] = allowed.map((s) => ({
+    source: s.source,
+    skillId: s.skillId,
+    name: s.name,
+    installs: s.installs,
+    rank: s.rank ?? null,
+    isDuplicate: Number(s.isDuplicate),
+    isGitHub: Number(isGitHubSource(s.source)),
+  }));
 
   const statements = [
     ...holdWrites,
     ...write(
       `UPDATE skills
-       SET last_seen_at = ?2, install_rank = coalesce(j.value ->> 1, install_rank)
-       FROM json_each(?1) j WHERE skills.id = j.value ->> 0`,
+       SET last_seen_at = ?2,
+           install_rank = coalesce(j.value ->> 'rank', install_rank)
+       FROM json_each(?1) j WHERE skills.id = j.value ->> 'id'`,
       unchanged,
       now,
     ),
@@ -194,12 +230,15 @@ export async function upsertSkills(
     // looking for gets another try.
     ...write(
       `UPDATE skills
-       SET last_seen_at = ?2, install_rank = coalesce(j.value ->> 1, install_rank),
-           name = j.value ->> 2, installs = j.value ->> 3,
-           is_duplicate = j.value ->> 4, is_github_only = j.value ->> 5,
-           discovery_fail_count =
-             CASE j.value ->> 6 WHEN 1 THEN 0 ELSE discovery_fail_count END
-       FROM json_each(?1) j WHERE skills.id = j.value ->> 0`,
+       SET last_seen_at = ?2,
+           install_rank = coalesce(j.value ->> 'rank', install_rank),
+           name = j.value ->> 'name',
+           installs = coalesce(j.value ->> 'installs', installs),
+           is_duplicate = j.value ->> 'isDuplicate',
+           is_github_only = j.value ->> 'isGitHubOnly',
+           discovery_fail_count = CASE j.value ->> 'retryDiscovery'
+             WHEN 1 THEN 0 ELSE discovery_fail_count END
+       FROM json_each(?1) j WHERE skills.id = j.value ->> 'id'`,
       changed,
       now,
     ),
@@ -209,36 +248,44 @@ export async function upsertSkills(
       `UPDATE skills
        SET is_delisted = 0, has_embedding = 0,
            needs_embedding = 1, needs_tagging = 1, needs_audit = 1,
-           needs_discovery = j.value ->> 1,
-           needs_content_fetch = 1 - (j.value ->> 1),
-           needs_repo_resolution = j.value ->> 1
-       FROM json_each(?1) j WHERE skills.id = j.value ->> 0`,
+           needs_discovery = j.value ->> 'isGitHub',
+           needs_content_fetch = 1 - (j.value ->> 'isGitHub'),
+           needs_repo_resolution = j.value ->> 'isGitHub'
+       FROM json_each(?1) j WHERE skills.id = j.value ->> 'id'`,
       relisted,
     ),
     ...write(
       `UPDATE skills SET needs_embedding = 1, needs_tagging = 1
-       WHERE id IN (SELECT value FROM json_each(?1))`,
+       WHERE id IN (SELECT value ->> 'id' FROM json_each(?1))`,
       crossedFloor,
     ),
+    // The hold is checked again here, because an admin can reject a source after
+    // `holdNewSources` read it.
     ...write(
       `INSERT INTO skills (
          source, skill_id, name, installs, install_rank, is_duplicate,
          needs_discovery, needs_content_fetch, needs_repo_resolution,
          needs_embedding, needs_tagging, needs_audit,
          origin, is_github_only, created_at, last_seen_at)
-       SELECT value ->> 0, value ->> 1, value ->> 2, value ->> 3, value ->> 4,
-              value ->> 5, value ->> 6, 1 - (value ->> 6), value ->> 6,
-              1, 1, 1, ?2, ?3, ?4, ?4
-       FROM json_each(?1)`,
+       SELECT value ->> 'source', value ->> 'skillId', value ->> 'name',
+              value ->> 'installs', value ->> 'rank', value ->> 'isDuplicate',
+              value ->> 'isGitHub', 1 - (value ->> 'isGitHub'),
+              value ->> 'isGitHub', 1, 1, 1, ?2, ?3, ?4, ?4
+       FROM json_each(?1)
+       WHERE ?5 = 0 OR NOT EXISTS (
+         SELECT 1 FROM held_sources h
+         WHERE h.source = lower(value ->> 'source') AND h.status <> 'approved')`,
       inserted,
-      origin,
+      feed,
       Number(isGitHubOnly),
       now,
+      Number(holdsNewSources),
     ),
     // `WHERE true` is SQLite's way to tell ON CONFLICT from a join.
     ...write(
       `INSERT INTO install_history (skill, day, installs)
-       SELECT value ->> 0, ?2, value ->> 1 FROM json_each(?1) WHERE true
+       SELECT value ->> 'id', ?2, value ->> 'installs'
+       FROM json_each(?1) WHERE true
        ON CONFLICT (skill, day) DO UPDATE SET installs = excluded.installs`,
       newCounts,
       day,
@@ -248,13 +295,14 @@ export async function upsertSkills(
        SELECT s.id, ?2, s.installs
        FROM json_each(?1) j
        CROSS JOIN skills s
-         ON s.source = j.value ->> 0 AND s.skill_id = j.value ->> 1`,
+         ON s.source = j.value ->> 'source'
+         AND s.skill_id = j.value ->> 'skillId'`,
       ownsInstalls ? inserted : [],
       day,
     ),
     ...write(
       `INSERT INTO pending_purges (tag, queued_at)
-       SELECT value, ?2 FROM json_each(?1) WHERE true
+       SELECT value ->> 'tag', ?2 FROM json_each(?1) WHERE true
        ON CONFLICT (tag) DO UPDATE SET queued_at = excluded.queued_at`,
       pages,
       now,

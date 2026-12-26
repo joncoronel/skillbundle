@@ -520,6 +520,8 @@ async function recordDailySnapshot(
   }
 }
 
+// Copied in jobs/src/upsert-skills.ts for the move off Convex (plan 012). Until
+// the switch, a change to the rules here has to be made there too.
 export const upsertSkillsBatch = internalMutation({
   args: {
     skills: v.array(

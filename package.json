@@ -7,6 +7,8 @@
     "dev": "vite dev",
     "build:staging": "vite build --mode staging",
     "build:production": "vite build --mode production",
+    "build:jobs:staging": "vite build jobs --mode staging",
+    "build:jobs:production": "vite build jobs --mode production",
     "preview": "vite preview",
     "deploy:staging": "vite build --mode staging && node --env-file-if-exists=.env.local --env-file-if-exists=.env.staging.local scripts/keep-previous-assets.mjs && cf deploy --prebuilt --mode staging",
     "deploy:production": "vite build --mode production && node --env-file=.env.production.local scripts/keep-previous-assets.mjs && cf deploy --prebuilt --mode production",

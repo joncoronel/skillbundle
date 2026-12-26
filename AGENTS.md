@@ -51,8 +51,8 @@ message if a public value the code uses is missing, if `.env.local` holds a
 **Docs-, test- and tooling-only pushes do not deploy.** Workers Builds' build
 watch paths (Cloudflare dashboard → the production Worker → Settings → Build)
 skip a push when every changed file is `*.md`, or is under `tests/`, `e2e/`,
-`plans/`, `reviews/`, `.github/` or `skills-token-relay/` (which deploys to
-Vercel by hand). If the app ever reads a `.md` file or
+`plans/`, `reviews/`, `.github/`, `jobs/` or `skills-token-relay/` (the last two
+deploy by hand). If the app ever reads a `.md` file or
 imports from one of those folders, narrow those paths first, or the change
 will never ship. `convex/` changes still build (but Convex itself deploys by
 hand).

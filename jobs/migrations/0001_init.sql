@@ -148,10 +148,7 @@ CREATE TABLE skill_audits (
   skill INTEGER PRIMARY KEY REFERENCES skills (id) ON DELETE CASCADE,
   -- JSON list of each provider's verdict.
   audits TEXT NOT NULL,
-  worst_status TEXT NOT NULL,
-  worst_risk_level TEXT,
-  fetched_at INTEGER NOT NULL,
-  -- The verdict before the current one. Not shown yet, but it can't be
+  -- The verdict before the current one, which is on `skills`. Not shown yet, but it can't be
   -- recovered later.
   previous_worst_status TEXT,
   previous_worst_risk_level TEXT,

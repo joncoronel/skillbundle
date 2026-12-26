@@ -14,6 +14,12 @@ import {
 import type { Env } from "./env";
 import { upsertSkills } from "./upsert-skills";
 
+/** The longest one walk waits on rate limits in total. A walk that outlives its
+ *  day would file late counts under the wrong one. */
+const MAX_WAIT_SECONDS = 3 * 60 * 60;
+/** skills.sh can answer "retry after 0". */
+const MIN_WAIT_SECONDS = 10;
+
 /** The most skills.sh returns in one page. */
 export const PAGE_SIZE = 500;
 
@@ -21,7 +27,7 @@ export type SyncResult = {
   synced: number;
   pagesQueued: number;
   rowsWritten: number;
-  /** False when a page kept failing and the rest of the list was skipped. */
+  /** False when the walk gave up and the rest of the list was skipped. */
   complete: boolean;
 };
 
@@ -53,6 +59,14 @@ export class DailySync extends WorkflowEntrypoint<Env> {
 
     let page = 0;
     let waits = 0;
+    let waited = 0;
+    const gaveUp = (why: unknown) => {
+      console.error(
+        `Daily sync GAVE UP at page ${page}. Skills from rank ${page * PAGE_SIZE + 1} on were not updated today.`,
+        why,
+      );
+      return { ...total, complete: false };
+    };
     for (;;) {
       let result: PageResult;
       try {
@@ -65,16 +79,15 @@ export class DailySync extends WorkflowEntrypoint<Env> {
           () => syncPage(this.env, page, day),
         );
       } catch (e) {
-        console.error(
-          `Daily sync GAVE UP at page ${page}. Skills from rank ${page * PAGE_SIZE + 1} on were not updated today.`,
-          e,
-        );
-        return { ...total, complete: false };
+        return gaveUp(e);
       }
 
       if ("waitSeconds" in result) {
+        const seconds = Math.max(result.waitSeconds, MIN_WAIT_SECONDS);
+        waited += seconds;
+        if (waited > MAX_WAIT_SECONDS) return gaveUp("Rate limited too long");
         waits++;
-        await step.sleep(`rate limit ${waits}`, result.waitSeconds * 1000);
+        await step.sleep(`rate limit ${waits}`, seconds * 1000);
         continue;
       }
       total.synced += result.count;
@@ -126,7 +139,7 @@ async function syncPage(
       isDuplicate: s.isDuplicate ?? false,
       rank: page * PAGE_SIZE + i + 1,
     })),
-    { origin: "all-time", day },
+    { feed: "all-time", day },
   );
   return {
     count: response.data.length,

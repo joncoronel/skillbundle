@@ -44,6 +44,9 @@ export function findHold(ctx: QueryCtx, source: string) {
  * May this not-yet-listed skill in? Records a new hold as a side effect.
  * Call it only for a skill with no row, on paths where skills.sh (not an admin)
  * is vouching for the source.
+ *
+ * Copied in jobs/src/source-hold.ts for the move off Convex (plan 012). Until the
+ * switch, a change to the rules here has to be made there too.
  */
 export async function holdNewSource(
   ctx: MutationCtx,
