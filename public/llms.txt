@@ -27,9 +27,9 @@ Each skill page carries the rendered SKILL.md, install count and rank, install h
 - Security verdicts are automated and advisory. They are not a professional audit, and a skill showing no problems may still be harmful.
 - Change history is best effort. Not every change is guaranteed to be detected.
 
-## Full index
+## Sitemap
 
-- [Sitemap](https://skillbundle.dev/sitemap.xml): every publisher, repository, and skill page.
+- [Sitemap](https://skillbundle.dev/sitemap.xml): the main pages and the most installed skills, with their publishers and repositories. Smaller skills have pages too, but are not listed there.
 
 ## Policies
 

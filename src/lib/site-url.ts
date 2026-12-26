@@ -28,7 +28,7 @@ export const SITE_URL = import.meta.env.VITE_SITE_URL.replace(/\/+$/, "");
  * A last check at runtime, on top of the build's own (vite.config.mts): a
  * wrong origin has no symptom anyone would notice. Every page renders
  * normally, and the damage is confined to files nobody opens: a robots.txt
- * advertising a sitemap on the wrong host, and ~18.7k `<loc>` entries pointing
+ * advertising a sitemap on the wrong host, and thousands of `<loc>` entries pointing
  * at one. Skipped under `vite dev`, which is http by design
  * (src/lib/deployment-env.ts).
  */

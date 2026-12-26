@@ -14,8 +14,8 @@ import {
 } from "@/lib/sitemap-entries";
 
 /**
- * The catalog sitemap: every indexable skill page plus the directory pages
- * above them. `src/server/robots.ts` advertises it.
+ * The catalog sitemap: the skills with SITEMAP_MIN_INSTALLS or more, plus the
+ * directory pages above them. `src/server/robots.ts` advertises it.
  *
  * ── Why this exists: traffic, not the bill ────────────────────────────────
  *
@@ -45,7 +45,7 @@ import {
  * One interaction with src/server/robots.ts, worth knowing before anyone reads a slow
  * Bing crawl as a fault: the wildcard rule there carries `crawlDelay: 10`.
  * Googlebot ignores it (it uses its own Search Console budget), but Bing
- * honours it, and ~18.7k URLs at 10s/request is >50h for one compliant pass.
+ * honours it, and ~6,500 URLs at 10s/request is ~18h for one compliant pass.
  * Fine for a continuous process; surprising if you expect a sitemap to be
  * consumed in one sitting.
  *
@@ -96,8 +96,8 @@ import {
  * thing a sitemap can afford. The response is fresh for a day, then served
  * stale for up to a week while the Worker regenerates it in the background
  * (`listingCacheHeaders`, src/server/cache-headers.ts). A URL up to a day late
- * to appear (or to leave) costs nothing against a crawler that needs >50h for
- * one compliant pass of this file — see the robots.txt note above. The weekly
+ * to appear (or to leave) costs next to nothing: a new page waits a day to be
+ * submitted, and a removed one answers 404. The weekly
  * `isDuplicate` flip, never covered by a publisher anyway, falls under the
  * same rule.
  *
@@ -137,7 +137,8 @@ import {
  * live on SITEMAP_FILES in src/lib/sitemap-entries.ts. Each file walks only its
  * own range, so a day's revalidations still cost one catalog walk in total. At
  * ~1.3 KB per summary row that walk is now ~135 MB of Convex reads, not the ~21
- * MB above.
+ * MB above. Raising the installs floor (Dec 26 2026, ~6,500 URLs listed) didn't
+ * change that: the query filters after it reads.
  */
 
 // 1000 rows/page holds the walk to ~16 round trips at today's catalog size.

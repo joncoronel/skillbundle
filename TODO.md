@@ -370,9 +370,10 @@ browser, per-skill tags, a publish queue, and a sitemap split). Measured Dec 7
 Options, roughly by impact:
 
 1. ~~**Sitemap floor.**~~ **Done Dec 7 2026, not yet deployed.** The sitemap is
-   split into files, with an index at `/sitemap.xml`. It lists only 500+ install
-   and curated skills (`SITEMAP_MIN_INSTALLS`) until plan 010 lands. Nothing is
-   noindexed. See plan 010 Part D.
+   split into files, with an index at `/sitemap.xml`. It listed only 500+ install
+   and curated skills at first. Since Dec 26 2026 it lists only 5,000+ install
+   skills, curated or not (`SITEMAP_MIN_INSTALLS`). Nothing is noindexed. See
+   plan 010 Part D.
 2. ~~**Per-skill cache tags.**~~ **Built Dec 7 2026, not yet deployed** (plan
    010 Parts A and B). Install counts load live in the browser, so the daily
    sync no longer rebuilds skill pages at all.

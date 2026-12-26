@@ -252,21 +252,23 @@ function lastChangedAt(row: SitemapSkillRow): number | undefined {
 export const SITEMAP_SOURCE_SPLITS = ["b", "e", "j", "n", "s"] as const;
 
 /**
- * Skills under this many installs are left out of the sitemap for now.
- * Curated (official) skills are always listed. Their pages stay live, linked
- * from their repo and org pages, and indexable: nothing is noindexed.
+ * Skills under this many installs are left out of the sitemap, official ones
+ * included, and so are repo and org pages with no skill above it. Nothing is
+ * noindexed, but the cost is real: a small publisher's pages may have no link
+ * from the rest of the site, so a crawler may never find them (TODO.md,
+ * "effectively a crawl dead end").
  *
- * Why (Dec 2026, on Next and Vercel): Vercel paused the site at its spend cap,
- * mostly on ISR writes, and every skill page a crawler opened was rebuilt
- * about once a day (plans/010-skill-page-cache.md). Listing all ~103k skills
- * would hand Google ~75k long-tail pages to crawl at that cost. Matches the AI
- * floor (convex/lib/aiFloor.ts), ~28k skills on Dec 7 2026.
+ * A listed repo or org page's `lastmod` only follows the skills listed here, so
+ * a change to one of its smaller skills doesn't move it.
  *
- * Set it to 0 once plan 010 Parts A and B land and a crawl of an unchanged
- * page no longer costs a rebuild. The split into files above is sized for the
- * full catalog, so nothing else needs to change.
+ * Why (Dec 2026): the sitemap listed 34,000 URLs, mostly small skills, and its
+ * pages were about 30% of sampled bot requests. 5,000 keeps about 5,300 skills
+ * and 6,500 URLs. Keeping official skills under it would add 6,000 more.
+ *
+ * The files are still split for the full catalog, so this can be lowered
+ * without touching anything else.
  */
-export const SITEMAP_MIN_INSTALLS = 500;
+export const SITEMAP_MIN_INSTALLS = 5000;
 
 export type SitemapFile =
   | { kind: "site" }

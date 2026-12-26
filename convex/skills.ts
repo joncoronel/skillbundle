@@ -3708,9 +3708,8 @@ export const listSitemapEntries = query({
     paginationOpts: paginationOptsValidator,
     fromSource: v.optional(v.string()),
     toSource: v.optional(v.string()),
-    // Leave out skills under this many installs. Curated (official) skills are
-    // always kept. The site passes SITEMAP_MIN_INSTALLS (src/lib/sitemap-entries.ts),
-    // which says why.
+    // Leave out skills under this many installs. The site passes
+    // SITEMAP_MIN_INSTALLS (src/lib/sitemap-entries.ts), which says why.
     minInstalls: v.optional(v.number()),
   },
   handler: async (
@@ -3732,9 +3731,7 @@ export const listSitemapEntries = query({
         // the old public add page, where nobody reviewed them. Adoption clears
         // the flag.
         .filter((s) => !s.isDelisted && !s.isDuplicate && !s.isGitHubOnly)
-        .filter(
-          (s) => s.installs >= minInstalls || s.curatedOwner !== undefined,
-        )
+        .filter((s) => s.installs >= minInstalls)
         .map((s) => ({
           source: s.source,
           skillId: s.skillId,
