@@ -7,8 +7,10 @@ delete them when shipped. Newest thinking near the top.
 ## Finish removing accounts (Dec 2026)
 
 The code and the account tables are gone, on dev and production
-(plans/011-remove-accounts.md). What is left is by hand, in any order. The first
-two hold personal data, so do those first.
+(plans/011-remove-accounts.md). What is left is by hand, in any order.
+
+**Not done yet, as of Dec 26 2026.** The privacy page already says the old
+accounts "have been deleted", and that isn't true until the first two are done.
 
 - **Clerk:** delete every account except yours. Turn off sign-ups, the webhook,
   and any sign-in method you don't use.
@@ -20,8 +22,6 @@ two hold personal data, so do those first.
 - **Unused secrets:** in Convex, remove `CLERK_SECRET_KEY`,
   `CLERK_WEBHOOK_SECRET` and every `POLAR_*`. On the Workers, remove
   `CLERK_SECRET_KEY`. Keep `CLERK_JWT_ISSUER_DOMAIN` and `ADMIN_EMAILS`.
-- **Then the privacy page:** in `src/pages/privacy/page.tsx`, change "are being
-  deleted" to "have been deleted", and update `LEGAL_LAST_UPDATED`.
 
 ## Embedding model: voyage-4-lite (Oct 2026)
 
