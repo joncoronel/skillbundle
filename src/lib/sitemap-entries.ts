@@ -253,8 +253,13 @@ export const SITEMAP_SOURCE_SPLITS = ["b", "e", "j", "n", "s"] as const;
 
 /**
  * Skills under this many installs are left out of the sitemap, official ones
- * included, and so are repo and org pages with no skill above it. Their pages
- * stay live, linked and indexable: nothing is noindexed.
+ * included, and so are repo and org pages with no skill above it. Nothing is
+ * noindexed, but the cost is real: a small publisher's pages may have no link
+ * from the rest of the site, so a crawler may never find them (TODO.md,
+ * "effectively a crawl dead end").
+ *
+ * A listed repo or org page's `lastmod` only follows the skills listed here, so
+ * a change to one of its smaller skills doesn't move it.
  *
  * Why (Dec 2026): the sitemap listed 34,000 URLs, mostly small skills, and its
  * pages were about 30% of sampled bot requests. 5,000 keeps about 5,300 skills

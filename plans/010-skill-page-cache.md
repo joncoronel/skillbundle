@@ -194,11 +194,13 @@ skills on Dec 7, ~123k URLs in all, and one sitemap file allows 50,000.
 - Files 1-6 each hold one range of source names, 12-27k URLs each, and read
   only their own range from Convex.
 
-For now the files list only skills with 500+ installs, plus curated ones
-(`SITEMAP_MIN_INSTALLS` in `lib/sitemap-entries.ts`). Listing all ~103k before
+At first the files listed only skills with 500+ installs, plus curated ones
+(`SITEMAP_MIN_INSTALLS` in `src/lib/sitemap-entries.ts`). Listing all ~103k before
 Parts A and B land would invite Google to crawl ~75k long-tail pages at a rebuild
-each. Small skills' pages stay live, linked and indexable. Set the floor to 0
-once A and B are live; the files are already sized for the full catalog.
+each. The plan was to set the floor to 0 once A and B were live. **Dropped Dec 26
+2026:** the floor went up to 5,000 instead, with no exception for curated
+skills, to cut bot traffic. The files are still sized for the full catalog.
+
 `generateSitemaps` was tried first and rejected
 because it can't share `/sitemap.xml` with an index. The reasoning is at
 `sitemapFileResponse` in `lib/sitemap-files.ts` (formerly `app/sitemap.ts`).
