@@ -8,7 +8,6 @@ import {
 } from "@tanstack/react-router";
 import type { QueryClient } from "@tanstack/react-query";
 import type { ConvexReactClient } from "convex/react";
-import type { AuthState } from "../lib/auth-gates";
 import { Providers } from "../providers";
 import { RootRouteError } from "../lib/route-errors";
 import { ogImageMeta } from "../lib/og-meta";
@@ -21,7 +20,6 @@ import { RouteAnnouncer } from "../lib/route-announcer";
 export const Route = createRootRouteWithContext<{
   queryClient: QueryClient;
   convexClient: ConvexReactClient;
-  auth: AuthState;
 }>()({
   head: () => ({
     meta: [
@@ -30,8 +28,7 @@ export const Route = createRootRouteWithContext<{
       { title: "SkillBundle" },
       {
         name: "description",
-        content:
-          "Find the right AI coding skills and stay on top of the ones you use",
+        content: "Find, compare and install skills for AI coding agents",
       },
       { name: "twitter:card", content: "summary_large_image" },
       // The site-wide card (src/routes/(og)/opengraph-image.ts). A page with

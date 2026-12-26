@@ -4,25 +4,12 @@ import { cn } from "@/lib/utils";
 
 /**
  * One list, read by the horizontal nav here and by the expanding mobile menu in
- * header-pill.tsx. They used to be two hand-maintained arrays and had already
- * drifted: the drawer carried a Compare link the desktop header never showed.
- *
- * `menuOnly` preserves that difference rather than quietly resolving it, since
- * which links belong in the header is a product call and not a styling one —
- * but it now lives in one place where the asymmetry is visible and deliberate
- * instead of being an accident of two lists nobody diffed.
+ * header-pill.tsx. They used to be two hand-maintained arrays and had drifted.
  */
 export const NAV_ITEMS = [
   { href: "/official", label: "Official" },
-  { href: "/compare", label: "Compare", menuOnly: true },
-  { href: "/add", label: "Add skill" },
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/pricing", label: "Pricing" },
-] as const satisfies readonly {
-  href: string;
-  label: string;
-  menuOnly?: boolean;
-}[];
+  { href: "/compare", label: "Compare" },
+] as const satisfies readonly { href: string; label: string }[];
 
 export function ActiveNavLinks() {
   return <NavLinks activeHref={useLocation({ select: (l) => l.pathname })} />;
@@ -31,13 +18,11 @@ export function ActiveNavLinks() {
 export function NavLinks({ activeHref }: { activeHref: string | null }) {
   return (
     <nav aria-label="Main" className="flex items-center gap-0.5 max-md:hidden">
-      {NAV_ITEMS.filter((item) => !("menuOnly" in item && item.menuOnly)).map(
-        (item) => (
-          <NavLink key={item.href} href={item.href} activeHref={activeHref}>
-            {item.label}
-          </NavLink>
-        ),
-      )}
+      {NAV_ITEMS.map((item) => (
+        <NavLink key={item.href} href={item.href} activeHref={activeHref}>
+          {item.label}
+        </NavLink>
+      ))}
     </nav>
   );
 }

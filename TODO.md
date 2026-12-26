@@ -4,6 +4,56 @@ A running list of things to build, ideas, and parked decisions — so they don't
 lost in chat. Not a committed roadmap; a scratchpad. Move items to a "Done" note or
 delete them when shipped. Newest thinking near the top.
 
+## Finish removing accounts (Dec 2026)
+
+The code is done (plans/011-remove-accounts.md). This is the whole release, in
+order. Don't skip ahead: step 6 can't be undone, and step 2 is its only backup.
+
+1. In Polar, confirm no subscription is active, trialing or past due, then
+   archive the three products.
+2. Save a copy of the account tables outside the repo. They hold names and
+   emails. Don't use `npx convex export`: it reads the whole database, about
+   20 GB, and is billed.
+   - `npx convex data users --prod --format jsonl --limit 10000 > <file>`
+   - `npx convex data bundles --prod --format jsonl --limit 10000 > <file>`
+   - `npx convex data repoMatchQuota --prod --format jsonl --limit 10000 > <file>`
+
+   Replace `<file>` with a path outside the repo. Without `--limit` the command
+   saves only the newest 100 rows.
+
+3. Merge the PR, which deploys the site. Then deploy Convex straight away: repo
+   matching fails until both are out.
+   - dev: `npx convex dev --once`
+   - production: `npx convex deploy`
+4. Check the live site: old addresses redirect, a repo match works, and you can
+   sign in on `/dev`. Let one daily sync finish.
+5. Mark the public adds. Repeat each command until it reports `marked: 0`.
+   - dev: `npx convex run addedByRepair:markPublicAdds '{}'`
+   - production: `npx convex run --prod addedByRepair:markPublicAdds '{}'`
+6. Delete the accounts. **Not reversible.** Repeat each command until it reports
+   `deleted: 0`.
+   - dev: `npx convex run addedByRepair:deleteAccounts '{}'`
+   - production: `npx convex run --prod addedByRepair:deleteAccounts '{}'`
+7. In the Convex dashboard, on dev and production, look for an unmounted `polar`
+   component. Removing a component from the code may leave its tables (customers
+   and subscriptions) behind, and `deleteAccounts` doesn't touch them. Delete it
+   if it is there.
+8. In Clerk, delete every account except yours. Turn off sign-ups, the webhook,
+   and any sign-in method you don't use.
+9. In Polar, remove the webhook. Keep the organisation: it holds the payment
+   records.
+10. Remove unused secrets. Convex: `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SECRET` and
+    every `POLAR_*`. Workers: `CLERK_SECRET_KEY`. Keep `CLERK_JWT_ISSUER_DOMAIN`
+    and `ADMIN_EMAILS`.
+11. Second PR and deploy:
+    - Delete `convex/addedByRepair.ts` and `tests/added-by-repair.test.ts`.
+    - Remove `addedBy`, its index, and the `users`, `bundles` and
+      `repoMatchQuota` tables from `convex/schema.ts`. The two new-source hold
+      checks then read `publicAdd` only.
+    - In `src/pages/privacy/page.tsx`, change "are being deleted" to "have been
+      deleted", and update `LEGAL_LAST_UPDATED`.
+12. Delete the backup files from step 2.
+
 ## Embedding model: voyage-4-lite (Oct 2026)
 
 Prod was moved to voyage-code-4 on Oct 21 (code-3's free tokens had run out),
@@ -49,32 +99,6 @@ chain is spending the rest before it starts costing money.
 What is left before a public launch. Shipped items are deleted from this list,
 not ticked, so what remains here is what remains to do.
 
-### Blocking
-
-- ~~Move Clerk to a production instance.~~ **Already done** — verified Sep 2026
-  against the live site: `/sign-in` loads `clerk.skillbundle.dev` and ships a
-  `pk_live_` key, so the production instance, its DNS, and its own OAuth
-  credentials all exist. `.env.local` holding `pk_test_` describes the dev
-  machine only and is not evidence about production. Left here as a note
-  because it was briefly written up as a blocker on exactly that bad inference.
-  Google and GitHub sign-in were confirmed working on production (Sep 2026),
-  so the OAuth apps are correctly configured.
-- ~~Polar go-live.~~ **Done** — ID verification approved, and the environment
-  switch verified end to end (Sep 2026), not just assumed:
-  `npx convex env list --prod` shows `POLAR_SERVER=production`, a `polar_`
-  organization token and webhook secret, and both production product ids; and
-  the LIVE site's JS bundle inlines those same two ids, which is what proves
-  the `NEXT_PUBLIC_` mirrors on Vercel match Convex. All four locations in
-  `docs/polar-launch-checklist.md` §3 therefore agree.
-  A real checkout was completed with a 100% discount code (Sep 2026), so the
-  full path is proven: hosted checkout, `subscription.created` webhook, and the
-  plan flipping to pro.
-
-- ~~Forgot password.~~ **Shipped** — `/sign-in/reset`
-  (`src/components/auth/reset-password-form.tsx`), entered from a "Forgot?" link
-  beside the sign-in password label. Verified end to end against a Clerk test
-  account: reset the password, then signed in with the new one.
-
 ### Should do before announcing
 
 - ~~Verify the analytics events fire in production.~~ **Done** — `screen_view`
@@ -88,11 +112,6 @@ not ticked, so what remains here is what remains to do.
   recorded, not even screen views. It now serves from `/api/op/s`. Do not put
   `op1.js` back in a URL, and test analytics in a browser that has a blocker,
   because a clean browser cannot see this class of bug.
-- **Two funnel gaps to know about.** OAuth sign-ups and sign-ins are NOT counted
-  (`AuthenticateWithRedirectCallback` exposes no success hook), so read
-  `signup_completed` as "password signups" and check the real total in Clerk.
-  And `checkout_started` is intent, not revenue — compare it against Polar's
-  `subscription.created` to get abandonment.
 - **Search Console: done. Bing: still to do.** The property is verified and
   `sitemap.xml` submitted, reporting ~18.6k discovered pages (Sep 2026). Bing is
   a one-step "Import from Google Search Console" at bing.com/webmasters, which
@@ -104,29 +123,11 @@ not ticked, so what remains here is what remains to do.
   answered 200 with `noindex`. Soft 404s climbing into the hundreds means the
   sitemap is advertising URLs that no longer resolve.
 
-- **Moderation: correctly scoped down, Sep 2026.** SkillBundle hosts nothing.
-  It indexes metadata, and `npx skills add owner/repo` installs from GitHub, not
-  from us — so for anything synced from skills.sh, moderation is theirs and the
-  install path never touches our infrastructure. The ONLY user-injected surface
-  is a GitHub-only add (`convex/githubOnly.ts`): a skill that is not on
-  skills.sh at all, so nobody else has looked at it. The risk is not that we
-  serve malware, it is that we lend a malicious repo the credibility of
-  appearing in a catalog.
-  That is already bounded: the add must resolve to a real public repo with a
-  real SKILL.md, GitHub-only rows are excluded from the leaderboards, every row
-  carries an immutable `addedBy`, and terms §5 disclaims the catalog. One gap
-  worth knowing: the free cap is 3 GitHub-only adds but **Pro is unlimited**, so
-  the cheap version of this attack costs $5.
-  Not building a queue before launch. The missing REMOVAL path exists since Dec
-  2026: `convex/lib/blockedSources.ts` plus `blockedSources:purge`.
-  **"Moderation is theirs" was wrong**, and that campaign is the proof: skills.sh
-  listed 9,566 suspect skills and rated 3,841 of them "pass", and we mirrored
-  both. What followed from it: new sources that arrive already popular are held
-  for review (`convex/lib/sourceHold.ts`), "pass" reads as "No issues found",
-  unscanned skills say so, and a skill points at a much bigger namesake.
-  Decided against: flagging SKILL.mds that tell the agent to run a script.
-  Honest skills do it too, and the campaign's second wave had already reworded
-  itself into a routine-looking check.
+- **Moderation.** The site takes no submissions since accounts were removed (Dec
+  2026). What the sync brings in is guarded by `convex/lib/blockedSources.ts` plus
+  `blockedSources:purge`, and by the new-source hold
+  (`convex/lib/sourceHold.ts`). skills.sh's own audits are not evidence of
+  safety: it rated 3,841 skills of one malicious campaign "pass".
 - **Backups: turn on WEEKLY, not daily.** Settled against the docs, Sep 2026:
   "Backups uses database bandwidth to read all documents." So a backup costs
   one full read of the database — 4.85 GB today — against the same Database I/O
@@ -670,8 +671,7 @@ move is to put the verdict on the Overview, not to re-open the tab.
   worse than the problem it guards against. See that file's header. Pick this
   up if the Convex logs show the sync or user requests hitting GitHub's limit
   (search for "GitHub rate limit hit", logged by `fetchRepoTree` in
-  `convex/lib/github.ts`). Related: the GitHub App migration under "Match repo"
-  below would also give user requests their own budget.
+  `convex/lib/github.ts`).
 - **Leaving Vercel (Oct 2026, re-checked Dec 7 2026).** TanStack Start, OpenNext, vinext and Railway compared. Leaning towards TanStack Start on Workers (spike first); Railway plus Cloudflare for static files is the quick fallback. Originally researched the day
   after Start 1.0 and parked: saves ~$200-300 a year for several weeks of work,
   and caching SSR pages on Cloudflare was the unsettled part. Findings, the
@@ -684,30 +684,6 @@ On Next, `next/font` preloaded the mono on every route, used or not (34 KB on
 `/official`, which sets no mono). Since Dec 9 2026 the font is self-hosted from
 `src/fonts/` with a plain `@font-face` in `src/fonts.css` and no preload, so
 a browser fetches it only on pages that set mono text.
-
-### Public bundle pages in the sitemap — Aug 2026
-
-Parked while shipping `app/sitemap.ts` (PR #68), which covers the catalog
-(skills, orgs, repos, well-known sources) but lists no `/bundle/[id]`. Public
-bundles are real indexable pages with real titles, so this is a genuine gap
-rather than a decision — it just wants its own thinking:
-
-- The set is user-generated and grows without bound, unlike the catalog, so it
-  needs a size story before it needs code. `generateSitemaps` chunking (see the
-  note in `app/sitemap.ts`) is the escape hatch if the two together approach
-  50k URLs.
-- `bundles.isPublic` can flip, and `app/(main)/bundle/[id]/page.tsx` already
-  emits `robots: { index: false }` when it is false. A sitemap that lags that
-  flip advertises a noindex page. Note the loader is now UNTAGGED and runs on
-  `cacheLife("days")` alone (PR #75 — the header in `app/sitemap.ts` argues
-  why), so "the entry's cache tag" is no longer a thing to tune: the real
-  choice is between accepting up to a day of lag on a flip, adding the
-  sitemap-specific tag that file describes as the escape hatch and pinging it
-  from exactly one place, or deciding the churn makes bundles not worth listing
-  at all.
-- `lastmod` is easy here in a way it isn't for skills: `bundles.updatedAt`
-  (optional, falling back to the required `createdAt`) is exactly the timestamp
-  the field means, with no coalescing argument to make.
 
 ### Server-render the version diffs (`@pierre/diffs/ssr`) — Aug 2026
 
@@ -872,91 +848,16 @@ this app pushes onto the CDN and Convex instead (see the Vercel-plan note in
 docs/architecture.md). If it's revisited, hover-triggered prefetch on the
 highest-intent links is the version worth measuring, not the viewport default.
 
-### Monitoring pivot: state, decisions, and what is left (Aug 2026)
+### Version archive and freshness sweep: state (Aug 2026)
 
-Why any of this exists: skills.sh (which is Vercel) launched Packs, which does
-bundle-and-install better than we can, and their v1 API already serves
-leaderboards, trending/hot, curated, audits, duplicate flags and semantic search
-— all of which the catalog was re-rendering. The defensible position left is the
-one thing a registry has no incentive to build: telling you when a skill you
-depend on **changed, broke, or became unsafe**. Full positioning lives in
-PRODUCT.md, which was rewritten for this.
+The watchlist half of this (bundles, the dashboard feed, unread state) was
+removed with accounts in Dec 2026. What stays is the archive behind each skill's
+History tab and the daily sweep that feeds it.
 
-**Decisions already made. Do not relitigate without new information.**
-
-- **No email/push.** The product is pull: you open the app and see what changed.
-  This killed the notifier, the alert-severity ladder, and the `skillWatchers`
-  inverted index (built, then deleted — it existed only to answer "who do I
-  email about this skill", and nothing else needs that direction).
-- **"Since you last looked" instead of alerts.** One `bundles.lastViewedAt`
-  timestamp. Baseline is `max(lastViewedAt, addedAt)` per skill so a newly added
-  skill does not arrive carrying months of unread history.
-- **A bundle IS a watchlist.** No separate bookmark primitive. Watching a skill
-  means it sits in a bundle; a default bundle covers the one-click case.
-- **Skill checkup via lockfile: dropped.** `~/.agents/.skill-lock.json` does
-  track source, but it lives on the user's machine and most installs are global
-  rather than committed, so a web app cannot read it. Accepted consequence: we
-  track "skills you care about", not "skills you have".
-- **Set-aware search and semantic dedup: dropped.** Both depended on the above.
-- **One-link model.** `isPublic` collapses into a single toggleable share link.
-  Built.
-
-**Shipped and committed** (`66fd930`, `4c08500`, `c7a2a00`):
-
-- `skillVersions` archive: raw SKILL.md per change in file storage, metadata
-  inline, captured at BOTH content-write paths. Descriptions stored inline in
-  full because a description change is the high-severity event (it decides when
-  an agent invokes a skill).
-- `skillAudits` keeps its previous verdict instead of overwriting it.
-- Unread state: `lastViewedAt` and `markBundleViewed`. (`listUnreadCounts` and
-  `changedSinceViewed` were also built and have since been DELETED — nothing
-  read them, and they defined "changed" as a bare `contentUpdatedAt >
-baseline`, which ignores audit regressions and delisting. That is a different
-  answer from `resolveSkillChange`, which drives both surfaces users see.)
-- Read API in `convex/skillVersions.ts`: `listForSkill`, `getVersions`,
-  `getAuditChange`, `listRecentChangesForUser`.
-- Skill-page History UI (`src/components/skill-history.tsx`) on `@pierre/diffs`.
-- Daily per-repo freshness sweep (`convex/freshness.ts`) plus tiered content
-  cadences: GitHub 30-day backstop behind the sweep, well-known daily.
-- Social teardown: `/explore`, stars, forks, copy counts, featured placement,
-  public-bundle search, and the `bundleStats` / `bundleStars` tables are gone.
-- Bundle page rebuilt as a register (`src/components/bundle/bundle-register.tsx`):
-  one row per skill, ordered by consequence, with a tally above it and install
-  demoted to a disclosure. `markBundleViewed` is wired back on, which the
-  register earns by showing each change inline. Steady rows collapse behind
-  their own count, so a healthy 40-skill bundle is a short page rather than 40
-  em-dashes, and the table carries a `max-h` so its sticky column strip has
-  something to stick inside.
-- Edit mode is the same register, not a separate card grid — and since the panel
-  review, the same register INSTANCE. The page renders one `<BundleRegister>`
-  and hands it the staged groups plus row handlers when editing; staging lives
-  in `src/hooks/use-bundle-edit-session.ts` so both modes can reach it, and
-  `BundleEditChrome` holds only the picker, the save bar and the discard dialog.
-  Two instances used to mean React unmounted one and mounted the other, so your
-  section folds and your scroll position reset on every save. Rows keep their
-  consequence ordering and condition text while you stage adds and removes, so
-  the skill you came to remove is the first row and still says why.
-- One-link model: `isPublic` plus a separate `shareToken` URL collapsed to one
-  link and one switch. Bundles are created closed and the Pro gate on privacy is
-  gone. `listChangesForBundle` and the dashboard feed share one
-  `resolveSkillChange` so their ranking cannot drift.
-- Pricing rebuilt as a comparison plate (`app/(main)/pricing/pricing-plate.tsx`)
-  with the tiers re-cut: free covers 25 watched skills, Pro is $5/mo for
-  unlimited watching + repo matching + unlimited GitHub-only adds. The 3-bundle
-  cap is gone (it metered organisation, not dependence) and `maxBundles` is
-  replaced by `maxWatchedSkills`, counted distinct across bundles. Security
-  regressions are free on every plan, permanently.
-  Sept 2026: the plate was replaced by two cards
-  (`app/(main)/pricing/pricing-cards.tsx`, Pro as "Everything in Free, plus");
-  brief in `.impeccable/surfaces/app-main-pricing-page-tsx.md`.
-- Dashboard change panel (`app/(main)/dashboard/change-feed.tsx`). The feed
-  query now carries audit regressions as first-class rows, ranks by consequence
-  ahead of recency, drops baselines (no previous content = no diff to show), and
-  trips a mass-change breaker. `markAllBundlesViewed` clears it in bulk and is
-  currently the ONLY thing that clears it. `devSeedFeed.ts` populates it
-  locally.
-
-**Deployed Aug 8 2026.** The archive and the sweep are both live in production.
+`skillAudits` also keeps the verdict before the current one
+(`previousWorstStatus`, `previousWorstRiskLevel`, `worstStatusChangedAt`).
+Nothing reads those yet. They are still written because a lost verdict can't be
+recovered, and "this used to pass" belongs on the skill page's Security tab.
 
 **Closed Aug 9 2026: the sweep verified clean.** The initial production run hit
 two bugs (an infinite chain loop, and over-flagging every first-seen skill),
@@ -984,51 +885,6 @@ That ambiguity is exactly how the loop bug survived being watched.
 
 **Remaining work:**
 
-- **The dashboard feed checks at most 500 watched skills per load, and the
-  unchecked tail never rotates.** `MAX_FEED_CANDIDATES` in `skillVersions.ts`
-  bounds the fan-out — `resolveSkillChange` costs 2-3 indexed reads per skill,
-  and unbounded it eventually exceeds Convex's per-query read ceiling, which
-  fails the dashboard outright rather than degrading. So the cap has to exist.
-
-  What is wrong is that it is not eventual. Candidates sort by baseline
-  ascending (least recently seen first) and `markBundleViewed` sets a bundle's
-  `lastViewedAt` to now — which gives its skills the NEWEST baseline and sorts
-  them to the BACK. So the tail is the recently-seen tail, and it stays there:
-  the same 500 are re-scanned on every load, forever.
-
-  The UI is honest about it (`CoverageNote` in change-feed.tsx states how many
-  of how many were checked, and the light goes neutral rather than green), but
-  honest is not the same as covered. A skill in the tail could be delisted for
-  months and never reported.
-
-  The fix is a persisted per-user scan position — store where the last load
-  stopped, resume from there, wrap around — so coverage is eventual rather than
-  never. That is real per-user state and did not belong in the review pass that
-  found it.
-
-  UNREACHABLE below 501 distinct watched skills, and free caps at 25. This
-  needs a heavy Pro account to matter at all, which is why it is parked rather
-  than scheduled. Revisit if anyone gets near it.
-
-- **Re-measure the mass-change threshold.** `MASS_CHANGE_THRESHOLD` in
-  `skillVersions.ts` is 750, which is ~5x an ESTIMATE (~16.0k live skills at
-  the measured 27.5%/month is ~150 changes/day), not a measurement. Under ~3x a
-  busy day it fires on ordinary Tuesdays; far over it never fires at all.
-
-      npx convex run skillVersions:changeRateHealth --prod
-
-  Read `realChanges` per day — IGNORE `baselines`, which is the one-time
-  backfill and says nothing about the change rate. Take several days: the rate
-  is lumpy, and one reading times thirty is how the previous estimate went
-  wrong. Then set the constant to ~5x a busy day.
-
-  **From roughly 2026-08-16, not September.** An earlier version of this entry
-  said mid-September, reasoning that the archive was slowly backfilling itself
-  at ~459/day. That model was wrong — the archive only ever wrote on a CHANGE,
-  so it was never going to fill on its own. The one-time backfill (2026-08-09)
-  gave every skill a baseline, so real change data has been accruing since
-  then, and a week of it is enough.
-
 - **Nothing prunes the version archive.** `skillSnapshots` has a retention
   cron (06:45 UTC, 180 days, `pruneSnapshots`). `skillVersions` has no
   equivalent — the only code that deletes a version row is `devSeed`'s
@@ -1041,9 +897,8 @@ That ambiguity is exactly how the loop bug survived being watched.
   SKILL.md in file storage, and the 2026-08-09 backfill wrote ~12,600 of them
   in one pass — already the bulk of what is there. Growth from here is one
   blob per real change, which is the same number
-  `skillVersions:changeRateHealth` reports, so the threshold re-measurement
-  above sizes this too. Do that first; there is no point designing retention
-  against a guess.
+  `skillVersions:changeRateHealth` reports, so read
+  that first; there is no point designing retention against a guess.
 
   One asymmetry worth knowing when you do: `markDelistedSkills` explicitly
   deletes a delisted skill's `skillEmbeddings` row to save storage, but leaves
@@ -1090,9 +945,8 @@ That ambiguity is exactly how the loop bug survived being watched.
   candidate 2, and the row will say where it stopped.
 
 - ~~`skillVersions.suppressed` is declared and nothing sets it.~~ Dropped
-  Aug 2026. The mass-change breaker got built at READ time instead
-  (`isCatalogWideChangeEvent` in `skillVersions.ts`), because at write time you
-  cannot know you are the 3rd of 3,000, so the per-row flag never had a writer.
+  Aug 2026. At write time you cannot know you are the 3rd of 3,000, so the per-row flag
+  never had a writer.
   Worth noting for the two-deploy rule below: this one came out in a _single_
   deploy, because no row ever carried it. The dance is only needed when the
   field has been written.
@@ -1389,11 +1243,10 @@ pattern is "code or vector search finds candidates, Jev judges them".
 Jev scores it on levels (cosmetic, clarification, behavior change, trigger or
 scope change), with Nouls riding along in the same request ("adds new shell
 commands?", "starts handling credentials or network calls?", "removes a
-capability?"). The dashboard feed can then demote typo fixes and surface quiet
-behavior changes, which is PRODUCT.md's "Earn every alert" applied to body
-edits. Today `change-feed.tsx` explains description changes but says nothing
-about what a body edit did. Jev can also pick the single most significant hunk
-from code-split candidates, so the feed shows "what changed" without generating
+capability?"). The skill page's History tab can then play down typo fixes and
+point out quiet behavior changes. Today it shows the diff but says nothing
+about what an edit did. Jev can also pick the single most significant hunk
+from code-split candidates, so the tab shows "what changed" without generating
 text.
 
 **2. "Describe what you need" search.** A submitted-sentence mode, separate
@@ -1414,15 +1267,6 @@ plain substring hit. Replace or supplement that with a Jev Noul per candidate
 Choice over the repo's own package list plus "none" to give each result a
 verified "matched because of X". That would make `matchedPackages` worth
 showing (see "Match repo: deferred features"). Cached per repo, so cheap.
-
-**4. Bundle trigger check.** Agents pick skills from descriptions alone, so
-two skills in a bundle with colliding descriptions make the agent load the
-wrong one. For each skill, give Jev the opening of its body and a Choice over
-the bundle's descriptions; if it picks a different skill, flag the pair. Add a
-Noul for "does this description match what the body tells the agent to do?".
-Bundle-sized, so it does not reopen the catalog-scale dedup that was cut above.
-Least certain of the four; test whether Jev reads collisions reliably before
-building UI. Overlaps with "Author tools" (#4 in the embedding list).
 
 Considered and not recommended:
 
@@ -1495,8 +1339,7 @@ through `--surface-8` are all `oklch(1 0 0)`) that composites to roughly
 sits at about **1.2:1** against the track. WCAG 2.2 SC 1.4.11 asks 3:1 for the
 parts of a control needed to identify its state; both the boundary and the state
 indicator are under it. Dark mode is fine (20% white overlay, thumb/track ≈ 8:1),
-so this is light-only. Reachable at `save-bundle-dialog.tsx` (Public toggle, on a
-Dialog) and `catalog-controls.tsx`'s mobile filter sheet.
+so this is light-only. Reachable in `catalog-controls.tsx`'s mobile filter sheet.
 
 **Not a regression** — the predecessor component used `bg-input-elevated`, and
 light `--input-elevated` is the identical `oklch(0 0 0 / 8%)`. Inherited, not
@@ -1588,20 +1431,6 @@ pt-{12,16,20,24} pb-{20,24}`, copy-pasted across every route, with drift
   so the exception is newly worth naming. Fixing it means deciding what a global
   404 should look like and how much of the header to duplicate outside
   `(main)/layout.tsx`, which is a product call.
-
-### Public add-skill: moderation / report queue
-
-The public add flow (`/add`, search empty-state) lets any signed-in user add a
-GitHub-only skill. Abuse is bounded by hard validation (must be a real repo with
-a resolvable SKILL.md), the free-tier cap (`maxGitHubOnlyAdds`), leaderboard
-exclusion, the add-flow rate limits (`convex/rateLimits.ts`), and `addedBy`
-attribution for targeted removal. Until skills.sh lists them, GitHub-only skills
-are also kept out of the sitemap (`listSitemapEntries`) and marked `noindex`
-(`skillTabMetadata`), so a throwaway repo gets no search traffic from being
-added (Sep 2026). They stay in in-app search on purpose. Not yet built: a
-report affordance on skill pages + an admin moderation view keyed on `addedBy`
-(e.g. list a user's adds, bulk-remove). Build when the first abuse actually shows
-up — attribution is already in place to support it.
 
 ### Add-skill: repo-root URL should offer a skill picker
 
@@ -1759,133 +1588,6 @@ pipeline previously never pinged the tag itself; publishing relied on `reconcile
 when content is ready. `backfillFetchContent` and `fetchSkillDetailBatch` now ping
 `internal.skills.publishSkillUpdate` at their terminals.
 
-### Forgot password: shipped, and one correction to keep (Sep 2026)
-
-Built as `/sign-in/reset`. The spec that used to live here was accurate about
-the four-call sequence and about which primitives to reuse, and wrong about one
-thing that is worth keeping written down:
-
-**`signIn.resetPasswordMfa` does not exist.** The old note cited
-`signInFuture.d.ts:470` for it; that line is the closing brace of
-`resetPasswordEmailCode`. The only `resetPasswordMfa` in `@clerk/shared` is a
-key in `localization.d.ts`, which types the strings for Clerk's PREBUILT
-components and has no runtime surface on the actions API. The post-reset second
-factor goes through the ordinary `signIn.mfa` surface instead, the same one
-`sign-in-form.tsx` uses for Client Trust. The lesson generalises: a symbol found
-by grepping a `.d.ts` is not necessarily on the surface you are calling.
-
-### Sign-in second factor: real MFA (future)
-
-Today `submit`'s second-factor branch handles Clerk's `email_code` factor ONLY,
-which is all this app produces (new-device Client Trust verification). There's no
-MFA-setup UI, so no authenticator / SMS / backup factors exist. If real
-user-configurable MFA is ever added (a Clerk dashboard setting + a management
-surface), the branch in `src/components/auth/sign-in-form.tsx` must also handle
-`totp` / `phone_code` / backup codes (verify methods already exist on
-`signIn.mfa`).
-
-### Auth OTP: shared-code-field reset refactor (deferred, low-value)
-
-The four OTP surfaces share `src/components/auth/code-field.tsx`, but each form still
-hand-lists its Activity-reset fields; a single reducer/reset would make forgetting
-one impossible. Left as a state-management refactor of working auth forms for a
-maintainability-only payoff — not worth the risk now.
-
-### Match repo: cold-load delay before repo suggestions appear
-
-The issue (noticed Jul 2026, dev + will persist smaller in prod): on a cold
-reload of `/?mode=repo` as a connected Pro user, the repo suggestions take
-several seconds to exist — clicking the input early opens nothing (the
-popup markup isn't rendered until `repos.length > 0`), and the empty state
-visibly steps through "(nothing)" → "Loading your repositories…" →
-"GitHub connected — N repos". Root cause is a serial startup chain: Clerk
-boot → Convex JWT handshake → plan query → only then `listMyRepos`, which
-is itself slow (Clerk Backend API for the token + GitHub `/user/repos`,
-~1–2s). A reload wipes TanStack Query's in-memory cache, so every cold
-load pays the whole chain again.
-
-Patched (Jul 2026, `src/hooks/use-my-repos.ts`): the query no longer waits for
-the plan round trip — it fires as soon as Convex auth is ready + the
-connection looks usable client-side, mirroring analyzeRepo's optimistic
-`canFetch` ("server is the authoritative gate"); a free user's
-`PRO_REQUIRED` rejection is filtered out of `reposError`. This removes one
-serialized round trip but NOT the Clerk-boot or action latency.
-
-Better solution to actually build: **persist the repo list across
-reloads** — TanStack Query's persister (`@tanstack/query-persist-client` +
-localStorage/IDB) scoped to the `["github","myRepos",userId]` key, so a
-reload renders last session's list instantly (popup usable immediately)
-while the fetch revalidates in the background. Repo lists change rarely;
-minutes-stale is fine. Alternatives considered: server-side caching of the
-repo list in Convex was rejected in the feature design (no persistence of
-GitHub-derived per-user data beyond the analysis caches); shaving the
-action itself (parallelize Clerk+GitHub calls) doesn't help because the
-token IS the input to the GitHub call.
-
-### Match repo: watch the two-press Esc in repo mode
-
-With repo suggestions (Jul 2026), Esc in repo mode is staged: first press
-closes the suggestion popup (Base UI), second press on an empty input exits
-to search mode. Implemented via `suggestionsOpenRef` + `onOpenChange` in
-`src/components/skill-composer.tsx` (a `defaultPrevented` check can't observe
-Base UI's document-level dismissal). This is the standard combobox-in-
-container idiom (VS Code quick-open etc.) — keep unless real usage shows the
-two-press flow surprising people. If Esc-to-exit is ever dropped, delete the
-whole apparatus with it: the mode-exit branch, the ref, and the
-`onOpenChange` prop (Base UI closes its own popup without us).
-
-### Match repo: GitHub App migration (read-only, per-repo consent)
-
-The GitHub connect flow (Jul 2026) uses a GitHub **OAuth App** via Clerk's
-social connection, which forces the classic `repo` scope for private access —
-GitHub's consent screen honestly calls it "full control of private
-repositories" (read+write; no read-only OAuth scope exists). The better
-mechanism is a GitHub **App**: fine-grained read-only "Contents" permission,
-and users pick which repos to grant during installation. Costs that keep it
-parked: a separate install-then-authorize flow, expiring user-to-server
-tokens, repo listing via the installations API instead of `/user/repos`, and
-it doesn't drop into Clerk's social-connection plumbing that sign-in,
-settings, and the picker all ride on. Revisit only if users measurably balk
-at the consent screen (drop-off between clicking Connect and completing
-authorization).
-
-### Match repo: free allowances (phase 2 of the paywall)
-
-Shipped (Sep 2026): repo match is no longer Pro-only. The policy is
-`repoMatchMeter` in `src/lib/repo-match.ts`, the one predicate the server gate and
-the client both call:
-
-- **Pro:** unlimited. The GitHub repo picker (`listMyRepos`) stays Pro-only.
-- **Signed-in free:** 5 distinct repos per UTC calendar month
-  (`FREE_MONTHLY_REPOS`), in `convex/repoMatchQuota.ts`. Counted at request
-  time whether or not the result was cached, so "3 of 5 used" is predictable.
-  Re-running a counted repo is free, and a run that comes back with an error
-  is refunded. One row per account, reset in place on the first request of a
-  new month, so there is no cleanup cron.
-- **Signed out:** 3 successful fresh analyses per visitor
-  (`ANON_DAILY_ANALYSES`), a token bucket refilling over a day
-  (`repoAnalysisAnonymous` in `convex/rateLimits.ts`), checked before the run
-  and charged after it. Cache hits and errors are free.
-- **Misses, both meters:** an errored run costs no allowance, so every fresh
-  attempt by a free account or signed-out visitor also pays into
-  `repoAnalysisDaily` (20 a day), which is what keeps typo refunds from
-  making nonexistent repos free to probe on the shared GitHub token. Metered per IP (IPv6 by /64),
-  which only the site can see, so these runs go through the
-  `analyzeRepoSignedOut` server action (`app/(main)/actions.ts`): BotID check,
-  HMAC the IP into a visitor key, then `recommendations.analyzeRepoAnonymous`
-  with the shared `REPO_MATCH_SECRET`. `analyzeRepo` refuses signed-out
-  non-demo calls so the limit can't be skipped by calling Convex directly.
-- **Demo repo:** always free for everyone.
-
-Loose ends worth knowing about:
-
-- Hashed visitor IPs live in the rate limiter's rows, which a daily cron
-  (`rateLimits.pruneStale`) deletes once they are a week old. The privacy
-  page promises that; keep the two in step if either changes.
-- Watch whether the signed-out allowance converts to sign-ups. If it is
-  mostly scripted traffic that BotID lets through, lower it or drop it back
-  to demo-only before touching the signed-in allowance.
-
 ### Match repo: deferred features (recents, match counts)
 
 Shipped (Jul 2026): repo mode morphs the composer card in place — the composer
@@ -1896,32 +1598,17 @@ sit inside the input, sort lives in the chin), Analyze inline in the input row
 carry-over, Esc-to-exit, and repo-result narrowing (Official toggle +
 Best match / Most installed).
 
-Shipped (Jul 2026): **Connect GitHub + repo picker with private-repo
-analysis.** Clerk-based (no separate OAuth app): the picker in the repo empty
-state (`src/components/repo-picker.tsx`) connects via
-`user.createExternalAccount({ strategy: "oauth_github", additionalScopes: ["repo"] })`
-(or `reauthorize` when GitHub was the sign-in provider), `listMyRepos` in
-`convex/githubAccount.ts` pulls the token from Clerk's Backend API
-(`convex/lib/clerkGithub.ts`, needs `CLERK_SECRET_KEY` in Convex env) and
-lists the user's repos, and `analyzeRepo` retries private repos with the user
-token under user-scoped (`user_…:owner/repo`) cache keys so private
-fingerprints never enter the global cache. Requires custom GitHub OAuth
-credentials on the Clerk GitHub connection (extra scopes don't work on
-Clerk's shared dev credentials).
-
-Still to build, independent of container:
+Still to build:
 
 - **RECENT** list of previously analyzed repos with match counts
-  (e.g. `joncoronel/skillbundle · 42 matches`). Its slot is marked in
-  `RepoMatchEmptyState` between the picker and the example button.
-- Free users see the recents area replaced by the Pro upsell.
+  (e.g. `joncoronel/skillbundle · 42 matches`), kept in the browser.
 
 Container decision, updated Jul 2026: the original vision (Paper artboard "F")
 put these in a **popover on the button** — but that was designed when repo mode
 was a clunky separate toolbar worth avoiding. Now that the mode is a pleasant
 in-place morph, the current lean is to build them **inside repo mode**: the
-repo empty state under the input is the natural home for RECENT + Connect
-GitHub (replacing the single example button). The popover only earns its keep
+repo empty state under the input is the natural home for RECENT
+(replacing the single example button). The popover only earns its keep
 if we ever want repo-as-chip **composing with** search (filters/sort applying
 to repo matches at the same time, `⚡ skillbundle ✕` chip) — treat that as a
 separate product question, not the default plan.
@@ -1961,9 +1648,9 @@ Button all landed upstream in better shape than the local patch had them.
 
 The Dec 2026 update retired three more. Upstream deleted the drawer's
 `html:has()` scroll rules itself. Button's local loading defaults (our `Spinner`,
-label kept visible) were dropped rather than re-applied: the one button that
-shows a pending label, in `save-bundle-dialog.tsx`, now uses `disabled` and
-`aria-busy` instead of `loading`. The tooltip's local `chrome` variant gave way
+label kept visible) were dropped rather than re-applied: a button that
+keeps its label while pending uses `disabled` and `aria-busy` instead of
+`loading`. The tooltip's local `chrome` variant gave way
 to upstream's `inverse`, which matches it in light mode and is near-white in
 dark mode.
 
@@ -2198,23 +1885,3 @@ true` — that half had already been repaired by the earlier one-shot, so
   share both faces with the site. Manual tracking came off the cards at the same time,
   as it had on the site: Allo's optical size tightens large text itself. The Open
   Runde files and `scripts/build-open-runde.py` are deleted.
-
-### Duplicate DOM ids across the auth routes (Sep 2026)
-
-Noticed while driving the reset flow in a browser, and **pre-existing** — not
-introduced by it. Visit `/sign-up` then `/sign-in` in one session and the
-document holds **two** `id="email"` inputs: Cache Components keeps the first
-route mounted via React Activity, so both forms are in the DOM at once. A
-Playwright `#email` locator fails strict mode on it, which is how it surfaced.
-
-Both forms hard-code their field ids (`email`, `password`, `code`), so any two
-co-mounted auth routes collide. Impact is low but real: duplicate ids are
-invalid HTML, and `<label for>` / `aria-describedby` resolve to the first match
-in document order, which may be the hidden route's field rather than the visible
-one.
-
-The reset flow sidesteps it deliberately — its fields are `reset-email` and
-`new-password`, and its second-factor step is kept OUT of the `TransitionPanel`
-precisely because `AuthCodeGroup` hard-codes `id="code"` and all panel views
-stay mounted. The general fix is to prefix ids per form, or give
-`AuthCodeGroup` an `id` prop; do it if the labels ever misbehave.

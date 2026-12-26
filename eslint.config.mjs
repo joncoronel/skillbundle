@@ -50,6 +50,27 @@ const eslintConfig = defineConfig([
       "@typescript-eslint/no-unused-expressions": "warn",
     },
   },
+  {
+    // Clerk is for /dev only, and a static import anywhere else would ship it to
+    // every visitor. The /dev layout loads dev-auth.tsx with `import()`, which
+    // this rule allows (docs/architecture.md §3).
+    name: "skillbundle/clerk-only-on-dev",
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/components/dev-auth.tsx"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@clerk/*", "convex/react-clerk", "**/dev-auth"],
+              message: "Only src/components/dev-auth.tsx may use Clerk.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   globalIgnores([
     // Node build/utility scripts (CommonJS, run outside the app bundle).
     "scripts/**",

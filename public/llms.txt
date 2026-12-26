@@ -1,18 +1,16 @@
 # SkillBundle
 
-> A catalog of AI coding-assistant skills, and a monitor for the ones you depend on. SkillBundle indexes the public skills.sh ecosystem and public GitHub repositories, then tells developers when a skill they installed changes, breaks, or becomes unsafe.
+> A catalog of AI coding-assistant skills. SkillBundle indexes the public skills.sh ecosystem and public GitHub repositories, and adds search, comparison, security audit results, install trends, and a change history for each skill.
 
-Skills are dependencies that nobody versions. Once installed, a skill file is decoupled from its source: no repo, no install command, often no version. It can change upstream silently, and its *description* can change too, which is what decides when an agent invokes it. SkillBundle exists to track that.
+Skills are dependencies that nobody versions. Once installed, a skill file is decoupled from its source: no repo, no install command, often no version. It can change upstream silently, and its *description* can change too, which is what decides when an agent invokes it. SkillBundle records those changes and shows them as diffs.
 
-Skills themselves are not hosted here. They are installed from their own repositories with `npx skills add owner/repo --skill <name>`. This site is a directory and a monitoring tool.
+Skills themselves are not hosted here. They are installed from their own repositories with `npx skills add owner/repo --skill <name>`. This site is a directory. It is free and needs no account.
 
 ## Browse
 
 - [Home](https://skillbundle.dev/): full catalog ranked by all-time installs, with trending and hot leaderboards.
 - [Official](https://skillbundle.dev/official): curated directory of skills from verified publishers.
 - [Compare](https://skillbundle.dev/compare): view several skills side by side.
-- [Add a skill](https://skillbundle.dev/add): submit a skill from a public GitHub repository.
-- [Pricing](https://skillbundle.dev/pricing): free tier covers 25 watched skills; Pro adds unlimited watching and repo matching.
 
 ## How pages are addressed
 
@@ -27,7 +25,7 @@ Each skill page carries the rendered SKILL.md, install count and rank, install h
 
 - Install counts and ranks come from skills.sh and are refreshed daily.
 - Security verdicts are automated and advisory. They are not a professional audit, and a skill showing no problems may still be harmful.
-- Change monitoring is best effort. Not every change is guaranteed to be detected.
+- Change history is best effort. Not every change is guaranteed to be detected.
 
 ## Full index
 

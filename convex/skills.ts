@@ -38,7 +38,7 @@ import { appDay } from "./lib/appDay";
 import { AI_MIN_INSTALLS, meetsAiFloor } from "./lib/aiFloor";
 import { isGitHubSource } from "./lib/source";
 import { assertSourceNotBlocked, isBlockedSource } from "./lib/blockedSources";
-import { assertSourceAllowed, holdNewSource } from "./lib/sourceHold";
+import { holdNewSource } from "./lib/sourceHold";
 import { extractFrontmatterVersion } from "./skillVersions";
 import {
   fetchRawText,
@@ -54,16 +54,7 @@ import {
 } from "./lib/discoveryPlacement";
 import { MAX_DISCOVERY_FAILURES, assertAdmin } from "./devStats";
 import { parseSkillInput } from "../src/lib/parse-skill-input";
-import { getCurrentUser } from "./users";
-import {
-  gitHubQuotaValidator,
-  countGitHubOnlyAdds,
-  computeGitHubAddQuota,
-  quotaExceededError,
-  GITHUB_LEADERBOARD,
-} from "./lib/githubQuota";
 import { kickPostAddChain } from "./lib/postAdd";
-import { toPublicError } from "./lib/publicError";
 
 // ---------------------------------------------------------------------------
 // Sync actions
@@ -566,18 +557,6 @@ export const upsertSkillsBatch = internalMutation({
     // means — so leaving this false is what clears the marker off a row that
     // was previously GitHub-only. See the `adopting` note in the fast path.
     isGitHubOnly: v.optional(v.boolean()),
-    // The user who added this skill via the public add flow. Stamped only on
-    // the genuine-new-insert path (never on relist/orphan/adoption) so original
-    // attribution is preserved, and used to count a free user's GitHub-only-add
-    // quota. Omitted by every sync caller.
-    addedBy: v.optional(v.id("users")),
-    // Enforce the free-tier GitHub-only-add quota atomically inside this
-    // mutation — same transaction as the insert — so two concurrent submits
-    // can't both slip past a client-side check. Only the public GitHub-only add
-    // path passes it (and only for free users); every sync caller omits it.
-    enforceGitHubQuotaFor: v.optional(
-      v.object({ userId: v.id("users"), limit: v.number() }),
-    ),
   },
   returns: v.object({ pagesQueued: v.number() }),
   /**
@@ -608,8 +587,6 @@ export const upsertSkillsBatch = internalMutation({
       ownsInstalls = true,
       day: pinnedDay,
       isGitHubOnly = false,
-      addedBy,
-      enforceGitHubQuotaFor,
     },
   ): Promise<{ pagesQueued: number }> => {
     const now = Date.now();
@@ -662,7 +639,7 @@ export const upsertSkillsBatch = internalMutation({
         // and with it reconcile's skip, permanently.
         const adopting = (summary.isGitHubOnly ?? false) && !isGitHubOnly;
         // Both `name` and `isGitHubOnly` are rendered off `loadSkill` (page
-        // <title> / bundle label; the "only on GitHub" banner), which lives for
+        // <title>; the "only on GitHub" banner), which lives for
         // weeks. Neither reaches the content chain, so this path is their only
         // publisher: it queues the page below. Counted and returned for the
         // terminal's log.
@@ -864,22 +841,6 @@ export const upsertSkillsBatch = internalMutation({
         });
       } else {
         // Genuinely new skill.
-        //
-        // Atomic free-tier quota gate for the public GitHub-only add path.
-        // Counting + insert share this one transaction, so a double-submit
-        // can't race two rows past the cap. Deliberately scoped to THIS branch
-        // only: relist/orphan paths never stamp `addedBy` (no quota consumed),
-        // so an at-limit user relisting a delisted row must not be rejected.
-        if (enforceGitHubQuotaFor) {
-          const counted = await countGitHubOnlyAdds(
-            ctx,
-            enforceGitHubQuotaFor.userId,
-            enforceGitHubQuotaFor.limit,
-          );
-          if (counted >= enforceGitHubQuotaFor.limit) {
-            throw quotaExceededError();
-          }
-        }
         skillDocId = await ctx.db.insert("skills", {
           source: skill.source,
           skillId: skill.skillId,
@@ -905,10 +866,6 @@ export const upsertSkillsBatch = internalMutation({
           // 404s and audits.ts records "unknown", which is the honest verdict and
           // self-corrects if the skill is ever adopted.
           ...(isGitHubOnly && { isGitHubOnly: true }),
-          // Attribution for the public add flow. Genuine-insert only — relist
-          // and orphan paths above never touch it, preserving the original
-          // adder. Undefined for sync-pipeline rows.
-          ...(addedBy && { addedBy }),
         });
       }
 
@@ -1805,12 +1762,12 @@ const NO_CONTENT_CHANGE = {
 } as const;
 
 /**
- * Publish a first content write for a user-added row, from inside the
+ * Publish a first content write for a hand-added row, from inside the
  * transaction that wrote it.
  *
  * WHY THIS FIRES AT ALL. The content chain's terminal `publishSkillUpdate` is
  * the right publisher for the daily pipeline, but it lands only once the whole
- * catalog-wide drain finishes. A skill someone just added through /add is being
+ * catalog-wide drain finishes. A skill just added by hand is being
  * looked at RIGHT NOW, and `kickPostAddChain` already pinged the tags at add
  * time — so a page rendered in between caches whatever the row held then, for a
  * week in Workers Cache. That is how an add could leave a skill page showing an
@@ -1849,30 +1806,14 @@ async function publishFirstUserAddedContent(
   await ctx.scheduler.runAfter(0, internal.skills.publishSkillUpdate, {});
 }
 
-/**
- * Origin tag for a row added by hand through /add or /dev/add-skill. Set on
- * insert only, like every other `leaderboard` value. Its GitHub-only twin lives
- * in lib/githubQuota.ts, where one module owns both the tag the insert writes
- * and the tag the quota count filters on.
- */
+/** Origin tags for rows a person added: from skills.sh, or straight from a
+ *  GitHub repo. Provenance only, set on insert and never patched. */
 const MANUAL_LEADERBOARD = "manual";
+export const GITHUB_LEADERBOARD = "github";
 
-/**
- * Was this row put here by a person, rather than by the sync pipeline?
- *
- * The two origin tags are what actually decide it: an admin or public normal add
- * lands as `"manual"`, a GitHub-only add as `"github"`. `addedBy` is belt and
- * braces — today it is only ever stamped alongside one of those two tags
- * (`upsertSkillsBatch`'s insert branch), so it decides nothing on its own, and
- * it is here so a future add path that forgets the origin tag still publishes
- * rather than silently falling back to the daily terminal.
- */
-function isUserAddedRow(skill: {
-  leaderboard: string;
-  addedBy?: Id<"users">;
-}): boolean {
+/** Was this row put here by a person, rather than by the sync pipeline? */
+function isUserAddedRow(skill: { leaderboard: string }): boolean {
   return (
-    skill.addedBy !== undefined ||
     skill.leaderboard === MANUAL_LEADERBOARD ||
     skill.leaderboard === GITHUB_LEADERBOARD
   );
@@ -3787,10 +3728,9 @@ export const listSitemapEntries = query({
     return {
       ...result,
       page: result.page
-        // GitHub-only skills stay out until skills.sh lists them. Any signed-in
-        // user can add one, nobody reviews it (TODO.md, "moderation / report
-        // queue"), and a sitemap entry is what would make a throwaway repo
-        // worth publishing for search traffic. Adoption clears the flag.
+        // GitHub-only skills stay out until skills.sh lists them: most came from
+        // the old public add page, where nobody reviewed them. Adoption clears
+        // the flag.
         .filter((s) => !s.isDelisted && !s.isDuplicate && !s.isGitHubOnly)
         .filter(
           (s) => s.installs >= minInstalls || s.curatedOwner !== undefined,
@@ -4471,20 +4411,16 @@ const manualAddReturns = v.object({
 });
 
 /**
- * The manual-add pipeline, shared by the admin action and the public one.
+ * The manual-add pipeline behind the admin action.
  *
  * Verifies the skill exists on skills.sh, then routes through the canonical
  * upsertSkillsBatch with `leaderboard: "manual"`, and kicks the
  * discovery/content-fetch chain so SKILL.md is downloaded within seconds
- * rather than waiting for the next syncSkills run. When `addedBy` is supplied
- * (public flow) it's threaded into the insert for attribution — normal-add
- * rows land as `leaderboard: "manual"`, so they never count against the
- * GitHub-only quota. Callers own the auth gate before invoking this.
+ * rather than waiting for the next syncSkills run. Callers own the auth gate.
  */
 async function manualAddCore(
   ctx: ActionCtx,
   input: string,
-  addedBy?: Id<"users">,
 ): Promise<ManualAddResult> {
   // Wrap parseSkillInput's plain Error → ConvexError so production preserves
   // the message instead of redacting to a generic "Server Error". (Defense-
@@ -4564,19 +4500,6 @@ async function manualAddCore(
 
   // Again on the source skills.sh answered with, which is the one stored.
   assertSourceNotBlocked(detail.source);
-  // Public adds only, and only for a skill we don't have. Being listed on
-  // skills.sh isn't vetting, so this can't be a way around the sync's hold. An
-  // admin adding a skill by hand has looked at it.
-  if (addedBy && !precheck) {
-    assertSourceAllowed(
-      await ctx.runMutation(internal.heldSources.checkListedAdd, {
-        source: detail.source,
-        skillId: detail.slug,
-        installs: detail.installs,
-      }),
-    );
-  }
-
   // Pull the human name out of SKILL.md frontmatter (the listing endpoint
   // would have given it to us directly, but detail doesn't include name as
   // a top-level field). Fall back to a humanized slug if the SKILL.md
@@ -4610,7 +4533,6 @@ async function manualAddCore(
       },
     ],
     leaderboard: MANUAL_LEADERBOARD,
-    ...(addedBy && { addedBy }),
   });
 
   // On relist: upsertSkillsBatch deliberately doesn't patch `leaderboard`
@@ -4661,73 +4583,6 @@ export const addSkillManually = action({
   handler: async (ctx, { input }): Promise<ManualAddResult> => {
     await assertAdmin(ctx);
     return manualAddCore(ctx, input);
-  },
-});
-
-/**
- * Public manual skill add (Branch 1 of the public add flow). Any signed-in
- * user can add a skill that already exists on skills.sh. No quota, since the
- * daily sync would list it anyway, unless its source is new and already popular:
- * those are held for review here too (lib/sourceHold.ts). Attribution is
- * stamped via `addedBy`. A `not_on_skills_sh` result is the client's signal
- * to fall through to the GitHub-only path (githubOnly.previewGitHubSkillPublic).
- */
-export const addSkillManuallyPublic = action({
-  args: { input: v.string() },
-  returns: manualAddReturns,
-  handler: async (ctx, { input }): Promise<ManualAddResult> => {
-    // Doubles as the auth gate. No quota applies on this branch; the query is
-    // here so the add limits get the same `capped` answer the GitHub-only
-    // branch uses, from one query instead of two.
-    const quota: { userId: Id<"users">; limit: number | null } =
-      await ctx.runQuery(internal.skills.getGitHubAddQuota, {});
-    // Same per-user add limits as the GitHub-only branch (rateLimits.ts): this
-    // branch hits the skills.sh detail endpoint per call, and the client
-    // cascades from here into the GitHub fallback, so both share one budget.
-    await ctx.runMutation(internal.rateLimits.enforceAddSkill, {
-      userId: quota.userId,
-      capped: quota.limit !== null,
-    });
-    try {
-      return await manualAddCore(ctx, input, quota.userId);
-    } catch (err) {
-      // Prod redacts non-ConvexError throws to "Server Error"; keep transient
-      // upstream failures actionable for the user (logged server-side).
-      throw toPublicError(
-        err,
-        "Something went wrong talking to skills.sh. Try again in a minute.",
-      );
-    }
-  },
-});
-
-/**
- * The signed-in user's GitHub-only-add quota, plus their id — internal, for the
- * add actions (the "N of M used" preview indicator and the confirm-time gate).
- * Quota semantics live in lib/githubQuota.ts.
- */
-export const getGitHubAddQuota = internalQuery({
-  args: {},
-  returns: v.object({ ...gitHubQuotaValidator.fields, userId: v.id("users") }),
-  handler: async (ctx) => {
-    const user = await getCurrentUser(ctx);
-    if (!user) throw new ConvexError("Sign in to add a skill.");
-    const quota = await computeGitHubAddQuota(ctx, user._id);
-    return { ...quota, userId: user._id };
-  },
-});
-
-/**
- * The signed-in user's GitHub-only-add quota — public, for the /add page's
- * "X of 3 free adds used" indicator. Returns null when signed out.
- */
-export const myGitHubAddQuota = query({
-  args: {},
-  returns: v.union(v.null(), gitHubQuotaValidator),
-  handler: async (ctx) => {
-    const user = await getCurrentUser(ctx);
-    if (!user) return null;
-    return await computeGitHubAddQuota(ctx, user._id);
   },
 });
 

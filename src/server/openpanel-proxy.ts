@@ -10,7 +10,7 @@
  *
  * The point is the header ALLOWLIST: only these reach the vendor, never the
  * browser's cookies. Same-origin means the browser attaches this site's
- * cookies, and Clerk's session token among them is a live credential. Don't
+ * cookies, and on /dev that includes the admin's Clerk session token. Don't
  * swap this for a proxy that strips known-bad headers: a denylist leaks
  * whatever nobody thought of. The visitor's IP is forwarded deliberately:
  * without it the vendor sees only the Worker and geo is wrong for everyone.

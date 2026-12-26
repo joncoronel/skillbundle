@@ -6,19 +6,15 @@ import { SUPPORT_EMAIL } from "@/lib/legal";
  * The site footer, mounted once from `src/pages/main-layout.tsx`.
  *
  * No client state and no data, so its links are in every route's
- * server-rendered HTML and stay crawlable. That matters: Clerk, Polar and
- * Google's OAuth verification all expect the legal pages to be reachable from
- * the site root, not merely to resolve when typed.
+ * server-rendered HTML and stay crawlable.
  *
  * The bottom pad grows from 40px to 112px while a floating bottom bar is open,
- * and only then. `BundleBar` and `BundleEditBar` float over the bottom of the
- * viewport, so a 40px pad leaves the last row under them at scroll-bottom; a
+ * and only then. `SelectionBar` floats over the bottom of the viewport, so a 40px pad leaves the last row under them at scroll-bottom; a
  * permanent 112px left dead space below the footer on every route without one.
  *
  * The footer watches for the bar, rather than the bar reserving the space,
- * because the bars live in different places (the layout, and inside the bundle
- * page's `<main>`) and only one position is after the footer. Any bar that
- * floats over the bottom edge opts in by putting `data-floating-bar` on its
+ * because the bar lives elsewhere in the layout. Any bar that floats over the
+ * bottom edge opts in by putting `data-floating-bar` on its
  * SheetContent. Keying on `[data-open]` rather than on the popup's presence
  * starts the pad shrinking the moment a bar starts closing, and the transition
  * matches the Sheet's own 400ms curve, so at scroll-bottom the footer settles
@@ -35,9 +31,7 @@ import { SUPPORT_EMAIL } from "@/lib/legal";
 const PRODUCT_LINKS = [
   { href: "/skills", label: "Categories" },
   { href: "/official", label: "Official" },
-  { href: "/add", label: "Add skill" },
   { href: "/compare", label: "Compare" },
-  { href: "/pricing", label: "Pricing" },
 ];
 
 const LEGAL_LINKS = [
@@ -87,8 +81,8 @@ export function SiteFooter() {
               <span className="text-sm font-semibold">SkillBundle</span>
             </Link>
             <p className="mt-3 text-sm text-muted-foreground">
-              Find AI coding assistant skills, watch the ones you depend on, and
-              see what changed.
+              Find AI coding assistant skills, compare them, and see what
+              changed.
             </p>
           </div>
 

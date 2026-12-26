@@ -143,10 +143,9 @@ rated 3,841 of them "pass", so **an audit verdict is not evidence of safety**.
 
 - **Refused on the way in.** `upsertSkillsBatch` skips a blocked source before
   its relist path, which covers every sync and add. The add flows also refuse it
-  up front with a message, and
-  one can't be added to a bundle (a bundle that already had one can still be edited).
-- **Nothing to read.** `getBySourceAndSkillId` answers null, so the page is a 404. The well-known prober never contacts a blocked site, and a skill already
-  in a bundle shows as delisted with no install command.
+  up front with a message, and the selection bar leaves one out of a copied
+  install command.
+- **Nothing to read.** `getBySourceAndSkillId` answers null, so the page is a 404. The well-known prober never contacts a blocked site.
 - **`blockedSources:purge`** delists what is already in the catalog, drops the
   sites' skills-index rows, then re-syncs Typesense and clears the listing pages.
   Run by hand after adding to the list, with `'{"dryRun": true}'` first. Then
@@ -166,9 +165,9 @@ describes all 521 campaign sources and 54 of 1,457 legitimate ones.
 
 - **Where.** `upsertSkillsBatch`'s insert path, for the all-time feed only. The
   listing is sorted by installs, so a source's most installed skill arrives first
-  and decides for the rest. Curated sources and admin adds skip it. The public
-  add flows check too and explain the refusal, and a row from a public add doesn't
-  make its source count as known.
+  and decides for the rest. Curated sources and admin adds skip it. A row
+  left by the old public add page (`publicAdd`) doesn't make its source count as
+  known.
 - **What a hold is.** A `heldSources` row and nothing in the catalog: no page, no
   search entry, no content fetch, no embedding.
 - **Renamed repos are let in.** skills.sh carries installs over to a repo's new
@@ -197,35 +196,15 @@ parsed name to confirm before `addSkillFromGitHub` writes anything. The
 confirmation step is deliberate — an automatic fallback would let a mistyped
 slug silently bind to the wrong SKILL.md.
 
-**Public add path.** The same pipeline is exposed to any signed-in user via
-`addSkillManuallyPublic` (Branch 1, skills.ts) → `previewGitHubSkillPublic` /
-`addSkillFromGitHubPublic` (Branch 2, githubOnly.ts), fronted by
-`src/components/add-skill/add-skill-flow.tsx` (the `/add` page + the search
-empty-state dialog). The public actions share the admin cores — they only swap
-`assertAdmin` for auth and add the following:
+**The old public add page.** Until Dec 2026 any signed-in user could add a skill
+at `/add`. The 36 rows it left are marked `publicAdd`, and they don't make their
+source a known one for the new-source hold (`convex/lib/sourceHold.ts`).
 
-- **Attribution.** `addedBy` (a `users` id) is stamped on the genuine-insert
-  path only (never relist/adoption, preserving the original adder). It threads
-  through `upsertSkillsBatch`.
-- **Quota.** Free accounts get `maxGitHubOnlyAdds` (3) GitHub-only adds; Pro is
-  unlimited (`convex/lib/plans.ts`). **Normal skills.sh adds (Branch 1) are
-  never capped** — they're vetted-by-skills.sh and would sync anyway. The count
-  is `addedBy == user AND leaderboard == "github"` via the
-  `by_addedBy_leaderboard` index; because `leaderboard` is an immutable origin
-  tag, adoption (which only clears `isGitHubOnly`) never distorts it — a stable
-  lifetime count. Enforcement is atomic inside `upsertSkillsBatch`
-  (`enforceGitHubQuotaFor`), so a double-submit can't race past the cap; the
-  action also pre-checks via `getGitHubAddQuota` for a clean early error and the
-  preview's "N of M used" indicator.
-- **Rate limits.** Every public add call counts against the per-user limits in
-  `convex/rateLimits.ts` (a per-minute ceiling for everyone, plus an hourly one
-  for capped plans).
-- **Kept out of search engines until adopted.** A row with `isGitHubOnly` is
-  excluded from `listSitemapEntries` and its pages carry `noindex`
-  (`skillOverviewHead` and `skillTabHead` in `src/lib/skill-routes.tsx`). Nobody reviews public adds,
-  so this removes the search-traffic payoff of publishing a throwaway repo.
-  Adoption clears the flag, and the skill becomes indexable with no extra step.
-  In-app search still includes them.
+**Kept out of search engines until adopted.** A row with `isGitHubOnly` is
+excluded from `listSitemapEntries` and its pages carry `noindex`
+(`skillOverviewHead` and `skillTabHead` in `src/lib/skill-routes.tsx`). Adoption
+clears the flag, and the skill becomes indexable with no extra step. In-app
+search still includes them.
 
 **Slug aliasing (folder name vs frontmatter name).** skills.sh derives a skill's
 slug from its SKILL.md frontmatter `name`, but a pasted GitHub deep link only
@@ -248,9 +227,8 @@ same statuses (the listing can appear in the seconds between preview and
 confirm, which is what the re-check is for). It RETURNS them rather than
 throwing, and the client routes them through one dispatch shared with the
 preview — so a refusal at confirm time gets the same alias re-add and the same
-sentence as the identical refusal a step earlier. Quota rejections and rate
-limits still throw: those aren't verdicts about the skill, and the public flow's
-at-limit backstop catches them.
+sentence as the identical refusal a step earlier. Rate limits and network
+failures still throw, because they aren't verdicts about the skill.
 
 Adopting the alias as a row's **stored identity** is gated harder than merely
 checking it, because a `skillId` is permanent and is also a single URL path
@@ -273,8 +251,7 @@ segment. All four must hold:
   `kebabCase` does not. It also still governs whether
   `on_skills_sh_as_alias` may fire, and that status re-runs the add with no
   confirmation.
-- **Nothing claims the typed slug.** A delisted row there gets RELISTED (free,
-  no quota) rather than orphaned beside a fresh alias row.
+- **Nothing claims the typed slug.** A delisted row there gets RELISTED rather than orphaned beside a fresh alias row.
 - Discovery will still bind the previewed file (`aliasBindsSameFile`) — its
   pass 1 is `skillMdByDir.get(skillId)`, so a different SKILL.md in a folder
   named like the alias would win instead, and the card would have vouched for a
@@ -915,8 +892,8 @@ command until the job runs; `npx convex run wellKnown:refreshWellKnownIndexes`
 is the manual path.
 
 Readers: `src/lib/well-known-index.ts` (server functions behind cached pages) and
-`src/hooks/use-well-known-indexes.ts` (the bundle page and quick-look sheet, over
-the websocket). Both feed `src/lib/install-commands.ts`, where an absent entry means
+`src/hooks/use-well-known-indexes.ts` (the selection bar, over the
+websocket). Both feed `src/lib/install-commands.ts`, where an absent entry means
 "render no command" everywhere.
 
 ## Tuning constants

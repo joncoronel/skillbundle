@@ -4,7 +4,7 @@
  * Needed as its own list because delisting doesn't stick: a delisted row is
  * relisted the next time any skills.sh feed reports it, and its page stays up
  * with an install command. A blocked source is refused at every way in
- * (`upsertSkillsBatch`, both manual adds, bundles) and its pages answer 404.
+ * (`upsertSkillsBatch`, both manual adds) and its pages answer 404.
  *
  * To block a source:
  *   1. Add it here. A GitHub repo goes in BLOCKED_REPOS as "owner/repo", all

@@ -1,6 +1,6 @@
 import handler from "@tanstack/react-start/server-entry";
 
-// The Worker's entry: TanStack Start's handler, plus five things.
+// The Worker's entry: TanStack Start's handler, plus six things.
 //
 // 1. `X-Worker-Version` is the deployed version's ID (the CF_VERSION_METADATA
 //    binding in cloudflare.config.ts). Workers Cache stores it with each cached
@@ -35,19 +35,54 @@ import handler from "@tanstack/react-start/server-entry";
 //    (cloudflare.config.ts), with the same pages; `X-Robots-Tag: noindex` keeps
 //    that copy out of search. The cache key includes the host, so the
 //    header never reaches skillbundle.dev's cached pages.
+//
+// 6. The pages that went away with accounts (Dec 2026) redirect home. Without
+//    this, `/pricing` would match the `/$org` route and look for a GitHub org
+//    of that name.
 
 type Env = { CF_VERSION_METADATA?: { id: string } };
 
 // The build's own origin (VITE_SITE_URL, from the mode's env file).
 const SITE_HOST = new URL(import.meta.env.VITE_SITE_URL!).host;
 
+/** `/pricing`-style pages: only the exact address, since `/add/<repo>` could be
+ *  a real GitHub org's page. */
+const REMOVED_PAGES = new Set([
+  "/add",
+  "/dashboard",
+  "/pricing",
+  "/settings",
+  "/sign-in",
+  "/sign-up",
+]);
+/** Removed with everything under them. */
+const REMOVED_SECTIONS = ["/bundle/", "/sign-in/", "/sign-up/"];
+
+function isRemovedPage(path: string): boolean {
+  return (
+    REMOVED_PAGES.has(path.replace(/\/$/, "")) ||
+    REMOVED_SECTIONS.some((section) => path.startsWith(section))
+  );
+}
+
 const entry = {
   async fetch(request: Request, env: Env, ctx: unknown) {
     const version = env.CF_VERSION_METADATA?.id;
 
+    const { pathname: path, host, origin } = new URL(request.url);
+    if (isRemovedPage(path)) {
+      return new Response(null, {
+        status: 301,
+        headers: {
+          Location: `${origin}/`,
+          "Cache-Control": "public, max-age=86400",
+          ...(version ? { "X-Worker-Version": version } : {}),
+        },
+      });
+    }
+
     // asset-manifest.json too: it's a build file (scripts/keep-previous-
     // assets.mjs), and the first deploy's fetch of it finds none.
-    const { pathname: path, host } = new URL(request.url);
     if (path.startsWith("/assets/") || path === "/asset-manifest.json") {
       return new Response("Not found", {
         status: 404,

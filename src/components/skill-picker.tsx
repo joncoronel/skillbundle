@@ -21,11 +21,11 @@ import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { skillPickerSearchOptions } from "@/hooks/use-skill-picker-search";
 import { renderHighlight } from "@/lib/search/highlight";
+import { MAX_COMPARE_SKILLS } from "@/lib/compare";
 import { formatInstalls } from "@/lib/utils";
 
 // Shared skill-picker building blocks: a search field plus a result list with
-// add/remove actions per row. The bundle-edit sheet and the compare picker
-// compose these with their own cap logic and copy.
+// add/remove actions per row, composed by the compare picker.
 
 export interface PickerSkill {
   source: string;
@@ -42,21 +42,6 @@ export interface PickerSkill {
 
 export function skillKey(source: string, skillId: string) {
   return `${source}::${skillId}`;
-}
-
-/**
- * Per-row labels naming what skills are added to ("bundle", "comparison").
- * The dynamic labels take the skill's source too: names collide across repos
- * (the same skill republished from several sources), so a name-only label
- * gives screen readers three identical "Add X" buttons.
- */
-export interface SkillPickerCopy {
-  /** aria-label of the ✓ shown beside already-added skills. */
-  added: string;
-  add: (name: string, source: string) => string;
-  /** Add aria-label while the cap blocks adding; should say why. */
-  addDisabled: (name: string, source: string) => string;
-  remove: (name: string, source: string) => string;
 }
 
 export function SkillSearchField({
@@ -109,7 +94,6 @@ export function SkillSearchField({
 interface PickerContextValue {
   existingKeys: Set<string>;
   atCap: boolean;
-  copy: SkillPickerCopy;
   onAdd: (skill: PickerSkill) => void;
   onRemove: (source: string, skillId: string) => void;
 }
@@ -118,17 +102,17 @@ const PickerContext = createContext<PickerContextValue | null>(null);
 
 /**
  * Owns the picker's shared selection contract (what's added, the cap, the
- * copy, the add/remove handlers) so the list components stay pure structure —
+ * add/remove handlers) so the list components stay pure structure —
  * rows read it via context instead of a 5-prop bundle drilled through them.
  */
 export function PickerProvider({
   children,
   ...value
 }: PickerContextValue & { children: React.ReactNode }) {
-  const { existingKeys, atCap, copy, onAdd, onRemove } = value;
+  const { existingKeys, atCap, onAdd, onRemove } = value;
   const memoized = useMemo(
-    () => ({ existingKeys, atCap, copy, onAdd, onRemove }),
-    [existingKeys, atCap, copy, onAdd, onRemove],
+    () => ({ existingKeys, atCap, onAdd, onRemove }),
+    [existingKeys, atCap, onAdd, onRemove],
   );
   return <PickerContext value={memoized}>{children}</PickerContext>;
 }
@@ -246,7 +230,10 @@ export function PickerListSkeleton() {
 }
 
 export function PickerRow({ skill }: { skill: PickerSkill }) {
-  const { existingKeys, atCap, copy, onAdd, onRemove } = usePicker();
+  const { existingKeys, atCap, onAdd, onRemove } = usePicker();
+  // Names collide across repos, so every label carries the source: three
+  // identical "Add X" buttons are no use to a screen reader.
+  const label = `${skill.name} (${skill.source})`;
   const key = useMemo(
     () => skillKey(skill.source, skill.skillId),
     [skill.source, skill.skillId],
@@ -268,7 +255,7 @@ export function PickerRow({ skill }: { skill: PickerSkill }) {
               icon={Tick02Icon}
               strokeWidth={2}
               className="size-3.5 self-center text-success-foreground/70"
-              aria-label={copy.added}
+              aria-label="In comparison"
             />
           ) : null}
           <span className="text-sm leading-tight font-semibold">
@@ -297,7 +284,7 @@ export function PickerRow({ skill }: { skill: PickerSkill }) {
           variant="outline"
           size="xs"
           onClick={() => onRemove(skill.source, skill.skillId)}
-          aria-label={copy.remove(skill.name, skill.source)}
+          aria-label={`Remove ${label} from the comparison`}
           // Fill AND border go through the --btn-* tokens: the recipe paints
           // both on a ::before pseudo, so `hover:bg-*` would be hidden beneath
           // outline's opaque hover fill and `hover:border-*` would colour a
@@ -327,8 +314,8 @@ export function PickerRow({ skill }: { skill: PickerSkill }) {
           disabled={addDisabled}
           aria-label={
             addDisabled
-              ? copy.addDisabled(skill.name, skill.source)
-              : copy.add(skill.name, skill.source)
+              ? `Add ${label}. Comparison is at the ${MAX_COMPARE_SKILLS}-skill maximum.`
+              : `Add ${label} to the comparison`
           }
           className="shrink-0"
           leadingIcon={

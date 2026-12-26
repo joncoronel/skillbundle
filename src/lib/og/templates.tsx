@@ -132,7 +132,7 @@ export async function renderOg(
   // whole decision — see OG_CACHE above. It is written as `s-maxage`, which
   // src/server/og-response.ts reads and moves to the header Workers Cache
   // obeys (render once, serve, refresh in the background). The
-  // org/repo/source/bundle cards read Convex and take DAY; the skill card reads
+  // org/repo/source cards read Convex and take DAY; the skill card reads
   // nothing and takes YEAR. The section cards (`/compare`, etc.) omit it and
   // get og-response.ts's one-week default, since only a deploy changes them.
   opts?: { cache?: number },

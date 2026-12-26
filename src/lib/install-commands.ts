@@ -1,13 +1,5 @@
 import { isGitHubSource } from "./skill-urls";
 
-export interface BundleSkill {
-  source: string;
-  skillId: string;
-  hasContentFetchError?: boolean;
-  /** Blocked as malicious (convex/lib/blockedSources.ts): never a command. */
-  isBlocked?: boolean;
-}
-
 /**
  * What each well-known source can be installed from, keyed by source: the base
  * `npx skills add` takes, and the skill names its index advertises. Comes from
@@ -28,14 +20,6 @@ export type WellKnownIndexes = Record<
   string,
   { basePath: string; skills: string[] }
 >;
-
-export interface InstallCommand {
-  source: string;
-  skills: string[];
-  command: string;
-  hasWarning: boolean;
-  excludedSkills: string[];
-}
 
 // Strict allowlist for identifiers interpolated into copyable shell
 // commands. Sources are "owner/repo" or a bare domain; skill ids are slugs.
@@ -142,105 +126,33 @@ export function buildSourceInstallCommand(
   return base === null ? null : `npx skills add ${base}`;
 }
 
-export function generateInstallCommands(
-  skills: BundleSkill[],
-  wellKnown: WellKnownIndexes,
-): InstallCommand[] {
-  const grouped = new Map<
-    string,
-    { skillIds: string[]; hasWarning: boolean; excludedSkills: string[] }
-  >();
-
-  for (const skill of skills) {
-    if (skill.isBlocked) continue;
-    const existing = grouped.get(skill.source) ?? {
-      skillIds: [],
-      hasWarning: false,
-      excludedSkills: [],
-    };
-    if (!isSafeSkillRef(skill.source, skill.skillId)) {
-      // An identifier we refuse to put in a shell command. `hasWarning` is the
-      // amber "source files could not be found" line, which is only ever about
-      // a skill we cannot fetch, so it stays scoped to that plus the two cases
-      // below. A well-known skill its index does not name is neither; it falls
-      // to `uncoveredSkills`, which states the real reason.
-      existing.excludedSkills.push(skill.skillId);
-      existing.hasWarning = true;
-    } else if (
-      buildSkillInstallCommand(skill.source, skill.skillId, wellKnown)
-    ) {
-      existing.skillIds.push(skill.skillId);
-      if (skill.hasContentFetchError) existing.hasWarning = true;
-    }
-    grouped.set(skill.source, existing);
-  }
-
-  const commands: InstallCommand[] = [];
-  for (const [source, { skillIds, hasWarning, excludedSkills }] of grouped) {
-    if (skillIds.length === 0) continue;
-    const base = installBase(source, wellKnown);
-    if (base === null) continue;
-    const skillFlags = skillIds.map((id) => `--skill ${id}`).join(" ");
-    commands.push({
-      source,
-      skills: skillIds,
-      command: `npx skills add ${base} ${skillFlags}`,
-      hasWarning,
-      excludedSkills,
-    });
-  }
-  return commands;
-}
-
-export function generateAllCommandsText(
-  skills: BundleSkill[],
+/**
+ * One command for a whole selection: one `npx skills add` per source, joined
+ * with `&&`. Skills with no command (an unsafe identifier, or a site whose index
+ * doesn't name them) are left out, so the result can be empty.
+ */
+export function buildSelectionInstallCommand(
+  skills: { source: string; skillId: string }[],
   wellKnown: WellKnownIndexes,
 ): string {
-  return generateInstallCommands(skills, wellKnown)
-    .map((cmd) => cmd.command)
+  const flagsBySource = new Map<string, string[]>();
+  for (const { source, skillId } of skills) {
+    if (!buildSkillInstallCommand(source, skillId, wellKnown)) continue;
+    const flags = flagsBySource.get(source) ?? [];
+    flags.push(`--skill ${skillId}`);
+    flagsBySource.set(source, flags);
+  }
+  return [...flagsBySource]
+    .map(
+      ([source, flags]) =>
+        `npx skills add ${installBase(source, wellKnown)} ${flags.join(" ")}`,
+    )
     .join(" && ");
 }
 
 /** "no-index": the domain serves none we can reach. "not-in-index": it does,
  *  and this skill is not named in it. */
 export type UncoveredReason = "no-index" | "not-in-index";
-
-export interface UncoveredGroup {
-  source: string;
-  skillIds: string[];
-  reason: UncoveredReason;
-}
-
-/**
- * Well-known skills with no install command, grouped by source and reason.
- * The bundle page names them instead of quietly listing fewer skills than the
- * reader added.
- *
- * Scoped to that one reason on purpose. Unsafe identifiers are excluded from a
- * command too, but they already surface as their source's `excludedSkills`, and
- * folding them in here would attach them to a sentence about missing indexes
- * that is not true of them.
- */
-export function uncoveredSkills(
-  skills: BundleSkill[],
-  wellKnown: WellKnownIndexes,
-): UncoveredGroup[] {
-  const bySource = new Map<string, UncoveredGroup>();
-  for (const skill of skills) {
-    if (skill.isBlocked) continue;
-    if (isGitHubSource(skill.source)) continue;
-    if (!isSafeSkillRef(skill.source, skill.skillId)) continue;
-    if (installBase(skill.source, wellKnown, skill.skillId) !== null) continue;
-    const group = bySource.get(skill.source) ?? {
-      source: skill.source,
-      skillIds: [],
-      reason: uncoveredReason(skill.source, wellKnown),
-    };
-    group.skillIds.push(skill.skillId);
-    bySource.set(skill.source, group);
-  }
-  return [...bySource.values()];
-}
 
 /**
  * Why a well-known source cannot install this skill.

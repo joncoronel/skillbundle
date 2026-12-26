@@ -37,10 +37,8 @@ Each file takes:
   uses its own address.
 - `VITE_CONVEX_URL`: that mode's Convex deployment (dev Convex for dev and
   staging, production Convex for production).
-- `VITE_CLERK_PUBLISHABLE_KEY`, `VITE_CLERK_SIGN_IN_URL`,
-  `VITE_CLERK_SIGN_UP_URL`. A production build refuses a dev key (it must be
-  `pk_live_`).
-- `VITE_POLAR_PRO_MONTHLY_PRODUCT_ID`, `VITE_POLAR_PRO_YEARLY_PRODUCT_ID`.
+- `VITE_CLERK_PUBLISHABLE_KEY`: the admin sign-in on `/dev`. A production build
+  refuses a dev key (it must be `pk_live_`).
 - `VITE_TYPESENSE_HOST`, `VITE_TYPESENSE_SEARCH_KEY`,
   `VITE_TYPESENSE_COLLECTION`: search is browser-direct to Typesense.
   Optional outside production, where search reports itself unconfigured
@@ -48,7 +46,7 @@ Each file takes:
   outside production and `skills` in production.
 - `VITE_OPENPANEL_CLIENT_ID`: analytics. Leave it empty outside production
   (analytics is off there); required in production.
-- `VITE_TURNSTILE_SITE_KEY`: the signed-out repo-match check. Cloudflare's
+- `VITE_TURNSTILE_SITE_KEY`: the repo-match bot check. Cloudflare's
   always-pass test key (`1x00000000000000000000AA`) for dev; the real site
   key for staging and production. A production build refuses the test key.
 
@@ -121,11 +119,9 @@ on the Worker (cf uploads with `keepSecrets`), so none is declared in
 
 - `REVALIDATE_SECRET`: checked by `/api/revalidate`. Must match the
   `REVALIDATE_SECRET` of the Convex deployment that calls it.
-- `REPO_MATCH_SECRET`: sent to Convex by signed-out repo matching. Must match
+- `REPO_MATCH_SECRET`: sent to Convex by repo matching. Must match
   Convex's.
-- `CLERK_SECRET_KEY`: the settings page's session list and revoke
-  (`src/server/settings.ts`).
-- `TURNSTILE_SECRET_KEY`: Turnstile siteverify for signed-out repo matching.
+- `TURNSTILE_SECRET_KEY`: Turnstile siteverify for repo matching.
 - `GITHUB_TOKEN`: the star count on skill pages. It lifts GitHub's limit
   from 60 requests an hour to 5000; a failed fetch caches the page for an
   hour instead of a week.
@@ -145,13 +141,7 @@ docs/tanstack-start-migration.md.
 
 Set on each Convex deployment; add `--prod` for production.
 
-- `CLERK_JWT_ISSUER_DOMAIN`, `CLERK_WEBHOOK_SECRET`
-- `CLERK_SECRET_KEY`: the secret key of the Clerk instance that deployment
-  uses (the same value as the matching Worker's). Convex uses it to read a
-  user's GitHub OAuth token from Clerk for the repo picker and private repo
-  matching (`convex/lib/clerkGithub.ts`).
-- `POLAR_ORGANIZATION_TOKEN`, `POLAR_WEBHOOK_SECRET`, `POLAR_SERVER`
-- `POLAR_PRO_MONTHLY_PRODUCT_ID`, `POLAR_PRO_YEARLY_PRODUCT_ID`
+- `CLERK_JWT_ISSUER_DOMAIN`: validates the admin's Clerk token on `/dev`.
 - `SKILLS_SH_API_KEY`, `VOYAGE_API_KEY`
 - `TYPESAFE_API_KEY`: category tagging with TypeSafe's Jev model
   (`convex/tags.ts`). Optional: without it the tagging step logs and skips, and

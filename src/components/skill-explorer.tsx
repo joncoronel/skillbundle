@@ -130,12 +130,14 @@ export function SkillExplorerView({
           <section className="pt-10 pb-6 sm:pt-12">
             <h1 className="text-display">
               Find the right skills.{" "}
-              <span className="text-primary">Stay on top of them.</span>
+              <span className="text-primary">
+                Check them before you install.
+              </span>
             </h1>
             <p className="mt-3 max-w-xl text-sm text-muted-foreground sm:text-base">
               Search, filter, and compare skills for Cursor, Claude Code, and
-              other coding agents. Save the ones you use to a bundle to watch
-              them for updates.
+              other coding agents, with security audits, install trends, and
+              change history.
             </p>
           </section>
 
@@ -185,7 +187,7 @@ export function SkillExplorerView({
           )}
         </div>
 
-        {/* BundleBar is mounted by the (main) layout (GlobalBundleBar) so its
+        {/* SelectionBar is mounted by the (main) layout (GlobalSelectionBar) so its
           state persists across navigation to /compare. */}
         <SkillDetailSheet handle={skillDetailHandle} />
         {/* Fetches its own rows, only while open. See `useLeaderboard`. */}

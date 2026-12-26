@@ -14,8 +14,7 @@ const LINE = "overflow-x-auto px-4 py-3 pr-16 font-mono text-sm";
  * band of empty grey with a few words at the left end. `max-w-full` keeps a
  * long command scrollable instead of widening its container.
  *
- * Shared by the skill detail page, the bundle page's per-source list and the
- * two source directory pages, which had drifted into copies of the same markup.
+ * Shared by the skill detail page and the two source directory pages, which had drifted into copies of the same markup.
  * `InstallCommandBlockSkeleton` below is the placeholder half, sharing the same
  * surface and line classes so the two cannot drift apart again.
  */

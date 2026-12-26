@@ -23,7 +23,7 @@ html {
 
      SIZE THESE AGAINST THE PAGE, NOT AGAINST EACH OTHER. A step is right or
      wrong relative to the ladder under it: a page whose content sits at 12-14px
-     cannot carry the hero a pricing page can. Each ships its own leading,
+     cannot carry the hero a sparse page can. Each ships its own leading,
      weight and tracking, so a call site is one class and nothing else. Weight
      is 600 throughout and tracking tightens as size grows, because optical
      tracking runs opposite to size. Re-measure whenever the family moves.
@@ -33,7 +33,7 @@ html {
      See DESIGN.md §3's Weight Ladder Rule before changing it. */
 
   /* Hero — moment pages, where the heading IS the content and there is no
-     dense material under it: pricing, 404, the route error. */
+     dense material under it: 404, the route error. */
   --text-hero: clamp(2.5rem, 3.9vw, 3.5rem);
   --text-hero--line-height: 0.95;
   --text-hero--font-weight: 600;
@@ -51,7 +51,7 @@ html {
   --text-display--font-weight: 600;
   --text-display--letter-spacing: -0.025em;
 
-  /* Display small — the same job for strings we do not control: bundle names,
+  /* Display small — the same job for strings we do not control: skill names,
      `owner/repo`, empty-state titles. Lower, with more leading, because those
      wrap where the fixed titles above do not. */
   --text-display-sm: clamp(1.75rem, 2.4vw, 2.125rem);
@@ -772,7 +772,7 @@ html {
  * which is why this is a cascade rule rather than `chrome` variants added to the
  * vendored recipes: nothing local for a `shadcn add` to clobber.
  *
- * `--primary` stays put (Sign up keeps its brand colour). Portalled menus render
+ * `--primary` stays put (a primary button keeps its brand colour). Portalled menus render
  * at the body and correctly don't inherit. */
 [data-surface="chrome"] {
   --foreground: var(--chrome-foreground);

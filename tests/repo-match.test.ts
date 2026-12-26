@@ -11,8 +11,8 @@ import { test, expect, describe } from "vitest";
 import {
   extractRepoSlug,
   matchesDemoRepo,
+  isDemoRepoInput,
   repoMatchKey,
-  repoMatchMeter,
 } from "../src/lib/repo-match";
 
 describe("extractRepoSlug — accepts", () => {
@@ -112,26 +112,22 @@ describe("matchesDemoRepo", () => {
   });
 });
 
-describe("repoMatchMeter", () => {
-  const free = { signedIn: true, canAutoDetect: false };
-  const pro = { signedIn: true, canAutoDetect: true };
-  const signedOut = { signedIn: false, canAutoDetect: false };
-
-  test("demo repo is never metered, whoever asks", () => {
-    expect(repoMatchMeter(signedOut, "shadcn-ui", "ui")).toBe("none");
-    expect(repoMatchMeter(free, "ShAdCn-Ui", "Ui")).toBe("none");
+describe("isDemoRepoInput", () => {
+  // Skips the bot check, so it must match only the demo repo itself.
+  test("the demo repo, in any form it can be pasted", () => {
+    for (const input of [
+      "shadcn-ui/ui",
+      "https://github.com/ShAdCn-Ui/Ui",
+      "https://github.com/shadcn-ui/ui.git#readme",
+    ]) {
+      expect(isDemoRepoInput(input), input).toBe(true);
+    }
   });
 
-  test("Pro is never metered", () => {
-    expect(repoMatchMeter(pro, "vercel", "next.js")).toBe("none");
-  });
-
-  test("signed-in free draws on the monthly allowance", () => {
-    expect(repoMatchMeter(free, "vercel", "next.js")).toBe("monthly");
-  });
-
-  test("signed out draws on the per-visitor allowance", () => {
-    expect(repoMatchMeter(signedOut, "vercel", "next.js")).toBe("anonymous");
+  test("nothing else", () => {
+    for (const input of ["vercel/next.js", "shadcn-ui/uix", "junk", ""]) {
+      expect(isDemoRepoInput(input), input).toBe(false);
+    }
   });
 });
 

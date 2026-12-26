@@ -22,16 +22,14 @@ import {
   NOT_MODIFIED,
   RATE_LIMITED,
 } from "./lib/github";
-import { getGithubOauthToken } from "./lib/clerkGithub";
 import { secretMatches } from "./lib/sharedSecret";
 import {
   extractRepoSlug,
   matchesDemoRepo,
   repoMatchKey,
-  repoMatchMeter,
-  SIGN_IN_REQUIRED,
   ANON_DAILY_ANALYSES,
   ANON_LIMIT,
+  REPO_UNREADABLE,
 } from "../src/lib/repo-match";
 
 // ---------------------------------------------------------------------------
@@ -306,153 +304,12 @@ function parseRepoUrl(repoUrl: string) {
   };
 }
 
-export const analyzeRepo = action({
-  args: { repoUrl: v.string() },
-  handler: async (ctx, { repoUrl }): Promise<AnalyzeRepoResult> => {
-    const parsed = parseRepoUrl(repoUrl);
-    if (!parsed) return INVALID_URL_RESULT;
-    const { owner, repo, repoName, repoKey } = parsed;
-    const cacheKey = repoKey;
-
-    const identity = await ctx.auth.getUserIdentity();
-
-    // The authoritative gate (`repoMatchMeter`). Signed-out callers are
-    // refused here: their per-IP allowance only works through
-    // `analyzeRepoAnonymous`. Refusals throw so they are never cached as data.
-    let claimed = false;
-    let metered = false;
-    if (!matchesDemoRepo(owner, repo)) {
-      const canAutoDetect = identity
-        ? (await ctx.runQuery(internal.plans.internalCurrentPlan, {})).limits
-            .canAutoDetect
-        : false;
-      const meter = repoMatchMeter(
-        { signedIn: !!identity, canAutoDetect },
-        owner,
-        repo,
-      );
-      if (meter === "anonymous" || !identity) {
-        throw new ConvexError({ code: SIGN_IN_REQUIRED });
-      }
-      if (meter === "monthly") {
-        metered = true;
-        // Throws FREE_LIMIT when the month is full.
-        claimed = await ctx.runMutation(internal.repoMatchQuota.claim, {
-          subject: identity.subject,
-          repoKey,
-        });
-      }
-    }
-    // A run that errors gives back the slot this call took. The miss still
-    // counts against `repoAnalysisDaily`, so refunds can't make probing free.
-    const refund = async () => {
-      if (claimed && identity) {
-        await ctx.runMutation(internal.repoMatchQuota.release, {
-          subject: identity.subject,
-          repoKey,
-        });
-      }
-    };
-
-    // ------------------------------------------------------------------
-    // Public vs private analysis
-    // ------------------------------------------------------------------
-    // Private analyses run with the user's GitHub OAuth token (from Clerk)
-    // and are isolated under `${clerkUserId}:owner/repo` cache keys — `:` is
-    // outside GitHub's name charset and Clerk ids contain no `/`, so these
-    // can never collide with the global `owner/repo` keys or each other.
-    // The global cache is never written from a token-authenticated pass, so
-    // one user's private fingerprint can't be served to anyone else.
-    const privateKey = identity ? `${identity.subject}:${repoKey}` : null;
-    // Charged on fresh work only (see runAnalysis). A free account also pays
-    // into its daily attempt budget.
-    const userKey = identity?.subject ?? "anonymous";
-    // Shared across passes so the private retry doesn't charge twice.
-    const usage = { fresh: false };
-    const rateLimitChecks: RateLimitCheck[] = [
-      { name: "repoAnalysis", key: userKey },
-      ...(metered
-        ? [{ name: "repoAnalysisDaily" as const, key: userKey }]
-        : []),
-    ];
-
-    // The user's GitHub token, fetched from Clerk at most once per request
-    // (the shortcut and the retry below can otherwise both pay the call).
-    let tokenResult:
-      Awaited<ReturnType<typeof getGithubOauthToken>> | undefined;
-    const getToken = async () =>
-      identity
-        ? (tokenResult ??= await getGithubOauthToken(identity.subject))
-        : null;
-    const runPrivate = (key: string, token: string) =>
-      runAnalysis(ctx, {
-        owner,
-        repo,
-        repoName,
-        cacheKey: key,
-        treeCacheKey: key,
-        token,
-        rateLimitChecks,
-        usage,
-      });
-
-    const analyze = async (): Promise<AnalyzeRepoResult> => {
-      // Private-first shortcut: a user-scoped tree-cache row means this user
-      // has analyzed this repo privately before — skip the public pass (and
-      // its guaranteed 404 probe) and go straight to the private one.
-      if (identity && privateKey) {
-        const privateTree = await ctx.runQuery(
-          internal.githubCache.getTreeCache,
-          { repo: privateKey },
-        );
-        if (privateTree) {
-          const token = await getToken();
-          if (token?.status === "connected") {
-            return await runPrivate(privateKey, token.token);
-          }
-          // Token revoked/disconnected — fall through to the public pass.
-        }
-      }
-
-      const publicResult = await runAnalysis(ctx, {
-        owner,
-        repo,
-        repoName,
-        cacheKey,
-        treeCacheKey: repoKey,
-        rateLimitChecks,
-        usage,
-      });
-      if (publicResult.error !== FETCH_ERROR || !privateKey) {
-        return publicResult;
-      }
-
-      // Public fetch failed and the caller is signed in — retry with their
-      // GitHub token in case the repo is private and they have access. Any
-      // non-connected token status keeps the public error: the picker UI, not
-      // this error path, is what teaches users to connect GitHub.
-      const token = await getToken();
-      if (token?.status !== "connected") return publicResult;
-      return await runPrivate(privateKey, token.token);
-    };
-
-    let result: AnalyzeRepoResult;
-    try {
-      result = await analyze();
-    } catch (e) {
-      await refund();
-      throw e;
-    }
-    if (result.error) await refund();
-    return result;
-  },
-});
-
 /**
- * Signed-out repo matching, called only by the site's server function
- * (`src/server/signed-out-repo-match.ts`), which checks a Turnstile token and
+ * Repo matching, called only by the site's server function
+ * (`src/server/repo-match.ts`), which checks a Turnstile token and
  * turns the IP into `visitorKey`. `secret` (REPO_MATCH_SECRET) stops direct
- * calls with made-up keys. Public repos only.
+ * calls with made-up keys. Public repos only. The demo repo is free: it neither
+ * needs nor uses the allowance.
  *
  * The allowance counts runs that produced results. The rate limiter has no
  * refund, so it is checked first and charged after; misses cost only the
@@ -479,16 +336,19 @@ export const analyzeRepoAnonymous = action({
       name: "repoAnalysisAnonymous" as const,
       key: visitorKey,
     };
-    const { ok, retryAfter } = await ctx.runQuery(
-      internal.rateLimits.peek,
-      allowance,
-    );
-    if (!ok) {
-      throw new ConvexError({
-        code: ANON_LIMIT,
-        message: `You've used your ${ANON_DAILY_ANALYSES} free repo matches for now.`,
-        retryAfter,
-      });
+    const isDemo = matchesDemoRepo(owner, repo);
+    if (!isDemo) {
+      const { ok, retryAfter } = await ctx.runQuery(
+        internal.rateLimits.peek,
+        allowance,
+      );
+      if (!ok) {
+        throw new ConvexError({
+          code: ANON_LIMIT,
+          message: `You've used your ${ANON_DAILY_ANALYSES} repo matches for today.`,
+          retryAfter,
+        });
+      }
     }
 
     const usage = { fresh: false };
@@ -496,8 +356,7 @@ export const analyzeRepoAnonymous = action({
       owner,
       repo,
       repoName,
-      cacheKey: repoKey,
-      treeCacheKey: repoKey,
+      repoKey,
       // Per-minute first, so a loop is slowed before it spends the day.
       rateLimitChecks: [
         { name: "repoAnalysis", key: `visitor:${visitorKey}` },
@@ -505,7 +364,7 @@ export const analyzeRepoAnonymous = action({
       ],
       usage,
     });
-    if (usage.fresh && !result.error) {
+    if (usage.fresh && !result.error && !isDemo) {
       // Losing a race to a parallel request is fine: the work is already done.
       await ctx
         .runMutation(internal.rateLimits.enforce, { checks: [allowance] })
@@ -515,8 +374,6 @@ export const analyzeRepoAnonymous = action({
   },
 });
 
-const FETCH_ERROR = "Could not fetch repository details";
-
 type RateLimitCheck = {
   name: "repoAnalysis" | "repoAnalysisDaily";
   key: string;
@@ -524,9 +381,7 @@ type RateLimitCheck = {
 
 /**
  * The full analysis pipeline (tree freshness check → fingerprint → embedding
- * → vector search → grouping), parameterized over cache keys and an optional
- * user token so it can run as either the global public pass or a per-user
- * private pass.
+ * → vector search → grouping).
  */
 async function runAnalysis(
   ctx: ActionCtx,
@@ -535,25 +390,15 @@ async function runAnalysis(
     repo: string;
     /** Display casing for results. */
     repoName: string;
-    /** repoFingerprintCache key (global "owner/repo" or "user_…:owner/repo"). */
-    cacheKey: string;
-    /** githubTreeCache `repo` field key, same convention. */
-    treeCacheKey: string;
-    /** User OAuth token — presence marks this as a private pass. */
-    token?: string;
+    /** Both caches' key: lowercased "owner/repo". */
+    repoKey: string;
     /** Rate limits charged, once, when the run has to do fresh work. */
     rateLimitChecks: RateLimitCheck[];
-    /** Set once charged; share it across a request's passes. */
-    usage?: { fresh: boolean };
+    /** `fresh` is set once charged. */
+    usage: { fresh: boolean };
   },
 ): Promise<AnalyzeRepoResult> {
-  const { owner, repo, repoName, token, rateLimitChecks, usage } = opts;
-  // `let`: a token pass that discovers the repo is actually PUBLIC (GitHub
-  // metadata says private: false) downgrades to the global keys below, so a
-  // transient public-fetch failure can't permanently pin a public repo to a
-  // per-user cache (and the private-first shortcut only ever sees user rows
-  // for genuinely private repos).
-  let { cacheKey, treeCacheKey } = opts;
+  const { owner, repo, repoName, repoKey, rateLimitChecks, usage } = opts;
   const t0 = Date.now();
   let tPrev = t0;
   const mark = (label: string): void => {
@@ -577,32 +422,32 @@ async function runAnalysis(
   // and rebuild — so users who just restructured their repo get fresh
   // results immediately.
   const treeCache = await ctx.runQuery(internal.githubCache.getTreeCache, {
-    repo: treeCacheKey,
+    repo: repoKey,
   });
 
   let treeChanged = false;
   let scan: TreeScanResult | null = null;
   let branch: string | undefined;
+  // A freshly read tree, saved only after the fingerprint built from it is. If
+  // its ETag were stored and the run then failed, the next request would see a
+  // 304, trust the old fingerprint, and serve stale results for a repo that
+  // changed.
+  let newTree: { branch: string; etag: string; scan: TreeScanResult } | null =
+    null;
 
   // Rate limit charge for a rebuild (rateLimits.ts). Only the rebuild paths
   // call this, so an analysis served from cache costs the caller nothing.
-  // Called BEFORE any cache write on those paths: if it threw after the new
-  // tree ETag was stored, the next request would see a 304, trust the old
-  // fingerprint, and serve stale results for a repo that changed.
-  let charged = usage?.fresh ?? false;
   const chargeRebuild = async (): Promise<void> => {
-    if (charged) return;
-    charged = true;
+    if (usage.fresh) return;
     await ctx.runMutation(internal.rateLimits.enforce, {
       checks: rateLimitChecks,
     });
-    if (usage) usage.fresh = true;
+    usage.fresh = true;
   };
 
   if (treeCache) {
     const treeRaw = await fetchRepoTree(owner, repo, [treeCache.branch], {
       etag: treeCache.etag,
-      token,
     });
     // Rate limit is handled as "could not read the tree" here. This runs per
     // user request rather than as a catalog walk, so there is no remaining
@@ -614,7 +459,7 @@ async function runAnalysis(
         `[analyzeRepo] ✓ Tree cache HIT (304 Not Modified) — repo unchanged`,
       );
       await ctx.runMutation(internal.githubCache.touchTreeCache, {
-        repo: treeCacheKey,
+        repo: repoKey,
       });
       branch = treeCache.branch;
       scan = decodeCachedScan(treeCache.dependencyFilePaths);
@@ -626,12 +471,7 @@ async function runAnalysis(
       branch = treeResult.branch;
       scan = scanTree(treeResult.entries);
       if (treeResult.etag) {
-        await ctx.runMutation(internal.githubCache.setTreeCache, {
-          repo: treeCacheKey,
-          branch: treeResult.branch,
-          etag: treeResult.etag,
-          dependencyFilePaths: encodeScanForCache(scan),
-        });
+        newTree = { branch, etag: treeResult.etag, scan };
       }
     } else {
       // Tree API failed — trust the fingerprint cache if available
@@ -654,7 +494,7 @@ async function runAnalysis(
   const cached = treeChanged
     ? null
     : await ctx.runQuery(internal.recommendations.getCachedFingerprint, {
-        cacheKey,
+        cacheKey: repoKey,
       });
 
   if (cached) {
@@ -689,56 +529,37 @@ async function runAnalysis(
     // Step 3: Fetch metadata + tree (if not already done)
     // ------------------------------------------------------------------
     await chargeRebuild();
-    const meta = await fetchRepoMetadata(owner, repo, token);
-    if (!branch) branch = meta?.defaultBranch ?? "main";
-    mark("GitHub metadata fetch");
-
-    // Token pass on a repo GitHub reports as public: the private retry was
-    // a false alarm (transient public-fetch failure, not a private repo).
-    // Downgrade every subsequent cache write to the global keys — public
-    // fingerprints belong in the shared cache, and no user-scoped row means
-    // no sticky misroute via the private-first shortcut.
-    if (token && meta && !meta.private) {
-      cacheKey = `${owner}/${repo}`;
-      treeCacheKey = `${owner}/${repo}`;
+    const meta = await fetchRepoMetadata(owner, repo);
+    // These calls use the server's GitHub token, which may see repos a visitor
+    // can't, so only a repo GitHub says is public is matched. No answer is a
+    // refusal too: it can't tell us which it is.
+    if (!meta || meta.private) {
+      return {
+        error: REPO_UNREADABLE,
+        repoName,
+        fingerprint: null,
+        recommendations: [],
+      };
     }
+    if (!branch) branch = meta.defaultBranch;
+    mark("GitHub metadata fetch");
 
     // If we don't have a tree scan yet (no cache existed), fetch fresh
     if (!scan) {
-      const branchesToTry: string[] = [];
-      if (meta?.defaultBranch) branchesToTry.push(meta.defaultBranch);
+      const branchesToTry = [meta.defaultBranch];
       if (!branchesToTry.includes("main")) branchesToTry.push("main");
       if (!branchesToTry.includes("master")) branchesToTry.push("master");
 
-      const treeRaw = await fetchRepoTree(owner, repo, branchesToTry, {
-        token,
-      });
+      const treeRaw = await fetchRepoTree(owner, repo, branchesToTry);
       const treeResult = treeRaw === RATE_LIMITED ? null : treeRaw;
       if (treeResult && treeResult !== NOT_MODIFIED) {
         branch = treeResult.branch;
         scan = scanTree(treeResult.entries);
         if (treeResult.etag) {
-          await ctx.runMutation(internal.githubCache.setTreeCache, {
-            repo: treeCacheKey,
-            branch: treeResult.branch,
-            etag: treeResult.etag,
-            dependencyFilePaths: encodeScanForCache(scan),
-          });
+          newTree = { branch, etag: treeResult.etag, scan };
         }
       }
       // If tree API fails, scan stays null — graceful degradation.
-    }
-
-    // Nothing resolved at all (metadata 404 AND no tree): the repo is
-    // private, deleted, or unreachable. Bail before firing the per-file
-    // fetches below — on a private repo they are all guaranteed to fail.
-    if (!meta && !scan) {
-      return {
-        error: FETCH_ERROR,
-        repoName,
-        fingerprint: null,
-        recommendations: [],
-      };
     }
 
     // ------------------------------------------------------------------
@@ -780,11 +601,10 @@ async function runAnalysis(
       owner,
       repo,
       branch,
-      description: meta?.description ?? undefined,
-      topics: meta?.topics ?? [],
+      description: meta.description ?? undefined,
+      topics: meta.topics,
       configFiles: scan?.configFiles ?? [],
       filesToFetch,
-      token,
     });
     mark(`GitHub file fetches (${filesToFetch.length} files)`);
 
@@ -796,7 +616,7 @@ async function runAnalysis(
       fingerprint.topics.length === 0
     ) {
       return {
-        error: FETCH_ERROR,
+        error: REPO_UNREADABLE,
         repoName,
         fingerprint: null,
         recommendations: [],
@@ -826,10 +646,18 @@ async function runAnalysis(
     mark("Voyage embedding");
 
     await ctx.runMutation(internal.recommendations.setCachedFingerprint, {
-      cacheKey,
+      cacheKey: repoKey,
       fingerprint,
       embedding: queryEmbedding,
     });
+    if (newTree) {
+      await ctx.runMutation(internal.githubCache.setTreeCache, {
+        repo: repoKey,
+        branch: newTree.branch,
+        etag: newTree.etag,
+        dependencyFilePaths: encodeScanForCache(newTree.scan),
+      });
+    }
     mark("Save fingerprint cache");
   }
 
@@ -1028,7 +856,7 @@ async function runAnalysis(
     `[analyzeRepo] Saving ${recommendations.length} recommendations to cache`,
   );
   await ctx.runMutation(internal.recommendations.setCachedRecommendations, {
-    cacheKey,
+    cacheKey: repoKey,
     recommendations,
   });
   mark("Save recommendations cache");

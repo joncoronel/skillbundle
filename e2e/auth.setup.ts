@@ -63,17 +63,20 @@ setup("authenticate", async ({ page }) => {
     });
   }
 
-  // clerk.signIn requires Clerk to be loaded, so land on a public page first.
-  await page.goto("/");
+  // clerk.signIn requires Clerk to be loaded, and only /dev loads it.
+  await page.goto("/dev");
   await clerk.signIn({
     page,
     signInParams: { strategy: "email_code", identifier: TEST_EMAIL },
   });
 
   // Prove the session actually took before persisting it — otherwise every
-  // downstream spec fails with a confusing redirect instead of pointing here.
-  await page.goto("/dashboard");
-  await page.waitForURL((url) => url.pathname === "/dashboard");
+  // downstream spec fails confusingly instead of pointing here. Named headings
+  // (the 404, or the dashboard for an admin), because the sign-in form has one.
+  await page.goto("/dev");
+  await page
+    .getByRole("heading", { name: /^(Not in the index\.|Skill Sync Monitor)$/ })
+    .waitFor();
 
   await page.context().storageState({ path: STORAGE_STATE });
 });

@@ -1,4 +1,4 @@
-import { createContext, lazy, Suspense, use, useMemo } from "react";
+import { createContext, lazy, Suspense, use } from "react";
 import { ClientOnly } from "@tanstack/react-router";
 import Link from "@/components/link";
 import { useQuery } from "@tanstack/react-query";
@@ -16,21 +16,10 @@ import {
   createSheetHandle,
 } from "@/components/ui/cubby-ui/sheet";
 import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  ArrowRight01Icon,
-  Copy01Icon,
-  GitCompareIcon,
-  PlusSignIcon,
-  MinusSignIcon,
-  Tick02Icon,
-} from "@hugeicons/core-free-icons";
+import { ArrowRight01Icon, GitCompareIcon } from "@hugeicons/core-free-icons";
 import { Button, buttonVariants } from "@/components/ui/cubby-ui/button";
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
-import { toast } from "@/components/ui/cubby-ui/toast/toast";
-import { useCopyToClipboard } from "@/components/ui/cubby-ui/copy-button/hooks/use-copy-to-clipboard";
-import { useBundleActions, useIsSkillSelected } from "@/lib/bundle-selection";
-import { buildSkillInstallCommand } from "@/lib/install-commands";
-import { useWellKnownIndexes } from "@/hooks/use-well-known-indexes";
+import { useSelectionActions, useIsSkillSelected } from "@/lib/selection";
 import { compareHref } from "@/lib/compare";
 import { formatInstalls } from "@/lib/utils";
 import type { SkillData } from "@/components/skill-card";
@@ -92,39 +81,16 @@ export function useSkillDetailHandle(): SkillDetailHandle | null {
   return use(SkillDetailHandleContext);
 }
 
-/**
- * Footer action mode.
- *
- *  - `"select"` (default): toggles the skill in the global bundle-selection
- *    store. Used on the homepage / explore where the bottom BundleBar
- *    reads from that store and the user is composing a new bundle.
- *  - `"copy-install"`: copies a single-skill `npx skills add` command to
- *    the clipboard. Used on the bundle detail page, where the selection
- *    store has no visible surface (BundleBar isn't mounted) and the
- *    useful action for an individual skill is "install just this one."
- */
-type FooterAction = "select" | "copy-install";
-
 interface SkillDetailSheetProps {
   handle: SkillDetailHandle;
-  footerAction?: FooterAction;
 }
 
-export function SkillDetailSheet({
-  handle,
-  footerAction = "select",
-}: SkillDetailSheetProps) {
+export function SkillDetailSheet({ handle }: SkillDetailSheetProps) {
   return (
     <Sheet handle={handle}>
       {({ payload: skill }) => (
         <SheetContent side="right" variant="floating" className="sm:max-w-lg">
-          {skill && (
-            <SkillDetailSheetContent
-              skill={skill}
-              handle={handle}
-              footerAction={footerAction}
-            />
-          )}
+          {skill && <SkillDetailSheetContent skill={skill} handle={handle} />}
         </SheetContent>
       )}
     </Sheet>
@@ -134,11 +100,9 @@ export function SkillDetailSheet({
 function SkillDetailSheetContent({
   skill,
   handle,
-  footerAction,
 }: {
   skill: SkillData;
   handle: SkillDetailHandle;
-  footerAction: FooterAction;
 }) {
   return (
     <>
@@ -198,11 +162,7 @@ function SkillDetailSheetContent({
           />
           Compare
         </Link>
-        {footerAction === "copy-install" ? (
-          <CopyInstallButton skill={skill} />
-        ) : (
-          <BundleToggleButton skill={skill} />
-        )}
+        <SheetSelectionButton skill={skill} />
       </SheetFooter>
     </>
   );
@@ -300,20 +260,13 @@ function SkillDetailBody({ skill }: { skill: SkillData }) {
   );
 }
 
-function BundleToggleButton({ skill }: { skill: SkillData }) {
+function SheetSelectionButton({ skill }: { skill: SkillData }) {
   const isSelected = useIsSkillSelected(skill.source, skill.skillId);
-  const { toggleSkill } = useBundleActions();
+  const { toggleSkill } = useSelectionActions();
   return (
     <Button
       variant={isSelected ? "outline" : "primary"}
       size="sm"
-      leadingIcon={
-        <HugeiconsIcon
-          icon={isSelected ? MinusSignIcon : PlusSignIcon}
-          strokeWidth={2}
-          className="size-3.5"
-        />
-      }
       onClick={() =>
         toggleSkill({
           source: skill.source,
@@ -322,66 +275,7 @@ function BundleToggleButton({ skill }: { skill: SkillData }) {
         })
       }
     >
-      {isSelected ? "Remove from bundle" : "Add to bundle"}
-    </Button>
-  );
-}
-
-function CopyInstallButton({ skill }: { skill: SkillData }) {
-  // Defer to the canonical install-command builder so the format stays in
-  // lockstep with the detail page and the bundle-level commands (single source
-  // of truth for `npx skills add ...`). Null for a well-known skill with no
-  // reachable index — the button hides rather than copying a line that fails
-  // (convex/wellKnown.ts).
-  // Memoized so the hook's query args don't churn on every sheet render.
-  const sources = useMemo(() => [{ source: skill.source }], [skill.source]);
-  const { indexes } = useWellKnownIndexes(sources);
-  const command = buildSkillInstallCommand(
-    skill.source,
-    skill.skillId,
-    indexes,
-  );
-  // useCopyToClipboard owns the 2s `isCopied` reset and its unmount
-  // cleanup — covers the case where the sheet closes during the window
-  // (which would otherwise schedule setState on a torn-down component).
-  // It also adds an `execCommand` fallback for insecure contexts where
-  // navigator.clipboard throws.
-  const { isCopied, copyToClipboard } = useCopyToClipboard();
-
-  async function handleCopy() {
-    if (!command) return;
-    const success = await copyToClipboard(command);
-    if (!success) {
-      // Both navigator.clipboard and the execCommand fallback failed —
-      // tell the user instead of leaving the button stuck.
-      toast.error({
-        title: "Couldn't copy",
-        description: "Your browser blocked clipboard access.",
-      });
-    }
-  }
-
-  // Nothing to copy: the footer keeps its other two actions rather than
-  // offering a button that would put a failing command on the clipboard. That
-  // covers the in-flight moment too, so the button appears once and works,
-  // rather than painting disabled and then vanishing for a site skill that
-  // turns out to have no command.
-  if (!command) return null;
-
-  return (
-    <Button
-      variant="primary"
-      size="sm"
-      onClick={handleCopy}
-      leadingIcon={
-        <HugeiconsIcon
-          icon={isCopied ? Tick02Icon : Copy01Icon}
-          strokeWidth={2}
-          className="size-3.5"
-        />
-      }
-    >
-      {isCopied ? "Copied!" : "Copy install"}
+      {isSelected ? "Unselect" : "Select"}
     </Button>
   );
 }

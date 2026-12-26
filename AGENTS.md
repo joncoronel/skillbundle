@@ -6,7 +6,7 @@ imports this file.
 
 ## Project Overview
 
-SkillBundle is a web app for finding AI coding assistant skills and keeping track of the ones you use. It syncs the skills.sh catalog, adds search, filters, comparison, and GitHub repo matching on top, and lets users save skills into shareable bundles and follow changes to them. See PRODUCT.md for the product context, positioning, and pricing rules, and docs/architecture.md for the routes.
+SkillBundle is a public directory of AI coding assistant skills. It syncs the skills.sh catalog and adds search, filters, comparison, GitHub repo matching, security audit results, and a change history for each skill. It is free and has no accounts (removed Dec 2026, plans/011-remove-accounts.md). See PRODUCT.md for the product context and positioning, and docs/architecture.md for the routes.
 
 ## Roadmap & ideas
 
@@ -33,8 +33,8 @@ ideas get lost in chat.
 - `pnpm test` — Unit tests (vitest, `tests/**/*.test.ts` — Convex backend logic)
 - `pnpm e2e` / `pnpm e2e:ui` — Playwright (`e2e/**/*.spec.ts`) against the
   staging build: instant-navigation, landmark, share-metadata,
-  floating-bar-clearance and skill-page guards signed out, plus signed-in
-  functional coverage in `e2e/authenticated/`
+  floating-bar-clearance, no-accounts and skill-page guards, plus the admin
+  gate in `e2e/authenticated/`
 - `npx convex dev` — Start Convex dev server (runs alongside `pnpm dev`)
 - `npx convex deploy` — Deploy Convex functions to production (manual;
   pushes to GitHub don't deploy Convex)
@@ -97,8 +97,8 @@ check its line endings first.
   there is no Wrangler and no `wrangler.jsonc` (moved Dec 2026, Wrangler
   commands mapped in docs/architecture.md §17)
 - **Backend:** Convex (database, serverless functions, cron jobs)
-- **Auth:** Clerk, in the browser only (JWT to Convex; users synced to Convex
-  via webhooks)
+- **Auth:** none on the public site. Clerk signs in the admin on `/dev`, and
+  only `src/components/dev-auth.tsx` may import it
 - **Styling:** Tailwind CSS v4 with OKLch color system
 - **Package manager:** pnpm
 - **UI components:** Custom library in `src/components/ui/cubby-ui/` built on Radix UI and Base UI primitives. Component docs available at https://www.cubby-ui.dev/llms.txt
@@ -112,14 +112,14 @@ check its line endings first.
 This is a high-level map. The detailed, authoritative guides are:
 
 - **[docs/architecture.md](docs/architecture.md)** — the app: whole-page
-  caching in Workers Cache and the four cache policies, purging by tag, the
-  route inventory, loading states (`pendingComponent`), browser-only Clerk
-  and the `beforeLoad` guards, the provider tree, data-fetching patterns,
+  caching in Workers Cache and the three cache policies, purging by tag, the
+  route inventory, loading states (`pendingComponent`), the admin sign-in,
+  the provider tree, data-fetching patterns,
   errors, e2e, env files and deploys. **Read this before any frontend /
   rendering / caching / auth work.** Rules from it that break silently:
   - **The server never reads a session.** A loader or server function that
     reads a cookie or token makes its page per-visitor, and it can no longer
-    be cached for everyone. Per-user data loads in the browser over Convex.
+    be cached for everyone.
   - **A route's cache headers are set twice,** by its `headers()` and by its
     server function's `setResponseHeaders`. Change both or neither.
   - **Restructuring a page means updating its `pendingComponent` in the same
@@ -146,16 +146,13 @@ This is a high-level map. The detailed, authoritative guides are:
 
 ### Frontend → backend
 
-ClerkProvider wraps ConvexProviderWithClerk in `src/providers.tsx`. Pages are
-rendered on the Worker and cached whole for everyone in Workers Cache; route
-data comes from GET server functions (`src/server/`, through React Query),
-and per-user/interactive data arrives in the browser over the authenticated
-Convex websocket via `useQuery`/`useMutation` (or
-`useQuery(convexQuery(...))` through TanStack Query). Auth is Clerk in the
-browser only, bridged to Convex by JWT. There is no middleware: private
-routes (`/settings`, `/dev`; `/dashboard` is public because signed-out
-visitors keep bundles in the browser) are guarded by `beforeLoad` checks on
-Clerk's browser state (docs/architecture.md §3).
+Pages are rendered on the Worker and cached whole for everyone in Workers Cache;
+route data comes from GET server functions (`src/server/`, through React Query),
+and live data (install counts, search pickers) arrives in the browser over the
+Convex websocket via `useQuery(convexQuery(...))` through TanStack Query or
+`useQuery` from `convex/react`. There is no middleware and no public sign-in. `/dev`
+lazy-loads Clerk and bridges it to Convex by JWT; the real boundary is
+`assertAdmin` in Convex (docs/architecture.md §3).
 
 ### Convex backend (`convex/`) at a glance
 
@@ -164,12 +161,14 @@ Tables (`schema.ts`), grouped by concern:
 - **Skills catalog:** `skills` (full ~10 KB rows), `skillSummaries` (slim ~1.3 KB denormalized rows that lists/search/cards read), `skillEmbeddings` (vector search), `skillAudits` + `skillSnapshots` (security verdicts + install-count history), `syncStats`.
 - **Sync / dedup support:** `curatedOwnerSummaries`, `githubTreeCache`, `githubRepoResolution`, `repoFingerprintCache`, `wellKnownIndexes` (per-domain skills-index probe results; what decides whether a site page can show an install command).
 - **Version archive:** `skillVersions` (one row per detected SKILL.md change, raw file in `_storage`; `isBaseline` marks a starting point rather than an edit).
-- **Users & bundles:** `users`, `bundles`, `repoMatchQuota` (free-plan repo-match usage, one row per account). (`bundleStats` and `bundleStars` were removed — see the note at the end of `schema.ts`.)
+- **Being removed:** `users`, `bundles`, `repoMatchQuota`. Nothing uses them; they stay
+  declared until `addedByRepair.ts` has run everywhere (TODO.md, "Finish
+  removing accounts").
 
 Modules, grouped by concern:
 
 - **Skill sync & lifecycle:** `skills.ts` (sync pipeline + catalog queries), `reconcile.ts`, `curated.ts` / `curatedRefresh.ts`, `duplicates.ts`, `audits.ts`, `crons.ts`, plus `lib/*` helpers (`detailRefresh`, `skillHealth`, `source`, `appDay`, `pagination`, `github`, `skillsApi`, `embeddings`, `aiFloor` — the 500-install floor for embedding and Jev tagging). Documented in docs/skill-lifecycle.md.
-- **Leaderboards & discovery:** `leaderboards.ts` (trending/hot), `recommendations.ts` (repo-fingerprint matching, plus the signed-out `analyzeRepoAnonymous` the site's server function calls), `repoMatchQuota.ts` (the free plan's monthly repo-match allowance; who is metered how is `repoMatchMeter` in `src/lib/repo-match.ts`), `tags.ts` (category tagging with TypeSafe's Jev model; the category list is `lib/categories.ts`, what each category means to the model is `lib/categoryDefinitions.ts`).
+- **Leaderboards & discovery:** `leaderboards.ts` (trending/hot), `recommendations.ts` (repo-fingerprint matching: `analyzeRepoAnonymous`, called by the site's server function), `rateLimits.ts` (the per-visitor repo-match limits; read its header before changing a number or adding an app-wide limit), `tags.ts` (category tagging with TypeSafe's Jev model; the category list is `lib/categories.ts`, what each category means to the model is `lib/categoryDefinitions.ts`).
 - **Well-known sources:** `wellKnown.ts` (weekly probe of each well-known domain's skills index, at the root and under a fixed set of base paths). Read its header before touching any `npx skills add` string — the command for a well-known source is not derivable from the source, and the obvious form is one the CLI resolves to a GitHub repo.
 - **Blocklist:** `lib/blockedSources.ts` (sources refused as malicious, checked
   at every way in) and `blockedSources.ts` (the hand-run purge). Steps to block a
@@ -177,16 +176,15 @@ Modules, grouped by concern:
 - **New-source hold:** `lib/sourceHold.ts` (keeps never-seen sources that arrive
   already popular out of the catalog) and `heldSources.ts` (the /dev review).
 - **Version archive & monitoring:** `skillVersions.ts` (read + write API over the change archive; `freshness.ts` decides which SKILL.mds to re-check).
-- **Bundles & social:** `bundles.ts`.
-- **Users, auth & billing:** `users.ts`, `http.ts` (Clerk + Polar webhooks, Svix-validated), `auth.config.ts`, `subscriptions.ts` / `plans.ts` / `polar.ts`, `rateLimits.ts` (per-user limits on public actions that spend money or GitHub budget; read its header before changing a number or adding an app-wide limit) (+ `convex.config.ts` registers the `@convex-dev/polar` and `@convex-dev/rate-limiter` components).
+- **Admin auth:** `auth.config.ts` (validates Clerk's JWT) and `assertAdmin` in `devStats.ts`. `convex.config.ts` registers the `@convex-dev/rate-limiter` component.
 - **Admin / dev:** `devStats.ts` (the `/dev` dashboard stats), `devSeed.ts`,
   `githubOnly.ts` (admin add of skills that exist only on GitHub, not on
   skills.sh — see docs/skill-lifecycle.md "GitHub-only skills"),
   `githubOnlyAudit.ts` (read-only diagnostic: GitHub-only rows whose stored
   slug disagrees with their SKILL.md's frontmatter name), `bindAudit.ts`
   (read-only diagnostic: is the RIGHT SKILL.md bound to each skill — a
-  different question from `githubOnlyAudit.ts`), `devSeedFeed.ts` (dev-only
-  seeding for the dashboard's change feed).
+  different question from `githubOnlyAudit.ts`), `addedByRepair.ts` (one-shot,
+  delete when done; TODO.md).
 
 This list is "at a glance", not exhaustive — but every module and table it
 NAMES should exist. It has twice pointed at files that had been deleted.

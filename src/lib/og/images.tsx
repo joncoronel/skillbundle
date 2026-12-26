@@ -20,7 +20,6 @@ import {
   WordHero,
   renderOg,
   OG_CACHE,
-  truncate,
 } from "./templates";
 
 /**
@@ -48,17 +47,6 @@ import {
 // they feed is. Each is specific to one OG surface, and none has a second
 // consumer to share with. The skill card has none at all any more — it
 // draws from the URL, which is what buys it OG_CACHE.YEAR. See skillOgImage.
-
-// `version` is the bundle's updatedAt. It is unused here: on Next it was part
-// of this loader's cache key. The bundle card's URL (`/bundle/$id/og/$v`)
-// carries it now, so an edit gets a fresh URL and a fresh cache entry, and the
-// card's 1-day lifetime is a backstop for install counts that drift via the
-// daily sync without bumping updatedAt. Public bundles only (no auth token) —
-// private ones return null → brand fallback.
-async function loadBundle(urlId: string, version: string) {
-  void version;
-  return fetchQuery(api.bundles.getByUrlId, { urlId });
-}
 
 async function loadSourceCounts(source: string) {
   const skills = await fetchQuery(api.skills.listBySource, { source });
@@ -112,13 +100,13 @@ export function brandOgImage() {
           color: og.fg,
           maxWidth: 940,
           // One sentence per line, like the hero on narrow screens. Left to
-          // wrap on its own at this size, "them." fell onto a line alone.
+          // wrap on its own at this size, the break lands mid-sentence.
           flexDirection: "column",
         }}
       >
         <div style={{ display: "flex" }}>Find the right skills.</div>
         <div style={{ display: "flex", color: og.primaryBright }}>
-          Stay on top of them.
+          Check them before you install.
         </div>
       </div>
       <div
@@ -131,8 +119,8 @@ export function brandOgImage() {
           maxWidth: 900,
         }}
       >
-        Search and compare skills for Cursor, Claude Code, and other agents.
-        Save the ones you use to a bundle to watch them for updates.
+        Search and compare skills for Cursor, Claude Code, and other agents,
+        with security audits, install trends, and change history.
       </div>
     </div>,
   );
@@ -140,7 +128,7 @@ export function brandOgImage() {
 
 /**
  * Generic section card: a short word at hero scale, plus a subtitle. For
- * explore / official / pricing / compare and fallbacks.
+ * official / compare and fallbacks.
  */
 export function sectionOgImage({
   word,
@@ -225,39 +213,6 @@ export function skillOgImage(source: string, skillId: string) {
       )}
     </Frame>,
     { cache: OG_CACHE.YEAR },
-  );
-}
-
-/** Bundle card: name, curator, and an overview of the whole bundle. `version`
- *  (the bundle's updatedAt) only keys the cache so edits produce a fresh render. */
-export async function bundleOgImage(urlId: string, version: string) {
-  const bundle = await loadBundle(urlId, version);
-
-  if (!bundle) {
-    return brandOgImage();
-  }
-
-  const count = bundle.skills.length;
-  const totalInstalls = bundle.skills.reduce((sum, s) => sum + s.installs, 0);
-
-  const stats: { value: string; label: string }[] = [
-    { value: String(count), label: count === 1 ? "Skill" : "Skills" },
-    { value: formatInstalls(totalInstalls), label: "Total installs" },
-  ];
-  return renderOg(
-    <Frame category="Bundle">
-      <Title text={bundle.name} size={nameSize(bundle.name)} />
-      <Lede
-        text={
-          bundle.description
-            ? truncate(bundle.description, 96)
-            : `Curated by ${bundle.creatorName}`
-        }
-        top={18}
-      />
-      <StatStrip stats={stats} />
-    </Frame>,
-    { cache: OG_CACHE.DAY },
   );
 }
 

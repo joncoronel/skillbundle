@@ -1,76 +1,30 @@
 /**
- * Tests for the repo-match gates in convex/recommendations.ts: who may run
- * `analyzeRepo`, the free account's monthly allowance (convex/repoMatchQuota.ts),
- * and the signed-out `analyzeRepoAnonymous` entry point with its per-visitor
- * allowance. These exercise the gates, not the downstream GitHub/embedding
- * pipeline: fetch is stubbed to reject, so a run that gets past a gate comes
- * back as a fetch-error result, fast and offline.
- *
- * Note: under convex-test the Polar component isn't registered, so
- * `getUserPlan` always resolves "free" (see convex/lib/plans.ts —
- * `polar.getCurrentSubscription` is wrapped in try/catch → "free"). The Pro
- * pass-through therefore can't be exercised end-to-end here; it's covered
- * at the predicate level in tests/repo-match.test.ts (`repoMatchMeter` with
- * `canAutoDetect: true`).
+ * Tests for the repo-match gates in convex/recommendations.ts: the secret, the
+ * per-visitor allowance, and the free demo repo. These exercise the gates, not
+ * the downstream GitHub/embedding pipeline: fetch is stubbed to reject, so a run
+ * that gets past a gate comes back as a fetch-error result, fast and offline.
  */
 import { vi, test, expect, describe, beforeEach, afterEach } from "vitest";
 import { ConvexError } from "convex/values";
 import rateLimiterTest from "@convex-dev/rate-limiter/test";
 import { api, internal } from "../convex/_generated/api";
 import { makeTest } from "./_setup";
-import { currentMonth } from "../src/lib/repo-match";
 import {
   ANON_DAILY_ANALYSES,
   ANON_LIMIT,
-  FREE_LIMIT,
-  FREE_MONTHLY_REPOS,
-  SIGN_IN_REQUIRED,
+  REPO_UNREADABLE,
 } from "../src/lib/repo-match";
 
 type TestHandle = ReturnType<typeof makeTest>;
 
 const SECRET = "test-repo-match-secret";
 const VISITOR = "a".repeat(64);
-const FETCH_ERROR = "Could not fetch repository details";
 
 function setup() {
   const t = makeTest();
   rateLimiterTest.register(t);
   return t;
 }
-
-async function seedUser(t: TestHandle, externalId = "user-1") {
-  return await t.run(async (ctx) => {
-    return await ctx.db.insert("users", {
-      name: "Test User",
-      email: `${externalId}@example.com`,
-      externalId,
-    });
-  });
-}
-
-async function seedQuota(
-  t: TestHandle,
-  subject: string,
-  month: string,
-  repos: string[],
-) {
-  await t.run(async (ctx) => {
-    await ctx.db.insert("repoMatchQuota", { subject, month, repos });
-  });
-}
-
-async function quotaRow(t: TestHandle, subject: string) {
-  return await t.run(async (ctx) =>
-    ctx.db
-      .query("repoMatchQuota")
-      .withIndex("by_subject", (q) => q.eq("subject", subject))
-      .unique(),
-  );
-}
-
-/** Five distinct repos that aren't the demo. */
-const FIVE = Array.from({ length: FREE_MONTHLY_REPOS }, (_, i) => `o/r${i}`);
 
 /** The ConvexError code a call refused with, or null when it resolved. */
 async function refusalCode(promise: Promise<unknown>): Promise<string | null> {
@@ -94,190 +48,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
-});
-
-describe("analyzeRepo — who may run it", () => {
-  test("signed-out + non-demo repo → SIGN_IN_REQUIRED", async () => {
-    const t = setup();
-    expect(
-      await refusalCode(
-        t.action(api.recommendations.analyzeRepo, {
-          repoUrl: "https://github.com/vercel/next.js",
-        }),
-      ),
-    ).toBe(SIGN_IN_REQUIRED);
-  });
-
-  test("authed free user + non-demo repo gets past the gate", async () => {
-    const t = setup();
-    await seedUser(t, "user-1");
-    const result = await t
-      .withIdentity({ subject: "user-1" })
-      .action(api.recommendations.analyzeRepo, {
-        repoUrl: "https://github.com/vercel/next.js",
-      });
-    expect(result.error).toBe(FETCH_ERROR);
-  });
-
-  test("demo repo bypasses the gate (signed out)", async () => {
-    const t = setup();
-    const result = await t.action(api.recommendations.analyzeRepo, {
-      repoUrl: "https://github.com/shadcn-ui/ui",
-    });
-    expect(result).toHaveProperty("error");
-  });
-
-  test("demo repo, hostile casing, bypasses the gate (case-normalization guard)", async () => {
-    const t = setup();
-    const result = await t.action(api.recommendations.analyzeRepo, {
-      repoUrl: "https://github.com/ShAdCn-Ui/Ui",
-    });
-    expect(result).toHaveProperty("error");
-  });
-
-  test("invalid URL short-circuits before the gate", async () => {
-    const t = setup();
-    const result = await t.action(api.recommendations.analyzeRepo, {
-      repoUrl: "not a repo",
-    });
-    expect(result).toEqual({
-      error: "Invalid GitHub URL",
-      repoName: "",
-      fingerprint: null,
-      recommendations: [],
-    });
-  });
-});
-
-describe("analyzeRepo — free monthly allowance", () => {
-  test("a 6th distinct repo in a month is refused", async () => {
-    const t = setup();
-    await seedUser(t, "user-1");
-    await seedQuota(t, "user-1", currentMonth(), FIVE);
-    expect(
-      await refusalCode(
-        t
-          .withIdentity({ subject: "user-1" })
-          .action(api.recommendations.analyzeRepo, {
-            repoUrl: "https://github.com/vercel/next.js",
-          }),
-      ),
-    ).toBe(FREE_LIMIT);
-  });
-
-  test("a free account's misses are bounded by its daily attempt budget", async () => {
-    const t = setup();
-    await seedUser(t, "user-1");
-    for (let i = 0; i < 20; i++) {
-      await t.mutation(internal.rateLimits.enforce, {
-        checks: [{ name: "repoAnalysisDaily", key: "user-1" }],
-      });
-    }
-    expect(
-      await refusalCode(
-        t
-          .withIdentity({ subject: "user-1" })
-          .action(api.recommendations.analyzeRepo, {
-            repoUrl: "https://github.com/vercel/next.js",
-          }),
-      ),
-    ).toBe("rate_limited");
-    // Refused before any work, so the monthly slot it claimed goes back.
-    expect((await quotaRow(t, "user-1"))?.repos).toEqual([]);
-  });
-
-  test("re-running a repo already counted this month is allowed, and keeps its slot", async () => {
-    const t = setup();
-    await seedUser(t, "user-1");
-    const repos = [...FIVE.slice(1), "vercel/next.js"];
-    await seedQuota(t, "user-1", currentMonth(), repos);
-    // Different casing, same repo.
-    const result = await t
-      .withIdentity({ subject: "user-1" })
-      .action(api.recommendations.analyzeRepo, {
-        repoUrl: "https://github.com/Vercel/Next.js",
-      });
-    expect(result.error).toBe(FETCH_ERROR);
-    // The failed re-run must not refund a slot it didn't take.
-    expect((await quotaRow(t, "user-1"))?.repos).toEqual(repos);
-  });
-
-  test("a new month starts from zero", async () => {
-    const t = setup();
-    await seedUser(t, "user-1");
-    await seedQuota(t, "user-1", "2000-01", FIVE);
-    const code = await refusalCode(
-      t
-        .withIdentity({ subject: "user-1" })
-        .action(api.recommendations.analyzeRepo, {
-          repoUrl: "https://github.com/vercel/next.js",
-        }),
-    );
-    expect(code).toBeNull();
-    // The run failed (network stubbed), so its slot was refunded, leaving the
-    // row reset to this month and empty.
-    const row = await quotaRow(t, "user-1");
-    expect(row?.month).toBe(currentMonth());
-    expect(row?.repos).toEqual([]);
-  });
-
-  test("demo repos never count", async () => {
-    const t = setup();
-    await seedUser(t, "user-1");
-    await seedQuota(t, "user-1", currentMonth(), FIVE);
-    const code = await refusalCode(
-      t
-        .withIdentity({ subject: "user-1" })
-        .action(api.recommendations.analyzeRepo, {
-          repoUrl: "https://github.com/shadcn-ui/ui",
-        }),
-    );
-    expect(code).toBeNull();
-  });
-
-  test("claim counts distinct repos and refuses past the limit", async () => {
-    const t = setup();
-    for (const repoKey of FIVE) {
-      expect(
-        await t.mutation(internal.repoMatchQuota.claim, {
-          subject: "user-1",
-          repoKey,
-        }),
-      ).toBe(true);
-    }
-    // Already counted: allowed, not newly claimed.
-    expect(
-      await t.mutation(internal.repoMatchQuota.claim, {
-        subject: "user-1",
-        repoKey: FIVE[0],
-      }),
-    ).toBe(false);
-    expect(
-      await refusalCode(
-        t.mutation(internal.repoMatchQuota.claim, {
-          subject: "user-1",
-          repoKey: "o/sixth",
-        }),
-      ),
-    ).toBe(FREE_LIMIT);
-  });
-
-  test("myUsage reports this month for a free account, null signed out", async () => {
-    const t = setup();
-    await seedUser(t, "user-1");
-    await seedQuota(t, "user-1", currentMonth(), ["o/r0", "o/r1"]);
-    expect(
-      await t
-        .withIdentity({ subject: "user-1" })
-        .query(api.repoMatchQuota.myUsage, {}),
-    ).toEqual({
-      used: 2,
-      limit: FREE_MONTHLY_REPOS,
-      repos: ["o/r0", "o/r1"],
-      month: currentMonth(),
-    });
-    expect(await t.query(api.repoMatchQuota.myUsage, {})).toBeNull();
-  });
 });
 
 describe("analyzeRepoAnonymous", () => {
@@ -306,6 +76,21 @@ describe("analyzeRepoAnonymous", () => {
         }),
       ),
     ).toBe("unauthorized");
+  });
+
+  test("invalid URL short-circuits before the gate", async () => {
+    const t = setup();
+    const result = await t.action(api.recommendations.analyzeRepoAnonymous, {
+      repoUrl: "not a repo",
+      visitorKey: VISITOR,
+      secret: SECRET,
+    });
+    expect(result).toEqual({
+      error: "Invalid GitHub URL",
+      repoName: "",
+      fingerprint: null,
+      recommendations: [],
+    });
   });
 
   const runAnon = (t: TestHandle, visitorKey: string, i: number) =>
@@ -369,12 +154,61 @@ describe("analyzeRepoAnonymous", () => {
     expect(await refusalCode(runAnon(t, VISITOR, 99))).toBe(ANON_LIMIT);
   });
 
+  test("the demo repo runs with the allowance spent, in any casing", async () => {
+    const t = setup();
+    await spend(t, "repoAnalysisAnonymous", VISITOR, ANON_DAILY_ANALYSES);
+    for (const repoUrl of [
+      "https://github.com/shadcn-ui/ui",
+      "https://github.com/ShAdCn-Ui/Ui",
+    ]) {
+      const result = await t.action(api.recommendations.analyzeRepoAnonymous, {
+        repoUrl,
+        visitorKey: VISITOR,
+        secret: SECRET,
+      });
+      expect(result.error).toBe(REPO_UNREADABLE);
+    }
+  });
+
+  test("a private repo the server's token can see is refused, and nothing else is read", async () => {
+    const t = setup();
+    const fetched: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL | Request) => {
+        const url = String(input instanceof Request ? input.url : input);
+        fetched.push(url);
+        return Response.json({ default_branch: "main", private: true });
+      }),
+    );
+    expect((await runAnon(t, VISITOR, 0)).error).toBe(REPO_UNREADABLE);
+    expect(fetched).toEqual(["https://api.github.com/repos/o/r0"]);
+  });
+
+  test("a repo GitHub won't describe is refused before its files are listed", async () => {
+    const t = setup();
+    const fetched: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL | Request) => {
+        const url = String(input instanceof Request ? input.url : input);
+        fetched.push(url);
+        // Metadata fails; the tree would answer.
+        return url.includes("/git/trees/")
+          ? Response.json({ tree: [{ path: "package.json", type: "blob" }] })
+          : new Response("server error", { status: 502 });
+      }),
+    );
+    expect((await runAnon(t, VISITOR, 0)).error).toBe(REPO_UNREADABLE);
+    expect(fetched).toEqual(["https://api.github.com/repos/o/r0"]);
+  });
+
   test("a miss doesn't spend the allowance", async () => {
     const t = setup();
     // Every run is a fetch error (fetch is stubbed).
     for (let i = 0; i <= ANON_DAILY_ANALYSES; i++) {
       const result = await runAnon(t, VISITOR, i);
-      expect(result.error).toBe(FETCH_ERROR);
+      expect(result.error).toBe(REPO_UNREADABLE);
     }
   });
 
@@ -416,4 +250,81 @@ describe("analyzeRepoAnonymous", () => {
       expect(result.error).toBeNull();
     }
   });
+
+  // A run that fails after reading a changed repo's new file list must not mark
+  // that list as seen, or the retry serves the old matches as current.
+  test.each(["metadata", "embedding"])(
+    "a changed repo is rebuilt on retry after its %s call fails",
+    async (failing) => {
+      const t = setup();
+      vi.stubEnv("VOYAGE_API_KEY", "test-key");
+      await t.run(async (ctx) => {
+        await ctx.db.insert("githubTreeCache", {
+          repo: "o/changed",
+          branch: "main",
+          etag: "old",
+          dependencyFilePaths: [],
+          cachedAt: Date.now(),
+        });
+        await ctx.db.insert("repoFingerprintCache", {
+          cacheKey: "o/changed",
+          fingerprint: {
+            packages: [],
+            configFiles: [],
+            languages: [],
+            topics: [],
+            description: "Before",
+          },
+          embedding: [],
+          cachedAt: Date.now(),
+          recommendations: [],
+        });
+      });
+
+      let broken = true;
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+          const url = String(input instanceof Request ? input.url : input);
+          const fail = (call: string) => broken && failing === call;
+          if (url.includes("/git/trees/")) {
+            return new Headers(init?.headers).get("if-none-match") === "new"
+              ? new Response(null, { status: 304 })
+              : Response.json({ tree: [] }, { headers: { etag: "new" } });
+          }
+          if (url === "https://api.github.com/repos/o/changed") {
+            return fail("metadata")
+              ? new Response("server error", { status: 502 })
+              : Response.json({ default_branch: "main", description: "After" });
+          }
+          if (url.startsWith("https://api.voyageai.com/")) {
+            return fail("embedding")
+              ? new Response("bad request", { status: 400 })
+              : Response.json({
+                  data: [{ index: 0, embedding: Array(512).fill(0.1) }],
+                });
+          }
+          return new Response("not found", { status: 404 });
+        }),
+      );
+      const run = () =>
+        t.action(api.recommendations.analyzeRepoAnonymous, {
+          repoUrl: "https://github.com/o/changed",
+          visitorKey: VISITOR,
+          secret: SECRET,
+        });
+
+      expect((await run()).error).not.toBeNull();
+      broken = false;
+      const retried = await run();
+      expect(retried.error).toBeNull();
+      expect(retried.fingerprint?.description).toBe("After");
+
+      // And once it has worked, the new list is remembered.
+      const tree = await t.run((ctx) =>
+        ctx.db.query("githubTreeCache").unique(),
+      );
+      expect(tree?.etag).toBe("new");
+    },
+  );
 });

@@ -2,6 +2,7 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
 export default defineSchema({
+  // DEPRECATED, see `bundles`.
   users: defineTable({
     name: v.string(),
     email: v.optional(v.string()),
@@ -57,12 +58,12 @@ export default defineSchema({
     // skills.sh feed reports the skill ("adoption" in upsertSkillsBatch), at
     // which point ordinary lifecycle rules resume.
     isGitHubOnly: v.optional(v.boolean()),
-    // The user who manually added this skill (public "add from GitHub" flow),
-    // for attribution/takedown and to count a free user's GitHub-only-add quota.
-    // Stamped once on insert and never rewritten (adoption/relist preserve it),
-    // so the quota count stays stable. Undefined for skills that entered via
-    // the normal sync pipeline. Quota only counts rows where the immutable
-    // origin tag `leaderboard === "github"`; see convex/lib/plans.ts.
+    // Added through the public add page, which was removed with accounts (Dec
+    // 2026). Anyone could use that page, so these rows don't make their source a
+    // known one for the new-source hold (lib/sourceHold.ts).
+    publicAdd: v.optional(v.boolean()),
+    // DEPRECATED: becomes `publicAdd`. Removed, with its index and the three
+    // account tables, once convex/addedByRepair.ts has run everywhere (plan 011).
     addedBy: v.optional(v.id("users")),
     // Discovered raw.githubusercontent.com URL for the SKILL.md file. Set by
     // discoverSkillMdUrls after walking the GitHub Tree (or empty string if
@@ -185,8 +186,7 @@ export default defineSchema({
     tagSkipReason: v.optional(v.string()),
   })
     .index("by_source_skillId", ["source", "skillId"])
-    // Counts a user's GitHub-only adds for the free-tier quota. Compound with
-    // leaderboard so the count filters to `leaderboard === "github"` in-index.
+    // DEPRECATED with `addedBy`; convex/addedByRepair.ts still reads it.
     .index("by_addedBy_leaderboard", ["addedBy", "leaderboard"])
     .index("by_needsDiscovery", ["needsDiscovery"])
     .index("by_needsContentFetch", ["needsContentFetch"])
@@ -236,7 +236,7 @@ export default defineSchema({
   // mirrors landed. It is a 6x error, and it is how `/sitemap.xml` shipped a
   // ~21 MB-per-walk catalog read costed as a cheap one — 500 MB/day of Convex
   // database bandwidth before anyone noticed. Derived totals elsewhere
-  // (embeddingCoverageStats, the bundle-page comparison below,
+  // (embeddingCoverageStats,
   // src/lib/sitemap-files.ts's PAGE_SIZE headroom) are computed FROM this number; if you
   // re-measure it, grep for `1.3 KB` and recompute them rather than editing
   // this line alone.
@@ -274,12 +274,8 @@ export default defineSchema({
     // ~10 KB skills documents, and 40 hex characters is a rounding error on a
     // row that already carries a 64-character syncHash.
     githubBlobSha: v.optional(v.string()),
-    // Also mirrored from skills, and for the same reason: "did this change since
-    // I last looked at my bundle?" is one timestamp comparison per skill, and
-    // making it read a ~1.3 KB summary instead of a ~10 KB skills document is
-    // the difference between a bundle page costing ~130 KB and ~1 MB of reads
-    // (at 100 skills). An ~8x saving, not the 125x the pre-Aug-2026 ~200 B /
-    // ~25 KB pair implied — still worth the mirror, and worth knowing it is 8x.
+    // Also mirrored from skills, and for the same reason: reading it here costs a
+    // ~1.3 KB summary instead of a ~10 KB skills document.
     //
     // Note the distinction from `contentFetchedAt` beside it: fetched is the last
     // time we CHECKED, updated is the last time the file actually MOVED. Unread
@@ -400,8 +396,8 @@ export default defineSchema({
     .index("by_needsContentFetch", ["needsContentFetch"])
     .index("by_needsDiscovery", ["needsDiscovery"])
     .index("by_hasContentFetchError", ["hasContentFetchError"])
-    // GitHub-only rows, for the slug audit (githubOnlyAudit.ts). A small set —
-    // the fallback path is quota-limited — but it has to be reachable without
+    // GitHub-only rows, for the slug audit (githubOnlyAudit.ts). A small set,
+    // but it has to be reachable without
     // scanning the catalog to find the handful. On summaries rather than
     // `skills` so the audit reads ~1.3 KB/row instead of a full ~10 KB
     // document whose `content` it doesn't want.
@@ -479,20 +475,15 @@ export default defineSchema({
     // not the full sequence of verdicts. Kept here rather than in a separate
     // table because it is one field on a row that is already being written.
     //
-    // This is the highest-severity monitoring signal there is: a skill that
-    // passed its audits when someone installed it and fails them now. Nothing
-    // re-checks after install, and skills execute inside the user's agent.
+    // Nothing reads these since the change feed went (Dec 2026). They are still
+    // written because a lost verdict can't be recovered (TODO.md, "Version
+    // archive and freshness sweep").
     previousWorstStatus: v.optional(v.string()),
     previousWorstRiskLevel: v.optional(v.string()),
     worstStatusChangedAt: v.optional(v.number()),
   })
     .index("by_skillDocId", ["skillDocId"])
-    .index("by_source_skillId", ["source", "skillId"])
-    // Lets the notifier sweep recent verdict movements without scanning the
-    // whole table. Sparse on purpose: only rows that have ever changed verdict
-    // carry `worstStatusChangedAt`, and a catalog where most skills pass and
-    // keep passing means most rows never enter this index at all.
-    .index("by_worstStatusChangedAt", ["worstStatusChangedAt"]),
+    .index("by_source_skillId", ["source", "skillId"]),
 
   // Daily install snapshots — one row per skill per UTC day. skills.sh only
   // exposes a point-in-time install count (no history, no backfill), so this
@@ -599,21 +590,10 @@ export default defineSchema({
     // live skills row rather than the blob, so description-level reporting
     // works on any first row, baseline or not.
     isBaseline: v.boolean(),
-    // No `suppressed` flag here on purpose. Mass-change suppression is computed
-    // at READ time (`isCatalogWideChangeEvent` in skillVersions.ts), because a
-    // writer cannot know it is the 3rd of 3,000. See that file for the
-    // threshold and the precedent that makes the breaker necessary.
   })
     .index("by_skill_changedAt", ["skillDocId", "changedAt"])
     // Chronological feed across all skills.
-    .index("by_changedAt", ["changedAt"])
-    // Mass-change breaker only. It must count REAL changes in a window, and
-    // baselines outnumber them enormously while the archive backfills (459 to 0
-    // on the day this index was added). Filtering after a capped read spends the
-    // whole budget on baselines and reports zero, which fails silent — the one
-    // failure mode a circuit breaker may not have. Indexing the flag moves the
-    // filter into the seek, so the read is bounded by real changes alone.
-    .index("by_isBaseline_changedAt", ["isBaseline", "changedAt"]),
+    .index("by_changedAt", ["changedAt"]),
 
   // Per-repo ETag for the daily freshness sweep (convex/freshness.ts).
   //
@@ -772,6 +752,9 @@ export default defineSchema({
     ),
   }).index("by_cacheKey", ["cacheKey"]),
 
+  // DEPRECATED: the three account tables (`users` at the top, `bundles` here and
+  // `repoMatchQuota` below). Accounts were removed Dec 2026. They stay declared
+  // until convex/addedByRepair.ts has emptied them everywhere (plan 011).
   bundles: defineTable({
     userId: v.id("users"),
     name: v.string(),
@@ -784,58 +767,15 @@ export default defineSchema({
         addedAt: v.optional(v.number()),
       }),
     ),
-    // Can anyone but the owner open this bundle's one link?
-    //
-    // It used to mean "listed in the public directory", and a separate
-    // `shareToken` gave closed bundles a second, unguessable URL. Two links to
-    // one thing with different rules is a model the owner has to hold in their
-    // head, and with the directory gone the two states had collapsed into the
-    // same thing anyway. Now: one link (`urlId`), one switch (this).
-    //
-    // Off by default, and `migrateOneLinkModel` closed the rows created under
-    // the old public-by-default rule.
     isPublic: v.boolean(),
     forkedFrom: v.optional(v.id("bundles")),
-    // Browser id this row was imported from, so a repeated import is a no-op.
     localId: v.optional(v.string()),
     createdAt: v.number(),
     updatedAt: v.optional(v.number()),
-    // When the OWNER last opened this bundle. Stamped by `markBundleViewed`,
-    // which refuses non-owners — a share-link visitor reading someone else's
-    // bundle must not mark it read for them.
-    //
-    // This is the whole "since you last looked" mechanism, chosen over email
-    // notification. It buys most of the felt value of alerts (the bundle can say
-    // "3 skills changed since your last visit" and surface those first) for one
-    // optional number, with no delivery, unsubscribe, digest-tuning, or
-    // alert-fatigue problem to solve.
-    //
-    // Per bundle rather than per user on purpose: opening one watchlist must not
-    // silently mark every other one read. The dashboard's cross-bundle count is
-    // derived by taking the union across bundles, which stays correct without a
-    // second global timestamp to keep in sync.
-    //
-    // Undefined means never opened. Do NOT treat that as "everything is unread":
-    // the per-skill baseline is `max(lastViewedAt ?? 0, entry.addedAt)`, because
-    // a skill added yesterday should not present six months of prior history as
-    // new to this reader.
     lastViewedAt: v.optional(v.number()),
   })
-    // Only the two access paths remain: a user's own bundles, and one bundle by
-    // its link. `by_public_createdAt`, `by_featured`, `by_public_featured` and
-    // the `search_name` search index all existed to browse and rank OTHER
-    // people's bundles, which is no longer a thing you can do here.
     .index("by_userId", ["userId"])
     .index("by_urlId", ["urlId"]),
-
-  // REMOVED: `bundleStats` (copy/fork/star counters) and `bundleStars`.
-  //
-  // They existed to rank a public directory of community bundles, and that
-  // directory is gone. A social signal nobody is generating reads as an
-  // abandoned product, not a quiet one, so the counters went with it rather
-  // than sitting at zero. Bundles are private working sets now; what matters
-  // about one is the state of the skills in it, not how many strangers copied
-  // it.
 
   // Single-row run lock for the Typesense catalog sync (typesense.syncCatalog).
   // Two overlapping mark-and-sweep walks can cross-stamp documents and sweep
@@ -911,13 +851,11 @@ export default defineSchema({
     .index("by_source", ["source"])
     .index("by_status_heldAt", ["status", "heldAt"]),
 
-  // Free-plan repo-match allowance (convex/repoMatchQuota.ts): one row per
-  // account, keyed by Clerk id, reset in place each month.
+  // DEPRECATED, see `bundles`.
   repoMatchQuota: defineTable({
     subject: v.string(),
     /** UTC calendar month, "YYYY-MM". */
     month: v.string(),
-    /** Lowercased `owner/repo` keys; at most FREE_MONTHLY_REPOS entries. */
     repos: v.array(v.string()),
   }).index("by_subject", ["subject"]),
 

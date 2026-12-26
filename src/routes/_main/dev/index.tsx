@@ -1,37 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
 import { DevDashboardContent } from "@/pages/dev/dev-dashboard-content";
 import type { ReactNode } from "react";
-import { AdminOnly, requireSignIn, SignedInOnly } from "@/lib/auth-gates";
-import { staticPageCacheHeaders } from "@/server/cache-headers";
 
 /**
- * The admin sync monitor. `AdminOnly` shows non-admins the site's 404, and
- * every query behind it calls `assertAdmin` in Convex, which is the real
- * boundary.
+ * The admin sync monitor. The /dev layout (route.tsx) handles sign-in; every
+ * query behind this calls `assertAdmin` in Convex, which is the real boundary.
  */
 export const Route = createFileRoute("/_main/dev/")({
-  staticData: { authGuard: true },
-  beforeLoad: requireSignIn,
-  headers: () => staticPageCacheHeaders(),
-  head: () => ({ meta: [{ name: "robots", content: "noindex, nofollow" }] }),
   component: DevPage,
 });
 
 function DevPage() {
-  const shell = (
-    <DevFrame>
-      <DashboardSkeleton />
-    </DevFrame>
-  );
   return (
-    <SignedInOnly fallback={shell}>
-      <AdminOnly fallback={shell}>
-        <DevFrame>
-          <DevDashboardContent />
-        </DevFrame>
-      </AdminOnly>
-    </SignedInOnly>
+    <DevFrame>
+      <DevDashboardContent />
+    </DevFrame>
   );
 }
 
@@ -48,21 +31,6 @@ function DevFrame({ children }: { children: ReactNode }) {
         </p>
       </div>
       {children}
-    </div>
-  );
-}
-
-/** Placeholder blocks in the dashboard's layout. */
-function DashboardSkeleton() {
-  return (
-    <div className="space-y-6">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
-        {Array.from({ length: 7 }).map((_, i) => (
-          <Skeleton key={i} className="h-24 rounded-xl" />
-        ))}
-      </div>
-      <Skeleton className="h-96 rounded-xl" />
-      <Skeleton className="h-40 rounded-xl" />
     </div>
   );
 }

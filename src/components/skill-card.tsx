@@ -6,10 +6,10 @@ import { Checkbox } from "@/components/ui/cubby-ui/checkbox";
 import { Label } from "@/components/ui/cubby-ui/label";
 import { SheetTrigger } from "@/components/ui/cubby-ui/sheet";
 import {
-  useBundleActions,
+  useSelectionActions,
   useIsSelectionAtCap,
   useIsSkillSelected,
-} from "@/lib/bundle-selection";
+} from "@/lib/selection";
 import { cn, formatInstalls } from "@/lib/utils";
 import { useSkillDetailHandle } from "@/components/skill-detail-sheet";
 import {
@@ -46,7 +46,7 @@ export interface SkillData {
   skillId: string;
   description?: string;
   installs: number;
-  /** @deprecated Kept for backward-compat with bundle data; not rendered. */
+  /** @deprecated Not populated or rendered (see TODO.md, technology tags). */
   technologies?: string[];
   updatedSinceAdded?: boolean;
   contentUpdatedAt?: number;
@@ -266,10 +266,10 @@ function SelectableWrapper({
   );
 }
 
-// The Checkbox wired up to the global bundle selection. Lives inside a
+// The Checkbox wired up to the global selection. Lives inside a
 // `SelectableWrapper` (a <Label>) so the whole row/card acts as the click
 // target via `htmlFor={checkboxId}`. When the selection has hit the
-// bundle-skill cap, unchecked cards disable their checkbox so the user
+// selection cap, unchecked cards disable their checkbox so the user
 // can't accumulate an over-cap selection — uncheck (remove) keeps working
 // because it frees capacity.
 const SkillSelectionCheckbox = memo(function SkillSelectionCheckbox({
@@ -282,7 +282,7 @@ const SkillSelectionCheckbox = memo(function SkillSelectionCheckbox({
   const isSelected = useIsSkillSelected(skill.source, skill.skillId);
   const atCap = useIsSelectionAtCap();
   const disabled = atCap && !isSelected;
-  const { toggleSkill } = useBundleActions();
+  const { toggleSkill } = useSelectionActions();
   const handleToggle = useCallback(() => {
     toggleSkill({
       source: skill.source,

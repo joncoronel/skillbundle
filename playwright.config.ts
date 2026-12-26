@@ -106,7 +106,7 @@ export default defineConfig({
   ],
   // The staging build (dev Convex, Clerk's development instance), served by
   // `vite preview` in workerd. Never the
-  // production build: the signed-in tests write data. `--host 127.0.0.1`:
+  // production build: the sign-in setup creates a test user. `--host 127.0.0.1`:
   // preview otherwise listens on ::1 only on Windows, and Playwright waits on
   // 127.0.0.1.
   webServer: process.env.E2E_BASE_URL

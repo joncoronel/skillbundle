@@ -41,11 +41,7 @@ const MAIN_ROUTES = [
   ["site", WELL_KNOWN_SOURCE_PATH],
   ["official", "/official"],
   ["compare", "/compare"],
-  ["pricing", "/pricing"],
-  ["add", "/add"],
-  // Public since signed-out bundles live in the browser.
-  ["dashboard", "/dashboard"],
-  ["local bundle", "/bundle/local?id=e2e-missing"],
+  ["admin sign-in", "/dev"],
   // notFound() from the org route, so this exercises `(main)/not-found.tsx`
   // rendering inside the layout rather than replacing it.
   ["not-found", "/this-org-does-not-exist-e2e"],
@@ -67,23 +63,4 @@ test.describe("landmarks", () => {
       await expect(main).toHaveAttribute("id", "main-content");
     });
   }
-
-  /**
-   * `(auth)` deliberately does NOT use the layout landmark — it comes from
-   * `AuthFrame` per page, and from `(auth)/error.tsx` when the boundary replaces
-   * it. Asserted without the id, because that asymmetry is the thing most likely
-   * to be "tidied up" into a nested or missing landmark.
-   */
-  test("sign-in renders exactly one visible <main>, from AuthFrame", async ({
-    page,
-  }) => {
-    const main = page.locator("main:visible");
-
-    await page.goto("/sign-in", { waitUntil: "domcontentloaded" });
-    await expect(main).toHaveCount(1);
-
-    await page.waitForLoadState("networkidle");
-    await expect(main).toHaveCount(1);
-    await expect(main).not.toHaveAttribute("id", "main-content");
-  });
 });

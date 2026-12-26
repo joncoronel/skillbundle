@@ -97,13 +97,13 @@ export type SitemapSkillRow = {
  * image of this hazard for robots.txt prefixes; this is the other face of it.
  * Two reasons a segment is listed:
  *
- *   - **robots.txt forbids everything under it** (`/api/`, `/dashboard/`,
- *     `/settings/`, `/dev/`, `/sign-in/`, `/sign-up/`). Submitting a URL our
- *     own robots.txt disallows is the one thing TODO.md called worse than
+ *   - **robots.txt forbids everything under it** (`/api/`, `/dev/`). Submitting
+ *     a URL our own robots.txt disallows is the one thing TODO.md called worse than
  *     omitting it. Only `api` exists in the catalog today (10 URLs), but it
  *     exists, which is why this is a filter and not a comment.
- *   - **one of our pages already answers there** (`add`, `pricing`, `compare`,
- *     `official`, `bundle`, `site`). `/site/` is the worst of these: it is the
+ *   - **one of our pages already answers there** (`compare`, `official`,
+ *     `site`), or used to and now redirects home (src/server.ts: `add`,
+ *     `bundle`, `dashboard`, `pricing`, `settings`, `sign-in`, `sign-up`). `/site/` is the worst of these: it is the
  *     whole well-known-source namespace, so an org named `site` would collide
  *     at every depth rather than just at the root.
  *
@@ -148,13 +148,7 @@ export const RESERVED_ROOT_SEGMENTS: ReadonlySet<string> = new Set([
  * deploy. `/compare` appears in its bare form only, never with the `?skills=`
  * query `src/server/robots.ts` disallows.
  */
-const STATIC_PATHS = [
-  "/add",
-  "/pricing",
-  "/compare",
-  "/privacy",
-  "/terms",
-] as const;
+const STATIC_PATHS = ["/compare", "/privacy", "/terms"] as const;
 
 /**
  * Listing pages whose content IS the catalog, so they inherit its newest

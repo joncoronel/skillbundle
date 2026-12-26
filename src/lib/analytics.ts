@@ -7,9 +7,8 @@ import { op } from "@/lib/openpanel";
  * second event in the dashboard with no way to merge the two afterwards. The
  * union below turns that into a compile error.
  *
- * `properties` must carry nothing that identifies a person: no email, user id,
- * bundle name, or search query. Counts, plan names and enum-ish strings only.
- * The privacy policy's "not tied to your account" depends on it.
+ * `properties` must carry nothing that identifies a person or what they looked
+ * for: no repo URL, no search query. Counts and enum-ish strings only.
  *
  * Analytics runs only in a production build on the site's own host
  * (src/lib/openpanel.ts), so everywhere else every call here is a silent
@@ -17,31 +16,8 @@ import { op } from "@/lib/openpanel";
  * dashboard after deploying.
  */
 export type AnalyticsEvent =
-  /**
-   * A new account was created and the session finalized.
-   *
-   * KNOWN GAP: password sign-ups only. OAuth completes inside Clerk's
-   * `<AuthenticateWithRedirectCallback>`, which exposes no success hook, so
-   * those are uncounted. Read it as "password signups" and cross-check the real
-   * total in the Clerk dashboard. Same caveat on `signin_completed`.
-   */
-  | "signup_completed"
-  /** An existing user finished signing in. Same OAuth gap as above. */
-  | "signin_completed"
-  /** A bundle was created. The activation moment for this product. */
-  | "bundle_created"
-  /** The upgrade button was pressed, before Polar's hosted checkout loads. */
-  | "checkout_started"
-  /** A repo was submitted for technology matching (the paid discovery path). */
+  /** A repo was submitted for technology matching. */
   | "repo_match_run"
-  /** A skill was contributed to the public catalog. */
-  | "skill_submitted"
-  /**
-   * A password reset finished and the session was established. A flat zero
-   * after launch means the entry point is not being found, not that nobody
-   * forgets their password.
-   */
-  | "password_reset_completed"
   /**
    * An error boundary rendered instead of the content it was guarding.
    *

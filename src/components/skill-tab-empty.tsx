@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 /**
  * The empty state a tab shows when the record it exists for has nothing in it
- * yet. Same material as the dashboard's empty state (`bg-muted/40`, one
+ * yet. Same material as the compare page's empty state (`bg-muted/40`, one
  * rounded block), and the same three beats: what is true, why, and what
  * happens next.
  *

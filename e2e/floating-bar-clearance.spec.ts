@@ -16,8 +16,7 @@ import { expect, test, type Page } from "@playwright/test";
  * What this cannot catch: a NEW floating bar that never opts in. That rule
  * lives in DESIGN.md §4.
  *
- * The home BundleBar stands in for every marked bar, because it needs no
- * account. `/compare` is the page because it is short and is a browse route, so
+ * The home SelectionBar stands in for every marked bar. `/compare` is the page because it is short and is a browse route, so
  * the bar shows there. Both viewports, because the bar is a flush drawer below
  * `sm` and a floating pill above it.
  */
@@ -49,7 +48,7 @@ for (const [name, viewport] of VIEWPORTS) {
   test.describe(`floating bar clearance (${name})`, () => {
     test.use({ viewport });
 
-    test("footer clears an open bundle bar, and reserves nothing without one", async ({
+    test("footer clears an open selection bar, and reserves nothing without one", async ({
       page,
     }) => {
       // Found by what the user sees, not by `data-floating-bar`: a bar that

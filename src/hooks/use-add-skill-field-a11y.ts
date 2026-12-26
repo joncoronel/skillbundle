@@ -1,19 +1,7 @@
 /**
- * The accessibility contract shared by the add-skill surfaces.
- *
- * `/add` (src/components/add-skill/add-skill-flow.tsx) and the admin form
- * (src/pages/dev/add-skill/add-skill-form.tsx) share their state machine
- * (`useAddSkillFlow`) and their copy helpers, but each writes its own markup —
- * different labels, layout, blocked reasons, and a signed-out branch only one of
- * them has. That divergence is fine and is why there is no shared
- * `<AddSkillField>` component: absorbing it would take about eight props, and a
- * component that is mostly props is worse than the duplication it replaces.
- *
- * What is NOT fine is that the a11y decisions were duplicated too, because those
- * must move together. Every one below has been corrected twice in a week, and the
- * fork is what made it twice — the admin input kept `disabled` long after the
- * public one switched to `readOnly`, which silently defeated every `focusInput()`
- * call in that file.
+ * The accessibility contract of the admin add-skill form
+ * (src/pages/dev/add-skill/add-skill-form.tsx). Each rule below was corrected at
+ * least twice:
  *
  *   1. The input is `readOnly` while a request is in flight, never `disabled` — a
  *      disabled element cannot hold focus, so the browser drops it to `<body>`
@@ -43,9 +31,8 @@ type ButtonA11y = Pick<
  * For any button that goes unavailable while work is in flight — its own, or a
  * sibling's.
  *
- * Applied at the two submits (through `submitProps`), two card Confirms, two
- * card Cancels, two audit controls, and the /add preview's three sample chips.
- * Only the submits also need a reason, which is what `useAddSkillFieldA11y`
+ * Applied at the submit (through `submitProps`), the card's Confirm and Cancel,
+ * and the two audit controls. Only the submit also needs a reason, which is what `useAddSkillFieldA11y`
  * layers on top; splitting it this way lets the rest share the rule without
  * inventing a `reasonText` they have no use for.
  *
@@ -81,9 +68,8 @@ export function useAddSkillFieldA11y({
    */
   blocked: boolean;
   /**
-   * What to tell someone who tabs onto the disabled button — the caller's words,
-   * since the two surfaces accept different input formats and rank their blocking
-   * reasons differently. Ignored while `pending`, where the button's own label is
+   * What to tell someone who tabs onto the disabled button — the caller's words.
+   * Ignored while `pending`, where the button's own label is
    * already the progress signal.
    */
   reasonText: string | null;

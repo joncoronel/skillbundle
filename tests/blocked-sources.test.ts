@@ -3,19 +3,22 @@
  * get in or come back, has no page or install command, and the purge takes
  * down what is already listed without touching its neighbours.
  */
-import { describe, expect, test, vi } from "vitest";
-import rateLimiterTest from "@convex-dev/rate-limiter/test";
+import { beforeAll, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../convex/_generated/api";
 import { isBlockedSource } from "../convex/lib/blockedSources";
 import { LEADERBOARD_COUP_REPOS } from "../convex/lib/blockedRepos";
-import { resolveCondition } from "../src/lib/monitoring/conditions";
-import { generateInstallCommands } from "../src/lib/install-commands";
 import { skillPageTag } from "../src/lib/cache-tags";
 import { makeTest } from "./_setup";
 
 const REPO = "glade2059/godot-gdscript-kit";
 const SITE = "vercel-react-kit.surge.sh";
 const GOOD = "github/spec-kit";
+
+const ADMIN = "admin@example.com";
+beforeAll(() => {
+  // Read once, when devStats.ts first loads.
+  process.env.ADMIN_EMAILS = ADMIN;
+});
 
 type T = ReturnType<typeof makeTest>;
 
@@ -91,32 +94,53 @@ test("a sync neither inserts nor relists a blocked source", async () => {
   expect(await live(t)).toEqual([GOOD]);
 });
 
-test("both add flows and bundle saving refuse a blocked source", async () => {
+test("both add flows refuse a blocked source, even for an admin", async () => {
   // Anything reaching the network would mean the refusal came too late.
   const fetched = vi.fn(() => Promise.reject(new Error("no network")));
   vi.stubGlobal("fetch", fetched);
   try {
     const t = makeTest();
-    rateLimiterTest.register(t);
     await seed(t, REPO);
-    await t.run((ctx) =>
-      ctx.db.insert("users", { name: "U", externalId: "user_1" }),
-    );
-    const asUser = t.withIdentity({ subject: "user_1", emailVerified: true });
+    const asAdmin = t.withIdentity({
+      subject: "admin",
+      email: ADMIN,
+      emailVerified: true,
+    });
     const input = `${REPO}/s`;
     await expect(
-      asUser.action(api.skills.addSkillManuallyPublic, { input }),
+      asAdmin.action(api.skills.addSkillManually, { input }),
     ).rejects.toThrow(/reported for publishing malicious/);
     await expect(
-      asUser.action(api.githubOnly.previewGitHubSkillPublic, { input }),
+      asAdmin.action(api.githubOnly.previewGitHubSkill, { input }),
     ).rejects.toThrow(/reported for publishing malicious/);
-    await expect(
-      asUser.mutation(api.bundles.createBundle, {
-        name: "b",
-        skills: [{ source: REPO, skillId: "s" }],
-      }),
-    ).rejects.toThrow(/blocked because/);
     expect(fetched).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test("an add is refused when GitHub answers with a blocked repo's name", async () => {
+  // GitHub redirects a renamed repo, so the old name reaches the blocked one.
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string | URL | Request) => {
+      const url = String(input instanceof Request ? input.url : input);
+      return url === "https://api.github.com/repos/glade2059/old-name"
+        ? Response.json({ full_name: REPO, default_branch: "main" })
+        : new Response("not found", { status: 404 });
+    }),
+  );
+  try {
+    const t = makeTest().withIdentity({
+      subject: "admin",
+      email: ADMIN,
+      emailVerified: true,
+    });
+    await expect(
+      t.action(api.githubOnly.previewGitHubSkill, {
+        input: "glade2059/old-name/s",
+      }),
+    ).rejects.toThrow(/reported for publishing malicious/);
   } finally {
     vi.unstubAllGlobals();
   }
@@ -155,52 +179,6 @@ test("a blocked site's index gives no install base", async () => {
     sources: [SITE, "bun.sh"],
   });
   expect(Object.keys(got)).toEqual(["bun.sh"]);
-});
-
-test("a skill blocked after it was bundled stays visible but gets no command", async () => {
-  const t = makeTest();
-  await seed(t, REPO);
-  await seed(t, GOOD);
-  const skills = await t.query(api.bundles.resolveSkills, {
-    skills: [
-      { source: REPO, skillId: "s" },
-      { source: GOOD, skillId: "s" },
-    ],
-  });
-  expect(skills[0]).toMatchObject({ isBlocked: true, isDelisted: true });
-  expect(generateInstallCommands(skills, {}).map((c) => c.source)).toEqual([
-    GOOD,
-  ]);
-});
-
-test("a bundle holding a since-blocked skill can still be edited", async () => {
-  const t = makeTest();
-  for (const s of [REPO, SITE, GOOD]) await seed(t, s);
-  const bundleId = await t.run(async (ctx) => {
-    const userId = await ctx.db.insert("users", { name: "U", externalId: "u" });
-    return await ctx.db.insert("bundles", {
-      userId,
-      name: "b",
-      urlId: "b",
-      skills: [{ source: REPO, skillId: "s" }],
-      isPublic: false,
-      createdAt: 0,
-      updatedAt: 0,
-    });
-  });
-  const save = (...sources: string[]) =>
-    t.withIdentity({ subject: "u" }).mutation(api.bundles.updateBundleSkills, {
-      bundleId,
-      skills: sources.map((source) => ({ source, skillId: "s" })),
-    });
-  expect(await save(REPO, GOOD)).toEqual({ skillCount: 2 });
-  await expect(save(REPO, GOOD, SITE)).rejects.toThrow(/blocked because/);
-});
-
-test("blocked outranks every other condition", () => {
-  expect(resolveCondition({ isBlocked: true, isDelisted: true }, "audit")).toBe(
-    "blocked",
-  );
 });
 
 test("the namesake line never points at a blocked skill", async () => {

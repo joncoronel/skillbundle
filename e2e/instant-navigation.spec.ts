@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { instant } from "./instant";
 import {
-  BUNDLE_ID,
   GITHUB_ORG_PATH,
   GITHUB_REPO_PATH,
   GITHUB_SKILL_PATH,
@@ -44,9 +43,8 @@ const SHELL_TIMEOUT = 15_000;
 /**
  * The `/skills` pages are the only routes backed by Typesense rather than
  * Convex, so they are the only ones whose content depends on a secret the e2e
- * job may not have. Unset => the client-navigation spec skips, the way the
- * bundle spec skips on a missing `E2E_BUNDLE_ID`, instead of failing for a
- * reason unrelated to the commit. The pages still RENDER without it (the
+ * job may not have. Unset => the client-navigation spec skips instead of
+ * failing for a reason unrelated to the commit. The pages still RENDER without it (the
  * loaders return empty, see src/lib/category-skills.ts); what is missing is rows.
  *
  * Only the CLIENT-NAVIGATION spec needs this. The hub's shell test asserts
@@ -61,7 +59,7 @@ test.describe("initial load", () => {
       // A hard load renders the real page on the server, so the hero is in
       // the first HTML rather than behind a skeleton.
       await expect(page.locator("h1")).toContainText(
-        "Find the right skills. Stay on top of them.",
+        "Find the right skills. Check them before you install.",
       );
     });
   });
@@ -73,15 +71,6 @@ test.describe("initial load", () => {
       await expect(
         page.getByText("Installs, rank, audits, and docs side by side"),
       ).toBeVisible();
-    });
-  });
-
-  test("/dashboard serves its masthead in the shell", async ({ page }) => {
-    // Public since signed-out bundles live in the browser. The shell holds no
-    // user data either way; the masthead is what must not wait on auth.
-    await instant(page, async () => {
-      await page.goto("/dashboard");
-      await expect(page.locator("h1")).toContainText("Your setup.");
     });
   });
 
@@ -98,40 +87,6 @@ test.describe("initial load", () => {
       await expect(
         page.getByRole("link", { name: /\d+ repos?\b/ }).first(),
       ).toBeVisible();
-    });
-  });
-
-  // /add and /pricing have no server data today, so these pass trivially.
-  // That's the point: they're cheap tripwires. If someone moves either page's
-  // content behind a server-function call made from the browser, these start
-  // failing.
-  test("/add serves its header in the shell", async ({ page }) => {
-    await instant(page, async () => {
-      await page.goto("/add");
-      await expect(page.locator("h1")).toContainText("Add a skill.");
-      await expect(
-        page.getByText("Paste its skills.sh link or its GitHub repo"),
-      ).toBeVisible();
-      // The page's own content, not just its header. The two assertions above
-      // predate the redesign and cover the one part that never had a reason
-      // to leave the shell, so they would stay green if the entry preview or
-      // the outcomes list were moved behind a hydration flag.
-      await expect(page.getByText("appears here as you paste")).toBeVisible();
-      await expect(
-        page.getByText("On skills.sh", { exact: true }),
-      ).toBeVisible();
-    });
-  });
-
-  test("/pricing serves its header and plans in the shell", async ({
-    page,
-  }) => {
-    await instant(page, async () => {
-      await page.goto("/pricing");
-      await expect(page.locator("h1")).toContainText(
-        "Watch for free. Pay for scale.",
-      );
-      await expect(page.getByText("security warnings included")).toBeVisible();
     });
   });
 
@@ -442,25 +397,6 @@ test.describe("client navigation", () => {
       await expect(
         page.locator("span:visible", { hasText: /^Skill$/ }).first(),
       ).toBeVisible({ timeout: SHELL_TIMEOUT });
-    });
-  });
-});
-
-test.describe("bundle route", () => {
-  // Guards the share-link path: a signed-out stranger opening a public bundle
-  // is the traffic this route exists for.
-  test("public bundle commits a shell before its data", async ({ page }) => {
-    test.skip(!BUNDLE_ID, "E2E_BUNDLE_ID not set");
-
-    // The Worker renders a public bundle on the server with the bundle in
-    // it (src/server/bundle-page.ts), so the first HTML already holds its
-    // heading: there is no skeleton stage to see. Held server functions prove
-    // it needed no client fetch to get there.
-    await instant(page, async () => {
-      await page.goto(`/bundle/${BUNDLE_ID}`);
-      await expect(page.locator("h1")).toBeVisible({
-        timeout: SHELL_TIMEOUT,
-      });
     });
   });
 });

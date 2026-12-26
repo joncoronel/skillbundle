@@ -10,35 +10,33 @@ web
 
 **Primary audience:** Developers, indie hackers, and vibe coders who use AI coding assistants (Cursor, Claude Code, etc.) and want to customize their skill setup.
 
-**Situation on arrival:** Two modes. Discovery-driven ("what skills exist for my stack?") and maintenance-driven ("has anything changed in the skills I already rely on?"). The first brings people in; the second brings them back. Browsing should feel interesting, and the maintenance answer should be immediate and calm.
+**Situation on arrival:** Mostly discovery ("what skills exist for my stack?"), and often from a search engine straight onto one skill's page, where the question is "should I install this?". Browsing should feel interesting, and that question should have an immediate, honest answer.
 
-**Job to be done:** Find the right AI coding skills for their tech stack, keep track of the ones they depend on, and find out when those skills change underneath them.
+**Job to be done:** Find the right AI coding skills for their tech stack, and judge one before installing it: who made it, how many use it, what the audits say, and how it has changed.
 
-**Access model:** A mostly-signed-out public directory. Browsing, searching, viewing catalog pages, and opening shared watchlists need no account. Watching skills doesn't either: signed out, bundles are saved in the browser, with the same change tracking and the free plan's limits, and they move into an account on sign-in. An account adds share links, access from any device, and the paid tier.
+**Access model:** A free, public directory with no accounts. The only thing kept for a visitor is the set of skills they have ticked, in their own browser. Accounts, the paid plan, bundles and change alerts were removed in December 2026: almost nobody signed in, and nobody was paying.
 
 ## Product Purpose
 
-SkillBundle is a catalog of AI coding-assistant skills and a monitor for the ones you depend on. It syncs the public skills.sh ecosystem into its own catalog, then lets developers browse (leaderboards, per-owner/per-repo pages, a curated "official" directory), discover (full-text search, or paste a GitHub repo to get skills matched to that codebase), compare skills side by side, and watch the ones they install so they find out when those skills change, break, or become unsafe.
+SkillBundle is a catalog of AI coding-assistant skills. It syncs the public skills.sh ecosystem into its own catalog, then lets developers browse (leaderboards, per-owner/per-repo pages, a curated "official" directory), discover (full-text search, or paste a GitHub repo to get skills matched to that codebase), compare skills side by side, and check one before installing it.
 
-Success looks like a developer knowing the state of every skill they rely on without ever having to check manually.
+Success looks like a developer finding a skill that fits and knowing what they are about to install.
 
 ## Positioning
 
-The differentiator rests on one fact about the ecosystem and one fact about who can act on it:
+skills.sh already lists skills. What SkillBundle adds is what helps someone choose:
 
-1. **Skills are dependencies that nobody versions.** Once installed, a skill's file is decoupled from its source: it carries no repo, no install command, and often no version. It changes upstream silently. Worst of all, its _description_ can change, and the description is what decides when an agent invokes the skill, so an edit by a stranger changes your agent's behavior without touching your code. Nothing in the ecosystem tracks this. SkillBundle does.
-
-2. **The registry cannot credibly do it.** A registry's metric is installs going up. It has no incentive to tell you a skill got worse, went stale, overlaps something you already have, or should be removed. Independent monitoring is trustworthy precisely because it is not the vendor, the same way dependency auditing has never lived inside the package registry.
-
-Repo-aware matching (paste a repo, get skills fingerprint- and vector-matched to that actual codebase) is the strongest discovery mechanism and feeds the watchlist, but monitoring is what earns the return visit.
+1. **A record of change.** A skill can change upstream silently, and its _description_ can change too, which is what decides when an agent invokes it. SkillBundle keeps every version it has seen and shows the diffs. Nothing in the registry does.
+2. **Independence.** A registry's metric is installs going up. Audit results, copies, a more popular namesake, and an install that may fail are shown here plainly.
+3. **Repo-aware matching.** Paste a repo and get skills fingerprint- and vector-matched to that actual codebase.
 
 ## Operating Context
 
 - **Upstream dependency:** the public skills.sh ecosystem and its v1 API, plus GitHub (Tree walks for SKILL.md discovery, repo-identity resolution). skills.sh only exposes a point-in-time install count, so history and momentum are reconstructed from daily snapshots. Note that skills.sh is operated by Vercel and its API is moving toward Vercel OIDC authentication; see TODO.md for the token-relay fallback.
-- **Distribution target:** the `npx skills add owner/repo --skill …` CLI. Watchlist install commands are still generated by grouping skills per source repo (joined with `&&` across repos), but reproducing a setup is now a secondary action rather than the payoff.
-- **Data pipeline:** skills enter via all-time leaderboard sync, the curated/official set, or admin manual add, then are enriched (content, install history, leaderboard ranks, security audits, embeddings, duplicate detection) on a daily Convex cron chain. Skills unseen for 30 days are soft-delisted.
+- **Distribution target:** the `npx skills add owner/repo --skill …` CLI. Selecting several skills copies one command, grouped per source repo and joined with `&&` across repos.
+- **Data pipeline:** skills enter via all-time leaderboard sync, the curated/official set, or an admin adding one by hand, then are enriched (content, install history, leaderboard ranks, security audits, embeddings, duplicate detection) on a daily Convex cron chain. Skills unseen for 30 days are soft-delisted.
 - **Change capture:** every detected change to a skill writes a version record holding a unified patch plus the raw SKILL.md, so any two versions can be compared and any single version read in full. Measured change rate is roughly 27% of the catalog per month.
-- **Sharing surface:** watchlists are unlisted by default with an optional share link, and unfurl in chat apps via OG tags. There is no public directory of user watchlists and no social ranking.
+- **Sharing surface:** every catalog page and a comparison (`/compare?skills=…`) can be shared as a link, and unfurls in chat apps via OG tags.
 
 ## Capabilities and Constraints
 
@@ -46,25 +44,25 @@ Repo-aware matching (paste a repo, get skills fingerprint- and vector-matched to
 
 - Browse leaderboards (Popular / Trending / Hot), owner and repo catalog pages, and a curated `/official` directory.
 - Search over skill names and descriptions, with filters for publisher, official skills, install count, audit status, and skills whose install may fail.
-- GitHub repo analysis: paste a repo, get matched skills. Unlimited on Pro; free accounts get 5 distinct repos a month, signed-out visitors 3 new repo matches a day per IP (a repo that can't be read doesn't count), and the `shadcn-ui/ui` demo is always free. Picking from your own GitHub repo list stays Pro-only.
+- GitHub repo analysis: paste a repo, get matched skills. Public repos only, 5 new matches a day per IP (a repo that can't be read doesn't count). The `shadcn-ui/ui` demo is always available.
 - Side-by-side skill comparison (`/compare`).
 - Skill detail: rendered SKILL.md, install count + rank, installs-over-time chart with momentum, security audit panel, copyable install command, variants across forks/aliases.
 - Version history per skill: a timeline of changes, adjacent diffs, arbitrary version comparison, and full historical content.
-- Watchlists (no account needed; saved in the browser until sign-in): watch a skill in one click, group watched skills into named lists, unlisted by default with a toggleable share link (account only), copyable install command retained.
-- Change monitoring and alerts across every watched skill, with a cross-watchlist feed as the signed-in home.
+- Selection: tick skills anywhere in the catalog, then copy one install command or compare up to three. Kept in the browser.
 
 **Constraints / undecided:**
 
 - Search runs on Typesense (self-hosted, queried browser-direct with a search-only key) and is mirrored from Convex by a daily sync. That move is decided and shipped; `docs/search-overhaul.md` tracks what shipped and what is still open.
-- Billing is Polar (Merchant of Record) via `@convex-dev/polar`, gated behind a master `FEATURE_GATING_ENABLED` switch. Free covers 25 watched skills and 5 matched repos a month; Pro is $5/month or $48/year for unlimited watching, unlimited GitHub repo matching, and unlimited GitHub-only skill adds. Two rules the tiers are built on: **safety is never a tier** (every plan is told about a security regression at the same time — an earlier draft here proposed selling "immediate alerts", which prices the news that someone's dependency became unsafe and is not something this product can do and stay trustworthy), and **the meter is scale of dependence, not organisation** (distinct skills watched, so filing one skill in three lists still costs one). A weekly-digest tier was also considered here and is impossible: there is no email.
-- Removed deliberately: the public `/explore` directory of community bundles, and with it stars, forks, copy counts, and featured placement. Half-dead social signal reads as abandonment, so it is gone rather than dormant.
-- Explicitly out of scope: skill generation/editing, automatic compatibility detection between skills, team workspaces / shared team lists, reading a user's locally installed skills, and a native mobile app.
+- No accounts, no billing, no email. Bringing any of them back is a product decision, not a feature.
+- Runs as cheaply as possible. New work should not add a per-visitor cost.
+- Removed deliberately: accounts, the Pro plan, bundles, the dashboard and change alerts (Dec 2026), and before that the public `/explore` directory with its stars, forks and copy counts.
+- Explicitly out of scope: skill generation/editing, automatic compatibility detection between skills, reading a user's locally installed skills, and a native mobile app.
 
 ## Brand Commitments
 
-- **Name:** SkillBundle. The name predates the shift toward monitoring; the install command still exists, so it is not inaccurate, but it describes the second-most-important thing the product does.
+- **Name:** SkillBundle. The name predates the removal of bundles. What is left of it is selecting several skills and installing them with one command.
 - **Voice, three words:** Sharp, fast, inviting. It feels like a well-made developer tool that respects your time: confident and opinionated, never tentative or generic, with a cleverness to the interactions and copy that reads as built by someone who actually uses these tools. It moves quickly, communicates clearly, and does not waste space on ceremony.
-- **Emotional goals:** confidence (I know the state of my setup), efficiency (this is fast), and a quiet sense of delight (this feels good to use). Alerts must add vigilance without adding anxiety.
+- **Emotional goals:** confidence (I know what I am installing), efficiency (this is fast), and a quiet sense of delight (this feels good to use). Warnings must inform without alarming.
 - **Identity constraint:** the near-monochrome field with one blue signal is binding, and so is the single-family typography — one sans across every role, with the display end built from weight and tracking. Do not add a second display family. (The Geist Pixel face and the dot-matrix loader were previously named here as binding; both were retired in August 2026 because the pixel face was rendering at 18-36px across the app, well under the size it needs to read as pixels. DESIGN.md §1 records why, and remains the authority for the full visual world, palette, typography, and references.)
 
 ## Evidence on Hand
@@ -75,12 +73,11 @@ Repo-aware matching (paste a repo, get skills fingerprint- and vector-matched to
 
 ## Product Principles
 
-1. **Serve both the browser and the maintainer.** Reward exploration, and make the maintenance answer immediate. Match density to intent: dense grids and comparisons where developers expect them, room to breathe in hero, onboarding, and empty states.
-2. **Speed is a feature.** Fast in fact and in feel. Immediate interactions, no layout shift, a short path from discovery to watching.
-3. **Answer "is anything wrong?" before "what do I have?"** Every watchlist surface leads with state, not inventory. When nothing is wrong it should say so plainly and get out of the way, because healthy is the common case and it should feel calm rather than empty.
-4. **Earn every alert.** A monitoring product dies from noise, not from missing an event. Rank by consequence: a security regression outranks a description change, which outranks a body edit. Suppress mass events rather than firing thousands of notifications when the pipeline hiccups.
-5. **Show real signal, honestly.** Lean on real install counts, ranks, audits, and change history as proof. Never invent it, and flag when a skill's install may fail.
-6. **Confidence without arrogance.** A clear point of view that still welcomes people in. Invite them, then get out of their way.
+1. **Answer "should I install this?" on the skill's own page.** Most visitors land there first. The command, the audits, the installs and what changed belong in reach without hunting.
+2. **Speed is a feature.** Fast in fact and in feel. Immediate interactions, no layout shift, a short path from discovery to an install command.
+3. **Show real signal, honestly.** Lean on real install counts, ranks, audits, and change history as proof. Never invent it, say "not audited" when it isn't, and flag when a skill's install may fail.
+4. **Security information is never held back.** Everyone sees the same warnings at the same time.
+5. **Confidence without arrogance.** A clear point of view that still welcomes people in. Invite them, then get out of their way.
 
 ## Accessibility & Inclusion
 

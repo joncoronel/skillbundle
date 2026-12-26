@@ -80,7 +80,7 @@ export const RECORD_SURFACE =
  * what it counted. A caption explaining what a row is doing there is the
  * grouping asking to be fixed.
  *
- * `action` is the exception to that rule, and it earns it. The Add-to-bundle
+ * `action` is the exception to that rule, and it earns it. The Select
  * button used to sit above the card as a separate element of exactly the same
  * width, which is the one arrangement that reads as a mistake: two objects that
  * agree on every dimension but do not touch look like one object that came

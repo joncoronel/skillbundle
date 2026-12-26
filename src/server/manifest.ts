@@ -16,8 +16,7 @@ export default function manifest(): WebAppManifest {
   return {
     name: "SkillBundle",
     short_name: "SkillBundle",
-    description:
-      "Find the right AI coding skills and stay on top of the ones you use",
+    description: "Find, compare and install skills for AI coding agents",
     start_url: "/",
     display: "standalone",
     background_color: "#0a0b0d",

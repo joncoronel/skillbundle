@@ -94,7 +94,7 @@ const CAPTIONS: Record<LeaderboardViewValue, string> = {
  * ignore all of it, so giving them a separate surface (with its own tabs)
  * is what keeps the composer from ever pointing at a list it doesn't control.
  *
- * Rows reuse SkillRowGrid, so add-to-bundle checkboxes and the skill detail
+ * Rows reuse SkillRowGrid, so selection checkboxes and the skill detail
  * sheet work here exactly as they do in the catalog.
  */
 export function LeaderboardSheet({

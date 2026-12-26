@@ -1,17 +1,10 @@
 /**
- * User-facing copy for a non-`ok` GitHub preview, shared by the public flow
- * (`src/components/add-skill/add-skill-flow.tsx`) and the admin form
- * (`src/pages/dev/add-skill/add-skill-form.tsx`).
+ * User-facing copy for a non-`ok` GitHub preview, for the admin form
+ * (`src/pages/dev/add-skill/add-skill-form.tsx`). The parameter is the preview
+ * object itself, derived from the action's return type, so a new status is a
+ * type error here rather than a missing sentence.
  *
- * The two used to keep hand-written `previewError` switches that had already
- * drifted in wording while describing the same server state, and each
- * re-declared the status union inline — so a new preview status compiled fine
- * against a stale copy table. Here the parameter is the preview object itself,
- * derived from the action's return type, which makes both the wording and the
- * exhaustiveness single-sourced.
- *
- * Only the failure arms live here. `ok` is a card, not a sentence, and the
- * sink (an aria-live notice vs a toast) stays with each component.
+ * Only the failure arms live here. `ok` is a card, not a sentence.
  */
 import type { FunctionReturnType } from "convex/server";
 import { ConvexError } from "convex/values";
@@ -19,12 +12,9 @@ import type { api } from "@convex/_generated/api";
 import { parseSkillInput } from "@/lib/parse-skill-input";
 import { convexErrorMessage } from "@/lib/convex-error";
 
-/**
- * Every preview outcome except `ok`. The admin and public actions return the
- * same union apart from `quota` (an `ok`-only field), so one type covers both.
- */
+/** Every preview outcome except `ok`. */
 export type PreviewFailure = Exclude<
-  FunctionReturnType<typeof api.githubOnly.previewGitHubSkillPublic>,
+  FunctionReturnType<typeof api.githubOnly.previewGitHubSkill>,
   { status: "ok" }
 >;
 
@@ -120,14 +110,12 @@ export function typedSlugOf(input: string): string | null {
 /**
  * Any thrown add-skill failure, as one sentence a user can act on.
  *
- * Shared because the two surfaces had drifted halves of this and only one of
- * them unwrapped `ConvexError.data` — so a structured server refusal reached the
- * admin toast as a stacktrace-flavoured `err.message` with the stringified data
- * inside it, on the page whose job is diagnosing those failures.
+ * A structured refusal carries its prose in `ConvexError.data`; `err.message` is
+ * the serialized payload, so showing that instead reads like a stack trace.
  *
- * Still needed now that preview refusals are RETURNED rather than thrown: quota
- * rejections and rate limits are genuinely exceptional and still throw, and both
- * put their prose in `ConvexError.data`.
+ * Still needed now that preview refusals are RETURNED rather than thrown: rate
+ * limits are genuinely exceptional and still throw, with their prose in
+ * `ConvexError.data`.
  *
  * Unwrap first, then normalise: the `[Request ID: …]` strip only helps once the
  * real message has been extracted.
@@ -144,7 +132,7 @@ export function addSkillErrorText(err: unknown): string {
   // Folding a second alternative into a `/i` pattern without keeping the flag is
   // exactly how that happens.
   if (/sign in|not authenticated/i.test(cleaned)) {
-    return "Sign in to add a skill.";
+    return "Your admin session ended. Reload the page to sign in again.";
   }
   if (/not authorized/i.test(cleaned)) {
     return "You don't have access to do that.";

@@ -37,7 +37,7 @@ export function skillPickerSearchOptions(query: string) {
 }
 
 /**
- * Debounced Typesense search for the skill pickers (bundle edit, compare).
+ * Debounced Typesense search for the compare picker.
  * The debounce + cache-bypass machinery is the shared
  * `useDebouncedQueryValue` primitive; this hook adds the picker's query
  * wiring and the derived spinner state (`isInputLoading` synchronously covers

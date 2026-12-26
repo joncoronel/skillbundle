@@ -9,7 +9,7 @@ import { useRetry } from "@/lib/route-errors";
  *
  * Why this exists alongside `src/pages/main-error.tsx`: that boundary replaces the
  * whole page. These regions are the parts of a page that can fail on their own
- * — a listing, a skill body, a bundle — while the surrounding chrome
+ * — a listing, a skill body — while the surrounding chrome
  * (breadcrumb, title, actions) is static and perfectly fine. Wrapping just the
  * region keeps the page usable and scopes the retry to the thing that broke.
  *

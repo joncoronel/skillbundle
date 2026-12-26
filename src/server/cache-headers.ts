@@ -41,10 +41,8 @@ export function skillPageCacheHeaders(
 
 /**
  * Cache headers for a page that is the same for everyone and only changes
- * when the app is deployed: pricing, legal pages, and the shells of
- * client-rendered pages (dashboard, compare, auth). Per-user data on those
- * loads in the browser, and Clerk never runs on the server, so there is no
- * cookie to make the response private. A week, like a skill page, with no
+ * when the app is deployed: the legal pages, and the shells of
+ * client-rendered pages (compare, /dev). A week, like a skill page, with no
  * tag: a deploy starts a new Worker version with an empty cache anyway.
  */
 export function staticPageCacheHeaders(): Record<string, string> {
@@ -82,27 +80,5 @@ export function listingCacheHeaders(
     "Cache-Control": "public, max-age=0, must-revalidate",
     ...(tag ? { "Cache-Tag": tag } : {}),
     "X-Cache-Policy": "day",
-  };
-}
-
-/**
- * Headers for a page that must never be served from a cache: the bundle page
- * and its data call.
- *
- * A bundle's owner can make it private or delete it at any moment, and that
- * switch is the bundle's only privacy control (see `updateBundleVisibility`
- * in convex/bundles.ts). A cached copy would keep showing its name,
- * description and skills to anyone with the link until it expired, and
- * stale-while-revalidate stretches that to the first visit after the change,
- * however late. So it is never cached, at the cost of one Convex round trip
- * per visit. Purging a per-bundle tag on change was the
- * alternative; it still leaves a window of seconds and needs Convex to reach
- * the Worker.
- */
-export function uncachedPageHeaders(): Record<string, string> {
-  return {
-    "Cloudflare-CDN-Cache-Control": "no-store",
-    "Cache-Control": "private, no-store",
-    "X-Cache-Policy": "none",
   };
 }

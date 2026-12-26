@@ -5,7 +5,6 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon, Menu01Icon } from "@hugeicons/core-free-icons";
 import { LogoMark } from "@/components/brand-mark";
 import { ActiveNavLinks, NAV_ITEMS } from "@/components/header-nav";
-import { HeaderAuthClient } from "@/components/header-auth-client";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { cn } from "@/lib/utils";
 
@@ -45,12 +44,10 @@ const PILL_SURFACE = cn("bg-chrome", "shadow-(--chrome-shadow)");
  * honest: nothing in this pill should need a negative margin. If something
  * does, the padding is on the wrong element.
  *
- * ── Why the layout switches at `md` and not `sm` ──────────────────────────
- * The horizontal row needs ~717px (685px of content + 16px gutters). At `sm`
- * only 608px is available, so between 640 and 717px the shrink-0 children ran
- * straight out through the rounded corner — nothing clipped, nothing wrapped,
- * the Sign-up button simply left the pill. `md` fits with ~50px to spare. Check
- * anything added to this row against that margin; overflow fails silently.
+ * ── Why the layout switches at `md` ───────────────────────────────────────
+ * Everything in this row is `shrink-0`, so a row that doesn't fit runs straight
+ * out through the rounded corner: nothing clips, nothing wraps. Check anything
+ * added here at the narrowest width that shows the row.
  */
 export function HeaderPill() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -132,8 +129,6 @@ export function HeaderPill() {
           <div className="max-md:hidden">
             <ThemeSwitcher />
           </div>
-
-          <HeaderAuthClient />
 
           {/* A plain button rather than `Button`: its icon-size rules cap the
               glyph at 16px, which was too small to read as a target on the
