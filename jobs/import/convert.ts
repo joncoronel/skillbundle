@@ -2,13 +2,18 @@
  * Turns an unzipped `npx convex export` into files the ImportData Workflow loads
  * (plans/012-move-off-convex.md, step 2):
  *
- *   node jobs/import/convert.ts <export folder> <output folder>
+ *   node jobs/import/convert.ts <export folder> <output folder> <Convex URL>
+ *
+ * The SKILL.md files are only listed, never read. ImportFiles fetches them from
+ * Convex itself, so that text strangers wrote, some of it malicious, doesn't end
+ * up as 200,000 files on someone's computer. Antivirus software also removed some
+ * of them there.
  *
  * Reads only the tables below. The account, session and token tables an export
  * can also hold are never opened. Keep both folders outside the repo.
  */
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { createHash, randomUUID } from "node:crypto";
+import { mkdir, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { appDay } from "../../convex/lib/appDay.ts";
 import type {
@@ -23,11 +28,11 @@ import { readTable, type Doc } from "./read-export.ts";
 
 // D1 takes a table part as one bound value, and a value can be 2 MB.
 const TABLE_PART_BYTES = 1_800_000;
-const FILE_PART_BYTES = 8_000_000;
+const FILES_PER_PART = 2500;
 /** Vectorize takes at most 1,000 at a time from a Worker. */
 const VECTORS_PER_PART = 1000;
 
-export async function convert(from: string, to: string) {
+export async function convert(from: string, to: string, convexUrl: string) {
   await mkdir(to, { recursive: true });
   const id = randomUUID();
   const parts: Manifest["parts"] = [];
@@ -218,15 +223,19 @@ export async function convert(from: string, to: string) {
   }
   await history.flush();
 
-  const stored = new Map<string, { hash: string; size: number }>();
+  const stored = new Map<
+    string,
+    { hash: string; size: number; convexId: string }
+  >();
   for await (const f of docs("_storage")) {
     stored.set(f._id, {
       hash: Buffer.from(f.sha256, "base64").toString("hex"),
       size: f.size,
+      convexId: f.internalId,
     });
   }
   const versions = tableWriter("skill_versions");
-  const files = writer<FileRow>("files", FILE_PART_BYTES);
+  const files = writer<FileRow>("files", Infinity, FILES_PER_PART);
   const written = new Set<string>();
   let versionId = 0;
   for await (const v of docs("skillVersions")) {
@@ -237,14 +246,8 @@ export async function convert(from: string, to: string) {
       continue;
     }
     if (!written.has(file.hash)) {
-      const bytes = await readFile(
-        join(from, "_storage", `${v.rawStorageId}.markdown`),
-      );
-      if (createHash("sha256").update(bytes).digest("hex") !== file.hash) {
-        throw new Error(`${v.rawStorageId} doesn't match its hash`);
-      }
       written.add(file.hash);
-      await files.add({ hash: file.hash, text: bytes.toString("utf8") });
+      await files.add({ hash: file.hash, convexId: file.convexId });
     }
     await versions.add({
       id: ++versionId,
@@ -325,7 +328,7 @@ export async function convert(from: string, to: string) {
     resolved_at: Math.floor(d.resolvedAt),
   }));
 
-  const manifest: Manifest = { id, parts, totals };
+  const manifest: Manifest = { id, convexUrl, parts, totals };
   await writeFile(join(to, "manifest.json"), JSON.stringify(manifest));
   return { manifest, notes };
 }
@@ -367,13 +370,13 @@ const json = (v: unknown) => (v === undefined ? null : JSON.stringify(v));
 
 // Run by hand, not imported by the tests.
 if (process.argv[1]?.endsWith("convert.ts")) {
-  const [from, to] = process.argv.slice(2);
-  if (!from || !to) {
+  const [from, to, convexUrl] = process.argv.slice(2);
+  if (!from || !to || !convexUrl) {
     console.error(
-      "node jobs/import/convert.ts <export folder> <output folder>",
+      "node jobs/import/convert.ts <export folder> <output folder> <Convex URL>",
     );
     process.exit(1);
   }
-  const { manifest, notes } = await convert(from, to);
+  const { manifest, notes } = await convert(from, to, convexUrl);
   console.log({ parts: manifest.parts.length, totals: manifest.totals, notes });
 }

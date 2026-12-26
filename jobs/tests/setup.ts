@@ -11,6 +11,7 @@ declare global {
       MIGRATIONS: Parameters<typeof applyD1Migrations>[1];
       DAILY_SYNC: Workflow;
       IMPORT_DATA: Workflow;
+      IMPORT_FILES: Workflow;
     }
   }
   type JobsEnv = Env;

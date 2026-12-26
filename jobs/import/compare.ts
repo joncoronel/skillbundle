@@ -1,7 +1,10 @@
 /**
- * Compares random skills in D1 and R2 with the Convex export they came from:
+ * Compares random skills in D1 with the Convex export they came from:
  *
- *   node jobs/import/compare.ts <export folder> <database id> <bucket> [how many]
+ *   node jobs/import/compare.ts <export folder> <database id> [how many]
+ *
+ * It doesn't download SKILL.md files: R2 checked each one against its hash when
+ * ImportFiles stored it, and this checks the hashes.
  *
  * It shares only the line reader with convert.ts. What each column should hold is
  * worked out again here, so a mistake there shows up. Goes when convert.ts does.
@@ -10,12 +13,10 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readTable, type Doc } from "./read-export.ts";
 
-const FILES_TO_READ = 25;
-
-const [folder, database, bucket, howMany = "200"] = process.argv.slice(2);
-if (!folder || !database || !bucket) {
+const [folder, database, howMany = "200"] = process.argv.slice(2);
+if (!folder || !database) {
   console.error(
-    "node jobs/import/compare.ts <export folder> <database id> <bucket> [how many]",
+    "node jobs/import/compare.ts <export folder> <database id> [how many]",
   );
   process.exit(1);
 }
@@ -45,7 +46,7 @@ type Picked = {
 };
 
 // Up to half of them from skills with a version, or a catalog where few have one
-// would leave versions and files unchecked.
+// would leave versions unchecked.
 const shuffled = (ids: string[]) => ids.sort(() => Math.random() - 0.5);
 const all: string[] = [];
 for await (const s of readTable(folder, "skills")) all.push(s._id);
@@ -175,7 +176,6 @@ const wrong: string[] = [];
 let compared = 0;
 let versionsCompared = 0;
 let daysCompared = 0;
-const files = new Set<string>();
 
 function same(what: string, got: unknown, want: unknown) {
   compared++;
@@ -244,15 +244,21 @@ for (let i = 0; i < entries.length; i += 25) {
     versions.sort((a, b) => (order(a) < order(b) ? -1 : 1));
     versionsCompared += versions.length;
     same(`${name}: versions`, JSON.parse(row.versions), versions);
-    for (const v of versions) if (v.file_hash) files.add(v.file_hash);
 
     // Filling the gaps has to give back every day Convex had, except that a
     // chart ends on the skill's current count.
     const history: [string, number][] = JSON.parse(row.history);
+    const lastDay = p.days
+      .map((d) => d.day)
+      .sort()
+      .at(-1)!;
+    // The converter puts the current count on the last day when the skill wasn't
+    // seen after it. If that equals the day before, no row is left for the day.
+    const endsOnLastDay = (history.at(-1)?.[0] ?? "") <= lastDay;
     for (const { day, installs } of p.days) {
       daysCompared++;
       const got = history.filter(([d]) => d <= day).at(-1)?.[1];
-      if (day === history.at(-1)?.[0] && got === want.installs) continue;
+      if (day === lastDay && endsOnLastDay && got === want.installs) continue;
       same(`${name}: installs on ${day}`, got, installs);
     }
     if (p.days.length > 0) {
@@ -261,21 +267,9 @@ for (let i = 0; i < entries.length; i += 25) {
   }
 }
 
-const sample = shuffled([...files]).slice(0, FILES_TO_READ);
-for (const hash of sample) {
-  const bytes = cf(
-    "r2",
-    "objects",
-    "get",
-    `versions/${hash}`,
-    `--bucket-name=${bucket}`,
-  );
-  same(`file ${hash}`, sha(bytes), hash);
-}
-
 console.log(
   `${entries.length} skills, ${daysCompared} days, ${versionsCompared} versions, ` +
-    `${sample.length} files, ${compared} values: ${wrong.length} wrong`,
+    `${compared} values: ${wrong.length} wrong`,
 );
 for (const w of wrong.slice(0, 30)) console.log(w);
 process.exit(wrong.length > 0 ? 1 : 0);

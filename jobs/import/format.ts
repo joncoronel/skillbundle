@@ -107,14 +107,16 @@ export type Row<T extends Table> = Record<
   string | number | null
 >;
 
-/** A raw SKILL.md and the SHA-256 of its bytes. */
-export type FileRow = { hash: string; text: string };
+/** A raw SKILL.md: the SHA-256 of its bytes, and its id in Convex's storage. */
+export type FileRow = { hash: string; convexId: string };
 export type VectorRow = { id: string; values: number[] };
 
 export type Kind = Table | "files" | "vectors";
 export type Manifest = {
   /** Names this conversion, so a database is only ever loaded from one. */
   id: string;
+  /** The Convex deployment that still serves the files. */
+  convexUrl: string;
   parts: { key: string; kind: Kind; rows: number }[];
   totals: Partial<Record<Kind, number>>;
 };

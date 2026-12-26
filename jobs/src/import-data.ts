@@ -7,7 +7,6 @@ import { NonRetryableError } from "cloudflare:workflows";
 import {
   COLUMNS,
   type FileRow,
-  type Kind,
   type Manifest,
   type Table,
   type VectorRow,
@@ -16,8 +15,9 @@ import type { Env } from "./env";
 import { versionFileKey } from "./version-files";
 
 /**
- * Loads what `jobs/import/convert.ts` made from a Convex export. The parts wait
- * in R2 under `import/`. One step per part, and loading a part twice changes
+ * Loads the tables and vectors that `jobs/import/convert.ts` made from a Convex
+ * export; ImportFiles below does the files. The parts wait in R2 under
+ * `import/`. One step per part, and loading a part twice changes
  * nothing, so a failure picks up where it stopped.
  *
  * DELETE once production runs on D1. Plan 012, step 7 lists what goes with it.
@@ -25,18 +25,89 @@ import { versionFileKey } from "./version-files";
 export class ImportData extends WorkflowEntrypoint<Env> {
   async run(_event: WorkflowEvent<unknown>, step: WorkflowStep) {
     const manifest = await step.do("start", () => start(this.env));
-    const kinds: Kind[] = [
-      ...(Object.keys(COLUMNS) as Table[]),
-      "files",
-      "vectors",
-    ];
+    const kinds = [...(Object.keys(COLUMNS) as Table[]), "vectors"] as const;
     for (const kind of kinds) {
       for (const part of manifest.parts.filter((p) => p.kind === kind)) {
-        await step.do(part.key, () => loadPart(this.env, part));
+        await step.do(part.key, () => loadPart(this.env, part.key, kind));
       }
     }
     return await step.do("check", () => check(this.env, manifest));
   }
+}
+
+/** Files fetched in one step, which is also what a failure repeats. */
+const FILES_PER_STEP = 250;
+
+/**
+ * Copies the raw SKILL.md files from Convex's storage to R2. A run opens at most
+ * six connections, so 185,000 files need several at once: start one instance per
+ * shard, with the parameters `{"shard": 0, "of": 8}` up to `{"shard": 7, "of": 8}`.
+ */
+export class ImportFiles extends WorkflowEntrypoint<
+  Env,
+  { shard: number; of: number }
+> {
+  async run(
+    event: WorkflowEvent<{ shard: number; of: number } | string>,
+    step: WorkflowStep,
+  ) {
+    // `cf workflows instances create --params` delivers them as text.
+    const { shard, of } =
+      typeof event.payload === "string"
+        ? (JSON.parse(event.payload) as { shard: number; of: number })
+        : event.payload;
+    if (!(shard >= 0 && shard < of)) {
+      throw new NonRetryableError(`Not a shard: ${shard} of ${of}`);
+    }
+    const { convexUrl, parts } = await step.do("start", async () =>
+      (await readPart(this.env, "manifest.json")).json<Manifest>(),
+    );
+    const mine = parts
+      .filter((p) => p.kind === "files")
+      .filter((_, i) => i % of === shard);
+    let stored = 0;
+    const missing: string[] = [];
+    for (const { key, rows } of mine) {
+      for (let from = 0; from < rows; from += FILES_PER_STEP) {
+        const result = await step.do(`${key} from ${from}`, () =>
+          copyFiles(this.env, convexUrl, key, from),
+        );
+        stored += result.stored;
+        missing.push(...result.missing);
+      }
+    }
+    return { stored, missing };
+  }
+}
+
+async function copyFiles(
+  env: Env,
+  convexUrl: string,
+  key: string,
+  from: number,
+): Promise<{ stored: number; missing: string[] }> {
+  const files = await (await readPart(env, key)).json<FileRow[]>();
+  const missing: string[] = [];
+  const batch = files.slice(from, from + FILES_PER_STEP);
+  await Promise.all(
+    batch.map(async ({ hash, convexId }) => {
+      const response = await fetch(`${convexUrl}/api/storage/${convexId}`);
+      if (response.status === 404) {
+        await response.body?.cancel();
+        missing.push(hash);
+        return;
+      }
+      if (!response.ok) {
+        throw new Error(`Convex answered ${response.status} for ${convexId}`);
+      }
+      // R2 refuses the file if its bytes don't match the hash.
+      await env.FILES.put(versionFileKey(hash), await response.arrayBuffer(), {
+        sha256: hash,
+        httpMetadata: { contentType: "text/markdown; charset=utf-8" },
+      });
+    }),
+  );
+  return { stored: batch.length - missing.length, missing };
 }
 
 async function readPart(env: Env, key: string): Promise<R2ObjectBody> {
@@ -78,21 +149,9 @@ export async function start(env: Env): Promise<Manifest> {
 
 export async function loadPart(
   env: Env,
-  { key, kind }: { key: string; kind: Kind },
+  key: string,
+  kind: Table | "vectors",
 ): Promise<void> {
-  if (kind === "files") {
-    const files = await (await readPart(env, key)).json<FileRow[]>();
-    await Promise.all(
-      files.map(({ hash, text }) =>
-        // R2 refuses the file if its bytes don't match the hash.
-        env.FILES.put(versionFileKey(hash), text, {
-          sha256: hash,
-          httpMetadata: { contentType: "text/markdown; charset=utf-8" },
-        }),
-      ),
-    );
-    return;
-  }
   if (kind === "vectors") {
     const vectors = await (await readPart(env, key)).json<VectorRow[]>();
     await env.VECTORS.upsert(vectors);

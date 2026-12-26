@@ -26,6 +26,7 @@ export default defineConfig({
         workflows: {
           DAILY_SYNC: { name: "daily-sync", className: "DailySync" },
           IMPORT_DATA: { name: "import-data", className: "ImportData" },
+          IMPORT_FILES: { name: "import-files", className: "ImportFiles" },
         },
         bindings: {
           SKILLS_SH_API_KEY: "test-key",
