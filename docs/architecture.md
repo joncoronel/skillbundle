@@ -418,8 +418,7 @@ monitor, the held-source review and `/dev/add-skill`).
   `ADMIN_EMAILS` on Convex. `tests/admin-gate.test.ts` covers it.
 - `convex/auth.config.ts` tells Convex how to validate Clerk's JWTs, from
   `CLERK_JWT_ISSUER_DOMAIN` on each Convex deployment.
-- There is no Clerk webhook, and nothing reads the `users` table. It stays in
-  the schema until the second cleanup PR (TODO.md, "Finish removing accounts").
+- There is no `users` table and no Clerk webhook.
 
 ---
 

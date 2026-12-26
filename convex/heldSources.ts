@@ -120,7 +120,7 @@ export const settleRenamed = internalMutation({
       for (const row of rows) {
         // Old public adds don't make a source known, same as in holdNewSource.
         const skill = await ctx.db.get(row.skillDocId);
-        if (skill && !skill.publicAdd && !skill.addedBy) {
+        if (skill && !skill.publicAdd) {
           status = "approved";
           break;
         }

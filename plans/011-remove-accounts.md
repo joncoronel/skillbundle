@@ -1,7 +1,7 @@
 # 011: Remove accounts, billing and bundles
 
-Status: steps 1, 2 and 4 built on `remove-accounts` (Dec 26 2026), not deployed.
-Left: 2.5 (deploy) and step 3 (data and services).
+Status: done in the code and both databases (Dec 26 2026). What is left is by hand
+in Clerk, Convex and Polar: TODO.md, "Finish removing accounts".
 
 ## Goal
 
