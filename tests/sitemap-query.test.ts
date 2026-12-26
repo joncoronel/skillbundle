@@ -90,7 +90,7 @@ test("a source range returns only its own live rows", async () => {
   expect(await sources("e", undefined)).toEqual(["echo/repo"]);
 });
 
-test("minInstalls leaves out small skills but always keeps curated ones", async () => {
+test("minInstalls leaves out small skills, official ones included", async () => {
   const t = makeTest();
   await t.run(async (ctx) => {
     const rows = [
@@ -131,6 +131,6 @@ test("minInstalls leaves out small skills but always keeps curated ones", async 
       .map((e) => e.skillId)
       .sort();
 
-  expect(await ids(500)).toEqual(["big", "small-official"]);
+  expect(await ids(500)).toEqual(["big"]);
   expect(await ids()).toEqual(["big", "small", "small-official"]);
 });

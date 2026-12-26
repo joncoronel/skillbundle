@@ -14,8 +14,8 @@ import {
 } from "@/lib/sitemap-entries";
 
 /**
- * The catalog sitemap: every indexable skill page plus the directory pages
- * above them. `src/server/robots.ts` advertises it.
+ * The catalog sitemap: the skills with SITEMAP_MIN_INSTALLS or more, plus the
+ * directory pages above them. `src/server/robots.ts` advertises it.
  *
  * ── Why this exists: traffic, not the bill ────────────────────────────────
  *

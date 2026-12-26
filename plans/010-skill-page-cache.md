@@ -267,7 +267,8 @@ deploys during the Nov-Dec spike, so deploys weren't the cause.
    `cacheLife("days")` and the global content ping. B alone saves little,
    because the counts change most days.
 4. Part C, based on the sample.
-5. Set `SITEMAP_MIN_INSTALLS` to 0 and watch a week of `vercel usage`.
+5. ~~Set `SITEMAP_MIN_INSTALLS` to 0 and watch a week of `vercel usage`.~~
+   Dropped Dec 26 2026: it was raised to 5,000 instead, to cut bot traffic.
 
 ## Risks
 

@@ -29,7 +29,7 @@ Each skill page carries the rendered SKILL.md, install count and rank, install h
 
 ## Full index
 
-- [Sitemap](https://skillbundle.dev/sitemap.xml): every publisher, repository, and skill page.
+- [Sitemap](https://skillbundle.dev/sitemap.xml): the most installed skills, with their publishers and repositories.
 
 ## Policies
 
