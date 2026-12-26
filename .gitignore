@@ -2,6 +2,9 @@
 
 # dependencies
 /node_modules
+# Build and cache folders of the jobs Worker
+/jobs/node_modules
+/jobs/.cloudflare
 /.pnp
 .pnp.*
 .yarn/*

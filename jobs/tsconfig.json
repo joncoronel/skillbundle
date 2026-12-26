@@ -1,0 +1,14 @@
+{
+  // Its own project: Workers' global types would otherwise retype the browser
+  // code, so the root tsconfig leaves this folder out.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "types": ["@cloudflare/workers-types", "@cloudflare/vitest-plugin/types"],
+    "incremental": false,
+    "paths": { "@/*": ["../src/*"], "@convex/*": ["../convex/*"] }
+  },
+  "include": ["src", "tests", "*.ts", "*.mts"],
+  "exclude": []
+}

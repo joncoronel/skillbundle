@@ -25,6 +25,7 @@ were requested this round.
 | 008  | `.env.example` + README env + AGENTS.md tagging fix            | P2       | S      | —          | DONE (executed 2026-07-18, commit `f299a94`, PR from `plan-008`)                                                                                     |
 | 009  | Drop fuse.js, align eslint-config-next                         | P2       | S      | 002 (soft) | DONE (executed 2026-07-18, commit `bf87e69`, PR from `plan-009`)                                                                                     |
 | 011  | [Remove accounts, billing and bundles](011-remove-accounts.md) | P1       | L      | —          | DONE (executed 2026-12-26, PR #115; the hand cleanup left is in TODO.md)                                                                             |
+| 012  | [Move off Convex to Cloudflare](012-move-off-convex.md)        | P1       | L      | 011        | IN PROGRESS (step 1 passed on staging)                                                                                                               |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) |
 REJECTED (with one-line rationale).
