@@ -250,4 +250,81 @@ describe("analyzeRepoAnonymous", () => {
       expect(result.error).toBeNull();
     }
   });
+
+  // A run that fails after reading a changed repo's new file list must not mark
+  // that list as seen, or the retry serves the old matches as current.
+  test.each(["metadata", "embedding"])(
+    "a changed repo is rebuilt on retry after its %s call fails",
+    async (failing) => {
+      const t = setup();
+      vi.stubEnv("VOYAGE_API_KEY", "test-key");
+      await t.run(async (ctx) => {
+        await ctx.db.insert("githubTreeCache", {
+          repo: "o/changed",
+          branch: "main",
+          etag: "old",
+          dependencyFilePaths: [],
+          cachedAt: Date.now(),
+        });
+        await ctx.db.insert("repoFingerprintCache", {
+          cacheKey: "o/changed",
+          fingerprint: {
+            packages: [],
+            configFiles: [],
+            languages: [],
+            topics: [],
+            description: "Before",
+          },
+          embedding: [],
+          cachedAt: Date.now(),
+          recommendations: [],
+        });
+      });
+
+      let broken = true;
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+          const url = String(input instanceof Request ? input.url : input);
+          const fail = (call: string) => broken && failing === call;
+          if (url.includes("/git/trees/")) {
+            return new Headers(init?.headers).get("if-none-match") === "new"
+              ? new Response(null, { status: 304 })
+              : Response.json({ tree: [] }, { headers: { etag: "new" } });
+          }
+          if (url === "https://api.github.com/repos/o/changed") {
+            return fail("metadata")
+              ? new Response("server error", { status: 502 })
+              : Response.json({ default_branch: "main", description: "After" });
+          }
+          if (url.startsWith("https://api.voyageai.com/")) {
+            return fail("embedding")
+              ? new Response("bad request", { status: 400 })
+              : Response.json({
+                  data: [{ index: 0, embedding: Array(512).fill(0.1) }],
+                });
+          }
+          return new Response("not found", { status: 404 });
+        }),
+      );
+      const run = () =>
+        t.action(api.recommendations.analyzeRepoAnonymous, {
+          repoUrl: "https://github.com/o/changed",
+          visitorKey: VISITOR,
+          secret: SECRET,
+        });
+
+      expect((await run()).error).not.toBeNull();
+      broken = false;
+      const retried = await run();
+      expect(retried.error).toBeNull();
+      expect(retried.fingerprint?.description).toBe("After");
+
+      // And once it has worked, the new list is remembered.
+      const tree = await t.run((ctx) =>
+        ctx.db.query("githubTreeCache").unique(),
+      );
+      expect(tree?.etag).toBe("new");
+    },
+  );
 });

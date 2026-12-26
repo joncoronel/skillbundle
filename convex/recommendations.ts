@@ -428,12 +428,15 @@ async function runAnalysis(
   let treeChanged = false;
   let scan: TreeScanResult | null = null;
   let branch: string | undefined;
+  // A freshly read tree, saved only after the fingerprint built from it is. If
+  // its ETag were stored and the run then failed, the next request would see a
+  // 304, trust the old fingerprint, and serve stale results for a repo that
+  // changed.
+  let newTree: { branch: string; etag: string; scan: TreeScanResult } | null =
+    null;
 
   // Rate limit charge for a rebuild (rateLimits.ts). Only the rebuild paths
   // call this, so an analysis served from cache costs the caller nothing.
-  // Called BEFORE any cache write on those paths: if it threw after the new
-  // tree ETag was stored, the next request would see a 304, trust the old
-  // fingerprint, and serve stale results for a repo that changed.
   const chargeRebuild = async (): Promise<void> => {
     if (usage.fresh) return;
     await ctx.runMutation(internal.rateLimits.enforce, {
@@ -468,12 +471,7 @@ async function runAnalysis(
       branch = treeResult.branch;
       scan = scanTree(treeResult.entries);
       if (treeResult.etag) {
-        await ctx.runMutation(internal.githubCache.setTreeCache, {
-          repo: repoKey,
-          branch: treeResult.branch,
-          etag: treeResult.etag,
-          dependencyFilePaths: encodeScanForCache(scan),
-        });
+        newTree = { branch, etag: treeResult.etag, scan };
       }
     } else {
       // Tree API failed — trust the fingerprint cache if available
@@ -558,12 +556,7 @@ async function runAnalysis(
         branch = treeResult.branch;
         scan = scanTree(treeResult.entries);
         if (treeResult.etag) {
-          await ctx.runMutation(internal.githubCache.setTreeCache, {
-            repo: repoKey,
-            branch: treeResult.branch,
-            etag: treeResult.etag,
-            dependencyFilePaths: encodeScanForCache(scan),
-          });
+          newTree = { branch, etag: treeResult.etag, scan };
         }
       }
       // If tree API fails, scan stays null — graceful degradation.
@@ -657,6 +650,14 @@ async function runAnalysis(
       fingerprint,
       embedding: queryEmbedding,
     });
+    if (newTree) {
+      await ctx.runMutation(internal.githubCache.setTreeCache, {
+        repo: repoKey,
+        branch: newTree.branch,
+        etag: newTree.etag,
+        dependencyFilePaths: encodeScanForCache(newTree.scan),
+      });
+    }
     mark("Save fingerprint cache");
   }
 
