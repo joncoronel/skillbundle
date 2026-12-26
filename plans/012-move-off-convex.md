@@ -1,7 +1,7 @@
 # 012: Move off Convex to Cloudflare
 
 Status: IN PROGRESS. Written Dec 26 2026 against `bc5650f`. Step 1 passed its
-test on staging. The live site and Convex are untouched.
+test on staging, and step 2's copy works on the dev data. The live site and Convex are untouched.
 
 ## Goal
 
@@ -131,12 +131,11 @@ Each step is its own PR, and the live site stays on Convex until step 6.
 - [x] Run a full-size sync locally: 103,000 made-up skills, 27% of counts changing.
 - [x] Create the staging D1 database (`skillbundle-staging`, eastern North America).
 - [x] Repeat the full-size sync on staging, with page queries running beside it.
-- [ ] Create R2 and Vectorize for staging, with the first job that needs each.
+- [x] Create R2 and Vectorize for staging.
 - [ ] Create the production resources when step 2 needs them. Pick D1's region then: it
       can't be changed later.
 
-**Measured Dec 26 2026.** 103,000 made-up skills, 27% of counts changing. The staging
-database still holds them; recreate it before step 2.
+**Measured Dec 26 2026.** 103,000 made-up skills, 27% of counts changing.
 
 | What                          | Result                                   |
 | ----------------------------- | ---------------------------------------- |
@@ -157,13 +156,40 @@ queries go over 100 ms while it runs. The cost case would need another look.
 
 ### Step 2: Copy the data (M)
 
-- [ ] A script that turns a Convex export into D1 rows, R2 files and vectors, and can
-      be run again safely.
-- [ ] Export once with `npx convex export --prod --include-file-storage`. It reads the
-      whole database, about 20 GB, so it adds roughly $4 if the month is already over
-      its allowance. The files must stay outside the repo.
-- [ ] Collapse repeated install counts on the way in.
-- [ ] Compare: row counts per table, and 200 random skills field by field.
+- [x] `jobs/import/convert.ts` turns a Convex export into load files, with repeated
+      install counts collapsed.
+- [x] The `ImportData` Workflow loads them into D1, R2 and Vectorize. It can be run
+      again safely, refuses a database holding anything else, and checks every table's
+      row count at the end.
+- [x] `jobs/import/compare.ts` checks random skills against the raw export: every
+      column, the versions, the install history, and some files read back from R2.
+- [x] Try all of it on staging with the dev database: 23,758 skills, every count right,
+      200 skills and 10,847 values compared with none wrong. Dev has almost no install
+      history, so that is covered mostly by tests until the production copy.
+- [ ] Copy production to staging, then to the production database.
+
+The copy, in order. Every folder stays outside the repo. The names are staging's;
+for production, use the ones in brackets.
+
+1. `npx convex export --prod --include-file-storage --path <export>.zip`, then unzip
+   it. It reads the whole database, about 20 GB, so it adds roughly $4 if the month is
+   already over its allowance.
+2. `node --max-old-space-size=8192 jobs/import/convert.ts <export folder> <load folder>`.
+   Read its notes: each one counts something skipped, or a field on which a skill's two
+   Convex rows disagree.
+3. Start from an empty D1 with the migrations applied, and an empty vector index. To
+   start over, delete both and create them again, then delete the jobs Worker and
+   deploy it again: it holds on to the old database's id.
+4. Upload every file in the load folder to the bucket `skillbundle-staging`
+   (`skillbundle-production`), under `import/`:
+   `cf r2 objects put import/<file> --bucket-name <bucket> --file <file>`.
+5. Start the load on the Workflow `import-data` (`import-data-production`):
+   `cf workflows instances create import-data --instance-id <new name>`.
+6. `node jobs/import/compare.ts <export folder> <database id> <bucket>`.
+7. Check the vector count (`cf vectorize info`). Cloudflare indexes in the background,
+   so it catches up some minutes later.
+8. Delete `import/` from the bucket, both local folders, and the zip. The export holds
+   the whole database, a cached skills.sh token included.
 
 ### Step 3: Move the jobs (L, the biggest step)
 
@@ -221,6 +247,11 @@ Wait two weeks first, so going back stays possible.
 
 - [ ] Delete `convex/`, the Convex and Clerk packages, their env values and
       `VITE_BACKEND`.
+- [ ] Delete the import: `jobs/import/`, `jobs/src/import-data.ts` and its export in
+      `jobs/src/index.ts`, the `ImportData` Workflow and the raised `limits` in
+      `jobs/cloudflare.config.ts`, `jobs/tests/import-*.ts`, their lines in
+      `jobs/vitest.config.mts`, `jobs/tests/setup.ts` and `jobs/tsconfig.json`, and the
+      `import` row in `app_state`. Keep `jobs/src/version-files.ts`.
 - [ ] Update AGENTS.md, docs/architecture.md, docs/skill-lifecycle.md,
       docs/environment.md, the README and the privacy page (it names Convex as a
       provider).

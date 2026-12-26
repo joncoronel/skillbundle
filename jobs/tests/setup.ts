@@ -10,6 +10,7 @@ declare global {
     interface Env extends JobsEnv {
       MIGRATIONS: Parameters<typeof applyD1Migrations>[1];
       DAILY_SYNC: Workflow;
+      IMPORT_DATA: Workflow;
     }
   }
   type JobsEnv = Env;

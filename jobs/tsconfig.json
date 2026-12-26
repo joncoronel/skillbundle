@@ -6,8 +6,10 @@
     "target": "ES2022",
     "lib": ["ES2022"],
     "types": ["@cloudflare/workers-types", "@cloudflare/vitest-plugin/types"],
-    "incremental": false
+    "incremental": false,
+    // Node runs import/convert.ts as it is, and needs the extension.
+    "allowImportingTsExtensions": true
   },
-  "include": ["src", "tests", "*.ts", "*.mts"],
+  "include": ["src", "tests", "import", "*.ts", "*.mts"],
   "exclude": []
 }

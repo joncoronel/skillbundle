@@ -15,8 +15,17 @@ export default defineConfig((ctx) => {
       compatibilityFlags: ["nodejs_compat"],
       workersDev: false,
       observability: { enabled: true },
+      // Counted over a whole Workflow run, and the default 10,000 is too few: the
+      // import stores well over 100,000 files, one request each.
+      limits: { subrequests: 1_000_000 },
       env: {
         DB: bindings.d1({
+          name: production ? "skillbundle-production" : "skillbundle-staging",
+        }),
+        FILES: bindings.r2({
+          name: production ? "skillbundle-production" : "skillbundle-staging",
+        }),
+        VECTORS: bindings.vectorize({
           name: production ? "skillbundle-production" : "skillbundle-staging",
         }),
         SKILLS_SH_API_KEY: bindings.secret(),
@@ -24,6 +33,9 @@ export default defineConfig((ctx) => {
       exports: {
         DailySync: exports.workflow({
           name: production ? "daily-sync-production" : "daily-sync",
+        }),
+        ImportData: exports.workflow({
+          name: production ? "import-data-production" : "import-data",
         }),
       },
     },

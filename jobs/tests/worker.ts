@@ -1,0 +1,25 @@
+import { WorkerEntrypoint } from "cloudflare:workers";
+import type { Env } from "../src/env";
+import type { VectorRow } from "../import/format";
+
+export { default } from "../src/index";
+export * from "../src/index";
+
+const KEY = "test/vectors";
+
+/** Vectorize has no local version. This keeps what it is given in the test
+ *  bucket, which is emptied before every test. */
+export class FakeVectors extends WorkerEntrypoint<Env> {
+  async #stored(): Promise<VectorRow[]> {
+    return (await (await this.env.FILES.get(KEY))?.json<VectorRow[]>()) ?? [];
+  }
+  async describe() {
+    return { vectorCount: (await this.#stored()).length };
+  }
+  async upsert(rows: VectorRow[]) {
+    const byId = new Map(
+      [...(await this.#stored()), ...rows].map((r) => [r.id, r]),
+    );
+    await this.env.FILES.put(KEY, JSON.stringify([...byId.values()]));
+  }
+}
