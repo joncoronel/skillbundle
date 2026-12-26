@@ -161,9 +161,6 @@ Tables (`schema.ts`), grouped by concern:
 - **Skills catalog:** `skills` (full ~10 KB rows), `skillSummaries` (slim ~1.3 KB denormalized rows that lists/search/cards read), `skillEmbeddings` (vector search), `skillAudits` + `skillSnapshots` (security verdicts + install-count history), `syncStats`.
 - **Sync / dedup support:** `curatedOwnerSummaries`, `githubTreeCache`, `githubRepoResolution`, `repoFingerprintCache`, `wellKnownIndexes` (per-domain skills-index probe results; what decides whether a site page can show an install command).
 - **Version archive:** `skillVersions` (one row per detected SKILL.md change, raw file in `_storage`; `isBaseline` marks a starting point rather than an edit).
-- **Being removed:** `users`, `bundles`, `repoMatchQuota`. Nothing uses them; they stay
-  declared until `addedByRepair.ts` has run everywhere (TODO.md, "Finish
-  removing accounts").
 
 Modules, grouped by concern:
 
@@ -183,8 +180,7 @@ Modules, grouped by concern:
   `githubOnlyAudit.ts` (read-only diagnostic: GitHub-only rows whose stored
   slug disagrees with their SKILL.md's frontmatter name), `bindAudit.ts`
   (read-only diagnostic: is the RIGHT SKILL.md bound to each skill — a
-  different question from `githubOnlyAudit.ts`), `addedByRepair.ts` (one-shot,
-  delete when done; TODO.md).
+  different question from `githubOnlyAudit.ts`).
 
 This list is "at a glance", not exhaustive — but every module and table it
 NAMES should exist. It has twice pointed at files that had been deleted.

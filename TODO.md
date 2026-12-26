@@ -6,53 +6,22 @@ delete them when shipped. Newest thinking near the top.
 
 ## Finish removing accounts (Dec 2026)
 
-The code is done (plans/011-remove-accounts.md). This is the whole release, in
-order. Don't skip ahead: step 6 can't be undone, and step 2 is its only backup.
+The code and the account tables are gone, on dev and production
+(plans/011-remove-accounts.md). What is left is by hand, in any order. The first
+two hold personal data, so do those first.
 
-1. In Polar, confirm no subscription is active, trialing or past due, then
-   archive the three products.
-2. Save a copy of the account tables outside the repo. They hold names and
-   emails. Don't use `npx convex export`: it reads the whole database, about
-   20 GB, and is billed.
-   - `npx convex data users --prod --format jsonl --limit 10000 > <file>`
-   - `npx convex data bundles --prod --format jsonl --limit 10000 > <file>`
-   - `npx convex data repoMatchQuota --prod --format jsonl --limit 10000 > <file>`
-
-   Replace `<file>` with a path outside the repo. Without `--limit` the command
-   saves only the newest 100 rows.
-
-3. Merge the PR, which deploys the site. Then deploy Convex straight away: repo
-   matching fails until both are out.
-   - dev: `npx convex dev --once`
-   - production: `npx convex deploy`
-4. Check the live site: old addresses redirect, a repo match works, and you can
-   sign in on `/dev`. Let one daily sync finish.
-5. Mark the public adds. Repeat each command until it reports `marked: 0`.
-   - dev: `npx convex run addedByRepair:markPublicAdds '{}'`
-   - production: `npx convex run --prod addedByRepair:markPublicAdds '{}'`
-6. Delete the accounts. **Not reversible.** Repeat each command until it reports
-   `deleted: 0`.
-   - dev: `npx convex run addedByRepair:deleteAccounts '{}'`
-   - production: `npx convex run --prod addedByRepair:deleteAccounts '{}'`
-7. In the Convex dashboard, on dev and production, look for an unmounted `polar`
-   component. Removing a component from the code may leave its tables (customers
-   and subscriptions) behind, and `deleteAccounts` doesn't touch them. Delete it
-   if it is there.
-8. In Clerk, delete every account except yours. Turn off sign-ups, the webhook,
-   and any sign-in method you don't use.
-9. In Polar, remove the webhook. Keep the organisation: it holds the payment
-   records.
-10. Remove unused secrets. Convex: `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SECRET` and
-    every `POLAR_*`. Workers: `CLERK_SECRET_KEY`. Keep `CLERK_JWT_ISSUER_DOMAIN`
-    and `ADMIN_EMAILS`.
-11. Second PR and deploy:
-    - Delete `convex/addedByRepair.ts` and `tests/added-by-repair.test.ts`.
-    - Remove `addedBy`, its index, and the `users`, `bundles` and
-      `repoMatchQuota` tables from `convex/schema.ts`. The two new-source hold
-      checks then read `publicAdd` only.
-    - In `src/pages/privacy/page.tsx`, change "are being deleted" to "have been
-      deleted", and update `LEGAL_LAST_UPDATED`.
-12. Delete the backup files from step 2.
+- **Clerk:** delete every account except yours. Turn off sign-ups, the webhook,
+  and any sign-in method you don't use.
+- **Convex:** in the dashboard, on dev and production, delete the unmounted
+  `polar` component. Its `customers`, `products` and `subscriptions` tables are
+  still there (checked Dec 26 2026).
+- **Polar:** remove the webhook. Keep the organisation: it holds the payment
+  records.
+- **Unused secrets:** in Convex, remove `CLERK_SECRET_KEY`,
+  `CLERK_WEBHOOK_SECRET` and every `POLAR_*`. On the Workers, remove
+  `CLERK_SECRET_KEY`. Keep `CLERK_JWT_ISSUER_DOMAIN` and `ADMIN_EMAILS`.
+- **Then the privacy page:** in `src/pages/privacy/page.tsx`, change "are being
+  deleted" to "have been deleted", and update `LEGAL_LAST_UPDATED`.
 
 ## Embedding model: voyage-4-lite (Oct 2026)
 

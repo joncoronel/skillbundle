@@ -2,14 +2,6 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
 export default defineSchema({
-  // DEPRECATED, see `bundles`.
-  users: defineTable({
-    name: v.string(),
-    email: v.optional(v.string()),
-    image: v.optional(v.string()),
-    externalId: v.string(),
-  }).index("byExternalId", ["externalId"]),
-
   // REMOVED: `userThrottles` (per-user fixed-window counters for the add flow,
   // Sep 2026). Replaced by @convex-dev/rate-limiter, which keeps its state in
   // the component's own tables; see convex/rateLimits.ts. Rows left over from
@@ -62,9 +54,6 @@ export default defineSchema({
     // 2026). Anyone could use that page, so these rows don't make their source a
     // known one for the new-source hold (lib/sourceHold.ts).
     publicAdd: v.optional(v.boolean()),
-    // DEPRECATED: becomes `publicAdd`. Removed, with its index and the three
-    // account tables, once convex/addedByRepair.ts has run everywhere (plan 011).
-    addedBy: v.optional(v.id("users")),
     // Discovered raw.githubusercontent.com URL for the SKILL.md file. Set by
     // discoverSkillMdUrls after walking the GitHub Tree (or empty string if
     // discovery failed). Used by fetchSkillContent for the actual download.
@@ -186,8 +175,6 @@ export default defineSchema({
     tagSkipReason: v.optional(v.string()),
   })
     .index("by_source_skillId", ["source", "skillId"])
-    // DEPRECATED with `addedBy`; convex/addedByRepair.ts still reads it.
-    .index("by_addedBy_leaderboard", ["addedBy", "leaderboard"])
     .index("by_needsDiscovery", ["needsDiscovery"])
     .index("by_needsContentFetch", ["needsContentFetch"])
     .index("by_isDelisted", ["isDelisted"])
@@ -752,31 +739,6 @@ export default defineSchema({
     ),
   }).index("by_cacheKey", ["cacheKey"]),
 
-  // DEPRECATED: the three account tables (`users` at the top, `bundles` here and
-  // `repoMatchQuota` below). Accounts were removed Dec 2026. They stay declared
-  // until convex/addedByRepair.ts has emptied them everywhere (plan 011).
-  bundles: defineTable({
-    userId: v.id("users"),
-    name: v.string(),
-    urlId: v.string(),
-    description: v.optional(v.string()),
-    skills: v.array(
-      v.object({
-        source: v.string(),
-        skillId: v.string(),
-        addedAt: v.optional(v.number()),
-      }),
-    ),
-    isPublic: v.boolean(),
-    forkedFrom: v.optional(v.id("bundles")),
-    localId: v.optional(v.string()),
-    createdAt: v.number(),
-    updatedAt: v.optional(v.number()),
-    lastViewedAt: v.optional(v.number()),
-  })
-    .index("by_userId", ["userId"])
-    .index("by_urlId", ["urlId"]),
-
   // Single-row run lock for the Typesense catalog sync (typesense.syncCatalog).
   // Two overlapping mark-and-sweep walks can cross-stamp documents and sweep
   // live docs out of the search index (e.g. a manual run overlapping the daily
@@ -850,14 +812,6 @@ export default defineSchema({
   })
     .index("by_source", ["source"])
     .index("by_status_heldAt", ["status", "heldAt"]),
-
-  // DEPRECATED, see `bundles`.
-  repoMatchQuota: defineTable({
-    subject: v.string(),
-    /** UTC calendar month, "YYYY-MM". */
-    month: v.string(),
-    repos: v.array(v.string()),
-  }).index("by_subject", ["subject"]),
 
   // Skill pages owed a cache clear on the site (convex/lib/pageRevalidation.ts).
   // One row per page tag: a writer that changes something a skill page shows

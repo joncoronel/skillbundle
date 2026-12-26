@@ -215,42 +215,27 @@ test("an admin can add from a held source: they have looked at it", async () => 
   ).toEqual({ status: "tree_unavailable" });
 });
 
-/** The mark on a row from the old public add page, before and after
- *  convex/addedByRepair.ts. */
-async function publicMark(t: T, mark: "addedBy" | "publicAdd") {
-  return mark === "publicAdd"
-    ? { publicAdd: true }
-    : {
-        addedBy: await t.run((ctx) =>
-          ctx.db.insert("users", { name: "U", externalId: "user_1" }),
-        ),
-      };
-}
-
-for (const mark of ["publicAdd", "addedBy"] as const) {
-  test(`a small public add (${mark}) doesn't carry its source past the hold`, async () => {
-    const t = await established();
-    const added = await publicMark(t, mark);
-    await t.run(async (ctx) => {
-      const row = { source: NEW, skillId: "small", name: "small", installs: 3 };
-      const skillDocId = await ctx.db.insert("skills", {
-        ...row,
-        leaderboard: "manual",
-        lastSynced: 0,
-        ...added,
-      });
-      await ctx.db.insert("skillSummaries", {
-        ...row,
-        skillDocId,
-        isDelisted: false,
-        lastSeenInApi: Date.now(),
-      });
+test("a small public add doesn't carry its source past the hold", async () => {
+  const t = await established();
+  await t.run(async (ctx) => {
+    const row = { source: NEW, skillId: "small", name: "small", installs: 3 };
+    const skillDocId = await ctx.db.insert("skills", {
+      ...row,
+      leaderboard: "manual",
+      lastSynced: 0,
+      publicAdd: true,
     });
-    await sync(t, [[NEW, "big", 9000]]);
-    expect(await listed(t)).not.toContain(`${NEW}/big`);
-    expect(await holds(t)).toEqual([[NEW, "held"]]);
+    await ctx.db.insert("skillSummaries", {
+      ...row,
+      skillDocId,
+      isDelisted: false,
+      lastSeenInApi: Date.now(),
+    });
   });
-}
+  await sync(t, [[NEW, "big", 9000]]);
+  expect(await listed(t)).not.toContain(`${NEW}/big`);
+  expect(await holds(t)).toEqual([[NEW, "held"]]);
+});
 
 test("a decision covers the source however it is capitalised", async () => {
   const t = await established();

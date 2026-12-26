@@ -8,7 +8,6 @@
  * @module
  */
 
-import type * as addedByRepair from "../addedByRepair.js";
 import type * as audits from "../audits.js";
 import type * as bindAudit from "../bindAudit.js";
 import type * as blockedSources from "../blockedSources.js";
@@ -69,7 +68,6 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
-  addedByRepair: typeof addedByRepair;
   audits: typeof audits;
   bindAudit: typeof bindAudit;
   blockedSources: typeof blockedSources;

@@ -64,17 +64,11 @@ export async function holdNewSource(
   if (skill.installs < HOLD_MIN_INSTALLS) return "allowed";
 
   // Rows from the old public add page don't count: anyone could add one small
-  // skill first and carry the rest of the repo past the hold. (`addedBy` is the
-  // same mark before convex/addedByRepair.ts has run.)
+  // skill first and carry the rest of the repo past the hold.
   const known = await ctx.db
     .query("skills")
     .withIndex("by_source_skillId", (q) => q.eq("source", source))
-    .filter((q) =>
-      q.and(
-        q.eq(q.field("publicAdd"), undefined),
-        q.eq(q.field("addedBy"), undefined),
-      ),
-    )
+    .filter((q) => q.eq(q.field("publicAdd"), undefined))
     .first();
   if (known) return "allowed";
 
