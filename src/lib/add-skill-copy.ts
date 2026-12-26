@@ -110,10 +110,8 @@ export function typedSlugOf(input: string): string | null {
 /**
  * Any thrown add-skill failure, as one sentence a user can act on.
  *
- * Shared because the two surfaces had drifted halves of this and only one of
- * them unwrapped `ConvexError.data` — so a structured server refusal reached the
- * admin toast as a stacktrace-flavoured `err.message` with the stringified data
- * inside it, on the page whose job is diagnosing those failures.
+ * A structured refusal carries its prose in `ConvexError.data`; `err.message` is
+ * the serialized payload, so showing that instead reads like a stack trace.
  *
  * Still needed now that preview refusals are RETURNED rather than thrown: rate
  * limits are genuinely exceptional and still throw, with their prose in

@@ -31,9 +31,8 @@ type ButtonA11y = Pick<
  * For any button that goes unavailable while work is in flight — its own, or a
  * sibling's.
  *
- * Applied at the two submits (through `submitProps`), two card Confirms, two
- * card Cancels, two audit controls, and the /add preview's three sample chips.
- * Only the submits also need a reason, which is what `useAddSkillFieldA11y`
+ * Applied at the submit (through `submitProps`), the card's Confirm and Cancel,
+ * and the two audit controls. Only the submit also needs a reason, which is what `useAddSkillFieldA11y`
  * layers on top; splitting it this way lets the rest share the rule without
  * inventing a `reasonText` they have no use for.
  *
@@ -69,9 +68,8 @@ export function useAddSkillFieldA11y({
    */
   blocked: boolean;
   /**
-   * What to tell someone who tabs onto the disabled button — the caller's words,
-   * since the two surfaces accept different input formats and rank their blocking
-   * reasons differently. Ignored while `pending`, where the button's own label is
+   * What to tell someone who tabs onto the disabled button — the caller's words.
+   * Ignored while `pending`, where the button's own label is
    * already the progress signal.
    */
   reasonText: string | null;

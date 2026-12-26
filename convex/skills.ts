@@ -1762,12 +1762,12 @@ const NO_CONTENT_CHANGE = {
 } as const;
 
 /**
- * Publish a first content write for a user-added row, from inside the
+ * Publish a first content write for a hand-added row, from inside the
  * transaction that wrote it.
  *
  * WHY THIS FIRES AT ALL. The content chain's terminal `publishSkillUpdate` is
  * the right publisher for the daily pipeline, but it lands only once the whole
- * catalog-wide drain finishes. A skill someone just added through /add is being
+ * catalog-wide drain finishes. A skill just added by hand is being
  * looked at RIGHT NOW, and `kickPostAddChain` already pinged the tags at add
  * time — so a page rendered in between caches whatever the row held then, for a
  * week in Workers Cache. That is how an add could leave a skill page showing an

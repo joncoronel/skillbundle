@@ -147,7 +147,7 @@ export function CatalogSkillList({
               />
             }
           >
-            Clear
+            Unselect all
           </Button>
         ) : (
           <Button

@@ -18,18 +18,9 @@ import {
   SkillSearchField,
   skillKey,
   type PickerSkill,
-  type SkillPickerCopy,
 } from "@/components/skill-picker";
 import { useSkillPickerSearch } from "@/hooks/use-skill-picker-search";
 import { MAX_COMPARE_SKILLS, type SkillRef } from "@/lib/compare";
-
-const compareCopy: SkillPickerCopy = {
-  added: "In comparison",
-  add: (name, source) => `Add ${name} (${source}) to the comparison`,
-  addDisabled: (name, source) =>
-    `Add ${name} (${source}). Comparison is at the ${MAX_COMPARE_SKILLS}-skill maximum.`,
-  remove: (name, source) => `Remove ${name} (${source}) from the comparison`,
-};
 
 /** The slim add-column strip at the grid's edge. */
 export function ComparePickerRailTrigger({ onClick }: { onClick: () => void }) {
@@ -121,7 +112,6 @@ export function ComparePickerSheet({
           <PickerProvider
             existingKeys={existingKeys}
             atCap={atCap}
-            copy={compareCopy}
             onAdd={onAdd}
             onRemove={onRemove}
           >

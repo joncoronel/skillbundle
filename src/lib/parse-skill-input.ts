@@ -46,7 +46,7 @@
  * It is the one input shape that looks resolved and is always wrong, and left
  * alone it surfaces downstream as "Only GitHub repos can be added without a
  * skills.sh listing" about a github.com link. Rejected here so every caller
- * (both add surfaces, the live readout, and the server) gets one actionable
+ * (the form and the server) gets one actionable
  * message instead of a plausible wrong answer.
  */
 const SITE_HOSTS = new Set([

@@ -5,12 +5,9 @@
  * (a link to a user row) to `publicAdd` (a plain mark), then empties the three
  * account tables. After it, the schema can drop all of them.
  *
- * Run on dev, then production:
- *
- *   npx convex run addedByRepair:markPublicAdds '{}'
- *   npx convex run addedByRepair:deleteAccounts '{}'
- *
- * Done when both report zero on a second run on both deployments.
+ * Don't run these from here. TODO.md, "Finish removing accounts", has every step
+ * in order, with the backup that has to come first and the exact commands for
+ * dev and production.
  */
 import { v } from "convex/values";
 import { internalMutation } from "./_generated/server";

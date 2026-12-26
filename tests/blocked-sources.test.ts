@@ -119,6 +119,33 @@ test("both add flows refuse a blocked source, even for an admin", async () => {
   }
 });
 
+test("an add is refused when GitHub answers with a blocked repo's name", async () => {
+  // GitHub redirects a renamed repo, so the old name reaches the blocked one.
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string | URL | Request) => {
+      const url = String(input instanceof Request ? input.url : input);
+      return url === "https://api.github.com/repos/glade2059/old-name"
+        ? Response.json({ full_name: REPO, default_branch: "main" })
+        : new Response("not found", { status: 404 });
+    }),
+  );
+  try {
+    const t = makeTest().withIdentity({
+      subject: "admin",
+      email: ADMIN,
+      emailVerified: true,
+    });
+    await expect(
+      t.action(api.githubOnly.previewGitHubSkill, {
+        input: "glade2059/old-name/s",
+      }),
+    ).rejects.toThrow(/reported for publishing malicious/);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 test("a blocked skill has no page, listing or content, even before the purge", async () => {
   const t = makeTest();
   await seed(t, REPO);

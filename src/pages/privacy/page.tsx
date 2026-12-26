@@ -46,7 +46,7 @@ export default function PrivacyPage() {
         </p>
         <p>
           <strong>Skills you select.</strong> The skills you tick stay in your
-          browser&apos;s local storage. When you copy an install command, your
+          browser&apos;s local storage. While you have some selected, your
           browser asks our database whether their sources are blocked or need a
           special command. We answer and keep nothing.
         </p>
@@ -115,7 +115,7 @@ export default function PrivacyPage() {
         </p>
         <p>
           SkillBundle had accounts until December 2026. Those accounts and the
-          bundles in them have been deleted. Payment records for past
+          bundles in them are being deleted. Payment records for past
           subscriptions are held by{" "}
           <a href="https://polar.sh/legal/privacy">Polar</a>, which was merchant
           of record, for as long as tax and accounting rules require.

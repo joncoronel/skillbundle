@@ -131,10 +131,3 @@ export const compareSkillsParser = createParser<SkillRef[]>({
   serialize: serializeSkillsParam,
   eq: (a, b) => serializeSkillsParam(a) === serializeSkillsParam(b),
 }).withDefault([]);
-
-// -- Settings page (/settings) parsers --
-
-const settingsTabValues = ["profile", "security", "billing"] as const;
-export type SettingsTabValue = (typeof settingsTabValues)[number];
-export const settingsTabParser =
-  parseAsStringLiteral(settingsTabValues).withDefault("profile");

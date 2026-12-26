@@ -67,7 +67,7 @@ export const SUBPROCESSORS = [
   {
     name: "Voyage AI",
     purpose:
-      "Generating embeddings of public skill text for search and matching",
+      "Turning public skill text, and the summary of a repository you match, into vectors we can compare",
     href: "https://www.voyageai.com/privacy-policy",
   },
 ] as const;

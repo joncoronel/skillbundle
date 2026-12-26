@@ -71,10 +71,12 @@ setup("authenticate", async ({ page }) => {
   });
 
   // Prove the session actually took before persisting it — otherwise every
-  // downstream spec fails confusingly instead of pointing here. Signed in, /dev
-  // shows a heading (the 404, or the dashboard for an admin) and no form.
+  // downstream spec fails confusingly instead of pointing here. Named headings
+  // (the 404, or the dashboard for an admin), because the sign-in form has one.
   await page.goto("/dev");
-  await page.locator("main h1").waitFor();
+  await page
+    .getByRole("heading", { name: /^(Not in the index\.|Skill Sync Monitor)$/ })
+    .waitFor();
 
   await page.context().storageState({ path: STORAGE_STATE });
 });

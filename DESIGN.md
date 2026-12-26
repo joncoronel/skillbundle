@@ -204,9 +204,9 @@ The stack behind it is `Allo fallback, system-ui, -apple-system, Segoe UI, Robot
 
 ### Hierarchy
 
-- **Hero** (`text-hero` — 40 → 56px, weight 600, line-height 0.95): Moment pages only, where the heading IS the content and nothing dense sits under it: `/pricing`, the 404, the route error. Three call sites; if a fourth wants it, check §3's Page-Fit Rule first.
-- **Display** (`text-display` — 30 → 40px, weight 600, line-height 1): An app page's title. Names the surface above dense material — add, official, compare, dashboard, auth.
-- **Display small** (`text-display-sm` — 28 → 34px, weight 600, line-height 1.1): The same job for headings carrying strings we do not control — bundle names, `owner/repo`, empty-state titles. A step lower with more leading because those wrap.
+- **Hero** (`text-hero` — 40 → 56px, weight 600, line-height 0.95): Moment pages only, where the heading IS the content and nothing dense sits under it: the 404 and the route error. Two call sites; if a third wants it, check §3's Page-Fit Rule first.
+- **Display** (`text-display` — 30 → 40px, weight 600, line-height 1): An app page's title. Names the surface above dense material — home, official, compare.
+- **Display small** (`text-display-sm` — 28 → 34px, weight 600, line-height 1.1): The same job for headings carrying strings we do not control — `owner/repo`, skill names, empty-state titles, and the legal pages. A step lower with more leading because those wrap.
 - **Headline** (Allo 600, 1.875rem): Page and section headings.
 - **Title** (Allo 600, 1.125rem): Card titles, panel headers.
 - **Section** (Allo 600, 0.875rem, `text-foreground`): Named blocks inside a page — the `LabeledSection` heading, sidebar sections, comparison groups. A real heading element, sentence case.
@@ -261,7 +261,7 @@ This rule is worth stating because the app once broke it invisibly: the display 
 
 **No second family for emphasis.** Mono is for machine strings (below); it is not a display option. If a heading needs more presence, it gets weight, size, or space — not a different face.
 
-**The Sentence Case Rule.** Nothing in this interface is set in `text-transform: uppercase`. Not eyebrows, not table headers, not status pills, not section labels. Wide-tracked capitals are the default costume of a generated dev-tool UI, and a small caps label is also the least legible way to set the smallest type on the screen. A word that arrives from an API as a raw enum (`warn`, `HIGH`) is normalised to sentence case before it is rendered — see `formatVerdict` in `src/components/monitoring/condition-meta.ts`. Literal machine constants that are genuinely written in caps (`500 INTERNAL_ERROR`, `SKILL.md`) are quoted as-is, in mono; that is content, not a type treatment.
+**The Sentence Case Rule.** Nothing in this interface is set in `text-transform: uppercase`. Not eyebrows, not table headers, not status pills, not section labels. Wide-tracked capitals are the default costume of a generated dev-tool UI, and a small caps label is also the least legible way to set the smallest type on the screen. A word that arrives from an API as a raw enum (`warn`, `HIGH`) is normalised to sentence case before it is rendered. Literal machine constants that are genuinely written in caps (`500 INTERNAL_ERROR`, `SKILL.md`) are quoted as-is, in mono; that is content, not a type treatment.
 
 **The Mono-Is-Data Rule.** Google Sans Code means "this is a machine string you could copy": install commands, code and `<pre>`, file paths, `owner/repo` identifiers, version strings, diff `−`/`+` markers, error digests. It is not a way to make a label look technical. Two consequences worth stating, because both were violated across the app: a label never gets mono just because it sits near data, and a metadata line like "42 skills · 1.2k installs" gets `tabular-nums` — which is the actual requirement, stable digit widths — not `font-mono`, because it is a sentence with numbers in it.
 
@@ -353,7 +353,7 @@ change and no component carries a hardcoded corner.
 | `rounded-lg`   | 12px   | Buttons, inputs, list rows. The default.                                                                                                                                                                                               |
 | `rounded-2xl`  | 16px   | Cards and panels                                                                                                                                                                                                                       |
 | `rounded-5xl`  | 24px   | The header pill, and nothing else. Off the 2px cadence on purpose — it exists so that corner stays derived rather than hardcoded. Its controls sit 12px inside it, so their `rounded-lg` is 24 − 12 and the curves read as concentric. |
-| `rounded-full` | circle | Avatars, dots, the status light ring, icon-only controls                                                                                                                                                                               |
+| `rounded-full` | circle | Avatars, dots, icon-only controls                                                                                                                                                                                                      |
 
 ### Borders
 
@@ -440,8 +440,7 @@ for free. Notes that are easy to lose:
   columns stay aligned across sections) rather than relying on sort order alone.
   The ranking becomes structure the reader can see instead of a pattern they
   have to infer, each section carries its own count, and the quiet section can
-  fold. Reuse the status-light dot on the section header — same vocabulary as
-  the readout above it.
+  fold.
 - **A summary above a sectioned table earns its place only by saying something
   the sections cannot.** Counts belong to the section headers; the summary keeps
   the verdict (checking, all clear) and goes silent otherwise rather than

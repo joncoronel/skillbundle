@@ -107,7 +107,7 @@ which avoids the hold where it hurt most and keeps tab switches out of Back.
 
 ### Route inventory
 
-Policies are the four functions in `src/server/cache-headers.ts`, plus OG
+Policies are the three functions in `src/server/cache-headers.ts`, plus OG
 images (`src/server/og-response.ts`). "Week", "day" and so on are how long the
 edge treats an entry as fresh; each also serves stale while it refreshes.
 
@@ -410,14 +410,16 @@ monitor, the held-source review and `/dev/add-skill`).
 
 - **Clerk must stay out of every other page.** Import `@clerk/react` only in
   `dev-auth.tsx`, and keep that import `lazy()`. `e2e/no-accounts.spec.ts` fails
-  if a public page requests anything from Clerk.
+  if a public page requests anything from Clerk, and an ESLint rule
+  (`skillbundle/clerk-only-on-dev`) refuses the import anywhere else.
 - **The gate is display only.** The boundary is `assertAdmin`
   (`convex/devStats.ts`), which every admin query and action calls. It reads the
   email from the caller's token, requires `email_verified`, and checks it against
   `ADMIN_EMAILS` on Convex. `tests/admin-gate.test.ts` covers it.
 - `convex/auth.config.ts` tells Convex how to validate Clerk's JWTs, from
   `CLERK_JWT_ISSUER_DOMAIN` on each Convex deployment.
-- There is no `users` table and no Clerk webhook.
+- There is no Clerk webhook, and nothing reads the `users` table. It stays in
+  the schema until the second cleanup PR (TODO.md, "Finish removing accounts").
 
 ---
 
@@ -949,7 +951,7 @@ src/
     api/revalidate.ts       # Workers Cache purge by tag (Convex calls it)
     api/op/$.ts             # OpenPanel beacon proxy
   server/
-    cache-headers.ts        # the four cache policies; read before changing any lifetime
+    cache-headers.ts        # the three cache policies; read before changing any lifetime
     skill-page.ts listings.ts catalog.ts   # GET server functions (page data)
     repo-match.ts turnstile.ts               # POST server function and its bot check
     og-response.ts highlight-html.ts openpanel-proxy.ts sitemap-file.ts sitemap-index.ts

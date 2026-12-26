@@ -36,12 +36,10 @@
  * switch with a `default` that assigns `outcome` to `never`. Without that line,
  * adding an arm here compiles clean and the form silently does nothing at
  * that terminal point.
- *
- * Generic over the preview's `ok` shape.
  */
 
 import { useCallback, useRef, useState } from "react";
-import type { FunctionReference, FunctionReturnType } from "convex/server";
+import type { FunctionReturnType } from "convex/server";
 import type { api } from "@convex/_generated/api";
 import type { PreviewFailure } from "@/lib/add-skill-copy";
 
@@ -88,42 +86,25 @@ type GitHubAddSuccess = Extract<
   { status: "inserted" | "relisted" }
 >;
 
-/**
- * All the hook needs of a preview's `ok` arm — it never reads a field, only
- * checks `status` and passes the object through.
- *
- * Hand-written rather than derived from the action's return type.
- */
-export type PreviewOkBase = { status: "ok" };
-
-/** Extract a preview action's `ok` arm, so consumers don't hand-roll it. */
-export type PreviewOkOf<
-  A extends FunctionReference<"action", "public" | "internal">,
-> = Extract<FunctionReturnType<A>, { status: "ok" }>;
+/** The preview's `ok` arm: the resolved file, before it is confirmed. */
+export type GitHubPreviewOk = Extract<
+  FunctionReturnType<typeof api.githubOnly.previewGitHubSkill>,
+  { status: "ok" }
+>;
 
 /** A resolved candidate plus the input that produced it, so confirm re-sends
  *  exactly what the preview saw (the action re-verifies regardless). */
-export type Candidate<TOk extends PreviewOkBase> = TOk & { input: string };
+export type Candidate = GitHubPreviewOk & { input: string };
 
 /** Identifies the slug a corrected-slug retry actually used. */
 type AliasRef = { source: string; skillId: string };
-
-/**
- * Passed to `report` as a second argument rather than read off the hook's
- * return value, because a reporter defined before the hook call cannot close
- * over that return without a temporal-dead-zone crash.
- */
-export type ReportHelpers<TOk extends PreviewOkBase> = {
-  /** Amend the pending candidate in place. No-op if none is pending. */
-  patchCandidate: (fn: (c: Candidate<TOk>) => Candidate<TOk>) => void;
-};
 
 /**
  * Every terminal point of the protocol. The hook reports FACTS; each consumer
  * renders its own copy from them (see `src/lib/add-skill-copy.ts`), so the wording
  * can differ per surface without the sequencing forking.
  */
-export type AddSkillOutcome<TOk extends PreviewOkBase> =
+export type AddSkillOutcome =
   /** A submit passed its guards and is starting — clear any previous display. */
   | { kind: "submitting" }
   /**
@@ -163,7 +144,7 @@ export type AddSkillOutcome<TOk extends PreviewOkBase> =
       candidateDismissed: boolean;
     }
   /** The repo resolved; `candidate` is now set and awaits confirm. */
-  | { kind: "candidate"; preview: TOk }
+  | { kind: "candidate"; preview: GitHubPreviewOk }
   /**
    * A preview status answered with nothing addable. `step` names which call
    * produced it, because the confirm re-check returns the SAME statuses as the
@@ -209,22 +190,22 @@ const ADD_SKILL_PHASE_LABEL: Record<Exclude<AddSkillPhase, "idle">, string> = {
   confirming: "Adding…",
 };
 
-export function useAddSkillFlow<TOk extends PreviewOkBase>({
-  initialInput = "",
+export function useAddSkillFlow({
   addManually,
   previewGitHub,
   addFromGitHub,
   report,
 }: {
-  initialInput?: string;
   addManually: (args: { input: string }) => Promise<ManualAddResult>;
-  previewGitHub: (args: { input: string }) => Promise<PreviewFailure | TOk>;
+  previewGitHub: (args: {
+    input: string;
+  }) => Promise<PreviewFailure | GitHubPreviewOk>;
   addFromGitHub: (args: { input: string }) => Promise<GitHubAddResult>;
-  report: (outcome: AddSkillOutcome<TOk>, helpers: ReportHelpers<TOk>) => void;
+  report: (outcome: AddSkillOutcome) => void;
 }) {
-  const [input, setInput] = useState(initialInput);
+  const [input, setInput] = useState("");
   const [phase, setPhase] = useState<AddSkillPhase>("idle");
-  const [candidate, setCandidate] = useState<Candidate<TOk> | null>(null);
+  const [candidate, setCandidate] = useState<Candidate | null>(null);
 
   const pending = phase !== "idle";
 
@@ -244,15 +225,7 @@ export function useAddSkillFlow<TOk extends PreviewOkBase>({
 
   const candidateInput = candidate?.input ?? null;
 
-  const patchCandidate = useCallback(
-    (fn: (c: Candidate<TOk>) => Candidate<TOk>) =>
-      setCandidate((c) => (c ? fn(c) : c)),
-    [],
-  );
-
   /**
-   * Every report goes through here so `helpers` can't be forgotten.
-   *
    * A throwing reporter is contained here rather than allowed to escape. The
    * terminal `emit` calls sit inside the protocol's own `try`, so without this
    * a reporter that throws — and `report` is arbitrary consumer code, reaching
@@ -261,14 +234,14 @@ export function useAddSkillFlow<TOk extends PreviewOkBase>({
    * reporter fault is not a protocol failure.
    */
   const emit = useCallback(
-    (outcome: AddSkillOutcome<TOk>) => {
+    (outcome: AddSkillOutcome) => {
       try {
-        report(outcome, { patchCandidate });
+        report(outcome);
       } catch (err) {
         console.error("add-skill reporter threw", err);
       }
     },
-    [report, patchCandidate],
+    [report],
   );
 
   /** Clear the field and any pending candidate — what a settled add leaves. */
@@ -400,7 +373,7 @@ export function useAddSkillFlow<TOk extends PreviewOkBase>({
       // skills.sh, not GitHub, and those failures carry their own actionable
       // messages that must not be re-titled as a GitHub problem — they belong
       // to the caller's catch.
-      let preview: PreviewFailure | TOk;
+      let preview: PreviewFailure | GitHubPreviewOk;
       try {
         preview = await previewGitHub({ input: trimmed });
       } catch (error) {
@@ -450,7 +423,7 @@ export function useAddSkillFlow<TOk extends PreviewOkBase>({
       }
     },
     // `candidateInput`, not `candidate`: this only ever reads the input, so
-    // depending on the whole object rebuilt `submit` on every `patchCandidate`.
+    // depending on the whole object rebuilt `submit` whenever it changed.
     [candidateInput, emit, runManualAdd, offerGitHubFallback],
   );
 

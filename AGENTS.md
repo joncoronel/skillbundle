@@ -112,7 +112,7 @@ check its line endings first.
 This is a high-level map. The detailed, authoritative guides are:
 
 - **[docs/architecture.md](docs/architecture.md)** — the app: whole-page
-  caching in Workers Cache and the four cache policies, purging by tag, the
+  caching in Workers Cache and the three cache policies, purging by tag, the
   route inventory, loading states (`pendingComponent`), the admin sign-in,
   the provider tree, data-fetching patterns,
   errors, e2e, env files and deploys. **Read this before any frontend /

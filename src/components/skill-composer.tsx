@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Search01Icon,
@@ -49,7 +50,7 @@ import {
   SortSelect,
 } from "@/components/catalog-controls";
 import { useExplorerState } from "@/components/explorer-state";
-import { extractRepoSlug } from "@/lib/repo-match";
+import { extractRepoSlug, repoMatchQueryKey } from "@/lib/repo-match";
 import { cn } from "@/lib/utils";
 
 // One repo-shape test for carry-over AND pre-submit validation, delegating to
@@ -193,6 +194,8 @@ export function SkillComposer({ showInputSpinner }: SkillComposerProps) {
     desc: searchDescriptions,
   };
 
+  const queryClient = useQueryClient();
+
   // Local draft for the repo field — only pushed to the URL on submit. When
   // the URL's repo changes from elsewhere (the empty state's "Try it on …"
   // example, back/forward), the draft adopts it — render-time sync, no effect.
@@ -249,6 +252,14 @@ export function SkillComposer({ showInputSpinner }: SkillComposerProps) {
       return;
     }
     setRepoInputInvalid(false);
+    // The same URL is the same query, which wouldn't run again by itself. Clear
+    // a failed one so pressing Analyze retries it; a good result is kept.
+    void queryClient.resetQueries({
+      queryKey: repoMatchQueryKey(submitted),
+      predicate: ({ state }) =>
+        state.status === "error" ||
+        !!(state.data as { error?: string | null } | undefined)?.error,
+    });
     setParams({ repoUrl: submitted });
   }
 

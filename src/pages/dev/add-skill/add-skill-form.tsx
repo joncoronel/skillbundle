@@ -22,7 +22,6 @@ import {
   useAddSkillFlow,
   type AddSkillOutcome,
   type Candidate,
-  type PreviewOkOf,
   type SettledAddResult,
 } from "@/hooks/use-add-skill-flow";
 import { Button } from "@/components/ui/cubby-ui/button";
@@ -47,11 +46,6 @@ type ManualAdd = FunctionReturnType<typeof api.skills.addSkillManually>;
 type AddResult = (
   SettledAddResult | (ManualAdd & { status: "already_exists" })
 ) & { note?: string };
-
-// Derived from the action's return type rather than hand-declared, so a new
-// preview field can't be spread into state with no type record of it.
-type GitHubPreviewOk = PreviewOkOf<typeof api.githubOnly.previewGitHubSkill>;
-type GitHubCandidate = Candidate<GitHubPreviewOk>;
 
 /** ONE page of the slug audit. The card walks several and merges them. */
 type AuditPage = FunctionReturnType<
@@ -91,9 +85,6 @@ export function AddSkillForm() {
 
   // The candidate card unmounts on two paths (Cancel, and an `already_exists`
   // that drops it), each time taking the button the admin just pressed with it.
-  // A ref rather than the public flow's `getElementById`: the input does now
-  // carry an id (for its <Label>), but reaching it by document lookup from three
-  // lines away is still the worse of the two.
   const inputRef = useRef<HTMLInputElement>(null);
   const focusInput = useCallback(() => inputRef.current?.focus(), []);
 
@@ -139,7 +130,7 @@ export function AddSkillForm() {
         toast.info({
           title: "Already in catalog",
           // Names the slug, which on the alias path is not the one that was
-          // typed. Shared with the public flow so the two can't drift.
+          // typed.
           description: `${alreadyInCatalogCopy(result)} No changes made.`,
         });
         break;
@@ -154,10 +145,9 @@ export function AddSkillForm() {
 
   // Every terminal point of the protocol, rendered as this surface's toasts.
   // The sequencing that produces them lives in `useAddSkillFlow`; only the
-  // presentation is here, which is the one thing that genuinely differs from
-  // the public flow.
+  // presentation is here.
   const report = useCallback(
-    (outcome: AddSkillOutcome<GitHubPreviewOk>) => {
+    (outcome: AddSkillOutcome) => {
       switch (outcome.kind) {
         case "submitting":
           // The "Last added" card deliberately survives a new submit — it's a
@@ -190,8 +180,7 @@ export function AddSkillForm() {
           return;
         case "already_exists":
           // NOTE: this used to clear the input too. It no longer does — the
-          // hook clears only on an actual add, and the field now behaves the
-          // same here as on the public flow, where keeping what you typed
+          // hook clears only on an actual add, and keeping what you typed
           // beside "already in the catalog" is the more useful default.
           announce({
             status: "already_exists",
@@ -244,7 +233,7 @@ export function AddSkillForm() {
           addFailed(outcome.error);
           return;
         default:
-          // See the public flow's `report`: without this, a new
+          // Without this, a new
           // AddSkillOutcome arm compiles clean and toasts nothing.
           outcome satisfies never;
       }
@@ -263,7 +252,7 @@ export function AddSkillForm() {
     clearCandidate,
     submit,
     confirmGitHub,
-  } = useAddSkillFlow<GitHubPreviewOk>({
+  } = useAddSkillFlow({
     addManually: addSkill,
     previewGitHub,
     addFromGitHub,
@@ -359,9 +348,7 @@ export function AddSkillForm() {
           onConfirm={confirmGitHub}
           onCancel={() => {
             clearCandidate();
-            // The focused Cancel button unmounts with the card. This surface had
-            // no recovery at all, while the public flow has had one since the
-            // card was written; same defect, so same handling.
+            // The focused Cancel button unmounts with the card.
             focusInput();
           }}
         />
@@ -619,7 +606,7 @@ function GitHubCandidateCard({
   onConfirm,
   onCancel,
 }: {
-  candidate: GitHubCandidate;
+  candidate: Candidate;
   confirming: boolean;
   disabled: boolean;
   onConfirm: () => void;

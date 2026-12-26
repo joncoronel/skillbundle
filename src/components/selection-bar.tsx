@@ -22,7 +22,7 @@ import {
 import { useSelectionActions, useSelectedSkills } from "@/lib/selection";
 import { compareHref } from "@/lib/compare";
 import { useBlockedSources } from "@/hooks/use-blocked-sources";
-import { generateAllCommandsText } from "@/lib/install-commands";
+import { buildSelectionInstallCommand } from "@/lib/install-commands";
 import { useWellKnownIndexes } from "@/hooks/use-well-known-indexes";
 import { toast } from "@/components/ui/cubby-ui/toast/toast";
 import { cn } from "@/lib/utils";
@@ -87,7 +87,7 @@ export function SelectionBar() {
       return;
     }
     const left = selectedSkills.filter((s) => blocked.includes(s.source));
-    const text = generateAllCommandsText(
+    const text = buildSelectionInstallCommand(
       selectedSkills.filter((s) => !blocked.includes(s.source)),
       wellKnown,
     );

@@ -475,20 +475,15 @@ export default defineSchema({
     // not the full sequence of verdicts. Kept here rather than in a separate
     // table because it is one field on a row that is already being written.
     //
-    // This is the highest-severity monitoring signal there is: a skill that
-    // passed its audits when someone installed it and fails them now. Nothing
-    // re-checks after install, and skills execute inside the user's agent.
+    // Nothing reads these since the change feed went (Dec 2026). They are still
+    // written because a lost verdict can't be recovered (TODO.md, "Version
+    // archive and freshness sweep").
     previousWorstStatus: v.optional(v.string()),
     previousWorstRiskLevel: v.optional(v.string()),
     worstStatusChangedAt: v.optional(v.number()),
   })
     .index("by_skillDocId", ["skillDocId"])
-    .index("by_source_skillId", ["source", "skillId"])
-    // Lets the notifier sweep recent verdict movements without scanning the
-    // whole table. Sparse on purpose: only rows that have ever changed verdict
-    // carry `worstStatusChangedAt`, and a catalog where most skills pass and
-    // keep passing means most rows never enter this index at all.
-    .index("by_worstStatusChangedAt", ["worstStatusChangedAt"]),
+    .index("by_source_skillId", ["source", "skillId"]),
 
   // Daily install snapshots — one row per skill per UTC day. skills.sh only
   // exposes a point-in-time install count (no history, no backfill), so this
@@ -595,21 +590,10 @@ export default defineSchema({
     // live skills row rather than the blob, so description-level reporting
     // works on any first row, baseline or not.
     isBaseline: v.boolean(),
-    // No `suppressed` flag here on purpose. Mass-change suppression is computed
-    // at READ time (`isCatalogWideChangeEvent` in skillVersions.ts), because a
-    // writer cannot know it is the 3rd of 3,000. See that file for the
-    // threshold and the precedent that makes the breaker necessary.
   })
     .index("by_skill_changedAt", ["skillDocId", "changedAt"])
     // Chronological feed across all skills.
-    .index("by_changedAt", ["changedAt"])
-    // Mass-change breaker only. It must count REAL changes in a window, and
-    // baselines outnumber them enormously while the archive backfills (459 to 0
-    // on the day this index was added). Filtering after a capped read spends the
-    // whole budget on baselines and reports zero, which fails silent — the one
-    // failure mode a circuit breaker may not have. Indexing the flag moves the
-    // filter into the seek, so the read is bounded by real changes alone.
-    .index("by_isBaseline_changedAt", ["isBaseline", "changedAt"]),
+    .index("by_changedAt", ["changedAt"]),
 
   // Per-repo ETag for the daily freshness sweep (convex/freshness.ts).
   //

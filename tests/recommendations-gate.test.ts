@@ -9,13 +9,16 @@ import { ConvexError } from "convex/values";
 import rateLimiterTest from "@convex-dev/rate-limiter/test";
 import { api, internal } from "../convex/_generated/api";
 import { makeTest } from "./_setup";
-import { ANON_DAILY_ANALYSES, ANON_LIMIT } from "../src/lib/repo-match";
+import {
+  ANON_DAILY_ANALYSES,
+  ANON_LIMIT,
+  REPO_UNREADABLE,
+} from "../src/lib/repo-match";
 
 type TestHandle = ReturnType<typeof makeTest>;
 
 const SECRET = "test-repo-match-secret";
 const VISITOR = "a".repeat(64);
-const FETCH_ERROR = "Could not fetch repository details";
 
 function setup() {
   const t = makeTest();
@@ -163,7 +166,7 @@ describe("analyzeRepoAnonymous", () => {
         visitorKey: VISITOR,
         secret: SECRET,
       });
-      expect(result.error).toBe(FETCH_ERROR);
+      expect(result.error).toBe(REPO_UNREADABLE);
     }
   });
 
@@ -178,7 +181,25 @@ describe("analyzeRepoAnonymous", () => {
         return Response.json({ default_branch: "main", private: true });
       }),
     );
-    expect((await runAnon(t, VISITOR, 0)).error).toBe(FETCH_ERROR);
+    expect((await runAnon(t, VISITOR, 0)).error).toBe(REPO_UNREADABLE);
+    expect(fetched).toEqual(["https://api.github.com/repos/o/r0"]);
+  });
+
+  test("a repo GitHub won't describe is refused before its files are listed", async () => {
+    const t = setup();
+    const fetched: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL | Request) => {
+        const url = String(input instanceof Request ? input.url : input);
+        fetched.push(url);
+        // Metadata fails; the tree would answer.
+        return url.includes("/git/trees/")
+          ? Response.json({ tree: [{ path: "package.json", type: "blob" }] })
+          : new Response("server error", { status: 502 });
+      }),
+    );
+    expect((await runAnon(t, VISITOR, 0)).error).toBe(REPO_UNREADABLE);
     expect(fetched).toEqual(["https://api.github.com/repos/o/r0"]);
   });
 
@@ -187,7 +208,7 @@ describe("analyzeRepoAnonymous", () => {
     // Every run is a fetch error (fetch is stubbed).
     for (let i = 0; i <= ANON_DAILY_ANALYSES; i++) {
       const result = await runAnon(t, VISITOR, i);
-      expect(result.error).toBe(FETCH_ERROR);
+      expect(result.error).toBe(REPO_UNREADABLE);
     }
   });
 

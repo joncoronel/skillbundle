@@ -165,9 +165,9 @@ describes all 521 campaign sources and 54 of 1,457 legitimate ones.
 
 - **Where.** `upsertSkillsBatch`'s insert path, for the all-time feed only. The
   listing is sorted by installs, so a source's most installed skill arrives first
-  and decides for the rest. Curated sources and admin adds skip it. The public
-  add flows check too and explain the refusal, and a row from a public add doesn't
-  make its source count as known.
+  and decides for the rest. Curated sources and admin adds skip it. A row
+  left by the old public add page (`publicAdd`) doesn't make its source count as
+  known.
 - **What a hold is.** A `heldSources` row and nothing in the catalog: no page, no
   search entry, no content fetch, no embedding.
 - **Renamed repos are let in.** skills.sh carries installs over to a repo's new
@@ -227,9 +227,8 @@ same statuses (the listing can appear in the seconds between preview and
 confirm, which is what the re-check is for). It RETURNS them rather than
 throwing, and the client routes them through one dispatch shared with the
 preview — so a refusal at confirm time gets the same alias re-add and the same
-sentence as the identical refusal a step earlier. Quota rejections and rate
-limits still throw: those aren't verdicts about the skill, and the public flow's
-at-limit backstop catches them.
+sentence as the identical refusal a step earlier. Rate limits and network
+failures still throw, because they aren't verdicts about the skill.
 
 Adopting the alias as a row's **stored identity** is gated harder than merely
 checking it, because a `skillId` is permanent and is also a single URL path
@@ -252,8 +251,7 @@ segment. All four must hold:
   `kebabCase` does not. It also still governs whether
   `on_skills_sh_as_alias` may fire, and that status re-runs the add with no
   confirmation.
-- **Nothing claims the typed slug.** A delisted row there gets RELISTED (free,
-  no quota) rather than orphaned beside a fresh alias row.
+- **Nothing claims the typed slug.** A delisted row there gets RELISTED rather than orphaned beside a fresh alias row.
 - Discovery will still bind the previewed file (`aliasBindsSameFile`) — its
   pass 1 is `skillMdByDir.get(skillId)`, so a different SKILL.md in a folder
   named like the alias would win instead, and the card would have vouched for a

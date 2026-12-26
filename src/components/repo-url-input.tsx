@@ -17,6 +17,8 @@ import {
   extractRepoSlug,
   matchesDemoRepo,
   CHECK_CANCELLED,
+  REPO_UNREADABLE,
+  repoMatchQueryKey,
 } from "@/lib/repo-match";
 import { analyzeRepo } from "@/server/repo-match";
 import { Button } from "@/components/ui/cubby-ui/button";
@@ -103,33 +105,34 @@ export function RepoAnalysisResults() {
   const isExample = parsed ? matchesDemoRepo(parsed.owner, parsed.repo) : false;
   const canFetch = !!parsed;
 
-  const { data, isPending, error } = useQuery<AnalyzeRepoResult>({
-    queryKey: ["repo", "analyze", trimmedUrl],
-    queryFn: async () => {
-      // In `queryFn` rather than on the submit handler, so it counts runs that
-      // actually reach the server. A cache hit inside `staleTime` does not call
-      // this, which is correct: no GitHub walk happened, so no run happened.
-      // `isExample` separates the free demo from real usage — conflating them
-      // would make the feature look far more used than it is. The URL itself
-      // is never sent; it can name a private org.
-      track("repo_match_run", { demo: isExample });
-      // Metered per IP by the site. Server action errors are masked in
-      // production, so it returns refusals and they are rethrown here.
-      const res = await analyzeRepo(trimmedUrl);
-      // The visitor backed out of the bot check: nothing was sent, so go
-      // back to the empty state. Submitting again refetches, since a query
-      // in an error state retries when it is next enabled.
-      if (!res.ok && res.code === CHECK_CANCELLED) setParams({ repoUrl: "" });
-      if (!res.ok) {
-        throw new ConvexError({ code: res.code, message: res.message });
-      }
-      return res.result;
-    },
-    enabled: canFetch,
-    staleTime: 10 * 60_000,
-    gcTime: 10 * 60_000,
-    retry: false,
-  });
+  const { data, isPending, isFetching, error, refetch } =
+    useQuery<AnalyzeRepoResult>({
+      queryKey: repoMatchQueryKey(trimmedUrl),
+      queryFn: async () => {
+        // In `queryFn` rather than on the submit handler, so it counts runs that
+        // actually reach the server. A cache hit inside `staleTime` does not call
+        // this, which is correct: no GitHub walk happened, so no run happened.
+        // `isExample` separates the free demo from real usage — conflating them
+        // would make the feature look far more used than it is. The URL itself
+        // is never sent; it can name a private org.
+        track("repo_match_run", { demo: isExample });
+        // Metered per IP by the site. Server action errors are masked in
+        // production, so it returns refusals and they are rethrown here.
+        const res = await analyzeRepo(trimmedUrl);
+        // The visitor backed out of the bot check: nothing was sent, so go
+        // back to the empty state. Submitting again refetches, since a query
+        // in an error state retries when it is next enabled.
+        if (!res.ok && res.code === CHECK_CANCELLED) setParams({ repoUrl: "" });
+        if (!res.ok) {
+          throw new ConvexError({ code: res.code, message: res.message });
+        }
+        return res.result;
+      },
+      enabled: canFetch,
+      staleTime: 10 * 60_000,
+      gcTime: 10 * 60_000,
+      retry: false,
+    });
 
   const tryExample = () => setParams({ repoUrl: EXAMPLE_REPO_URL });
 
@@ -141,7 +144,9 @@ export function RepoAnalysisResults() {
       : undefined;
   const atLimit = errorCode === ANON_LIMIT;
 
-  const analyzing = isPending && canFetch;
+  // A run can also succeed with an error in it (an unreadable repo), and
+  // retrying one keeps the old data, so that counts as analyzing too.
+  const analyzing = canFetch && (isPending || (isFetching && !!data?.error));
 
   // The limit has its own prompt, not this card. An unparseable input gets
   // the server's invalid-URL error without the round-trip.
@@ -154,6 +159,12 @@ export function RepoAnalysisResults() {
           error.message ||
           "Something went wrong analyzing this repository. Please try again."
         : (data?.error ?? null);
+
+  // Only these are about the URL. The rest say what happened on their own.
+  const urlProblem =
+    invalidUrl ||
+    errorCode === "invalid_url" ||
+    data?.error === REPO_UNREADABLE;
 
   if (analyzing) {
     const rowCount = 6;
@@ -213,10 +224,22 @@ export function RepoAnalysisResults() {
         className="mt-4 rounded-xl border border-dashed border-border px-6 py-10 text-center"
       >
         <p className="text-sm font-medium text-destructive">{actionError}</p>
-        <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
-          Double-check the URL — like github.com/vercel/next.js. Only public
-          repos can be read.
-        </p>
+        {urlProblem && (
+          <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
+            Check the URL. It should look like github.com/vercel/next.js, and
+            the repo has to be public.
+          </p>
+        )}
+        {canFetch && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-4"
+            onClick={() => void refetch()}
+          >
+            Try again
+          </Button>
+        )}
       </div>
     );
   }

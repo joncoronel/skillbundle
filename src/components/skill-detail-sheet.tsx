@@ -16,12 +16,7 @@ import {
   createSheetHandle,
 } from "@/components/ui/cubby-ui/sheet";
 import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  ArrowRight01Icon,
-  GitCompareIcon,
-  PlusSignIcon,
-  MinusSignIcon,
-} from "@hugeicons/core-free-icons";
+import { ArrowRight01Icon, GitCompareIcon } from "@hugeicons/core-free-icons";
 import { Button, buttonVariants } from "@/components/ui/cubby-ui/button";
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
 import { useSelectionActions, useIsSkillSelected } from "@/lib/selection";
@@ -167,7 +162,7 @@ function SkillDetailSheetContent({
           />
           Compare
         </Link>
-        <SelectionToggleButton skill={skill} />
+        <SheetSelectionButton skill={skill} />
       </SheetFooter>
     </>
   );
@@ -265,20 +260,13 @@ function SkillDetailBody({ skill }: { skill: SkillData }) {
   );
 }
 
-function SelectionToggleButton({ skill }: { skill: SkillData }) {
+function SheetSelectionButton({ skill }: { skill: SkillData }) {
   const isSelected = useIsSkillSelected(skill.source, skill.skillId);
   const { toggleSkill } = useSelectionActions();
   return (
     <Button
       variant={isSelected ? "outline" : "primary"}
       size="sm"
-      leadingIcon={
-        <HugeiconsIcon
-          icon={isSelected ? MinusSignIcon : PlusSignIcon}
-          strokeWidth={2}
-          className="size-3.5"
-        />
-      }
       onClick={() =>
         toggleSkill({
           source: skill.source,

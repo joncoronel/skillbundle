@@ -24,7 +24,7 @@ were requested this round.
 | 007  | Bound `/dev` dashboard reads + compound index                  | P2       | S      | —          | DONE (executed 2026-07-18, commit `81e91a8`, PR from `plan-007`)                                                                                     |
 | 008  | `.env.example` + README env + AGENTS.md tagging fix            | P2       | S      | —          | DONE (executed 2026-07-18, commit `f299a94`, PR from `plan-008`)                                                                                     |
 | 009  | Drop fuse.js, align eslint-config-next                         | P2       | S      | 002 (soft) | DONE (executed 2026-07-18, commit `bf87e69`, PR from `plan-009`)                                                                                     |
-| 011  | [Remove accounts, billing and bundles](011-remove-accounts.md) | P1       | L      | �          | IN PROGRESS (code done on `remove-accounts`; the data cleanup is step 3)                                                                             |
+| 011  | [Remove accounts, billing and bundles](011-remove-accounts.md) | P1       | L      | —          | IN PROGRESS (code done on `remove-accounts`; the data cleanup is step 3)                                                                             |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) |
 REJECTED (with one-line rationale).

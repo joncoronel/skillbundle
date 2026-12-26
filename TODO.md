@@ -6,15 +6,53 @@ delete them when shipped. Newest thinking near the top.
 
 ## Finish removing accounts (Dec 2026)
 
-plans/011-remove-accounts.md, steps 2.5 and 3. The site and Convex code are done.
-Left, in order:
+The code is done (plans/011-remove-accounts.md). This is the whole release, in
+order. Don't skip ahead: step 6 can't be undone, and step 2 is its only backup.
 
-1. `npx convex run addedByRepair:markPublicAdds '{}'` on dev, then `--prod`.
-2. `npx convex run addedByRepair:deleteAccounts '{}'` on both. Not reversible.
-3. A second PR and deploy: delete `convex/addedByRepair.ts` and its test, and
-   remove `addedBy`, its index, and the `users`, `bundles` and `repoMatchQuota`
-   tables from `convex/schema.ts`. The two hold checks then read `publicAdd` only.
-4. Clean up Clerk and Polar, and the unused secrets.
+1. In Polar, confirm no subscription is active, trialing or past due, then
+   archive the three products.
+2. Save a copy of the account tables outside the repo. They hold names and
+   emails. Don't use `npx convex export`: it reads the whole database, about
+   20 GB, and is billed.
+   - `npx convex data users --prod --format jsonl --limit 10000 > <file>`
+   - `npx convex data bundles --prod --format jsonl --limit 10000 > <file>`
+   - `npx convex data repoMatchQuota --prod --format jsonl --limit 10000 > <file>`
+
+   Replace `<file>` with a path outside the repo. Without `--limit` the command
+   saves only the newest 100 rows.
+
+3. Merge the PR, which deploys the site. Then deploy Convex straight away: repo
+   matching fails until both are out.
+   - dev: `npx convex dev --once`
+   - production: `npx convex deploy`
+4. Check the live site: old addresses redirect, a repo match works, and you can
+   sign in on `/dev`. Let one daily sync finish.
+5. Mark the public adds. Repeat each command until it reports `marked: 0`.
+   - dev: `npx convex run addedByRepair:markPublicAdds '{}'`
+   - production: `npx convex run --prod addedByRepair:markPublicAdds '{}'`
+6. Delete the accounts. **Not reversible.** Repeat each command until it reports
+   `deleted: 0`.
+   - dev: `npx convex run addedByRepair:deleteAccounts '{}'`
+   - production: `npx convex run --prod addedByRepair:deleteAccounts '{}'`
+7. In the Convex dashboard, on dev and production, look for an unmounted `polar`
+   component. Removing a component from the code may leave its tables (customers
+   and subscriptions) behind, and `deleteAccounts` doesn't touch them. Delete it
+   if it is there.
+8. In Clerk, delete every account except yours. Turn off sign-ups, the webhook,
+   and any sign-in method you don't use.
+9. In Polar, remove the webhook. Keep the organisation: it holds the payment
+   records.
+10. Remove unused secrets. Convex: `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SECRET` and
+    every `POLAR_*`. Workers: `CLERK_SECRET_KEY`. Keep `CLERK_JWT_ISSUER_DOMAIN`
+    and `ADMIN_EMAILS`.
+11. Second PR and deploy:
+    - Delete `convex/addedByRepair.ts` and `tests/added-by-repair.test.ts`.
+    - Remove `addedBy`, its index, and the `users`, `bundles` and
+      `repoMatchQuota` tables from `convex/schema.ts`. The two new-source hold
+      checks then read `publicAdd` only.
+    - In `src/pages/privacy/page.tsx`, change "are being deleted" to "have been
+      deleted", and update `LEGAL_LAST_UPDATED`.
+12. Delete the backup files from step 2.
 
 ## Embedding model: voyage-4-lite (Oct 2026)
 
@@ -633,8 +671,7 @@ move is to put the verdict on the Overview, not to re-open the tab.
   worse than the problem it guards against. See that file's header. Pick this
   up if the Convex logs show the sync or user requests hitting GitHub's limit
   (search for "GitHub rate limit hit", logged by `fetchRepoTree` in
-  `convex/lib/github.ts`). Related: the GitHub App migration under "Match repo"
-  below would also give user requests their own budget.
+  `convex/lib/github.ts`).
 - **Leaving Vercel (Oct 2026, re-checked Dec 7 2026).** TanStack Start, OpenNext, vinext and Railway compared. Leaning towards TanStack Start on Workers (spike first); Railway plus Cloudflare for static files is the quick fallback. Originally researched the day
   after Start 1.0 and parked: saves ~$200-300 a year for several weeks of work,
   and caching SSR pages on Cloudflare was the unsettled part. Findings, the
@@ -817,6 +854,11 @@ The watchlist half of this (bundles, the dashboard feed, unread state) was
 removed with accounts in Dec 2026. What stays is the archive behind each skill's
 History tab and the daily sweep that feeds it.
 
+`skillAudits` also keeps the verdict before the current one
+(`previousWorstStatus`, `previousWorstRiskLevel`, `worstStatusChangedAt`).
+Nothing reads those yet. They are still written because a lost verdict can't be
+recovered, and "this used to pass" belongs on the skill page's Security tab.
+
 **Closed Aug 9 2026: the sweep verified clean.** The initial production run hit
 two bugs (an infinite chain loop, and over-flagging every first-seen skill),
 both fixed in `6b1aea3`. A clean reading was taken on Aug 9:
@@ -855,9 +897,8 @@ That ambiguity is exactly how the loop bug survived being watched.
   SKILL.md in file storage, and the 2026-08-09 backfill wrote ~12,600 of them
   in one pass — already the bulk of what is there. Growth from here is one
   blob per real change, which is the same number
-  `skillVersions:changeRateHealth` reports, so the threshold re-measurement
-  above sizes this too. Do that first; there is no point designing retention
-  against a guess.
+  `skillVersions:changeRateHealth` reports, so read
+  that first; there is no point designing retention against a guess.
 
   One asymmetry worth knowing when you do: `markDelistedSkills` explicitly
   deletes a delisted skill's `skillEmbeddings` row to save storage, but leaves
@@ -904,9 +945,8 @@ That ambiguity is exactly how the loop bug survived being watched.
   candidate 2, and the row will say where it stopped.
 
 - ~~`skillVersions.suppressed` is declared and nothing sets it.~~ Dropped
-  Aug 2026. The mass-change breaker got built at READ time instead
-  (`isCatalogWideChangeEvent` in `skillVersions.ts`), because at write time you
-  cannot know you are the 3rd of 3,000, so the per-row flag never had a writer.
+  Aug 2026. At write time you cannot know you are the 3rd of 3,000, so the per-row flag
+  never had a writer.
   Worth noting for the two-deploy rule below: this one came out in a _single_
   deploy, because no row ever carried it. The dance is only needed when the
   field has been written.
@@ -1203,11 +1243,10 @@ pattern is "code or vector search finds candidates, Jev judges them".
 Jev scores it on levels (cosmetic, clarification, behavior change, trigger or
 scope change), with Nouls riding along in the same request ("adds new shell
 commands?", "starts handling credentials or network calls?", "removes a
-capability?"). The dashboard feed can then demote typo fixes and surface quiet
-behavior changes, which is PRODUCT.md's "Earn every alert" applied to body
-edits. Today `change-feed.tsx` explains description changes but says nothing
-about what a body edit did. Jev can also pick the single most significant hunk
-from code-split candidates, so the feed shows "what changed" without generating
+capability?"). The skill page's History tab can then play down typo fixes and
+point out quiet behavior changes. Today it shows the diff but says nothing
+about what an edit did. Jev can also pick the single most significant hunk
+from code-split candidates, so the tab shows "what changed" without generating
 text.
 
 **2. "Describe what you need" search.** A submitted-sentence mode, separate
@@ -1228,15 +1267,6 @@ plain substring hit. Replace or supplement that with a Jev Noul per candidate
 Choice over the repo's own package list plus "none" to give each result a
 verified "matched because of X". That would make `matchedPackages` worth
 showing (see "Match repo: deferred features"). Cached per repo, so cheap.
-
-**4. Bundle trigger check.** Agents pick skills from descriptions alone, so
-two skills in a bundle with colliding descriptions make the agent load the
-wrong one. For each skill, give Jev the opening of its body and a Choice over
-the bundle's descriptions; if it picks a different skill, flag the pair. Add a
-Noul for "does this description match what the body tells the agent to do?".
-Bundle-sized, so it does not reopen the catalog-scale dedup that was cut above.
-Least certain of the four; test whether Jev reads collisions reliably before
-building UI. Overlaps with "Author tools" (#4 in the embedding list).
 
 Considered and not recommended:
 
@@ -1569,32 +1599,17 @@ sit inside the input, sort lives in the chin), Analyze inline in the input row
 carry-over, Esc-to-exit, and repo-result narrowing (Official toggle +
 Best match / Most installed).
 
-Shipped (Jul 2026): **Connect GitHub + repo picker with private-repo
-analysis.** Clerk-based (no separate OAuth app): the picker in the repo empty
-state (`src/components/repo-picker.tsx`) connects via
-`user.createExternalAccount({ strategy: "oauth_github", additionalScopes: ["repo"] })`
-(or `reauthorize` when GitHub was the sign-in provider), `listMyRepos` in
-`convex/githubAccount.ts` pulls the token from Clerk's Backend API
-(`convex/lib/clerkGithub.ts`, needs `CLERK_SECRET_KEY` in Convex env) and
-lists the user's repos, and `analyzeRepo` retries private repos with the user
-token under user-scoped (`user_…:owner/repo`) cache keys so private
-fingerprints never enter the global cache. Requires custom GitHub OAuth
-credentials on the Clerk GitHub connection (extra scopes don't work on
-Clerk's shared dev credentials).
-
-Still to build, independent of container:
+Still to build:
 
 - **RECENT** list of previously analyzed repos with match counts
-  (e.g. `joncoronel/skillbundle · 42 matches`). Its slot is marked in
-  `RepoMatchEmptyState` between the picker and the example button.
-- Free users see the recents area replaced by the Pro upsell.
+  (e.g. `joncoronel/skillbundle · 42 matches`), kept in the browser.
 
 Container decision, updated Jul 2026: the original vision (Paper artboard "F")
 put these in a **popover on the button** — but that was designed when repo mode
 was a clunky separate toolbar worth avoiding. Now that the mode is a pleasant
 in-place morph, the current lean is to build them **inside repo mode**: the
-repo empty state under the input is the natural home for RECENT + Connect
-GitHub (replacing the single example button). The popover only earns its keep
+repo empty state under the input is the natural home for RECENT
+(replacing the single example button). The popover only earns its keep
 if we ever want repo-as-chip **composing with** search (filters/sort applying
 to repo matches at the same time, `⚡ skillbundle ✕` chip) — treat that as a
 separate product question, not the default plan.

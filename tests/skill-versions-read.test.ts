@@ -1,19 +1,5 @@
 /**
  * Coverage for the version-archive read API (convex/skillVersions.ts).
- *
- * Three behaviours here are judgement calls rather than mechanics, and those are
- * what these tests pin:
- *
- *   - **Audit regression is directional.** `pass → fail` deserves prominence;
- *     `fail → pass` is good news wearing the same shape. A boolean that fired on
- *     "different" instead of "worse" would put an alarm on every fix.
- *   - **A skill in two bundles reports once**, against whichever bundle has gone
- *     unread longest, so the feed reflects the worst case rather than an
- *     arbitrary one.
- *   - **The feed only shows what it can render.** A skill can be counted as
- *     unread (the mirrored timestamp moved) while having no archived version to
- *     diff — it changed before archiving existed. Count and feed are allowed to
- *     disagree, and the feed is the one that must stay honest.
  */
 import { test, expect, describe } from "vitest";
 import { api } from "../convex/_generated/api";
@@ -21,11 +7,6 @@ import type { Id } from "../convex/_generated/dataModel";
 import { makeTest } from "./_setup";
 
 type TestHandle = ReturnType<typeof makeTest>;
-/**
- * `withIdentity` returns a narrower handle than `makeTest` — it drops
- * `withIdentity` and `registerComponent` — so a helper taking an authenticated
- * caller must be typed against that, not against TestHandle.
- */
 
 const HOUR = 60 * 60 * 1000;
 const SOURCE = "owner/repo";

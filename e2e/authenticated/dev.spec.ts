@@ -32,12 +32,16 @@ test.describe("admin view", () => {
   test("/dev renders stats for an admin", async ({ page }) => {
     await page.goto("/dev");
     await expect(page).toHaveURL(/\/dev$/);
-    await expect(page.locator("h1")).not.toContainText("Not in the index.");
+    await expect(
+      page.getByRole("heading", { name: "Skill Sync Monitor" }),
+    ).toBeVisible();
   });
 
   test("/dev/add-skill renders its form for an admin", async ({ page }) => {
     await page.goto("/dev/add-skill");
     await expect(page).toHaveURL(/\/dev\/add-skill$/);
-    await expect(page.locator("h1")).not.toContainText("Not in the index.");
+    await expect(
+      page.getByRole("heading", { name: "Add Skill Manually" }),
+    ).toBeVisible();
   });
 });

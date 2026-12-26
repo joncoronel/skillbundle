@@ -201,7 +201,6 @@ async function resolveGitHubSkillMd(
   skillId: string,
   /** See `parseSkillInput`'s `path`. A hint to try before walking the tree. */
   pathHint: string | undefined,
-  /** Throws if this source may not be added. */
 ): Promise<GitHubSkillResolution> {
   const [owner, repo] = source.split("/");
   const meta = await fetchRepoMetadata(owner, repo);
@@ -484,8 +483,8 @@ async function checkAliasSlug(
 }
 
 /**
- * The read-only "what would we add?" probe, shared by the admin and public
- * preview actions AND re-run by addGitHubCore at confirm time (so a direct
+ * The read-only "what would we add?" probe, used by the admin
+ * preview action AND re-run by addGitHubCore at confirm time (so a direct
  * call or a preview-confirm race can neither insert a duplicate nor mis-mark
  * a skill skills.sh actually lists). Callers own the auth gate.
  *
@@ -786,14 +785,6 @@ const gitHubAddSuccessFields = {
  * Either the confirm wrote something, or it re-checked and refused — and a
  * refusal is one of the same statuses the preview returns, so it reuses
  * `previewTerminalArms` rather than a parallel set of thrown messages.
- *
- * Shared by the admin and public confirm actions, the way `manualAddReturns` is
- * shared by the two manual adds. One const, not two inline copies: the client
- * hook derives its `github_added` outcome from the PUBLIC action's return type
- * and hands it to both surfaces, so a field added to one validator and not the
- * other would break the admin form with a type error pointing at an action it
- * never calls. Sharing the validator makes that divergence impossible rather
- * than merely unlikely.
  *
  * The two success statuses are separate arms rather than one arm with a
  * `v.union` status, so every arm of this union carries exactly one literal.

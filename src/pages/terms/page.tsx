@@ -6,7 +6,7 @@ import { GOVERNING_LAW, OPERATOR, SUPPORT_EMAIL } from "@/lib/legal";
 /**
  * The terms of service.
  *
- * The clause that matters most here is section 5, the catalog disclaimer. This
+ * The clause that matters most here is the disclaimer about the catalog. This
  * product displays security verdicts about OTHER PEOPLE'S code, indexed
  * automatically, and shows how each skill has changed. If
  * someone installs a skill we called clean and it turns out not to be, the

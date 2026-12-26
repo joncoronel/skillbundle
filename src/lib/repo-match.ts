@@ -25,6 +25,15 @@ export const CHECK_CANCELLED = "repo_match_check_cancelled" as const;
 /** Repo matching is misconfigured on this deployment (no secret). */
 export const MATCH_UNAVAILABLE = "repo_match_unavailable" as const;
 
+/** The run's error when the repo can't be read: missing, private, or GitHub
+ *  didn't answer. A result, not a refusal, so it carries no code. */
+export const REPO_UNREADABLE = "Could not fetch repository details";
+
+/** The query one repo's match is cached under. */
+export function repoMatchQueryKey(repoUrl: string) {
+  return ["repo", "analyze", repoUrl.trim()] as const;
+}
+
 /** Every code the server function returns. */
 export const MATCH_CODES = [
   ANON_LIMIT,

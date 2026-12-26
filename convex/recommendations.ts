@@ -29,6 +29,7 @@ import {
   repoMatchKey,
   ANON_DAILY_ANALYSES,
   ANON_LIMIT,
+  REPO_UNREADABLE,
 } from "../src/lib/repo-match";
 
 // ---------------------------------------------------------------------------
@@ -373,8 +374,6 @@ export const analyzeRepoAnonymous = action({
   },
 });
 
-const FETCH_ERROR = "Could not fetch repository details";
-
 type RateLimitCheck = {
   name: "repoAnalysis" | "repoAnalysisDaily";
   key: string;
@@ -395,8 +394,8 @@ async function runAnalysis(
     repoKey: string;
     /** Rate limits charged, once, when the run has to do fresh work. */
     rateLimitChecks: RateLimitCheck[];
-    /** Set once charged. */
-    usage?: { fresh: boolean };
+    /** `fresh` is set once charged. */
+    usage: { fresh: boolean };
   },
 ): Promise<AnalyzeRepoResult> {
   const { owner, repo, repoName, repoKey, rateLimitChecks, usage } = opts;
@@ -435,14 +434,12 @@ async function runAnalysis(
   // Called BEFORE any cache write on those paths: if it threw after the new
   // tree ETag was stored, the next request would see a 304, trust the old
   // fingerprint, and serve stale results for a repo that changed.
-  let charged = usage?.fresh ?? false;
   const chargeRebuild = async (): Promise<void> => {
-    if (charged) return;
-    charged = true;
+    if (usage.fresh) return;
     await ctx.runMutation(internal.rateLimits.enforce, {
       checks: rateLimitChecks,
     });
-    if (usage) usage.fresh = true;
+    usage.fresh = true;
   };
 
   if (treeCache) {
@@ -536,22 +533,22 @@ async function runAnalysis(
     await chargeRebuild();
     const meta = await fetchRepoMetadata(owner, repo);
     // These calls use the server's GitHub token, which may see repos a visitor
-    // can't. Only public ones are matched.
-    if (meta?.private) {
+    // can't, so only a repo GitHub says is public is matched. No answer is a
+    // refusal too: it can't tell us which it is.
+    if (!meta || meta.private) {
       return {
-        error: FETCH_ERROR,
+        error: REPO_UNREADABLE,
         repoName,
         fingerprint: null,
         recommendations: [],
       };
     }
-    if (!branch) branch = meta?.defaultBranch ?? "main";
+    if (!branch) branch = meta.defaultBranch;
     mark("GitHub metadata fetch");
 
     // If we don't have a tree scan yet (no cache existed), fetch fresh
     if (!scan) {
-      const branchesToTry: string[] = [];
-      if (meta?.defaultBranch) branchesToTry.push(meta.defaultBranch);
+      const branchesToTry = [meta.defaultBranch];
       if (!branchesToTry.includes("main")) branchesToTry.push("main");
       if (!branchesToTry.includes("master")) branchesToTry.push("master");
 
@@ -570,18 +567,6 @@ async function runAnalysis(
         }
       }
       // If tree API fails, scan stays null — graceful degradation.
-    }
-
-    // Nothing resolved at all (metadata 404 AND no tree): the repo is
-    // private, deleted, or unreachable. Bail before firing the per-file
-    // fetches below — on a private repo they are all guaranteed to fail.
-    if (!meta && !scan) {
-      return {
-        error: FETCH_ERROR,
-        repoName,
-        fingerprint: null,
-        recommendations: [],
-      };
     }
 
     // ------------------------------------------------------------------
@@ -623,8 +608,8 @@ async function runAnalysis(
       owner,
       repo,
       branch,
-      description: meta?.description ?? undefined,
-      topics: meta?.topics ?? [],
+      description: meta.description ?? undefined,
+      topics: meta.topics,
       configFiles: scan?.configFiles ?? [],
       filesToFetch,
     });
@@ -638,7 +623,7 @@ async function runAnalysis(
       fingerprint.topics.length === 0
     ) {
       return {
-        error: FETCH_ERROR,
+        error: REPO_UNREADABLE,
         repoName,
         fingerprint: null,
         recommendations: [],

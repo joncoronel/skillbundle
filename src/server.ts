@@ -76,6 +76,7 @@ const entry = {
         headers: {
           Location: `${origin}/`,
           "Cache-Control": "public, max-age=86400",
+          ...(version ? { "X-Worker-Version": version } : {}),
         },
       });
     }

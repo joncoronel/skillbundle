@@ -7,8 +7,7 @@
  */
 import { test, expect, describe } from "vitest";
 import {
-  generateInstallCommands,
-  generateAllCommandsText,
+  buildSelectionInstallCommand,
   buildSkillInstallCommand,
   buildSourceInstallCommand,
   isSafeSkillRef,
@@ -16,190 +15,58 @@ import {
   isSafeCommandSkillId,
 } from "../src/lib/install-commands";
 
-describe("generateInstallCommands — happy path", () => {
-  test("two skills from the same source group into one --skill-flagged command", () => {
-    const result = generateInstallCommands(
-      [
-        { source: "owner/repo", skillId: "a" },
-        { source: "owner/repo", skillId: "b" },
-      ],
-      {},
-    );
-    expect(result).toEqual([
-      {
-        source: "owner/repo",
-        skills: ["a", "b"],
-        command: "npx skills add owner/repo --skill a --skill b",
-        hasWarning: false,
-        excludedSkills: [],
-      },
-    ]);
-  });
-
-  test("generateAllCommandsText joins multiple sources with ' && '", () => {
-    const text = generateAllCommandsText(
-      [
-        { source: "owner/repo", skillId: "a" },
-        { source: "example.com", skillId: "b" },
-      ],
-      { "example.com": { basePath: "", skills: ["b"] } },
-    );
-    expect(text).toBe(
-      "npx skills add owner/repo --skill a && npx skills add https://example.com --skill b",
+describe("buildSelectionInstallCommand", () => {
+  test("groups a source's skills, and joins sources with &&", () => {
+    expect(
+      buildSelectionInstallCommand(
+        [
+          { source: "owner/repo", skillId: "a" },
+          { source: "example.com", skillId: "c" },
+          { source: "owner/repo", skillId: "b" },
+          { source: "example.com", skillId: "d" },
+        ],
+        { "example.com": { basePath: "", skills: ["c", "d"] } },
+      ),
+    ).toBe(
+      "npx skills add owner/repo --skill a --skill b && npx skills add https://example.com --skill c --skill d",
     );
   });
 
-  test("well-known skills group under the absolute-URL base", () => {
-    const result = generateInstallCommands(
-      [
-        { source: "example.com", skillId: "a" },
-        { source: "example.com", skillId: "b" },
-      ],
-      { "example.com": { basePath: "", skills: ["a", "b"] } },
+  test("leaves out site skills their index can't install", () => {
+    expect(
+      buildSelectionInstallCommand(
+        [
+          { source: "owner/repo", skillId: "a" },
+          // No index the prober could reach.
+          { source: "bun.sh", skillId: "bun" },
+          // An index that names one of the two.
+          { source: "example.com", skillId: "listed" },
+          { source: "example.com", skillId: "unlisted" },
+        ],
+        { "example.com": { basePath: "", skills: ["listed"] } },
+      ),
+    ).toBe(
+      "npx skills add owner/repo --skill a && npx skills add https://example.com --skill listed",
     );
-    expect(result).toEqual([
-      {
-        source: "example.com",
-        skills: ["a", "b"],
-        command: "npx skills add https://example.com --skill a --skill b",
-        hasWarning: false,
-        excludedSkills: [],
-      },
-    ]);
-  });
-});
-
-describe("well-known skills with no usable index", () => {
-  test("are excluded from the command", () => {
-    const skills = [
-      { source: "owner/repo", skillId: "a" },
-      { source: "bun.sh", skillId: "bun" },
-    ];
-    // No map entry for bun.sh: the prober reached no index for it, so there is
-    // no command shape that would work.
-    expect(generateInstallCommands(skills, {})).toEqual([
-      {
-        source: "owner/repo",
-        skills: ["a"],
-        command: "npx skills add owner/repo --skill a",
-        hasWarning: false,
-        excludedSkills: [],
-      },
-    ]);
   });
 
-  test("a source with no usable index emits no command group", () => {
-    const skills = [{ source: "bun.sh", skillId: "bun" }];
-    expect(generateInstallCommands(skills, {})).toEqual([]);
+  test("leaves out unsafe skill ids and keeps their safe siblings", () => {
+    const ids = ["safe", "not safe", "a;b", "a$b", "a`b", "", "my_skill.v2"];
+    expect(
+      buildSelectionInstallCommand(
+        ids.map((skillId) => ({ source: "owner/repo.name-x", skillId })),
+        {},
+      ),
+    ).toBe("npx skills add owner/repo.name-x --skill safe --skill my_skill.v2");
   });
 
-  test("an index miss raises no content-fetch warning on its source's command", () => {
-    // hasWarning drives "their source files could not be found", which is not
-    // why this skill has no command.
-    const skills = [
-      { source: "example.com", skillId: "listed" },
-      { source: "example.com", skillId: "unlisted" },
-    ];
-    const result = generateInstallCommands(skills, {
-      "example.com": { basePath: "", skills: ["listed"] },
-    });
-    expect(result).toEqual([
-      {
-        source: "example.com",
-        skills: ["listed"],
-        command: "npx skills add https://example.com --skill listed",
-        hasWarning: false,
-        excludedSkills: [],
-      },
-    ]);
-  });
-
-  test("unsafe identifiers stay a warning", () => {
-    const skills = [
-      { source: "example.com", skillId: "listed" },
-      { source: "example.com", skillId: "not safe" },
-    ];
-    const wellKnown = {
-      "example.com": { basePath: "", skills: ["listed"] },
-    };
-    const result = generateInstallCommands(skills, wellKnown);
-    expect(result[0].hasWarning).toBe(true);
-    expect(result[0].excludedSkills).toEqual(["not safe"]);
-  });
-});
-
-describe("generateInstallCommands — content-fetch warnings", () => {
-  test("hasContentFetchError still sets hasWarning", () => {
-    const result = generateInstallCommands(
-      [{ source: "owner/repo", skillId: "a", hasContentFetchError: true }],
-      {},
-    );
-    expect(result[0].hasWarning).toBe(true);
-    expect(result[0].excludedSkills).toEqual([]);
-  });
-});
-
-describe("generateInstallCommands — unsafe identifier exclusion", () => {
-  test("skillId with a space is excluded; safe sibling still emits", () => {
-    const result = generateInstallCommands(
-      [
-        { source: "owner/repo", skillId: "safe" },
-        { source: "owner/repo", skillId: "not safe" },
-      ],
-      {},
-    );
-    expect(result).toHaveLength(1);
-    expect(result[0].command).toBe("npx skills add owner/repo --skill safe");
-    expect(result[0].excludedSkills).toEqual(["not safe"]);
-    expect(result[0].hasWarning).toBe(true);
-  });
-
-  test("skillIds with ;, $, backtick, or empty string are all excluded", () => {
-    const result = generateInstallCommands(
-      [
-        { source: "owner/repo", skillId: "safe" },
-        { source: "owner/repo", skillId: "a;b" },
-        { source: "owner/repo", skillId: "a$b" },
-        { source: "owner/repo", skillId: "a`b" },
-        { source: "owner/repo", skillId: "" },
-      ],
-      {},
-    );
-    expect(result).toHaveLength(1);
-    expect(result[0].skills).toEqual(["safe"]);
-    expect(result[0].excludedSkills).toEqual(["a;b", "a$b", "a`b", ""]);
-  });
-
-  test("source with three slash segments emits no command for that group", () => {
-    const result = generateInstallCommands(
-      [{ source: "owner/repo/extra", skillId: "a" }],
-      {},
-    );
-    expect(result).toEqual([]);
-  });
-
-  test("source with a charset-failing segment emits no command for that group", () => {
-    const result = generateInstallCommands(
-      [{ source: "owner/re;po", skillId: "a" }],
-      {},
-    );
-    expect(result).toEqual([]);
-  });
-
-  test("safe punctuation (dots, underscores, hyphens) survives", () => {
-    const result = generateInstallCommands(
-      [{ source: "owner/repo.name-x", skillId: "my_skill.v2" }],
-      {},
-    );
-    expect(result).toEqual([
-      {
-        source: "owner/repo.name-x",
-        skills: ["my_skill.v2"],
-        command: "npx skills add owner/repo.name-x --skill my_skill.v2",
-        hasWarning: false,
-        excludedSkills: [],
-      },
-    ]);
+  test("is empty when nothing has a command", () => {
+    for (const source of ["owner/repo/extra", "owner/re;po", "bun.sh"]) {
+      expect(
+        buildSelectionInstallCommand([{ source, skillId: "a" }], {}),
+        source,
+      ).toBe("");
+    }
   });
 });
 
