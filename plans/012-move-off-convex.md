@@ -1,0 +1,277 @@
+# 012: Move off Convex to Cloudflare
+
+Status: IN PROGRESS. Written Dec 26 2026 against `bc5650f`. Step 1 passed its
+test on staging. The live site and Convex are untouched.
+
+## Goal
+
+The site, its database and its daily jobs all run on Cloudflare. Convex and Clerk
+are gone. Visitors notice nothing.
+
+## Why
+
+- **Cost.** The last Convex bill was $42.40: $25 for the plan and $17.40 for
+  136.9 GB of database reads and writes, mostly the daily sync. This cycle was
+  heading for about $48. On Cloudflare the same work should add $0 to $3 a month,
+  because D1 charges by rows, not bytes, and we stay inside what the $5 Workers
+  plan includes (see "What it should cost").
+- **We no longer use what Convex is best at.** Since accounts went away, nothing on
+  the public site needs live updates. Install counts change once a day.
+- **The redesign comes next.** Doing this first means the new pages are built once,
+  on the backend they will keep.
+
+**What it's worth, plainly:** about $500 a year, for a large piece of work. The
+smaller option is to stay on Convex and only cut the sync's reads and writes under
+the included 50 GB. That would land near $25 a month and is far less work. This plan
+is right if you want the bill near zero and one platform instead of two.
+
+## What Convex does today
+
+191 functions, about 19,500 lines in `convex/` with comments. The public site calls
+17 of them, and `/dev` calls about 20 more. The rest only run inside the jobs.
+
+| Job                                            | Moves to                                         |
+| ---------------------------------------------- | ------------------------------------------------ |
+| Database, 18 tables, 122,585 skills            | **D1** (Cloudflare's SQL database)               |
+| Raw SKILL.md files behind the History tab      | **R2** (file storage)                            |
+| Skill vectors for repo matching, about 28,000  | **Vectorize**                                    |
+| 16 scheduled jobs, and the chains they start   | **Workflows**, in a new Worker for jobs          |
+| Live queries from the browser                  | Normal server functions, cached                  |
+| Repo-match limits (`@convex-dev/rate-limiter`) | A D1 table, plus Cloudflare's limiter for bursts |
+| Admin sign-in (Clerk) and `assertAdmin`        | **Cloudflare Access**                            |
+
+**Stays as it is:** Typesense (search), Voyage AI (vectors), Jev (categories), the
+skills.sh API with its small Vercel token relay, Turnstile, and the page cache.
+
+## Decisions to confirm
+
+1. **A second Worker for the jobs.** The sync code stays out of the site's Worker, so
+   pages don't load it and a broken job can't take the site down. Both use the same
+   database.
+2. **Install counts stop being live.** They load through a normal request, cached for
+   an hour. They only change once a day.
+3. **Store an install count only when it changes.** In a sample of 160 skills, 73% of
+   daily rows repeated the day before. The chart fills the gaps. This cuts the
+   biggest table to about a quarter.
+4. **Repo matching picks from 100 candidates, not 250.** 100 is Vectorize's maximum.
+   Results could get slightly worse, so step 4 compares both on real repos before
+   anything switches.
+5. **Cloudflare Access for `/dev`.** You sign in with an emailed code or Google. It's
+   free under 50 users and lets us delete Clerk.
+6. **Both backends run side by side for a week** before the switch. That week costs
+   nothing extra on Cloudflare, but skills.sh and GitHub get asked twice.
+
+## How it's built
+
+### The database (D1)
+
+- **One skill table, not two.** `skillSummaries` exists only because Convex bills by
+  bytes read. D1 bills by row, so its fields go back on `skills`. The SKILL.md text
+  goes in its own table, `skill_content`, so listing queries don't carry it.
+- **Whole-number ids,** with a unique index on `(source, skill_id)`.
+- **Install history:** `install_history(skill, day, installs)`, keyed on the first two,
+  with no separate id. Rows older than 180 days are pruned, as now, except each skill's
+  latest one, or a skill that never changes would lose its history.
+- **`needs*` flags become partial indexes,** which hold only the rows that need work.
+- **No code generator or ORM.** Plain SQL in small typed functions, and numbered
+  migration files.
+
+Limits that shape the code:
+
+| D1 limit                        | What it means here                                                            |
+| ------------------------------- | ----------------------------------------------------------------------------- |
+| 10 GB per database, fixed       | Fine. Expected size is 1.5 to 2 GB, with raw files in R2                      |
+| 100 values per query            | Pass a batch as one JSON value and unpack it with `json_each`                 |
+| 2 MB per row or value           | Same size check on SKILL.md files as today                                    |
+| One query at a time             | Batches of 500 rows. Step 1 showed page loads don't need a pause between them |
+| No transaction around API calls | Fetch first, then write everything for a batch in one `db.batch()`            |
+
+### The files (R2)
+
+Each raw SKILL.md is stored under its own SHA-256 hash, so identical copies are stored
+once. The History tab reads them through a site address that can be cached forever,
+because the content behind a hash never changes. Compute the hash ourselves:
+`syncHash` for well-known sources is copied from skills.sh.
+
+### The jobs (Workflows)
+
+- Each chain becomes one Workflow with a step per batch. A step that fails is
+  retried, and the run carries on from there. That replaces the self-rescheduling
+  code, the hand-written retries, and tables like `sweepRuns` that exist to spot a
+  chain that died.
+- The daily sync is about 190 listing pages, one step each. The limit is 10,000 steps
+  a run.
+- A step can return at most 1 MB, so steps write to D1 and pass on counts, not rows.
+- **Keep the logic, replace the plumbing.** Files in `convex/lib/` that don't touch
+  Convex move over unchanged: skills.sh parsing, slug rules, the blocklist, health
+  rules, category definitions.
+- A job that changes a page still queues its tag and purges it through
+  `/api/revalidate`, as now. Workers Cache belongs to the site's Worker, so the jobs
+  Worker can't purge it directly.
+
+### The admin pages
+
+**Watch this one:** Access protects addresses, and it would protect `/dev`. TanStack's
+server functions are all served from `/_serverFn/`, which Access would not cover. So
+every admin call goes through its own route under `/dev/api/`, and each one also
+checks Access's signed token (`Cf-Access-Jwt-Assertion`). Without that, anyone could
+trigger a sync. `tests/admin-gate.test.ts` gets rewritten to prove it for every admin
+route.
+
+## Steps
+
+Each step is its own PR, and the live site stays on Convex until step 6.
+
+### Step 1: Set up, and prove the risky parts (M)
+
+- [x] Write the schema and the first migration (`jobs/migrations/0001_init.sql`).
+- [x] Set up tests that run against a local D1 (`jobs/tests/`, `pnpm test:jobs`).
+- [x] Move the daily sync's write path and the new-source hold, brought forward from
+      step 3 so there is something real to measure.
+- [x] Run a full-size sync locally: 103,000 made-up skills, 27% of counts changing.
+- [x] Create the staging D1 database (`skillbundle-staging`, eastern North America).
+- [x] Repeat the full-size sync on staging, with page queries running beside it.
+- [ ] Create R2 and Vectorize for staging, with the first job that needs each.
+- [ ] Create the production resources when step 2 needs them. Pick D1's region then: it
+      can't be changed later.
+
+**Measured Dec 26 2026.** 103,000 made-up skills, 27% of counts changing. The staging
+database still holds them; recreate it before step 2.
+
+| What                          | Result                                   |
+| ----------------------------- | ---------------------------------------- |
+| Rows written, one day's sync  | 158,620, about 5 million a month         |
+| Rows written, first fill      | 1.13 million, once                       |
+| Time, one day's sync          | 50 seconds, without waiting on skills.sh |
+| Worker CPU, one day's sync    | about 1.2 seconds                        |
+| A skill page's queries, idle  | 80 ms typical, 97 ms for 95% of them     |
+| The same, while the sync runs | 81 ms typical, 98 ms for 95% of them     |
+
+The sync doesn't slow pages down, and both limits below hold. Almost all of the 80 ms is
+distance: the query itself takes 0.4 ms, and the test ran far from the database. Local
+and staging runs wrote exactly the same number of rows, so row costs can be checked in
+tests.
+
+**Stop if** the sync writes more than 30 million rows a month at that rate, or page
+queries go over 100 ms while it runs. The cost case would need another look.
+
+### Step 2: Copy the data (M)
+
+- [ ] A script that turns a Convex export into D1 rows, R2 files and vectors, and can
+      be run again safely.
+- [ ] Export once with `npx convex export --prod --include-file-storage`. It reads the
+      whole database, about 20 GB, so it adds roughly $4 if the month is already over
+      its allowance. The files must stay outside the repo.
+- [ ] Collapse repeated install counts on the way in.
+- [ ] Compare: row counts per table, and 200 random skills field by field.
+
+### Step 3: Move the jobs (L, the biggest step)
+
+In this order, each with its tests moved first:
+
+- [ ] Daily sync, delisting, the new-source hold and the blocklist.
+- [ ] Finding, fetching and archiving SKILL.md files.
+- [ ] Audits, vectors and categories.
+- [ ] Trending and hot lists, curated owners, and the Sunday jobs.
+- [ ] The Typesense sync and the page purge queue.
+
+27 test files run against Convex's test database. They describe years of fixed bugs,
+so port the test before the code, and don't drop one without writing down why.
+
+A setting, `LIVE_EFFECTS`, stays off until step 6. While it's off the jobs write only
+to D1, R2 and Vectorize. They don't touch Typesense or purge the live site.
+
+### Step 4: Move the site's reads (M)
+
+- [ ] Replace the 17 functions the public site calls with ones that read D1, keeping the same
+      result shapes so the pages don't change.
+- [ ] Pick the backend with one build setting, `VITE_BACKEND`, so staging can use D1
+      while production stays on Convex.
+- [ ] Install counts, compare, leaderboards and the selection bar's checks become
+      cached requests.
+- [ ] Repo matching runs in the site's Worker. Its limits live in a D1 table: 5 new
+      matches a day, 20 tries a day, 10 a minute.
+- [ ] Compare repo matches from both backends on 30 public repos.
+
+**Stop if** the matches are clearly worse. The fallback is to load the vectors into the
+Worker and compare them directly, which has no 100 limit.
+
+### Step 5: Run side by side for a week (S)
+
+- [ ] Turn on the production jobs Worker with `LIVE_EFFECTS` off.
+- [ ] Each day, compare both databases: total skills, delisted skills, 500 install
+      counts, new versions, held sources. Look into every difference.
+- [ ] Run the e2e suite against staging on D1.
+
+**Done when** five days in a row match, apart from differences we can explain by the
+two syncs running at different times.
+
+### Step 6: Switch (S)
+
+1. Pick a time after both daily syncs have finished.
+2. Turn off Convex's jobs (`CRONS_ENABLED`), then turn on `LIVE_EFFECTS`. In that
+   order, so two jobs never write to Typesense at once.
+3. Deploy production with `VITE_BACKEND` set to D1.
+4. Check a skill page, history, search, compare, a repo match, `/dev` and the sitemap.
+5. Watch the next daily sync finish.
+
+### Step 7: Clean up (M)
+
+Wait two weeks first, so going back stays possible.
+
+- [ ] Delete `convex/`, the Convex and Clerk packages, their env values and
+      `VITE_BACKEND`.
+- [ ] Update AGENTS.md, docs/architecture.md, docs/skill-lifecycle.md,
+      docs/environment.md, the README and the privacy page (it names Convex as a
+      provider).
+- [ ] CI uses a local, seeded D1 instead of the dev Convex deployment.
+- [ ] Keep one last export, then cancel the Convex plan and delete both deployments.
+- [ ] Delete the Clerk app. That also finishes the Clerk part of the list left over
+      from plan 011.
+
+## Going back
+
+- **Before step 6:** nothing to undo. The live site never left Convex.
+- **In the two weeks after:** set `VITE_BACKEND` back, deploy, turn off `LIVE_EFFECTS`
+  and turn Convex's jobs back on. Convex is out of date only by the days since the
+  switch, and its next sync catches up. File changes made in between would be missing
+  from its history.
+- **D1 itself** can be restored to any minute of the last 30 days, at no cost.
+
+## What it should cost
+
+Prices from Cloudflare's docs, Dec 26 2026. Usage is estimated from today's catalog;
+step 1 measures it.
+
+| What            | Expected each month                                                | Included in the $5 plan | Extra cost  |
+| --------------- | ------------------------------------------------------------------ | ----------------------- | ----------- |
+| D1 rows written | 5 to 10 million                                                    | 50 million              | $0          |
+| D1 rows read    | under 2 billion                                                    | 25 billion              | $0          |
+| D1 storage      | 1.5 to 2 GB                                                        | 5 GB                    | $0          |
+| R2 storage      | about 2 GB                                                         | 10 GB free              | $0          |
+| Vectorize       | 14 million stored, 512 per vector                                  | 10 million              | under $0.10 |
+| Workflow steps  | under 100,000                                                      | 500,000                 | $0          |
+| Worker CPU      | the daily sync is about 36,000 ms; the other jobs are not measured | 30 million ms           | $0 to $3    |
+
+The rows-written figure is the one to watch. Every index on a changed column adds a
+row, so the columns the sync changes on every skill (rank and last seen) are in no
+index. Adding one there would cost about 3 million rows a month.
+
+## Risks
+
+- **The jobs are the hard part.** Most of the 19,500 lines are rules learned from past
+  bugs. Rewriting them quickly would bring those bugs back. That's why the tests move
+  first and step 5 exists.
+- **D1 is one database in one place.** The page cache hides that for most visits. If
+  uncached pages feel slow from far away, turn on read replicas, which are free.
+- **Two syncs for a week** ask skills.sh and GitHub for everything twice. If either
+  starts refusing, run the new one every other day.
+- **Convex's price keeps running** until step 7, so a long pause halfway costs about
+  $45 a month and gains nothing. Start when there's time to finish.
+
+## Not in this plan
+
+- The redesign and one page per skill. They come after.
+- Replacing Typesense. It has its own hosting and its own bill, so it's a separate
+  decision.
+- New features. Every page should behave exactly as it does now.

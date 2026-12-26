@@ -1,0 +1,33 @@
+import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
+import { fileURLToPath } from "node:url";
+import { defineConfig } from "vitest/config";
+
+const path = (p: string) => fileURLToPath(new URL(p, import.meta.url));
+
+// Runs in workerd against a real local D1, so SQL is tested as D1 runs it.
+// Bindings are written out here rather than read from cloudflare.config.ts, so
+// no local secret is needed.
+export default defineConfig({
+  plugins: [
+    cloudflareTest(async () => ({
+      main: path("./src/index.ts"),
+      miniflare: {
+        compatibilityDate: "2026-12-01",
+        compatibilityFlags: ["nodejs_compat"],
+        d1Databases: ["DB"],
+        workflows: {
+          DAILY_SYNC: { name: "daily-sync", className: "DailySync" },
+        },
+        bindings: {
+          SKILLS_SH_API_KEY: "test-key",
+          MIGRATIONS: await readD1Migrations(path("./migrations")),
+        },
+      },
+    })),
+  ],
+  test: {
+    root: path("."),
+    include: ["tests/**/*.test.ts"],
+    setupFiles: ["./tests/setup.ts"],
+  },
+});

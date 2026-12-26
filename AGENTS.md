@@ -30,7 +30,8 @@ ideas get lost in chat.
   the site; it deploys only by hand
 - `pnpm lint` — ESLint
 - `pnpm typecheck` — TypeScript
-- `pnpm test` — Unit tests (vitest, `tests/**/*.test.ts` — Convex backend logic)
+- `pnpm test` — Unit tests (vitest): `tests/**/*.test.ts` (Convex backend logic),
+  then `pnpm test:jobs` (`jobs/tests/`, in workerd against a local D1)
 - `pnpm e2e` / `pnpm e2e:ui` — Playwright (`e2e/**/*.spec.ts`) against the
   staging build: instant-navigation, landmark, share-metadata,
   floating-bar-clearance, no-accounts and skill-page guards, plus the admin
@@ -50,8 +51,8 @@ message if a public value the code uses is missing, if `.env.local` holds a
 **Docs-, test- and tooling-only pushes do not deploy.** Workers Builds' build
 watch paths (Cloudflare dashboard → the production Worker → Settings → Build)
 skip a push when every changed file is `*.md`, or is under `tests/`, `e2e/`,
-`plans/`, `reviews/`, `.github/` or `skills-token-relay/` (which deploys to
-Vercel by hand). If the app ever reads a `.md` file or
+`plans/`, `reviews/`, `.github/`, `jobs/` or `skills-token-relay/` (the last two
+deploy by hand). If the app ever reads a `.md` file or
 imports from one of those folders, narrow those paths first, or the change
 will never ship. `convex/` changes still build (but Convex itself deploys by
 hand).
@@ -181,6 +182,12 @@ Modules, grouped by concern:
   slug disagrees with their SKILL.md's frontmatter name), `bindAudit.ts`
   (read-only diagnostic: is the RIGHT SKILL.md bound to each skill — a
   different question from `githubOnlyAudit.ts`).
+
+**Moving off Convex (in progress).** `jobs/` is a second Worker that will take over
+the scheduled work, on Cloudflare's D1. It isn't deployed and nothing uses it yet.
+Convex still runs everything, so a change to a rule in `convex/skills.ts`
+`upsertSkillsBatch` or `convex/lib/sourceHold.ts` has to be made in `jobs/src/` too.
+Read [plans/012-move-off-convex.md](plans/012-move-off-convex.md) first.
 
 This list is "at a glance", not exhaustive — but every module and table it
 NAMES should exist. It has twice pointed at files that had been deleted.
