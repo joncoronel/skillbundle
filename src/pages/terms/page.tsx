@@ -1,7 +1,6 @@
 import type { PageMeta } from "@/lib/page-head";
 import Link from "@/components/link";
 import { LegalDocument, LegalSection } from "@/components/legal-document";
-import { PLANS } from "@/lib/plans";
 import { GOVERNING_LAW, OPERATOR, SUPPORT_EMAIL } from "@/lib/legal";
 
 /**
@@ -9,15 +8,10 @@ import { GOVERNING_LAW, OPERATOR, SUPPORT_EMAIL } from "@/lib/legal";
  *
  * The clause that matters most here is section 5, the catalog disclaimer. This
  * product displays security verdicts about OTHER PEOPLE'S code, indexed
- * automatically, and tells users which of their dependencies changed. If
+ * automatically, and shows how each skill has changed. If
  * someone installs a skill we called clean and it turns out not to be, the
  * question of what we promised is answered by that section and nowhere else.
  * Weakening it is a product decision, not an editing one.
- *
- * Prices come from `src/lib/plans.ts` rather than being written out, for the same
- * reason the pricing page reads them from there: two numbers that must agree
- * should have one source. Note `docs/polar-launch-checklist.md` still quotes an
- * older $8/$72 pair and is stale.
  *
  * Like `/privacy`, this route shadows the `/[org]` catch-all and is registered
  * in `RESERVED_ROOT_SEGMENTS` (`src/lib/sitemap-entries.ts`) for that reason.
@@ -26,7 +20,7 @@ import { GOVERNING_LAW, OPERATOR, SUPPORT_EMAIL } from "@/lib/legal";
 export const metadata: PageMeta = {
   title: "Terms of Service - SkillBundle",
   description:
-    "The rules for using SkillBundle, what we promise about the catalog, and how subscriptions work.",
+    "The rules for using SkillBundle, and what we promise about the catalog.",
   path: "/terms",
 };
 
@@ -34,7 +28,7 @@ export default function TermsPage() {
   return (
     <LegalDocument
       title="Terms of Service"
-      summary="The rules for using SkillBundle, what we do and don't promise about the skill catalog, and how subscriptions work."
+      summary="The rules for using SkillBundle, and what we do and don't promise about the skill catalog."
     >
       <p>
         These terms are an agreement between you and {OPERATOR}, who operates
@@ -46,66 +40,29 @@ export default function TermsPage() {
         <p>
           SkillBundle indexes AI coding assistant skills published on skills.sh
           and in public GitHub repositories. It lets you search them, compare
-          them, group them into bundles, and see when a skill you depend on
-          changes. It is a directory and a monitoring tool. It does not host,
-          author, or distribute the skills themselves.
+          them, and see their audits and change history. It is free, and it
+          needs no account. It is a directory: it does not host, author, or
+          distribute the skills themselves.
         </p>
       </LegalSection>
 
-      <LegalSection id="accounts" heading="2. Your account">
-        <p>
-          You need an account to save bundles. You must give an accurate email
-          address, keep your credentials secure, and you are responsible for
-          what happens under your account. You must be at least 16 years old.
-          One person, one account. Do not share an account with others.
-        </p>
-      </LegalSection>
-
-      <LegalSection id="acceptable-use" heading="3. Acceptable use">
+      <LegalSection id="acceptable-use" heading="2. Acceptable use">
         <p>Do not use SkillBundle to:</p>
         <ul>
-          <li>
-            Submit skills you know to be malicious, deceptive, or misrepresented
-            as something they are not.
-          </li>
           <li>
             Scrape the catalog at scale, circumvent rate limits, or otherwise
             place an unreasonable load on the service. The catalog is also
             available from its original sources.
           </li>
-          <li>
-            Attempt to gain access to accounts, data, or systems that are not
-            yours.
-          </li>
+          <li>Attempt to gain access to data or systems that are not yours.</li>
           <li>Break the law, or infringe anyone&apos;s rights.</li>
         </ul>
-        <p>
-          We may remove content and suspend or close accounts that break these
-          rules. Where it is practical and lawful to do so, we will tell you
-          why.
-        </p>
-      </LegalSection>
-
-      <LegalSection id="your-content" heading="4. Your content">
-        <p>
-          Your bundles are yours. You keep all rights to them. You grant us only
-          the permission needed to operate the service: to store your bundles,
-          show them back to you, and display a bundle to anyone holding its link
-          if you have chosen to share it. That permission ends when you delete
-          the content or your account.
-        </p>
-        <p>
-          If you add a skill to the public catalog, you are stating that it
-          points to a real, public repository and that you are not
-          misrepresenting what it does. Catalog entries are visible to everyone
-          and stay in the catalog if you close your account, though the record
-          connecting them to you is removed.
-        </p>
+        <p>We may block access for traffic that breaks these rules.</p>
       </LegalSection>
 
       <LegalSection
         id="catalog-disclaimer"
-        heading="5. The catalog, and what we don't promise about it"
+        heading="3. The catalog, and what we don't promise about it"
       >
         <p>
           Please read this section even if you skip the rest. It describes the
@@ -128,15 +85,15 @@ export default function TermsPage() {
           and for the consequences of doing so.
         </p>
         <p>
-          <strong>Change monitoring is best effort.</strong> We check watched
-          skills on a schedule and report differences we detect. We do not
-          promise to detect every change, to detect one within any particular
-          time, or to remain available. Do not rely on SkillBundle as your only
-          control against a supply chain risk.
+          <strong>Change history is best effort.</strong> We check skills on a
+          schedule and report differences we detect. We do not promise to detect
+          every change, to detect one within any particular time, or to remain
+          available. Do not rely on SkillBundle as your only control against a
+          supply chain risk.
         </p>
       </LegalSection>
 
-      <LegalSection id="ip" heading="6. Intellectual property and takedowns">
+      <LegalSection id="ip" heading="4. Intellectual property and takedowns">
         <p>
           Skills belong to their authors and remain subject to their own
           licences. SkillBundle&apos;s own name, design, and code are ours or
@@ -155,54 +112,22 @@ export default function TermsPage() {
         </p>
       </LegalSection>
 
-      <LegalSection id="billing" heading="7. Subscriptions and billing">
-        <p>
-          SkillBundle is free to use within the limits shown on the{" "}
-          <Link href="/pricing">pricing page</Link>. Pro is $
-          {PLANS.pro.priceMonthly} per month or ${PLANS.pro.priceYearly} per
-          year.
-        </p>
-        <p>
-          Payments are processed by Polar, which acts as merchant of record.
-          Polar&apos;s own terms apply to the transaction, and your receipts and
-          invoices come from Polar. We never see or store your card details.
-        </p>
-        <p>
-          Subscriptions renew automatically until cancelled. You can cancel at
-          any time from your account settings; cancelling stops the next renewal
-          and you keep Pro access until the end of the period you have already
-          paid for. We do not give partial refunds for unused time, but if
-          something has gone wrong, email{" "}
-          <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> and we will
-          sort it out. Where the law gives you a refund right, that right
-          applies regardless of anything in this section.
-        </p>
-        <p>
-          We may change prices. Existing subscribers get at least 30 days&apos;
-          notice before a change takes effect on their subscription, and can
-          cancel before it does.
-        </p>
-      </LegalSection>
-
-      <LegalSection id="availability" heading="8. Availability and changes">
+      <LegalSection id="availability" heading="5. Availability and changes">
         <p>
           We may change, suspend, or discontinue any part of SkillBundle. It is
-          provided without an uptime commitment. We will give reasonable notice
-          before permanently discontinuing the service or a paid feature, and
-          will refund the unused portion of a paid subscription if we do.
+          provided without an uptime commitment.
         </p>
       </LegalSection>
 
-      <LegalSection id="termination" heading="9. Ending this agreement">
+      <LegalSection id="termination" heading="6. Ending this agreement">
         <p>
-          You can stop using SkillBundle and delete your account at any time
-          from your account settings. We may suspend or close an account that
-          breaks section 3, or that we are legally required to close. Sections
-          5, 10, and 11 survive the end of this agreement.
+          You can stop using SkillBundle at any time. The sections on the
+          catalog, the disclaimer, and liability survive the end of this
+          agreement.
         </p>
       </LegalSection>
 
-      <LegalSection id="warranty" heading="10. Disclaimer">
+      <LegalSection id="warranty" heading="7. Disclaimer">
         <p>
           SkillBundle is provided &quot;as is&quot; and &quot;as
           available&quot;, without warranties of any kind, whether express or
@@ -213,7 +138,7 @@ export default function TermsPage() {
         </p>
       </LegalSection>
 
-      <LegalSection id="liability" heading="11. Limitation of liability">
+      <LegalSection id="liability" heading="8. Limitation of liability">
         <p>
           To the fullest extent the law allows, we are not liable for indirect,
           incidental, special, consequential, or punitive damages, or for lost
@@ -231,7 +156,7 @@ export default function TermsPage() {
         </p>
       </LegalSection>
 
-      <LegalSection id="governing-law" heading="12. Governing law">
+      <LegalSection id="governing-law" heading="9. Governing law">
         <p>
           These terms are governed by the laws of {GOVERNING_LAW}, without
           regard to its conflict of law rules, and the courts there have
@@ -241,7 +166,7 @@ export default function TermsPage() {
         </p>
       </LegalSection>
 
-      <LegalSection id="changes" heading="13. Changes to these terms">
+      <LegalSection id="changes" heading="10. Changes to these terms">
         <p>
           We may update these terms. The date at the top of this page shows the
           last revision, and we will give notice in the app of any change that
@@ -250,7 +175,7 @@ export default function TermsPage() {
         </p>
       </LegalSection>
 
-      <LegalSection id="contact" heading="14. Contact">
+      <LegalSection id="contact" heading="11. Contact">
         <p>
           Email <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> with any
           question about these terms. See also our{" "}

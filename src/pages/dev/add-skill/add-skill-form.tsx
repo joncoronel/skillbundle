@@ -49,8 +49,7 @@ type AddResult = (
 ) & { note?: string };
 
 // Derived from the action's return type rather than hand-declared, so a new
-// preview field can't be spread into state with no type record of it. The
-// admin action's `ok` arm carries no `quota` — that's the public one.
+// preview field can't be spread into state with no type record of it.
 type GitHubPreviewOk = PreviewOkOf<typeof api.githubOnly.previewGitHubSkill>;
 type GitHubCandidate = Candidate<GitHubPreviewOk>;
 

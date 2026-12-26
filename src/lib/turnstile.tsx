@@ -3,15 +3,15 @@ import { Turnstile } from "@marsidev/react-turnstile";
 import { Button } from "@/components/ui/cubby-ui/button";
 
 /**
- * Cloudflare Turnstile for signed-out Match repo (it replaced Vercel's BotID
+ * Cloudflare Turnstile for Match repo (it replaced Vercel's BotID
  * when the app moved to Workers). Rendered with
  * `@marsidev/react-turnstile`, the React library Cloudflare's docs recommend.
  *
- * `getTurnstileToken()` is called right before each signed-out match
- * (src/server/signed-out-repo-match.ts). It mounts a fresh widget in
+ * `getTurnstileToken()` is called right before each match
+ * (src/server/repo-match.ts). It mounts a fresh widget in
  * `<TurnstileHost>` (in src/providers.tsx), waits for its token and removes
  * it again. A fresh widget per request because a token works once and
- * expires after 300 seconds. Nothing loads until the first signed-out match,
+ * expires after 300 seconds. Nothing loads until the first match,
  * so other pages never fetch Cloudflare's script.
  *
  * `appearance: "interaction-only"`: most visitors never see it. When

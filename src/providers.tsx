@@ -1,8 +1,5 @@
 import type { ReactNode } from "react";
-import { useRouter } from "@tanstack/react-router";
-import { ClerkProvider, useAuth } from "@clerk/react";
-import { ConvexProviderWithClerk } from "convex/react-clerk";
-import type { ConvexReactClient } from "convex/react";
+import { ConvexProvider, type ConvexReactClient } from "convex/react";
 // Our own adapter: the stock TanStack one mangles `//` in query values.
 import { NuqsAdapter } from "./shims/nuqs-adapter";
 import { ThemeProvider } from "next-themes";
@@ -11,7 +8,6 @@ import {
   AnchoredToastProvider,
 } from "@/components/ui/cubby-ui/toast/toast";
 import { TooltipProvider } from "@/components/ui/cubby-ui/tooltip";
-import { AuthStateSync } from "./lib/auth-gates";
 // Starts analytics (screen views) on every page; see the module.
 import "./lib/openpanel";
 import { TurnstileHost } from "./lib/turnstile";
@@ -20,8 +16,9 @@ import { TurnstileHost } from "./lib/turnstile";
 // setupRouterSsrQueryIntegration in src/router.tsx supplies that, so loaders
 // and components share one cache.
 //
-// Clerk runs only in the browser. No server code reads a session, which is
-// what lets every page be cached once for everyone.
+// Nobody signs in to the public site, so every page can be cached once for
+// everyone. The one sign-in is the admin's, and only /dev loads it
+// (src/components/dev-auth.tsx).
 export function Providers({
   convexClient,
   children,
@@ -29,40 +26,25 @@ export function Providers({
   convexClient: ConvexReactClient;
   children: ReactNode;
 }) {
-  const router = useRouter();
   return (
     <NuqsAdapter>
-      <ClerkProvider
-        publishableKey={import.meta.env.VITE_CLERK_PUBLISHABLE_KEY!}
-        afterSignOutUrl="/sign-in"
-        // @clerk/react doesn't read the sign-in/sign-up URLs from the
-        // environment; they have to be passed.
-        signInUrl={import.meta.env.VITE_CLERK_SIGN_IN_URL ?? "/sign-in"}
-        signUpUrl={import.meta.env.VITE_CLERK_SIGN_UP_URL ?? "/sign-up"}
-        // Clerk's own redirects (after sign-in, OAuth callbacks) go through
-        // the router instead of a full page load.
-        routerPush={(to) => router.navigate({ href: to })}
-        routerReplace={(to) => router.navigate({ href: to, replace: true })}
-      >
-        <AuthStateSync />
-        <ConvexProviderWithClerk client={convexClient} useAuth={useAuth}>
-          <ThemeProvider
-            attribute="class"
-            defaultTheme="system"
-            enableSystem
-            disableTransitionOnChange
-          >
-            <ToastProvider position="bottom-right">
-              <AnchoredToastProvider>
-                <TooltipProvider delay={250} closeDelay={250}>
-                  {children}
-                  <TurnstileHost />
-                </TooltipProvider>
-              </AnchoredToastProvider>
-            </ToastProvider>
-          </ThemeProvider>
-        </ConvexProviderWithClerk>
-      </ClerkProvider>
+      <ConvexProvider client={convexClient}>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+        >
+          <ToastProvider position="bottom-right">
+            <AnchoredToastProvider>
+              <TooltipProvider delay={250} closeDelay={250}>
+                {children}
+                <TurnstileHost />
+              </TooltipProvider>
+            </AnchoredToastProvider>
+          </ToastProvider>
+        </ThemeProvider>
+      </ConvexProvider>
     </NuqsAdapter>
   );
 }

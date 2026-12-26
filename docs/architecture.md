@@ -1,35 +1,36 @@
-# TanStack Start + Cloudflare Workers + Convex + Clerk Architecture Guide
+# TanStack Start + Cloudflare Workers + Convex Architecture Guide
 
-How the app is built: TanStack Start on Cloudflare Workers, Convex as the
-backend and database, Clerk for sign-in.
+How the app is built: TanStack Start on Cloudflare Workers, with Convex as the
+backend and database. The site is public and has no accounts; Clerk signs in the
+admin on `/dev` and nothing else.
 
 > This guide describes the app as it runs now. Until Dec 9 2026 SkillBundle
 > was a Next.js app on Vercel; why it moved, what was measured and how the
 > port went are in docs/tanstack-start-migration.md. History appears here
-> only where it explains a decision.
+> only where it explains a decision. Accounts, billing and bundles were removed
+> Dec 2026 (plans/011-remove-accounts.md).
 
 ## Stack
 
-| Layer        | Tech                                                        | Role                                                                |
-| ------------ | ----------------------------------------------------------- | ------------------------------------------------------------------- |
-| Frontend     | TanStack Start 1.170 + TanStack Router, React 19            | Server-rendered routes, loaders, server functions, hover preloading |
-| Build        | Vite 8.4 + `@cloudflare/vite-plugin`                        | Builds the Worker and the browser bundle; `pnpm dev` runs workerd   |
-| Hosting      | Cloudflare Workers (Paid) with Workers Cache                | One Worker serves every page; a tiered cache sits in front of it    |
-| Backend + DB | Convex                                                      | Real-time queries, mutations, actions, storage, crons               |
-| Auth         | Clerk (`@clerk/react`, browser only) + `convex/react-clerk` | Sign-in in the browser, bridged to Convex by JWT                    |
-| Billing      | Polar + `@convex-dev/polar`                                 | Subscription billing via Polar as Merchant of Record                |
-| Data layer   | TanStack Query + `@convex-dev/react-query`                  | One cache for route loaders and live Convex queries                 |
-| URL state    | nuqs (our own TanStack adapter)                             | Search box, filters, compare list and repo URL in the address bar   |
-| Bot check    | Cloudflare Turnstile (`@marsidev/react-turnstile`)          | Signed-out repo matching only                                       |
-| Analytics    | OpenPanel (`@openpanel/web`)                                | Screen views and a few events, through our own proxy                |
+| Layer        | Tech                                                       | Role                                                                |
+| ------------ | ---------------------------------------------------------- | ------------------------------------------------------------------- |
+| Frontend     | TanStack Start 1.170 + TanStack Router, React 19           | Server-rendered routes, loaders, server functions, hover preloading |
+| Build        | Vite 8.4 + `@cloudflare/vite-plugin`                       | Builds the Worker and the browser bundle; `pnpm dev` runs workerd   |
+| Hosting      | Cloudflare Workers (Paid) with Workers Cache               | One Worker serves every page; a tiered cache sits in front of it    |
+| Backend + DB | Convex                                                     | Real-time queries, mutations, actions, storage, crons               |
+| Admin auth   | Clerk (`@clerk/react`, `/dev` only) + `convex/react-clerk` | Admin sign-in in the browser, bridged to Convex by JWT              |
+| Data layer   | TanStack Query + `@convex-dev/react-query`                 | One cache for route loaders and live Convex queries                 |
+| URL state    | nuqs (our own TanStack adapter)                            | Search box, filters, compare list and repo URL in the address bar   |
+| Bot check    | Cloudflare Turnstile (`@marsidev/react-turnstile`)         | Repo matching only                                                  |
+| Analytics    | OpenPanel (`@openpanel/web`)                               | Screen views and a few events, through our own proxy                |
 
 ### Key dependencies
 
 ```text
 @tanstack/react-start   @tanstack/react-router   @tanstack/react-router-ssr-query
 @cloudflare/vite-plugin   cf
-convex   convex/react-clerk   @convex-dev/react-query   @convex-dev/polar
-@clerk/react   @clerk/backend
+convex   @convex-dev/react-query   @convex-dev/rate-limiter
+@clerk/react   convex/react-clerk     # /dev only (§3)
 @tanstack/react-query
 nuqs
 @marsidev/react-turnstile
@@ -54,9 +55,8 @@ before relying on memory. Both Start and Workers Cache move quickly.
    running the Worker. There is no partial prerendering: a page is cached
    whole or not at all. That works because nothing on a cached page differs
    between visitors.
-2. **The server never reads a session.** Clerk runs only in the browser.
-   Everything per-user (bundles, plan, the dashboard, admin data) loads in the
-   browser over the authenticated Convex websocket. This is what keeps rule 1
+2. **The server never reads a session.** The one signed-in area is `/dev`, and
+   its data loads in the browser over Convex. This is what keeps rule 1
    true, and it is the single most important constraint in the app: a server
    function or loader that reads a cookie or token makes its page per-visitor,
    and then it can't be cached.
@@ -111,20 +111,19 @@ Policies are the four functions in `src/server/cache-headers.ts`, plus OG
 images (`src/server/og-response.ts`). "Week", "day" and so on are how long the
 edge treats an entry as fresh; each also serves stale while it refreshes.
 
-| Route                                                                                                                                                 | Policy                    | Tag                        | Server data                                                                                                          |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `/$org/$repo/$skillId` (+ `history`, `stats`, `security`, `copies`), `/site/$source/$skillId/...`                                                     | week, or hour (see below) | `skillPageTag(source, id)` | `getSkillPage` (`src/server/skill-page.ts`): skill, audits, relations, stars, well-known index, pre-highlighted code |
-| `/$org`, `/$org/$repo`, `/site/$source`                                                                                                               | day                       | `skill-sync`               | `getOrgListing` / `getSourceListing` (`src/server/listings.ts`)                                                      |
-| `/` (home)                                                                                                                                            | day                       | `home-popular`             | `getHomePopular` (`src/server/catalog.ts`): the first 30 popular skills; search and more pages load in the browser   |
-| `/official`                                                                                                                                           | day                       | `skill-sync`               | `getCuratedOwners`                                                                                                   |
-| `/skills`, `/skills/$category`                                                                                                                        | day                       | none (Typesense-backed)    | `getCategoryCounts` / `getCategorySkills`                                                                            |
-| `/pricing`, `/privacy`, `/terms`, `/add`, `/compare`, `/dashboard`, `/bundle/local`, `/settings`, `/dev`, `/dev/add-skill`, sign-in and sign-up pages | week ("static")           | none                       | none; per-user data loads in the browser                                                                             |
-| `/bundle/$id`                                                                                                                                         | **never cached**          | none                       | `getBundlePage` (`src/server/bundle-page.ts`): public bundles only                                                   |
-| `/robots.txt`, `/sitemap.xml`, `/manifest.webmanifest`, icons                                                                                         | week ("static")           | none                       | `src/server/robots.ts`, `src/server/manifest.ts` and the icon files in `src/assets/`                                 |
-| `/sitemap-0.xml` ... `/sitemap-6.xml`                                                                                                                 | day                       | none                       | `src/lib/sitemap-files.ts`                                                                                           |
-| OG images (`.../opengraph-image`, `/bundle/$id/og/$v`)                                                                                                | year, day or week         | none                       | `src/lib/og/` (see "OG images")                                                                                      |
-| `/api/revalidate`                                                                                                                                     | POST, not cached          |                            | the purge endpoint (§1, "Purging")                                                                                   |
-| `/api/op/$`                                                                                                                                           | not cached                |                            | OpenPanel beacon proxy                                                                                               |
+| Route                                                                                             | Policy                    | Tag                        | Server data                                                                                                          |
+| ------------------------------------------------------------------------------------------------- | ------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `/$org/$repo/$skillId` (+ `history`, `stats`, `security`, `copies`), `/site/$source/$skillId/...` | week, or hour (see below) | `skillPageTag(source, id)` | `getSkillPage` (`src/server/skill-page.ts`): skill, audits, relations, stars, well-known index, pre-highlighted code |
+| `/$org`, `/$org/$repo`, `/site/$source`                                                           | day                       | `skill-sync`               | `getOrgListing` / `getSourceListing` (`src/server/listings.ts`)                                                      |
+| `/` (home)                                                                                        | day                       | `home-popular`             | `getHomePopular` (`src/server/catalog.ts`): the first 30 popular skills; search and more pages load in the browser   |
+| `/official`                                                                                       | day                       | `skill-sync`               | `getCuratedOwners`                                                                                                   |
+| `/skills`, `/skills/$category`                                                                    | day                       | none (Typesense-backed)    | `getCategoryCounts` / `getCategorySkills`                                                                            |
+| `/privacy`, `/terms`, `/compare`, `/dev`, `/dev/add-skill`                                        | week ("static")           | none                       | none; anything live loads in the browser                                                                             |
+| `/robots.txt`, `/sitemap.xml`, `/manifest.webmanifest`, icons                                     | week ("static")           | none                       | `src/server/robots.ts`, `src/server/manifest.ts` and the icon files in `src/assets/`                                 |
+| `/sitemap-0.xml` ... `/sitemap-6.xml`                                                             | day                       | none                       | `src/lib/sitemap-files.ts`                                                                                           |
+| OG images (`.../opengraph-image`)                                                                 | year, day or week         | none                       | `src/lib/og/` (see "OG images")                                                                                      |
+| `/api/revalidate`                                                                                 | POST, not cached          |                            | the purge endpoint (§1, "Purging")                                                                                   |
+| `/api/op/$`                                                                                       | not cached                |                            | OpenPanel beacon proxy                                                                                               |
 
 "Static" pages carry no tag because they only change on a deploy, and every
 deploy starts the cache empty (see "Deploys").
@@ -236,8 +235,7 @@ A cached page is shown to everyone until it is purged or expires. So:
   page cached for a week is wrong within the hour, and it mismatches the
   browser's render at hydration. Use `formatDate` on the server, or render the
   relative time in the browser after hydration. (`timeAgo` in `src/lib/utils.ts`
-  reads `Date.now()`.) The bundle page is the exception, because it is never
-  cached.
+  reads `Date.now()`.)
 - **Nothing per-visitor.** No cookie, header or token may change what the
   server renders (rule 2 above). The visitor IP is read only in the uncached
   POST server functions (repo match, the analytics proxy).
@@ -259,20 +257,6 @@ were turned back into React elements in the browser; packing that tree into
 the page and rendering it cost about 90 ms of CPU per Overview render, against
 ~9 ms for Shiki itself.
 
-### The bundle page is never cached
-
-`/bundle/$id` and its data call send `uncachedPageHeaders()` (`no-store`
-everywhere). A bundle's owner can make it private or delete it at any moment,
-and a cached copy would keep showing its contents to anyone with the link.
-
-The server reads it without a token, so it sees public bundles only and puts
-their name and description in `<head>` for link previews. When the server
-sees nothing (bundles start private), the page waits for Clerk and asks Convex
-again from the browser, so an owner still sees their private bundle. Its HTML
-title is "Bundle" until the browser knows the name (`useBundleTitle`). The
-cost is one Convex round trip per visit; hover preloading hides it on in-app
-navigation.
-
 ### Compare stays a query parameter
 
 `/compare?skills=...` is one static page whose columns load in the browser.
@@ -283,33 +267,23 @@ navigation.
 
 ### Server functions that aren't page data
 
-Two POST server functions run per request, never cached:
+One POST server function runs per request, never cached:
 
-- **Signed-out repo matching** (`src/server/signed-out-repo-match.ts`).
-  Signed-out visitors get a small per-IP allowance, and Convex can't see the
-  IP, so the run goes through the Worker. It checks a Turnstile token with
+- **Repo matching** (`src/server/repo-match.ts`). Visitors get a small daily
+  per-IP allowance, and Convex can't see the IP, so the run goes through the
+  Worker. It checks a Turnstile token with
   siteverify (`src/server/turnstile.ts`, action `repo_match`), reads the IP
   from `CF-Connecting-IP` only (on Workers, `x-forwarded-for` is whatever the
   visitor sends), HMACs it into an opaque visitor key (`src/lib/visitor-key.ts`)
   and calls `recommendations.analyzeRepoAnonymous` with `REPO_MATCH_SECRET`.
   The browser side is `getTurnstileToken()` in `src/lib/turnstile.tsx`: a
   fresh invisible widget per match, mounted by `<TurnstileHost>`, which shows
-  a small card only when Turnstile wants a click. Refusals are returned, not
-  thrown.
-- **Settings sessions** (`src/server/settings.ts`): the Security tab's list
-  and revoke. The components call `getSessions` / `revokeSession` from
-  `src/server/settings-actions.ts`, which attaches the browser's Clerk session
-  token; the server verifies it with `@clerk/backend`'s `verifyToken` (pinned
-  to this site's origin) before calling Clerk's API, and revoke checks the
-  session belongs to the caller.
-
-Components import both directly (`@/server/signed-out-repo-match`,
-`@/server/settings-actions`).
-
-The site has no `/api/skills-token`. The Vercel OIDC relay for the skills.sh
-sync has to run on Vercel, so it is its own one-function Vercel project,
-`skills-token-relay/`, deployed by hand with `pnpm deploy:relay` (its
-README.md).
+  a small card only when Turnstile wants a click. The demo repo skips the check
+  and the allowance. Refusals are returned, not thrown.
+  The site has no `/api/skills-token`. The Vercel OIDC relay for the skills.sh
+  sync has to run on Vercel, so it is its own one-function Vercel project,
+  `skills-token-relay/`, deployed by hand with `pnpm deploy:relay` (its
+  README.md).
 
 ### OG images
 
@@ -322,7 +296,7 @@ bundles the font files into the Worker (`?inline`, since a Worker has no disk)
 and decodes them on the first card an isolate renders.
 
 Routes under `src/routes/(og)/` serve each card at its page's path plus
-`/opengraph-image`, and the bundle card at `/bundle/$id/og/$v`.
+`/opengraph-image`.
 `src/server/og-response.ts` renders the whole PNG before answering (so a failed
 render can't be cached as a 200 with a broken body) and maps lifetimes onto
 Workers Cache: a year for the skill card (it reads nothing but the URL), a day
@@ -402,10 +376,8 @@ as one skeleton being replaced by a second, different one.
 - **Wrap the type scale, don't hardcode heights.** A bar inside
   `<div className="text-4xl md:text-5xl"><Skeleton className="h-[1em]" /></div>`
   tracks the real line box at every breakpoint.
-- **Don't reserve space for conditional UI.** The bundle action row renders
-  nothing for non-owners, the common case for a shared link, so drawing
-  buttons there would shift the page for exactly the visitor the route exists
-  for.
+- **Don't reserve space for conditional UI.** If a block usually renders
+  nothing, a skeleton for it shifts the page for most visitors.
 
 ### URL reads don't suspend
 
@@ -420,144 +392,42 @@ something that really suspends, like the `lazy()` markdown renderer in
 
 ---
 
-## 3. Authentication
+## 3. Admin sign-in (`/dev`)
 
-### How the pieces connect
+Nobody signs in to the public site. The only signed-in area is `/dev` (the sync
+monitor, the held-source review and `/dev/add-skill`).
 
 ```text
-Browser                                      Convex
-───────                                      ──────
-ClerkProvider (@clerk/react) loads, session found
-  │
-  ├──► AuthStateSync copies { signedIn | signedOut } into the router context
-  │    and re-runs guarded routes' beforeLoad
-  │
-  └──► ConvexProviderWithClerk asks Clerk for a JWT
-       passes it to the ConvexReactClient ───► Convex validates the JWT
-                                                against Clerk (auth.config.ts)
-                                         ◄──── queries run as the user
-
-The Worker is not in this path. It never sees a session.
-
-Separately (async):
-Clerk ──► POST /clerk-users-webhook ──► Convex HTTP action (Svix-validated)
-                                         upserts the user
+/dev layout route (src/routes/_main/dev/route.tsx)
+  server: an empty shell, the same for everyone
+  browser: lazy-loads src/components/dev-auth.tsx
+             ClerkProvider
+               └─ ConvexProviderWithClerk, on the app's own ConvexReactClient
+                    └─ signed out  → Clerk's <SignIn>, with sign-up turned off
+                       not an admin → the site's 404
+                       admin        → the page
 ```
 
-### Route guards: `beforeLoad` on the browser's state
-
-There is no middleware. Private routes are guarded in the router, in
-`src/lib/auth-gates.tsx`. This is TanStack's documented pattern (the
-"Authentication" how-to and the router context guide):
-
-- The sign-in state lives in the router context, `context.auth.status`:
-  `"unknown"`, `"signedIn"` or `"signedOut"`. On the server it is always
-  `"unknown"`, so no guard fires there and every page renders the same for
-  everyone.
-- `requireSignIn` (`/settings`, `/dev`, `/dev/add-skill`) sends a signed-out
-  visitor to `/sign-in?redirect_url=...`.
-- `redirectIfSignedIn` (sign-in, sign-up, reset) sends a signed-in visitor to
-  `redirect_url` (checked same-origin by `getSafeRedirectUrl`), else `/`. This
-  is how signing in on the page and the form's own redirect agree on where to
-  go.
-- `AuthStateSync`, mounted once inside `ClerkProvider`, calls
-  `router.update` (what `<RouterProvider context>` does; Start renders the
-  provider itself) and then `router.invalidate`, filtered to routes with
-  `staticData: { authGuard: true }`, whenever Clerk's state changes. Other
-  pages refetch nothing.
-- A guarded page renders through `SignedInOnly`, showing its shell until
-  Clerk confirms the visitor. `/dev` pages also go through `AdminOnly`, which
-  renders the site's 404 to a signed-in non-admin, so the route doesn't admit
-  it exists.
-
-**These are convenience, not the security boundary** (TanStack's docs say the
-same of `beforeLoad`). The boundary is Convex (`getCurrentUserOrThrow`,
-ownership checks, `assertAdmin`) and the server functions that verify a Clerk
-token. A guarded page reached signed out shows nothing private, because its
-shell holds no data.
-
-One rule applies anywhere routes are listed: **allow-list the private
-routes, never exclude-list**, because the catch-all `/$org` routes match
-almost any path. That means a guard goes on each private
-route explicitly; there is no central matcher to forget.
-
-### Convex auth config
-
-`convex/auth.config.ts` tells Convex how to validate Clerk JWTs:
-
-```ts
-export default {
-  providers: [
-    {
-      domain: process.env.CLERK_JWT_ISSUER_DOMAIN!,
-      applicationID: "convex",
-    },
-  ],
-} satisfies AuthConfig;
-```
-
-Set `CLERK_JWT_ISSUER_DOMAIN` on the Convex dashboard. Development:
-`https://verb-noun-00.clerk.accounts.dev`. Production:
-`https://clerk.<your-domain>.com`.
-
-### Clerk webhook and user helpers
-
-`convex/http.ts` syncs Clerk user events (`user.created`, `user.updated`,
-`user.deleted`) to the `users` table, validated with Svix signatures
-(`CLERK_WEBHOOK_SECRET` on Convex). See §13.
-
-`convex/users.ts`:
-
-```ts
-export async function getCurrentUser(ctx: QueryCtx) {
-  const identity = await ctx.auth.getUserIdentity();
-  if (identity === null) return null;
-  return await userByExternalId(ctx, identity.subject);
-}
-
-export async function getCurrentUserOrThrow(ctx: QueryCtx) {
-  const userRecord = await getCurrentUser(ctx);
-  if (!userRecord) throw new Error("Can't get current user");
-  return userRecord;
-}
-```
-
-`identity.subject` is Clerk's `userId`, matched against `users.externalId`.
-
-### Clerk configuration
-
-- Components import Clerk's hooks from `@clerk/react`. `src/providers.tsx`
-  passes `ClerkProvider` the publishable key and the sign-in and sign-up
-  URLs (`VITE_CLERK_*`), plus `routerPush` / `routerReplace` so Clerk's
-  redirects stay client-side.
-- Sign-in uses custom forms (`useSignIn` / `useSignUp`), not Clerk's prebuilt
-  components.
-- The Worker has `CLERK_SECRET_KEY`, used only by `src/server/settings.ts`.
+- **Clerk must stay out of every other page.** Import `@clerk/react` only in
+  `dev-auth.tsx`, and keep that import `lazy()`. `e2e/no-accounts.spec.ts` fails
+  if a public page requests anything from Clerk.
+- **The gate is display only.** The boundary is `assertAdmin`
+  (`convex/devStats.ts`), which every admin query and action calls. It reads the
+  email from the caller's token, requires `email_verified`, and checks it against
+  `ADMIN_EMAILS` on Convex. `tests/admin-gate.test.ts` covers it.
+- `convex/auth.config.ts` tells Convex how to validate Clerk's JWTs, from
+  `CLERK_JWT_ISSUER_DOMAIN` on each Convex deployment.
+- There is no `users` table and no Clerk webhook.
 
 ---
 
-## 4. Auth protection layers
+## 4. Removed addresses
 
-| Layer            | Where                                   | How                                                    | Protects                       |
-| ---------------- | --------------------------------------- | ------------------------------------------------------ | ------------------------------ |
-| Route redirects  | `beforeLoad` (`src/lib/auth-gates.tsx`) | `requireSignIn`, `redirectIfSignedIn`                  | Convenience only               |
-| Page rendering   | `SignedInOnly`, `AdminOnly`             | shell until Clerk/Convex confirm                       | What a signed-out visitor sees |
-| Data protection  | Convex functions                        | `getCurrentUserOrThrow(ctx)`, ownership, `assertAdmin` | The actual data                |
-| Server functions | `src/server/settings.ts`                | `verifyToken` on the Clerk session token               | Calls to Clerk's backend API   |
-
-```ts
-// convex: the final gate, always present
-export const listByUser = query({
-  handler: async (ctx) => {
-    const user = await getCurrentUser(ctx);
-    if (!user) return [];
-    return ctx.db
-      .query("bundles")
-      .withIndex("by_userId", (q) => q.eq("userId", user._id))
-      .collect();
-  },
-});
-```
+The account pages (`/pricing`, `/dashboard`, `/settings`, `/add`, `/sign-in`,
+`/sign-up`, `/bundle/...`) answer a 301 to `/` from `src/server.ts`, before the
+app runs. Without that, `/pricing` would match the `/$org` route and look for a
+GitHub org of that name. Their names stay in `RESERVED_ROOT_SEGMENTS`
+(`src/lib/sitemap-entries.ts`).
 
 ---
 
@@ -574,16 +444,13 @@ refetch, and it supplies the `QueryClientProvider`.
 src/routes/__root.tsx   (shellComponent: <html>, <head> with HeadContent, fonts, icons)
   └─ <Providers>        (src/providers.tsx)
        └─ NuqsAdapter               (src/shims/nuqs-adapter.tsx, §10)
-            └─ ClerkProvider        (@clerk/react)
-                 ├─ AuthStateSync   (§3)
-                 └─ ConvexProviderWithClerk
-                      └─ ThemeProvider   (next-themes, disableTransitionOnChange)
-                           └─ ToastProvider / AnchoredToastProvider / TooltipProvider
-                                ├─ {routes}
-                                └─ <TurnstileHost />   (§1, signed-out repo match)
+            └─ ConvexProvider
+                 └─ ThemeProvider   (next-themes, disableTransitionOnChange)
+                      └─ ToastProvider / AnchoredToastProvider / TooltipProvider
+                           ├─ {routes}
+                           └─ <TurnstileHost />   (§1, repo match)
 
-src/routes/_main.tsx  └─ src/pages/main-layout.tsx (header, <main>, footer, GlobalBundleBar)
-src/routes/_auth.tsx  └─ src/pages/auth/layout.tsx
+src/routes/_main.tsx  └─ src/pages/main-layout.tsx (header, <main>, footer, GlobalSelectionBar)
 ```
 
 Notes:
@@ -595,18 +462,14 @@ Notes:
 - **`ThemeProvider disableTransitionOnChange`**: next-themes briefly applies
   `* { transition: none !important }` while setting the theme class,
   including at hydration. Anything animating in the first frames after
-  hydration gets eaten by it, which is why `BundleBar` defers its entrance by
+  hydration gets eaten by it, which is why `SelectionBar` defers its entrance by
   two animation frames (§9).
-- **`GlobalBundleBar`** lives in the main layout, so the same instance (and
+- **`GlobalSelectionBar`** lives in the main layout, so the same instance (and
   its open or collapsed state) persists across navigations.
 - **Fonts:** the sans (Allo) is self-hosted (`src/fonts.css`, preloaded from
   the root `head()`), with an "Allo fallback" face that `fontaine` generates
   at build time (Arial with measured `size-adjust`), so text keeps its size
   while Allo loads. The mono (Google Sans Code) comes from Google Fonts.
-
-Use `useConvexAuth()` from `convex/react` for auth-dependent UI. `useAuth`
-from Clerk is passed to `ConvexProviderWithClerk` and read by the auth gates;
-elsewhere prefer the Convex hook (§7).
 
 ---
 
@@ -615,7 +478,7 @@ elsewhere prefer the Convex hook (§7).
 The main layout is `src/pages/main-layout.tsx`, rendered by
 `src/routes/_main.tsx`. It renders the skip link, the header, **one**
 `<main id="main-content" tabIndex={-1}>` around the page, the footer and the
-bundle bar.
+selection bar.
 
 - **Pages must not render a `<main>` of their own.** `e2e/landmarks.spec.ts`
   asserts exactly one visible `<main>` per route, before and after the
@@ -623,65 +486,20 @@ bundle bar.
 - `tabIndex={-1}` lets the skip link move focus, not just scroll.
   `scroll-mt-24` keeps the target clear of the sticky header. The link is a
   plain `<a href="#main-content">`, a same-document fragment jump.
-- The auth group gets its landmark from `AuthFrame` per page, not from its
-  layout.
 - Not-found pages render inside the main layout too: `_main.tsx`'s
   `notFoundComponent` for a missing skill or org, and the router's
   `defaultNotFoundComponent` for a URL no route matches. Both render
   `src/pages/not-found.tsx`.
 
-**Header auth UI is client-only** (`HeaderAuthClient`): Log in / Sign up after
-hydration for signed-out visitors, the user menu for signed-in ones. It has to
-be: the server never knows who is signed in.
-
 ---
 
-## 7. Client-side auth state
+## 7. The selection
 
-Use Convex's auth hooks, not Clerk's, for UI that depends on auth state, so
-the JWT has been fetched **and validated by Convex** before authenticated
-content renders.
-
-| Hook              | From           | Returns                          | Use when                                                        |
-| ----------------- | -------------- | -------------------------------- | --------------------------------------------------------------- |
-| `useConvexAuth()` | `convex/react` | `{ isAuthenticated, isLoading }` | Auth state in components                                        |
-| `useAuth()`       | `@clerk/react` | `{ isLoaded, isSignedIn, ... }`  | `ConvexProviderWithClerk`, and the route guards in `auth-gates` |
-
-Skip queries for signed-out users (`"skip"` means no subscription and no
-round trip), and check `isLoading` to avoid flashing the wrong state while
-auth settles:
-
-```tsx
-// src/hooks/use-user-plan.ts
-export function useUserPlan() {
-  const { isAuthenticated, isLoading: authLoading } = useConvexAuth();
-  const {
-    data: result,
-    isPending,
-    isError,
-  } = useQuery({
-    ...convexQuery(api.plans.currentPlan, isAuthenticated ? {} : "skip"),
-    enabled: isAuthenticated,
-  });
-  return {
-    plan: (result?.plan ?? "free") as Plan,
-    limits: result?.limits ?? null,
-    gatingEnabled: result?.gatingEnabled ?? false,
-    isLoading: authLoading || (isAuthenticated && isPending),
-    isAuthLoading: authLoading,
-    isPlanError: isAuthenticated && isError,
-  };
-}
-```
-
-Two rules the extra fields encode (from the repo-match paywall,
-`src/components/repo-url-input.tsx`):
-
-- **Gate fetches on auth readiness, not plan resolution.** A caller that only
-  needs the JWT attached watches `isAuthLoading`, so its request runs in
-  parallel with the plan query. The server is the authoritative gate.
-- **A failed plan query means "unknown", never "free".** Otherwise a
-  websocket blip shows a paying user the paywall.
+Ticking a skill's checkbox adds it to a selection kept in this browser
+(`src/lib/selection.ts`, localStorage key `skillbundle:selection`). The floating
+`SelectionBar` copies one install command for all of them, or opens two or three
+in `/compare`. Before copying it asks Convex whether a source is blocked and what
+base a well-known source installs from. Nothing is stored on a server.
 
 ---
 
@@ -735,55 +553,20 @@ export const Route = createFileRoute("/_main/$org/")({
 
 Server code (server functions, and shared loaders in `lib/` such as
 `src/lib/skill-cache.ts` and `src/lib/source-skills.ts`) reads Convex through
-`src/lib/convex-server.ts`: `fetchQuery`, `fetchAction` and `preloadQuery` over
-one `ConvexHttpClient`, which **ignores any `{ token }` option**. Every server
-read is what a signed-out visitor may see. That is deliberate (§1, rule 2),
+`src/lib/convex-server.ts`: `fetchQuery` and `fetchAction` over one
+`ConvexHttpClient`, which **ignores any `{ token }` option**. Every server read is
+public. That is deliberate (§1, rule 2),
 not a missing feature. There is no per-function cache either: the whole page
 is the unit of caching.
 
 ### Client queries over the Convex websocket
 
-Per-user and live data. `undefined` covers both "auth in flight" and
-"loading":
-
-```tsx
-const bundles = useQuery(api.bundles.listByUser); // convex/react
-if (bundles === undefined) return <DashboardSkeleton />;
-```
-
-Two flavours coexist:
-
-- **`useQuery` from `convex/react`** where mutations with optimistic updates
-  target the same query (dashboard).
-- **`useQuery(convexQuery(...))` through TanStack Query** where React Query
-  semantics help: `placeholderData: keepPreviousData` for search-as-you-type,
-  `staleTime` / `gcTime` for compare columns, pickers and history diffs. This
-  is the same `QueryClient` the route loaders use.
-
-### Preloaded bundle data
-
-The bundle page's server function returns `Preloaded` values
-(`preloadQuery` from `src/lib/convex-server.ts`), and `BundleView` turns them
-into live subscriptions with `usePreloadedQuery`. When the server saw nothing, the route packs
-the browser's own results into the same shape (`preloaded()` in
-`src/routes/_main/bundle/$id.tsx`) so one component renders both.
-
-### Mutations with optimistic updates
-
-```tsx
-const deleteBundle = useMutation(api.bundles.deleteBundle).withOptimisticUpdate(
-  (localStore, { bundleId }) => {
-    const current = localStore.getQuery(api.bundles.listByUser, {});
-    if (current !== undefined) {
-      localStore.setQuery(
-        api.bundles.listByUser,
-        {},
-        current.filter((b) => b._id !== bundleId),
-      );
-    }
-  },
-);
-```
+Live data: install counts, search pickers, compare columns, and the admin pages.
+Use `useQuery(convexQuery(...))` through TanStack Query where its options help
+(`placeholderData: keepPreviousData` for search-as-you-type, `staleTime` /
+`gcTime` for compare columns, pickers and history diffs). It is the same
+`QueryClient` the route loaders use. Plain `useQuery` from `convex/react` is fine
+elsewhere.
 
 ### Search
 
@@ -801,36 +584,17 @@ causing bugs:
 1. **Reads of client-only state report the server's value during the
    hydration render.** `src/hooks/use-hydrated.ts` (`useSyncExternalStore`: false
    on the server and during hydration, true after) gates
-   `useIsSkillSelected` / `useIsSelectionAtCap` in `src/lib/bundle-selection.ts`.
+   `useIsSkillSelected` / `useIsSelectionAtCap` in `src/lib/selection.ts`.
    The jotai selection atom uses `atomWithStorage(..., { getOnInit: false })`
    for the same reason. Without this, rows hydrate as "checked" against
    unchecked server HTML and React re-renders the tree.
 2. **State arriving after hydration should animate, not pop.** Row
-   highlights use CSS transitions. `BundleBar` mounts with `starting:`
+   highlights use CSS transitions. `SelectionBar` mounts with `starting:`
    (`@starting-style`) classes plus a two-frame delay, because next-themes
    eats transitions in the first frames after hydration (§5).
 3. **Expected pop-in is accepted, not hidden.** Selections appearing a beat
    after the cached page paints is the honest cost of cached pages plus
    localStorage.
-
-### Bundles saved in the browser
-
-Signed out, "Save bundle" writes to localStorage (`src/lib/local-bundles.ts`,
-rules in `src/lib/local-bundles-core.ts`). Nothing is written to Convex; the only
-server calls are three read-only queries that take the stored entries as
-arguments, each capped. The browser gets the free plan's limits, so moving
-into an account never refuses what the browser allowed.
-
-On the first signed-in load, `LocalBundleImporter` (in the main layout) sends
-them to `bundles.importLocalBundles` inside a Web Lock, then removes what
-moved. Anything over a limit stays in the browser and the dashboard lists it
-under "Still in this browser". Sharing needs an account, because a share link
-needs the bundle on a server.
-
-The bundles atom uses `getOnInit: true`, and every reader goes through
-`useLocalBundles()`, which returns undefined until hydrated: the hydration
-render matches the server, and a client navigation reads the stored list on
-its first render.
 
 ---
 
@@ -869,34 +633,9 @@ regardless.
 
 ---
 
-## 11. Billing and subscriptions
+## 11. Billing
 
-The `@convex-dev/polar` component is registered in `convex/convex.config.ts`
-and stores subscription data from Polar's webhooks. Polar is the Merchant of
-Record.
-
-```text
-User clicks "Upgrade to Pro"
-       ├──► api.polar.generateCheckoutLink creates the Polar checkout URL
-       │    user pays on Polar
-       │              ├──► Polar webhook → /polar/events (Convex)
-       │              │    @convex-dev/polar stores the subscription
-       ◄──────────────
-getUserPlan() returns "pro"
-```
-
-- `convex/lib/plans.ts`: `getUserPlan(ctx)` (Polar `productKey` to plan; only
-  `active`, `trialing` and `past_due` count), `getPlanLimits(plan)`, and the
-  `FEATURE_GATING_ENABLED` switch.
-- `convex/plans.ts`: the `currentPlan` query; `src/hooks/use-user-plan.ts` in the
-  browser.
-- `convex/polar.ts`: the two public billing actions, written by hand, with
-  arguments allowlisted in `convex/lib/checkout.ts` and both rate-limited
-  (`convex/rateLimits.ts`). Nothing is exported from `polar.api()`, whose
-  checkout let the caller choose a free trial.
-- Enforcement is in Convex; the UI only hides or disables what would fail.
-
-None of this touches the Worker.
+Removed Dec 2026. The site is free.
 
 ---
 
@@ -909,56 +648,22 @@ None of this touches the Worker.
    MISS: Worker runs the route's loaders (server functions in-process,
    Convex over HTTP), streams HTML, Workers Cache stores it per headers().
 2. JS loads, React hydrates. React Query already holds the loader data.
-3. Clerk loads in the browser; AuthStateSync sets the router's auth state.
-   ConvexProviderWithClerk fetches a JWT and the websocket authenticates.
-4. Live parts resolve: install counts, per-user data, selections from
-   localStorage. Subscriptions stay open.
-5. Later navigations: hovering a link preloads the route's code and data
+3. Live parts resolve: install counts, and the selection from localStorage.
+   Subscriptions stay open.
+4. Later navigations: hovering a link preloads the route's code and data
    (the GET server function, usually a Workers Cache hit); a click renders
    at once or shows the pendingComponent.
 ```
 
-### Guarded route (/settings, /dev)
+### `/dev`
 
-```text
-1. Cached shell (same for everyone) is served, auth state "unknown".
-2. Clerk loads: signed out -> beforeLoad redirects to /sign-in?redirect_url=...
-   signed in  -> SignedInOnly swaps the shell for the page;
-                 /dev also waits for AdminOnly (404 for non-admins).
-```
-
-### Bundle page
-
-```text
-1. Never cached: the Worker always runs getBundlePage (no token).
-2. Public bundle: rendered with its name in the HTML; live subscription after
-   hydration. Otherwise: the shell, then the browser asks Convex again once
-   Clerk settles, and shows the bundle to its owner or "not found".
-```
+See §3.
 
 ---
 
 ## 13. User sync
 
-Clerk user data reaches Convex through webhooks, not the browser:
-
-```text
-Clerk (sign-up / profile update / account deletion)
-  ├──► POST <CONVEX_SITE_URL>/clerk-users-webhook  (svix-id/timestamp/signature)
-  └──► convex/http.ts
-       ├─ Svix validates the signature
-       ├─ user.created / user.updated → upsertFromClerk
-       └─ user.deleted → deleteFromClerk
-```
-
-The webhook can land after a new account's first write, so the two write
-paths that can be first (`createBundle`, `importLocalBundles`) call
-`getOrCreateCurrentUser`, which inserts the row from the token's claims; the
-webhook then patches it.
-
-`ctx.auth.getUserIdentity().subject` is Clerk's `userId` is
-`users.externalId`. The `users` table keeps a copy of name, email and image so
-queries need no Clerk API calls. For profile changes, use Clerk's `useUser()`.
+Removed Dec 2026 with accounts.
 
 ---
 
@@ -978,10 +683,8 @@ Three layers, the route ones in `src/lib/route-errors.tsx`:
   boundary, inside its parent layout, which is what keeps the header. A
   boundary on the `_main` layout would never see the error (the page's
   default catches it first), and if it did, it would replace the layout too.
-- `DefaultRouteError` renders one of two bodies: `src/pages/main-error.tsx`
-  normally (the main layout supplies `<main>`), `src/pages/auth/error.tsx`
-  (which supplies its own `<main>`) when the failing route is under `/_auth`.
-  Both use `src/components/route-error-body.tsx`.
+- `DefaultRouteError` renders `src/pages/main-error.tsx`, over
+  `src/components/route-error-body.tsx`. The main layout supplies `<main>`.
 - **"Try again" is `router.invalidate()`, not the boundary's `reset()`.**
   TanStack's docs: `reset()` only clears the boundary and does not re-run the
   loader that failed. The error pages
@@ -994,8 +697,7 @@ Three layers, the route ones in `src/lib/route-errors.tsx`:
   characters, which `getOrgListing`'s validator rejects: the hard load is a
   500 with `no-store` showing the error page inside the header and footer,
   with one `<main>`; a client navigation shows the same; "Try again" re-runs
-  the call; navigating away recovers. Not triggered: the `/_auth` branch and
-  the root page (no realistic way to make them fail on demand).
+  the call; navigating away recovers. Not triggered: the root page (no realistic way to make it fail on demand).
 
 - **`DataErrorBoundary`** (`src/components/data-error-boundary.tsx`) is a
   plain class boundary. "Try again" uses the route pages' `useRetry`
@@ -1022,7 +724,7 @@ pnpm e2e:ui       # the same, in Playwright's UI
 `playwright.config.ts` is the only config. Its web server is
 `pnpm build:staging && pnpm preview --host 127.0.0.1 --port 3100
 --strictPort`: the staging build (dev Convex, Clerk's dev instance), never
-production, because the signed-in tests write data. `--host 127.0.0.1`
+production. `--host 127.0.0.1`
 because on Windows `vite preview` otherwise listens on `::1` only. Set
 `E2E_BASE_URL` to run against a server that is already up instead.
 
@@ -1030,8 +732,8 @@ CI (`.github/workflows/test.yml`) runs the suite on Node 24 after lint,
 typecheck and unit tests. It is the only job that builds the app, so it is
 also what catches a broken build. The job sets the staging build's `VITE_`
 values in its environment from repository secrets (`E2E_CONVEX_URL`,
-`E2E_CLERK_PUBLISHABLE_KEY`, the `E2E_TYPESENSE_*` values) plus public test
-values (Turnstile's always-pass site key, placeholder Polar ids), and gives
+`E2E_CLERK_PUBLISHABLE_KEY`, the `E2E_TYPESENSE_*` values) plus one public test
+value (Turnstile's always-pass site key), and gives
 `CLERK_SECRET_KEY` to the run step only. Without `E2E_CONVEX_URL` and
 `E2E_CLERK_SECRET_KEY` it skips with a notice; without Typesense the
 category specs skip and the run summary warns.
@@ -1043,13 +745,12 @@ category specs skip and the run summary warns.
 - `e2e/landmarks.spec.ts`: exactly one visible `<main>` per route (§6).
 - `e2e/skill-history.spec.ts`: the History diff panel, each assertion a
   regression that shipped once.
-- `e2e/skill-copies.spec.ts`, `e2e/local-bundles.spec.ts`,
-  `e2e/share-metadata.spec.ts`, `e2e/floating-bar-clearance.spec.ts`: the
-  Copies tab, bundles saved in the browser, link-preview tags, and the bundle
-  bar not covering page content.
-- `e2e/authenticated/`: signed-in functional coverage (dashboard and settings
-  reachable and resolving their data, no bounce to sign-in, `/dev` showing
-  the 404 to non-admins).
+- `e2e/skill-copies.spec.ts`, `e2e/share-metadata.spec.ts`,
+  `e2e/floating-bar-clearance.spec.ts`: the Copies tab, link-preview tags, and
+  the selection bar not covering page content.
+- `e2e/no-accounts.spec.ts`: no public page loads Clerk, `/dev` offers no
+  sign-up, and the removed addresses redirect (§4).
+- `e2e/authenticated/`: `/dev` shows the 404 to a signed-in non-admin.
 
 ### `instant()`
 
@@ -1060,9 +761,6 @@ boundary). So anything asserted inside appeared without route data: on a
 click, that is the route's `pendingComponent`; on a full load, the
 server-rendered HTML. It keeps the contract of `@next/playwright`'s
 `instant()`, which the suite used on Next.
-
-The public bundle page renders the bundle's name in the first HTML, so its
-test asserts the heading is already there rather than a skeleton.
 
 ### Signed-in tests
 
@@ -1075,8 +773,7 @@ is found or created through `@clerk/backend`. `playwright.config.ts` parses
 Playwright process gets nothing otherwise. Values already in the environment
 win, so CI is unaffected.
 
-Optional variables for data dev may lack: `E2E_BUNDLE_ID`,
-`E2E_HISTORY_PATH`, `E2E_ADMIN=1`. Without them the matching tests skip.
+Optional variables for data dev may lack: `E2E_HISTORY_PATH`, `E2E_ADMIN=1`. Without them the matching tests skip.
 On Windows set `E2E_HISTORY_PATH` from PowerShell: Git Bash rewrites a value
 starting with `/` into a file path.
 
@@ -1101,8 +798,8 @@ Two path aliases: `@/` is `src/`, `@convex/` is `convex/` (AGENTS.md
 - **`src/routes/`** holds TanStack Router's file routes: loaders, `head()`,
   `headers()`, `pendingComponent`.
 - **`src/pages/`** holds page bodies the routes render (they were the Next
-  app's `app/` pages): the layouts (`main-layout.tsx`, `auth/layout.tsx`),
-  the error bodies (`main-error.tsx`, `auth/error.tsx`), `not-found.tsx`,
+  app's `app/` pages): the layout (`main-layout.tsx`), the error body
+  (`main-error.tsx`), `not-found.tsx`,
   and one folder per page. A page's static head data is its `metadata`
   export, converted by `pageHead` (§8). A page's share card, when it
   has its own, is an `opengraph-image.tsx` beside it, served by a route in
@@ -1121,8 +818,8 @@ What replaced the Next APIs the shared code was written against:
 | Navigation and params  | TanStack Router's hooks directly (`useNavigate`, `useLocation`, ...), and `throw notFound()` in loaders        |
 | Data error boundary    | `src/components/data-error-boundary.tsx`, retry via `router.invalidate()` (§14)                                |
 | Share images           | `src/lib/og/image-response.ts`: `ImageResponse` on Satori + resvg wasm (§1, "OG images")                       |
-| Convex from the server | `src/lib/convex-server.ts`: unauthenticated `fetchQuery` / `fetchAction` / `preloadQuery` (§8)                 |
-| Server actions         | server functions the components import directly: `src/server/signed-out-repo-match.ts`, `settings-actions.ts`  |
+| Convex from the server | `src/lib/convex-server.ts`: unauthenticated `fetchQuery` / `fetchAction` (§8)                                  |
+| Server actions         | a server function the component imports directly: `src/server/repo-match.ts`                                   |
 | "Is this a deploy?"    | `IS_PRODUCTION_DEPLOYMENT` in `src/lib/deployment-env.ts`, which is `import.meta.env.PROD`: any build, not dev |
 | Analytics events       | `track()` in `src/lib/analytics.ts`, through the OpenPanel instance in `src/lib/openpanel.ts`                  |
 | Server-only files      | `import "@tanstack/react-start/server-only"`: a production build fails if browser code imports one (§17)       |
@@ -1198,12 +895,11 @@ full notes are at the top of `vite.config.mts`.
   (8.0.11, rolldown 1.0.0-rc.18) that check crashed the build instead of
   reporting (TODO.md, "Server-only protection").
 - **Worker secrets** (`cf workers secrets update <NAME> --worker <worker>`), set on
-  each Worker: `REVALIDATE_SECRET`, `REPO_MATCH_SECRET`, `CLERK_SECRET_KEY`,
+  each Worker: `REVALIDATE_SECRET`, `REPO_MATCH_SECRET`,
   `TURNSTILE_SECRET_KEY`, `GITHUB_TOKEN`. No `VITE_` prefix.
 - **`WORKER_URL` and `REVALIDATE_SECRET`** in the mode files are for the
   deploy and purge scripts only; Vite ignores names without the prefix.
-- **The e2e suite builds staging,** never production: the signed-in tests
-  write data.
+- **The e2e suite builds staging,** never production.
 - **Size:** the Worker is about 5.8 MB gzipped (resvg is about 1 MB),
   under the 10 MB Workers Paid limit.
 - **Deploying from GitHub** (Workers Builds) is on for the production
@@ -1236,34 +932,30 @@ full notes are at the top of `vite.config.mts`.
 ```text
 src/
   router.tsx                # clients per router, defaults (preload, pending 0), plain search, 404
-  server.ts                 # Worker entry: X-Worker-Version, uncached 404 for missing /assets/,
+  server.ts                 # Worker entry: redirects (§4), X-Worker-Version, uncached 404 for missing /assets/,
                             #   no-store on 5xx and on anything without an edge cache header
-  providers.tsx             # Nuqs → Clerk (+AuthStateSync) → Convex → Theme → Toast/Tooltip, TurnstileHost
+  providers.tsx             # Nuqs → Convex → Theme → Toast/Tooltip, TurnstileHost
   fonts.css                 # Allo @font-face (fontaine adds "Allo fallback")
   routes/
     __root.tsx              # document, head (fonts, icons, site OG card)
     _main.tsx               # src/pages/main-layout.tsx + not-found
-    _auth.tsx               # src/pages/auth/layout.tsx
     _main/
       index.tsx official.tsx skills/       # catalog pages, day cache
       $org/ site/$source/                   # listings (day, skill-sync) and skill pages (week, per-skill tag)
-      bundle/$id.tsx                         # never cached; browser re-query for private bundles
-      settings.tsx dev/                      # beforeLoad guards, SignedInOnly / AdminOnly
-      compare.tsx dashboard.tsx add.tsx ...  # bodies in src/pages/, static week cache
-    _auth/                  # sign-in, reset, sign-up, SSO callbacks
+      dev/                                   # admin pages; route.tsx loads Clerk (§3)
+      compare.tsx privacy.tsx terms.tsx      # bodies in src/pages/, static week cache
     (og)/                   # OG image server routes
     (meta)/                 # robots, sitemaps, manifest, icons
     api/revalidate.ts       # Workers Cache purge by tag (Convex calls it)
     api/op/$.ts             # OpenPanel beacon proxy
   server/
     cache-headers.ts        # the four cache policies; read before changing any lifetime
-    skill-page.ts listings.ts catalog.ts bundle-page.ts   # GET server functions (page data)
-    signed-out-repo-match.ts turnstile.ts settings.ts     # POST server functions
-    settings-actions.ts     # what the settings components call; attaches the Clerk session token
+    skill-page.ts listings.ts catalog.ts   # GET server functions (page data)
+    repo-match.ts turnstile.ts               # POST server function and its bot check
     og-response.ts highlight-html.ts openpanel-proxy.ts sitemap-file.ts sitemap-index.ts
     static-file.ts robots-txt.ts robots.ts manifest.ts
   lib/
-    auth-gates.tsx          # AuthState, requireSignIn, redirectIfSignedIn, AuthStateSync, SignedInOnly, AdminOnly
+    selection.ts            # the skill selection (§7)
     route-errors.tsx        # DefaultRouteError (router default), RootRouteError (§14)
     skill-routes.tsx        # everything both skill URL shapes share, incl. SkillLayoutPending
     skill-page-query.ts listing-queries.ts catalog-queries.ts   # queryOptions per server function

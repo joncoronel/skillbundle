@@ -22,7 +22,6 @@
  * admin approves it on /dev, or by itself after HOLD_MS if skills.sh still lists it,
  * by which time a campaign has usually been reported and removed upstream.
  */
-import { ConvexError } from "convex/values";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 
 export const HOLD_MIN_INSTALLS = 500;
@@ -32,18 +31,6 @@ export const HOLD_MS = HOLD_DAYS * DAY_MS;
 
 export type SourceVerdict = "allowed" | "held" | "rejected";
 
-/** What the public add flows say when a source is not allowed in. */
-export function assertSourceAllowed(verdict: SourceVerdict): void {
-  if (verdict === "rejected") {
-    throw new ConvexError("This source was reviewed and won't be listed.");
-  }
-  if (verdict === "held") {
-    throw new ConvexError(
-      `This source is new and already has a lot of installs, so we're reviewing it before listing it. That takes up to ${HOLD_DAYS} days.`,
-    );
-  }
-}
-
 /** One row per source, keyed lowercase: GitHub names ignore case, so a decision
  *  about owner/repo has to cover owner/Repo too. */
 export function findHold(ctx: QueryCtx, source: string) {
@@ -51,16 +38,6 @@ export function findHold(ctx: QueryCtx, source: string) {
     .query("heldSources")
     .withIndex("by_source", (q) => q.eq("source", source.toLowerCase()))
     .unique();
-}
-
-/** The decision on record, without making a new one. */
-export async function sourceVerdict(
-  ctx: QueryCtx,
-  source: string,
-): Promise<SourceVerdict> {
-  const record = await findHold(ctx, source);
-  if (!record || record.status === "approved") return "allowed";
-  return record.status;
 }
 
 /**
@@ -86,12 +63,18 @@ export async function holdNewSource(
 
   if (skill.installs < HOLD_MIN_INSTALLS) return "allowed";
 
-  // Rows from public adds don't count: anyone could add one small skill first
-  // and carry the rest of the repo past the hold.
+  // Rows from the old public add page don't count: anyone could add one small
+  // skill first and carry the rest of the repo past the hold. (`addedBy` is the
+  // same mark before convex/addedByRepair.ts has run.)
   const known = await ctx.db
     .query("skills")
     .withIndex("by_source_skillId", (q) => q.eq("source", source))
-    .filter((q) => q.eq(q.field("addedBy"), undefined))
+    .filter((q) =>
+      q.and(
+        q.eq(q.field("publicAdd"), undefined),
+        q.eq(q.field("addedBy"), undefined),
+      ),
+    )
     .first();
   if (known) return "allowed";
 

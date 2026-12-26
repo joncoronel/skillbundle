@@ -22,7 +22,7 @@ export const OG_CONTENT_TYPE = "image/png";
 export const SITE_OG_IMAGE = {
   url: "/opengraph-image",
   ...OG_SIZE,
-  alt: "SkillBundle: find the right AI coding skills and stay on top of them",
+  alt: "SkillBundle: find the right AI coding skills and check them before you install",
 };
 
 export const og = {

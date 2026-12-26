@@ -1,12 +1,10 @@
 import { RouteErrorBody } from "@/components/route-error-body";
 
 /**
- * Error page body for every user-facing page: home, compare, official,
- * pricing, add, dashboard, settings, the catalog routes, and bundle.
- * src/lib/route-errors.tsx uses it for any route outside `/_auth`.
+ * Error page body for every page (src/lib/route-errors.tsx).
  *
  * It renders *inside* the main layout (src/pages/main-layout.tsx), so
- * AppHeader and the bundle bar survive and the user can navigate away instead
+ * AppHeader and the selection bar survive and the user can navigate away instead
  * of hitting a dead page. src/lib/route-errors.tsx explains how.
  *
  * `retry` re-runs the route's loader rather than only clearing the boundary:

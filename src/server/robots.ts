@@ -23,20 +23,11 @@ const DISALLOW = [
   // matter, the fix is to name the two handlers here rather than to
   // weaken the sitemap filter.
   "/api/",
-  // Private and per-user routes (the guarded ones are in
-  // src/lib/auth-gates.tsx). Nothing on them is worth indexing. Anchored
-  // per the note on robots() below; the `/x/` half covers /dev/add-skill and
-  // /sign-in/sso-callback.
-  "/dashboard$",
-  "/dashboard/",
-  "/settings$",
-  "/settings/",
+  // The admin pages. Anchored per the note on robots() below; the `/x/` half
+  // covers /dev/add-skill. The old account pages are not listed: they redirect
+  // home (src/server.ts), and a crawler has to fetch one to see that.
   "/dev$",
   "/dev/",
-  "/sign-in$",
-  "/sign-in/",
-  "/sign-up$",
-  "/sign-up/",
   // Next's own RSC payloads, from when the site ran on Next; kept because
   // Google keeps old URLs in its queue for a while.
   // `<Link>` prefetches fetched the target route as `?_rsc=<hash>`, and

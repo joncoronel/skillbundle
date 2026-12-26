@@ -135,8 +135,7 @@ export function HistoryRow({
   // Links the trigger to the panel it discloses. `aria-controls` is optional in
   // the APG disclosure pattern, but this row bypasses `CollapsibleTrigger` (it
   // needs a Button with its own busy state), which is what would otherwise wire
-  // it — and the install disclosure in bundle-view.tsx already does this, so
-  // the two would disagree within one change.
+  // it.
   const panelId = useId();
   const [open, setOpen] = useState(false);
   const [opening, setOpening] = useState(false);

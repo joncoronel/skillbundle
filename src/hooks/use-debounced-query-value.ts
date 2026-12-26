@@ -23,7 +23,7 @@ export const SEARCH_RESULT_CACHE = {
 
 /**
  * The one debounce + cache-bypass state machine behind every search input
- * (home catalog, the compare/bundle pickers). Returns the
+ * (home catalog, the compare picker). Returns the
  * "effective" query the caller should actually fetch with:
  *
  * - **Debounce:** the returned value trails the raw input by

@@ -1,34 +1,18 @@
 import type { ReactNode } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
 import { AddSkillForm } from "@/pages/dev/add-skill/add-skill-form";
-import { AdminOnly, requireSignIn, SignedInOnly } from "@/lib/auth-gates";
-import { staticPageCacheHeaders } from "@/server/cache-headers";
 
-/** Admin add-skill. Convex's admin check behind the form is the boundary;
- *  `AdminOnly` shows others the site's 404. */
+/** Admin add-skill. Convex's admin check behind the form is the boundary; the
+ *  /dev layout (route.tsx) handles sign-in. */
 export const Route = createFileRoute("/_main/dev/add-skill")({
-  staticData: { authGuard: true },
-  beforeLoad: requireSignIn,
-  headers: () => staticPageCacheHeaders(),
-  head: () => ({ meta: [{ name: "robots", content: "noindex, nofollow" }] }),
   component: AddSkillPage,
 });
 
 function AddSkillPage() {
-  const shell = (
-    <AddSkillFrame>
-      <Skeleton className="h-40 rounded-xl" />
-    </AddSkillFrame>
-  );
   return (
-    <SignedInOnly fallback={shell}>
-      <AdminOnly fallback={shell}>
-        <AddSkillFrame>
-          <AddSkillForm />
-        </AddSkillFrame>
-      </AdminOnly>
-    </SignedInOnly>
+    <AddSkillFrame>
+      <AddSkillForm />
+    </AddSkillFrame>
   );
 }
 

@@ -55,8 +55,6 @@ jobs:
       # production.
       VITE_CONVEX_URL: ${{ secrets.E2E_CONVEX_URL }}
       VITE_CLERK_PUBLISHABLE_KEY: ${{ secrets.E2E_CLERK_PUBLISHABLE_KEY }}
-      VITE_CLERK_SIGN_IN_URL: /sign-in
-      VITE_CLERK_SIGN_UP_URL: /sign-up
       # CLERK_SECRET_KEY is deliberately NOT here. It is the backend key
       # e2e/auth.setup.ts uses to create users, and a job-level env hands it to
       # every step including `pnpm install` — where a compromised transitive
@@ -66,11 +64,8 @@ jobs:
       # The build requires an https origin; it only feeds canonical and
       # sitemap URLs, which the specs compare by path.
       VITE_SITE_URL: https://skillbundle.joncorone.workers.dev
-      # Public test values: Cloudflare's always-pass Turnstile site key, and
-      # placeholder Polar product ids (checkout is never exercised here).
+      # Public test value: Cloudflare's always-pass Turnstile site key.
       VITE_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
-      VITE_POLAR_PRO_MONTHLY_PRODUCT_ID: 00000000-0000-0000-0000-000000000000
-      VITE_POLAR_PRO_YEARLY_PRODUCT_ID: 00000000-0000-0000-0000-000000000000
       # Typesense backs search and the /skills category pages. Unset is a
       # supported state outside production: search reports itself unconfigured
       # (src/lib/typesense-required.ts) and the category specs test.skip(). Set
@@ -80,9 +75,6 @@ jobs:
       VITE_TYPESENSE_HOST: ${{ secrets.E2E_TYPESENSE_HOST }}
       VITE_TYPESENSE_SEARCH_KEY: ${{ secrets.E2E_TYPESENSE_SEARCH_KEY }}
       VITE_TYPESENSE_COLLECTION: ${{ secrets.E2E_TYPESENSE_COLLECTION }}
-      # urlId of a public bundle in that deployment. Unset => the bundle spec
-      # test.skip()s instead of failing.
-      E2E_BUNDLE_ID: ${{ secrets.E2E_BUNDLE_ID }}
     steps:
       # Everything below is gated on this. Without the E2E_* repository secrets
       # the runner has no Convex/Clerk credentials, the build fails its

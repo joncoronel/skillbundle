@@ -12,7 +12,6 @@ import {
   buildSkillInstallCommand,
   buildSourceInstallCommand,
   isSafeSkillRef,
-  uncoveredSkills,
   isSafeCommandSource,
   isSafeCommandSkillId,
 } from "../src/lib/install-commands";
@@ -71,7 +70,7 @@ describe("generateInstallCommands — happy path", () => {
 });
 
 describe("well-known skills with no usable index", () => {
-  test("are excluded from the command and reported as uncovered", () => {
+  test("are excluded from the command", () => {
     const skills = [
       { source: "owner/repo", skillId: "a" },
       { source: "bun.sh", skillId: "bun" },
@@ -87,25 +86,16 @@ describe("well-known skills with no usable index", () => {
         excludedSkills: [],
       },
     ]);
-    expect(uncoveredSkills(skills, {})).toEqual([
-      { source: "bun.sh", skillIds: ["bun"], reason: "no-index" },
-    ]);
-    expect(
-      uncoveredSkills(skills, {
-        "bun.sh": { basePath: "", skills: ["bun"] },
-      }),
-    ).toEqual([]);
   });
 
-  test("a source whose skills are all uncovered emits no command group", () => {
+  test("a source with no usable index emits no command group", () => {
     const skills = [{ source: "bun.sh", skillId: "bun" }];
     expect(generateInstallCommands(skills, {})).toEqual([]);
-    expect(uncoveredSkills(skills, {})).toHaveLength(1);
   });
 
   test("an index miss raises no content-fetch warning on its source's command", () => {
     // hasWarning drives "their source files could not be found", which is not
-    // why this skill has no command. The uncovered list states the real reason.
+    // why this skill has no command.
     const skills = [
       { source: "example.com", skillId: "listed" },
       { source: "example.com", skillId: "unlisted" },
@@ -122,22 +112,9 @@ describe("well-known skills with no usable index", () => {
         excludedSkills: [],
       },
     ]);
-    expect(
-      uncoveredSkills(skills, {
-        "example.com": { basePath: "", skills: ["listed"] },
-      }),
-      // "not-in-index", not "no-index": example.com has an index, it just does
-      // not name this skill. The two get different sentences in the UI.
-    ).toEqual([
-      {
-        source: "example.com",
-        skillIds: ["unlisted"],
-        reason: "not-in-index",
-      },
-    ]);
   });
 
-  test("unsafe identifiers stay a warning, and stay out of the uncovered list", () => {
+  test("unsafe identifiers stay a warning", () => {
     const skills = [
       { source: "example.com", skillId: "listed" },
       { source: "example.com", skillId: "not safe" },
@@ -148,24 +125,6 @@ describe("well-known skills with no usable index", () => {
     const result = generateInstallCommands(skills, wellKnown);
     expect(result[0].hasWarning).toBe(true);
     expect(result[0].excludedSkills).toEqual(["not safe"]);
-    expect(uncoveredSkills(skills, wellKnown)).toEqual([]);
-  });
-
-  test("uncovered groups by source", () => {
-    expect(
-      uncoveredSkills(
-        [
-          { source: "bun.sh", skillId: "bun" },
-          { source: "mintlify.com", skillId: "a" },
-          { source: "mintlify.com", skillId: "b" },
-          { source: "owner/repo", skillId: "fine" },
-        ],
-        {},
-      ),
-    ).toEqual([
-      { source: "bun.sh", skillIds: ["bun"], reason: "no-index" },
-      { source: "mintlify.com", skillIds: ["a", "b"], reason: "no-index" },
-    ]);
   });
 });
 

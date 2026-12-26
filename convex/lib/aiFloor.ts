@@ -13,8 +13,8 @@
  * just has no vector (so repo matching never returns it) and keeps whatever
  * tags it already had without being re-tagged.
  *
- * Exempt: GitHub-only rows (a user added them on purpose, quota-limited, and
- * their installs are never reported) and curated "Official" rows (a few
+ * Exempt: GitHub-only rows (a person added them on purpose, and their
+ * installs are never reported) and curated "Official" rows (a few
  * hundred, and their installs value is unreliable).
  *
  * The floor is applied by the workers (`embedSkillsBatch`, `tagSkillsBatch`),

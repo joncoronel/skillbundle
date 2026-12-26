@@ -15,13 +15,13 @@ const EMPTY: WellKnownIndexes = {};
  * `src/lib/well-known-index.ts` instead; this is the websocket half.
  *
  * Through TanStack Query rather than `convex/react`'s `useQuery`, which throws
- * on a failed query. One of the callers is the floating bundle bar, which lives
+ * on a failed query. One of the callers is the floating selection bar, which lives
  * in the `(main)` layout: a throw there would take every route to the error
  * screen over a missing install command. Here a failure is a value, and the
  * empty map it falls back to means "no command", which is the safe reading.
  *
  * Disabled entirely when the set holds no well-known source, the overwhelmingly
- * common case (~98% of the catalog is GitHub): a bundle of GitHub skills costs
+ * common case (~98% of the catalog is GitHub): a selection of GitHub skills costs
  * nothing and reports `pending: false` immediately.
  *
  * `pending` exists because an in-flight query and a domain with no index are

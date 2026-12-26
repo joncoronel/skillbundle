@@ -1,8 +1,7 @@
 import { useCallback, useEffect } from "react";
-import { useRouter, useRouterState } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
 import { useQueryErrorResetBoundary } from "@tanstack/react-query";
 import MainError from "@/pages/main-error";
-import AuthError from "@/pages/auth/error";
 import { RouteErrorBody } from "@/components/route-error-body";
 
 /**
@@ -16,9 +15,8 @@ import { RouteErrorBody } from "@/components/route-error-body";
  * `_main` layout: the page's own default boundary would catch the error
  * first, and a layout's boundary replaces the layout too.
  *
- *   inside /_auth → src/pages/auth/error.tsx, which supplies its own <main>
- *   anywhere else → src/pages/main-error.tsx; the main layout supplies <main>
- *   root          → RootRouteError, a last resort for a failure in the
+ *   any page → src/pages/main-error.tsx; the main layout supplies <main>
+ *   root     → RootRouteError, a last resort for a failure in the
  *                   providers themselves.
  *                   It renders inside the document shell
  *                   (src/routes/__root.tsx), so the stylesheet still applies.
@@ -45,15 +43,9 @@ export function useRetry() {
   return useCallback(() => router.invalidate(), [router]);
 }
 
-/** The router's `defaultErrorComponent`: the page body for whichever group
- *  the failing route is in. */
+/** The router's `defaultErrorComponent`. */
 export function DefaultRouteError() {
-  const retry = useRetry();
-  const inAuth = useRouterState({
-    select: (s) => s.matches.some((m) => m.routeId === "/_auth"),
-  });
-  const Body = inAuth ? AuthError : MainError;
-  return <Body retry={retry} />;
+  return <MainError retry={useRetry()} />;
 }
 
 /** The root route's `errorComponent`: the providers themselves failed, so no

@@ -328,12 +328,7 @@ export function SkillTabBody({
   return (
     <DataErrorBoundary label={TAB_COPY[tab].errorLabel}>
       {tab === "history" ? (
-        <SkillHistoryTabView
-          source={source}
-          skillId={skillId}
-          name={data.skill.name}
-          versions={data.relations.versions}
-        />
+        <SkillHistoryTabView versions={data.relations.versions} />
       ) : tab === "stats" ? (
         <SkillStatsTabView
           source={source}

@@ -1,10 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { convexQuery } from "@convex-dev/react-query";
-import { useConvex, useConvexAuth } from "convex/react";
 import { ConvexError } from "convex/values";
-import Link from "@/components/link";
-import { useNavigate } from "@tanstack/react-router";
 import { convexErrorMessage } from "@/lib/convex-error";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -16,22 +12,13 @@ import {
 import {
   ANON_DAILY_ANALYSES,
   ANON_LIMIT,
-  currentMonth,
   EXAMPLE_REPO_SLUG,
   EXAMPLE_REPO_URL,
   extractRepoSlug,
-  FREE_LIMIT,
-  FREE_MONTHLY_REPOS,
   matchesDemoRepo,
-  repoMatchKey,
-  repoMatchMeter,
-  SIGN_IN_REQUIRED,
-  BOT_REFUSED,
   CHECK_CANCELLED,
-  SIGNED_OUT_UNAVAILABLE,
 } from "@/lib/repo-match";
-import { signInUrl } from "@/components/auth/shared";
-import { analyzeRepoSignedOut } from "@/server/signed-out-repo-match";
+import { analyzeRepo } from "@/server/repo-match";
 import { Button } from "@/components/ui/cubby-ui/button";
 import { Toggle } from "@/components/ui/cubby-ui/toggle";
 import {
@@ -41,7 +28,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/cubby-ui/select";
-import { api } from "@convex/_generated/api";
 import type { AnalyzeRepoResult } from "@convex/recommendations";
 import {
   rowPositionClassName,
@@ -49,8 +35,6 @@ import {
   type SkillData,
 } from "@/components/skill-card";
 import { useExplorerState } from "@/components/explorer-state";
-import { RepoPicker } from "@/components/repo-picker";
-import { useUserPlan } from "@/hooks/use-user-plan";
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
 import { Crossfade } from "@/components/ui/cubby-ui/crossfade";
 import {
@@ -61,13 +45,6 @@ import {
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics";
 type GroupedRecommendation = AnalyzeRepoResult["recommendations"][number];
-
-// Refusals that signing in fixes (besides ANON_LIMIT, which has its own copy).
-const SIGN_IN_CODES: ReadonlySet<string> = new Set([
-  SIGN_IN_REQUIRED,
-  BOT_REFUSED,
-  SIGNED_OUT_UNAVAILABLE,
-]);
 
 // Fingerprint languages arrive lowercased from the GitHub API mapping;
 // display-case the common ones (fallback: capitalize the first letter).
@@ -102,31 +79,11 @@ function groupIsOfficial(group: GroupedRecommendation) {
  * input doesn't trigger fetches. Tab switches don't re-fetch, and
  * re-analyzing the same repo is a cache hit.
  *
- * Reads its own state from context/hooks (repo URL + the plan) rather than
- * props — same convention as the composer chins — so nothing is drilled
- * through the explorer tree.
+ * Reads the repo URL from context rather than props — same convention as the
+ * composer chins — so nothing is drilled through the explorer tree.
  */
 export function RepoAnalysisResults() {
-  const convex = useConvex();
   const { repoUrl, setParams } = useExplorerState();
-  const { isAuthenticated } = useConvexAuth();
-  const {
-    limits,
-    isLoading: planLoading,
-    isAuthLoading,
-    isPlanError,
-  } = useUserPlan();
-  // The free account's monthly allowance; null for signed-out and Pro.
-  const { data: usageAnswer } = useQuery({
-    ...convexQuery(api.repoMatchQuota.myUsage, isAuthenticated ? {} : "skip"),
-    enabled: isAuthenticated,
-  });
-  // The subscription doesn't re-run when the month rolls over, so an answer
-  // for an earlier month means a fresh month.
-  const usage =
-    usageAnswer && usageAnswer.month !== currentMonth()
-      ? { ...usageAnswer, used: 0, repos: [] }
-      : usageAnswer;
 
   // Result narrowing — local state, not URL state: it scopes one analysis
   // view, resets naturally with the component, and repo links shared without
@@ -140,51 +97,11 @@ export function RepoAnalysisResults() {
   // Parseability is orthogonal to the allowance: a submitted value the parser
   // can't read at all (only reachable via a hand-edited or stale pre-parser
   // shared link — the composer validates on submit) is an invalid-URL error for
-  // everyone, handled below before any gating.
+  // everyone, handled below.
   const invalidUrl = !!trimmedUrl && !parsed;
 
   const isExample = parsed ? matchesDemoRepo(parsed.owner, parsed.repo) : false;
-  const canAutoDetect = limits?.canAutoDetect ?? false;
-
-  // "This user is free" — the plan has resolved (not loading, and not errored:
-  // an error is "unknown", not "free", so a Pro user whose plan query blipped
-  // isn't shown a free user's copy) and doesn't grant auto-detect. Signed-out
-  // visitors count: their plan resolves to free without a query.
-  const planResolvedFree = !planLoading && !isPlanError && !canAutoDetect;
-
-  // The Pro mirror. Gates the repo picker in the empty state, so it can never
-  // flash at a free user mid plan-load.
-  const planResolvedPro = !planLoading && !isPlanError && canAutoDetect;
-
-  // Which allowance this repo draws on, via the SAME predicate the server
-  // enforces, so the client's routing and copy can't drift from its gate.
-  // Null until the caller is known.
-  const meter =
-    parsed && !planLoading && !isPlanError
-      ? repoMatchMeter(
-          { signedIn: isAuthenticated, canAutoDetect },
-          parsed.owner,
-          parsed.repo,
-        )
-      : null;
-  const freeLeft =
-    usage && planResolvedFree
-      ? { left: Math.max(0, usage.limit - usage.used), limit: usage.limit }
-      : null;
-
-  // Out of repos and asking for a new one: the server would refuse, so skip
-  // the round-trip. Re-running a counted repo stays allowed.
-  const knownOverQuota =
-    meter === "monthly" &&
-    !!usage &&
-    !!parsed &&
-    usage.used >= usage.limit &&
-    !usage.repos.includes(repoMatchKey(parsed.owner, parsed.repo));
-
-  // Fire as soon as auth is known, not once the plan is: the server is the
-  // gate, and a Pro user's deep link shouldn't wait on the plan query.
-  const canFetch =
-    !!parsed && (isExample || (!isAuthLoading && !knownOverQuota));
+  const canFetch = !!parsed;
 
   const { data, isPending, error } = useQuery<AnalyzeRepoResult>({
     queryKey: ["repo", "analyze", trimmedUrl],
@@ -195,23 +112,18 @@ export function RepoAnalysisResults() {
       // `isExample` separates the free demo from real usage — conflating them
       // would make the feature look far more used than it is. The URL itself
       // is never sent; it can name a private org.
-      track("repo_match_run", { demo: isExample, signedIn: isAuthenticated });
-      if (!isExample && !isAuthenticated) {
-        // Metered per IP by the site. Server action errors are masked in
-        // production, so it returns refusals and they are rethrown here.
-        const res = await analyzeRepoSignedOut(trimmedUrl);
-        // The visitor backed out of the bot check: nothing was sent, so go
-        // back to the empty state. Submitting again refetches, since a query
-        // in an error state retries when it is next enabled.
-        if (!res.ok && res.code === CHECK_CANCELLED) setParams({ repoUrl: "" });
-        if (!res.ok) {
-          throw new ConvexError({ code: res.code, message: res.message });
-        }
-        return res.result;
+      track("repo_match_run", { demo: isExample });
+      // Metered per IP by the site. Server action errors are masked in
+      // production, so it returns refusals and they are rethrown here.
+      const res = await analyzeRepo(trimmedUrl);
+      // The visitor backed out of the bot check: nothing was sent, so go
+      // back to the empty state. Submitting again refetches, since a query
+      // in an error state retries when it is next enabled.
+      if (!res.ok && res.code === CHECK_CANCELLED) setParams({ repoUrl: "" });
+      if (!res.ok) {
+        throw new ConvexError({ code: res.code, message: res.message });
       }
-      return convex.action(api.recommendations.analyzeRepo, {
-        repoUrl: trimmedUrl,
-      });
+      return res.result;
     },
     enabled: canFetch,
     staleTime: 10 * 60_000,
@@ -221,31 +133,19 @@ export function RepoAnalysisResults() {
 
   const tryExample = () => setParams({ repoUrl: EXAMPLE_REPO_URL });
 
-  // Refusals arrive as the query error (never cached data), each mapped to
-  // the prompt that fixes it; anything else is the generic error card.
+  // The daily limit gets its own prompt; any other refusal arrives with a
+  // message and is the generic error card.
   const errorCode =
     error instanceof ConvexError
       ? (error.data as { code?: string } | undefined)?.code
       : undefined;
-  const wall: RepoMatchWallKind | null =
-    knownOverQuota || errorCode === FREE_LIMIT
-      ? "upgrade"
-      : errorCode === ANON_LIMIT
-        ? "anon-limit"
-        : errorCode && SIGN_IN_CODES.has(errorCode)
-          ? "sign-in"
-          : null;
+  const atLimit = errorCode === ANON_LIMIT;
 
   const analyzing = isPending && canFetch;
 
-  // Skeleton while a fetch is in flight, or while auth decides which path it
-  // takes. An unparseable input skips straight to the error card.
-  const loading =
-    analyzing || (!!parsed && !isExample && !wall && isAuthLoading);
-
-  // Refusals have their own prompt, not this card. An unparseable input gets
+  // The limit has its own prompt, not this card. An unparseable input gets
   // the server's invalid-URL error without the round-trip.
-  const actionError = wall
+  const actionError = atLimit
     ? null
     : invalidUrl
       ? "Invalid GitHub URL"
@@ -255,7 +155,7 @@ export function RepoAnalysisResults() {
           "Something went wrong analyzing this repository. Please try again."
         : (data?.error ?? null);
 
-  if (loading) {
+  if (analyzing) {
     const rowCount = 6;
     // Skeleton mirrors the three regions analysis renders — detected-in
     // line, results header, joined recommendation rows — so nothing shifts
@@ -263,17 +163,12 @@ export function RepoAnalysisResults() {
     // seconds, and repo mode has no input spinner, so the header carries a
     // visible "Analyzing…" status for the wait rather than leaving it silent.
     //
-    // Only claim "Analyzing…" while a request is in flight; the line's space
-    // is reserved so nothing shifts. Conditionally rendered so the live region
-    // announces it only once it's true.
     return (
       <div className="mt-4" aria-busy="true">
         <p role="status" className="mb-4 min-h-4 text-xs text-muted-foreground">
-          {analyzing && (
-            <span className="transition-opacity duration-240 ease-out-cubic motion-reduce:transition-none starting:opacity-0">
-              Analyzing repository…
-            </span>
-          )}
+          <span className="transition-opacity duration-240 ease-out-cubic motion-reduce:transition-none starting:opacity-0">
+            Analyzing repository…
+          </span>
         </p>
         <Skeleton className="mb-3 h-3 w-48 rounded-sm" aria-hidden="true" />
         <div className="grid grid-cols-1" aria-hidden="true">
@@ -319,24 +214,19 @@ export function RepoAnalysisResults() {
       >
         <p className="text-sm font-medium text-destructive">{actionError}</p>
         <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
-          Double-check the URL — like github.com/vercel/next.js. Private repos
-          need your GitHub account connected.
+          Double-check the URL — like github.com/vercel/next.js. Only public
+          repos can be read.
         </p>
       </div>
     );
   }
 
-  // No result yet: the empty state, or the refusal prompt, which takes
-  // precedence over any in-flight or errored query.
-  if (!data || wall) {
+  // No result yet: the empty state, or the daily-limit prompt.
+  if (!data) {
     return (
-      <Crossfade active={!!wall}>
-        <RepoMatchEmptyState
-          onTryExample={tryExample}
-          freeLeft={freeLeft}
-          showPicker={planResolvedPro}
-        />
-        <RepoMatchWall kind={wall ?? "upgrade"} onTryExample={tryExample} />
+      <Crossfade active={atLimit}>
+        <RepoMatchEmptyState onTryExample={tryExample} />
+        <RepoMatchLimit onTryExample={tryExample} />
       </Crossfade>
     );
   }
@@ -482,18 +372,10 @@ export function RepoAnalysisResults() {
         </div>
       )}
 
-      {/* The demo is the taste; this is the ask. Only when a resolved-free user
-          is looking at the example — gated on planResolvedFree (not a lone
-          !canAutoDetect) so it can't flash at a Pro user mid plan-load. */}
-      {planResolvedFree && isExample && (
+      {isExample && (
         <p className="mt-4 text-xs text-muted-foreground">
           This is the {EXAMPLE_REPO_SLUG} example. Paste a link to your own repo
           above to match it.
-        </p>
-      )}
-      {!isExample && meter === "monthly" && freeLeft && (
-        <p className="mt-4 text-xs text-muted-foreground tabular-nums">
-          <FreeLeftLine {...freeLeft} />
         </p>
       )}
     </div>
@@ -504,21 +386,8 @@ export function RepoAnalysisResults() {
 // Pre-analysis variants — the two states the Crossfade swaps between
 // ---------------------------------------------------------------------------
 
-/**
- * The teaching empty state: what Analyze does, a one-click demo, and for a
- * free account how many repo matches are left this month.
- */
-function RepoMatchEmptyState({
-  onTryExample,
-  freeLeft,
-  showPicker,
-}: {
-  onTryExample: () => void;
-  /** A free account's remaining monthly repos; null when nothing is counted. */
-  freeLeft: { left: number; limit: number } | null;
-  /** Resolved-Pro users get the connect-GitHub / pick-a-repo affordance. */
-  showPicker: boolean;
-}) {
+/** The teaching empty state: what Analyze does, and a one-click demo. */
+function RepoMatchEmptyState({ onTryExample }: { onTryExample: () => void }) {
   return (
     <div className="mt-4 rounded-xl border border-dashed border-border px-6 py-10 text-center">
       <HugeiconsIcon
@@ -531,85 +400,20 @@ function RepoMatchEmptyState({
         Paste a GitHub repo URL and Analyze reads its languages and packages,
         then recommends skills that fit the stack.
       </p>
-      {/* Fades in once the plan resolves Pro, so free users' layout never
-          jumps. Space isn't reserved — the picker is an upgrade to the card,
-          not a hole in it. */}
-      {showPicker && (
-        <div className="transition-opacity duration-240 ease-out-cubic motion-reduce:transition-none starting:opacity-0">
-          <RepoPicker />
-        </div>
-      )}
-      {/* Future home of the RECENT list (previously analyzed repos + match
-          counts) — sits between the picker and the example button. */}
       <Button
-        variant={showPicker ? "ghost" : "outline"}
+        variant="outline"
         size="sm"
-        className={cn("mt-4", showPicker && "text-muted-foreground")}
+        className="mt-4"
         onClick={onTryExample}
       >
         Try it on {EXAMPLE_REPO_SLUG}
       </Button>
-      {freeLeft && (
-        <p className="mt-4 text-xs text-muted-foreground tabular-nums">
-          <FreeLeftLine {...freeLeft} />{" "}
-          <Link href="/pricing" className="underline hover:text-foreground">
-            Pro
-          </Link>{" "}
-          is unlimited.
-        </p>
-      )}
     </div>
   );
 }
 
-/** "2 of 5 free repo matches left this month." */
-function FreeLeftLine({ left, limit }: { left: number; limit: number }) {
-  return left > 0 ? (
-    <>
-      {left} of {limit} free repo matches left this month.
-    </>
-  ) : (
-    <>You&apos;ve used your {limit} free repo matches this month.</>
-  );
-}
-
-type RepoMatchWallKind = "upgrade" | "anon-limit" | "sign-in";
-
-/**
- * An allowance refusal, inline in the results region. Each kind offers the
- * one thing that fixes it (Pro, or signing in), and the demo stays one click
- * away.
- */
-function RepoMatchWall({
-  kind,
-  onTryExample,
-}: {
-  kind: RepoMatchWallKind;
-  onTryExample: () => void;
-}) {
-  const navigate = useNavigate();
-  const signIn = () => {
-    // Read here, on click, rather than through a search-param hook.
-    const { pathname, search } = window.location;
-    void navigate({ href: signInUrl(pathname + search) });
-  };
-
-  const copy: Record<RepoMatchWallKind, { title: string; body: string }> = {
-    upgrade: {
-      title: `You've matched ${FREE_MONTHLY_REPOS} repos this month`,
-      body: `Free accounts can match ${FREE_MONTHLY_REPOS} repos a month, and re-running one you've already matched doesn't count. Your count resets at the start of next month. Pro matches as many as you like.`,
-    },
-    "anon-limit": {
-      title: "You've used your free matches for now",
-      body: `Signed out, you get ${ANON_DAILY_ANALYSES} new repo matches a day. Sign in to match ${FREE_MONTHLY_REPOS} repos a month on a free account.`,
-    },
-    "sign-in": {
-      title: "Sign in to match your repo",
-      body: `A free account can match ${FREE_MONTHLY_REPOS} repos a month.`,
-    },
-  };
-  const { title, body } = copy[kind];
-
+/** Out of matches for the day. The demo doesn't count, so it's still offered. */
+function RepoMatchLimit({ onTryExample }: { onTryExample: () => void }) {
   return (
     <div className="mt-4 rounded-2xl border bg-card px-6 py-10 text-center">
       <HugeiconsIcon
@@ -619,30 +423,22 @@ function RepoMatchWall({
       />
       {/* Announced when the Crossfade reveals it. */}
       <div role="alert">
-        <p className="mt-3 text-sm font-medium">{title}</p>
+        <p className="mt-3 text-sm font-medium">
+          You&apos;ve used today&apos;s repo matches
+        </p>
         <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
-          {body}
+          You can match {ANON_DAILY_ANALYSES} new repos a day. Try again
+          tomorrow.
         </p>
       </div>
-      <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-        {kind === "upgrade" ? (
-          <Button
-            nativeButton={false}
-            variant="primary"
-            size="sm"
-            render={<Link href="/pricing" />}
-          >
-            Upgrade to Pro
-          </Button>
-        ) : (
-          <Button variant="primary" size="sm" onClick={signIn}>
-            Sign in
-          </Button>
-        )}
-        <Button variant="outline" size="sm" onClick={onTryExample}>
-          Try the example
-        </Button>
-      </div>
+      <Button
+        variant="outline"
+        size="sm"
+        className="mt-5"
+        onClick={onTryExample}
+      >
+        Try the example
+      </Button>
     </div>
   );
 }

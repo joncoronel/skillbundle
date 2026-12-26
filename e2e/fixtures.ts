@@ -33,13 +33,6 @@ const WELL_KNOWN = {
 export const WELL_KNOWN_SOURCE_PATH = `/site/${WELL_KNOWN.source}`;
 
 /**
- * A public bundle to exercise `/bundle/[id]`. Not committed as a literal: bundle
- * rows are user data and differ per environment, so specs `test.skip()` when
- * it's unset rather than failing on a fork or a fresh deployment.
- */
-export const BUNDLE_ID = process.env.E2E_BUNDLE_ID;
-
-/**
  * A skill's HISTORY TAB (`/{source}/{skillId}/history` — the timeline moved
  * off the overview and onto its own route) with enough recorded history to
  * expand a diff AND pick a comparison range: three versions covers both (two

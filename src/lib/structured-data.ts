@@ -162,7 +162,7 @@ export function siteLd() {
         url: `${SITE_URL}/`,
         name: "SkillBundle",
         description:
-          "A catalog of agent skills for Claude Code, Cursor, and Codex, with change monitoring for the ones you install.",
+          "A catalog of agent skills for Claude Code, Cursor, and Codex, with security audits, install trends, and change history.",
         publisher: { "@id": `${SITE_URL}/#org` },
         potentialAction: {
           "@type": "SearchAction",

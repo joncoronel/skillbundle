@@ -9,6 +9,6 @@ export default function Image() {
   return sectionOgImage({
     word: "Compare",
     subtitle:
-      "Docs, install counts, and sources side by side. Pick the skill that earns the spot in your bundle.",
+      "Docs, install counts, and sources side by side. Pick up to three skills.",
   });
 }

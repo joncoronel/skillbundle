@@ -137,7 +137,7 @@ export function skillPageDescription(
       : `${name} is an agent skill from ${sourceOwner(source)}.`;
   if (!description) {
     return truncateWords(
-      `${lead} Install it with npx skills add, and watch it for changes on SkillBundle.`,
+      `${lead} Install it with npx skills add, or see its audits and change history on SkillBundle.`,
       DESCRIPTION_BUDGET,
     );
   }

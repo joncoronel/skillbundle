@@ -24,7 +24,7 @@ import { renderHighlight } from "@/lib/search/highlight";
 import { formatInstalls } from "@/lib/utils";
 
 // Shared skill-picker building blocks: a search field plus a result list with
-// add/remove actions per row. The bundle-edit sheet and the compare picker
+// add/remove actions per row. The compare picker
 // compose these with their own cap logic and copy.
 
 export interface PickerSkill {
@@ -45,7 +45,7 @@ export function skillKey(source: string, skillId: string) {
 }
 
 /**
- * Per-row labels naming what skills are added to ("bundle", "comparison").
+ * Per-row labels naming what skills are added to ("comparison").
  * The dynamic labels take the skill's source too: names collide across repos
  * (the same skill republished from several sources), so a name-only label
  * gives screen readers three identical "Add X" buttons.

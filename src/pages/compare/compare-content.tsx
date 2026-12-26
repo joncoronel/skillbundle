@@ -38,7 +38,7 @@ import {
   refKey,
   type SkillRef,
 } from "@/lib/compare";
-import { BundleToggleButton } from "@/components/bundle-toggle-button";
+import { SelectionToggleButton } from "@/components/selection-toggle-button";
 import {
   ComparePickerEmptyTrigger,
   ComparePickerRailTrigger,
@@ -59,7 +59,7 @@ export function CompareContent() {
   // history.replaceState lost that race. The router now writes nuqs's own
   // encoding (src/lib/plain-search.ts), and the Copy link button below still
   // builds the readable form itself.
-  // Defense-in-depth, mirroring toggleSkillAtom in src/lib/bundle-selection: the
+  // Defense-in-depth, mirroring toggleSkillAtom in src/lib/selection: the
   // picker disables Add at cap and for already-added skills, but the
   // invariant holds even if a future trigger forgets. A duplicate would also
   // render columns with duplicate React keys.
@@ -263,8 +263,7 @@ function EmptyState({ onOpenPicker }: { onOpenPicker: () => void }) {
       <div className="px-6 py-16 md:px-12 md:py-24">
         <h2 className="text-display-sm">Nothing to compare yet.</h2>
         <p className="mt-4 max-w-md text-sm text-muted-foreground">
-          Pick two or three skills to read their docs and stats side by side,
-          then send the winner straight to your bundle.
+          Pick two or three skills to read their docs and stats side by side.
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-3">
           <ComparePickerEmptyTrigger onClick={onOpenPicker} />
@@ -669,7 +668,7 @@ function CompareColumn({
         </div>
       }
       footer={
-        <BundleToggleButton
+        <SelectionToggleButton
           source={skill.source}
           skillId={skill.skillId}
           name={skill.name}

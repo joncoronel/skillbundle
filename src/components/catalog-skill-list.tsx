@@ -10,16 +10,16 @@ import {
 import { toast } from "@/components/ui/cubby-ui/toast/toast";
 import { useHydrated } from "@/hooks/use-hydrated";
 import {
-  useBundleActions,
+  useSelectionActions,
   useSelectedSkills,
   type SelectedSkill,
-} from "@/lib/bundle-selection";
+} from "@/lib/selection";
 import { plural } from "@/lib/utils";
 
 /**
  * Client island for a catalog listing's skill rows. Renders the selectable rows
- * (wired to the global bundle selection, same as the home page) plus a single
- * "Add all / Remove all" control so a whole listing can be bundled in one move.
+ * (wired to the global selection, same as the home page) plus a single
+ * "Select all / Clear" control so a whole listing can be selected in one move.
  * The server component owns data fetching and the surrounding chrome; this only
  * needs the already-serializable skill summaries.
  *
@@ -52,7 +52,7 @@ export function CatalogSkillList({
   showSource?: boolean;
 }) {
   const selected = useSelectedSkills();
-  const { addMany, removeMany, replaceSelection } = useBundleActions();
+  const { addMany, removeMany, replaceSelection } = useSelectionActions();
 
   // The server (and the first client render) can't know localStorage, so the
   // selection-derived header always renders its empty state until hydration —
@@ -60,7 +60,7 @@ export function CatalogSkillList({
   const hydrated = useHydrated();
 
   // How many of this list's skills are already in the selection. Drives the
-  // live "X of N in your bundle" feedback and the Add-all/Remove-all label flip.
+  // live "X of N selected" feedback and the button label flip.
   const selectedInList = useMemo(() => {
     if (!hydrated) return 0;
     const listKeys = new Set(skills.map((s) => `${s.source}/${s.skillId}`));
@@ -84,19 +84,19 @@ export function CatalogSkillList({
   function handleAddAll() {
     const snapshot = selected;
     const { added, skippedForCap } = addMany(asSelected());
-    // Nothing was added: either everything is already in the bundle (no toast)
-    // or the bundle is full (inform, but there's nothing to undo).
+    // Nothing was added: either everything is already selected (no toast) or
+    // the selection is full (inform, but there's nothing to undo).
     if (added === 0) {
       if (skippedForCap > 0) {
         toast({
-          title: `Bundle is full: couldn't add ${plural(skippedForCap, "skill")}`,
+          title: `Selection is full: couldn't add ${plural(skippedForCap, "skill")}`,
         });
       }
       return;
     }
     const title =
       skippedForCap > 0
-        ? `Added ${plural(added, "skill")} · ${skippedForCap} skipped (bundle full)`
+        ? `Added ${plural(added, "skill")} · ${skippedForCap} skipped (selection full)`
         : `Added ${plural(added, "skill")}`;
     const id = toast({
       title,
@@ -131,7 +131,7 @@ export function CatalogSkillList({
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <span className="text-sm text-muted-foreground tabular-nums">
           {selectedInList > 0
-            ? `${selectedInList} of ${total} in your bundle`
+            ? `${selectedInList} of ${total} selected`
             : `${plural(total, "skill")} ${scopeLabel}`}
         </span>
         {allSelected ? (
@@ -147,7 +147,7 @@ export function CatalogSkillList({
               />
             }
           >
-            Remove all
+            Clear
           </Button>
         ) : (
           <Button
@@ -162,7 +162,7 @@ export function CatalogSkillList({
               />
             }
           >
-            Add all ({total})
+            Select all ({total})
           </Button>
         )}
       </div>

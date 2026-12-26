@@ -135,8 +135,7 @@ function checkBuildEnv(mode: string) {
 
 /** Fails a build that reads a `import.meta.env.VITE_*` value its env files
  *  don't set. Vite would quietly make it `undefined`, and the page would
- *  break only in the browser (the Polar IDs nearly shipped that way, Dec 9
- *  2026). Collects the names from our own source before Vite replaces them,
+ *  break only in the browser (this nearly shipped once, Dec 9 2026). Collects the names from our own source before Vite replaces them,
  *  so there is no list to keep up to date. */
 /** Values only production must set. Analytics is off without a client id
  *  (src/lib/openpanel.ts), and search reports itself unconfigured without

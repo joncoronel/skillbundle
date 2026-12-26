@@ -1,22 +1,4 @@
-import { isClerkAPIResponseError } from "@clerk/react/errors";
 export { cn } from "cn";
-
-export function getInitials(
-  firstName?: string | null,
-  lastName?: string | null,
-): string {
-  return (
-    [firstName?.[0], lastName?.[0]].filter(Boolean).join("").toUpperCase() ||
-    "?"
-  );
-}
-
-export function getClerkErrorMessage(err: unknown, fallback: string): string {
-  if (isClerkAPIResponseError(err)) {
-    return err.errors[0]?.longMessage ?? fallback;
-  }
-  return fallback;
-}
 
 export function formatInstalls(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;

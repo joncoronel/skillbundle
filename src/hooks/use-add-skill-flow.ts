@@ -5,7 +5,7 @@
  *
  *   1. Try the normal add (`addSkillManually*`). It resolves against the
  *      skills.sh detail endpoint, so a skill that's listed but not yet in our
- *      catalog lands as a proper skill here and costs no quota.
+ *      catalog lands as a proper skill here.
  *
  *      Step 1 runs FIRST even though the slug may be one we have reason to
  *      doubt — a GitHub link only carries a folder name — which is why a link
@@ -27,27 +27,17 @@
  *      (`addSkillFromGitHub*`), because an automatic fallback would let a
  *      mistyped slug silently bind to the wrong SKILL.md.
  *
- * Two components drive that protocol — the public flow (`/add` and the search
- * empty-state dialog) and the admin form (`/dev/add-skill`) — against the same
- * server contract, differing only in which action variants they call and how
- * they report. Keeping two copies of the sequencing meant every protocol change
- * needed two synchronised edits with nothing enforcing the second; the slug-alias
- * fix was the second commit in a row to make exactly that pair of edits.
- *
- * So the hook owns the sequence and the state it runs on (`input`, `phase`,
+ * The hook owns the sequence and the state it runs on (`input`, `phase`,
  * `candidate`), and hands every terminal point to ONE `report` callback as a
- * discriminated union. Reporting is where the two genuinely differ — an
- * aria-live notice with a "View skill" link vs a toast — and a union lets that
- * difference be exhaustive-checked instead of duplicated.
+ * discriminated union. Its one consumer is the admin form (`/dev/add-skill`).
  *
- * "Lets" is load-bearing: TS does NOT check a `switch` for exhaustiveness
+ * TS does NOT check a `switch` for exhaustiveness
  * inside a void-returning function, so each consumer has to close its own
  * switch with a `default` that assigns `outcome` to `never`. Without that line,
- * adding an arm here compiles clean and both surfaces silently do nothing at
- * that terminal point. See either consumer's `report`.
+ * adding an arm here compiles clean and the form silently does nothing at
+ * that terminal point.
  *
- * Generic over the preview's `ok` shape because the public action adds `quota`
- * to it and the admin action doesn't.
+ * Generic over the preview's `ok` shape.
  */
 
 import { useCallback, useRef, useState } from "react";
@@ -55,20 +45,7 @@ import type { FunctionReference, FunctionReturnType } from "convex/server";
 import type { api } from "@convex/_generated/api";
 import type { PreviewFailure } from "@/lib/add-skill-copy";
 
-/**
- * The three action-result slots below all derive from the PUBLIC actions, even
- * though the admin surface passes admin actions in. That is safe by
- * construction rather than by luck: each pair shares ONE return validator
- * server-side — `manualAddReturns` (skills.ts) for the manual adds,
- * `gitHubAddReturns` (githubOnly.ts) for the confirms, and `previewTerminalArms`
- * for every preview failure — so neither half of a pair can gain a field
- * without the other. If one is ever un-shared, the admin form breaks with a
- * type error pointing at an action it never calls, which is the same trap
- * `PreviewOkBase` below is hand-written to avoid; keep the validators shared.
- */
-type ManualAddResult = FunctionReturnType<
-  typeof api.skills.addSkillManuallyPublic
->;
+type ManualAddResult = FunctionReturnType<typeof api.skills.addSkillManually>;
 
 /**
  * A manual add that actually changed something.
@@ -103,7 +80,7 @@ export type SettledAddResult = ManualAddResult & {
  * alias refusal can settle as `added`.
  */
 type GitHubAddResult = FunctionReturnType<
-  typeof api.githubOnly.addSkillFromGitHubPublic
+  typeof api.githubOnly.addSkillFromGitHub
 >;
 
 type GitHubAddSuccess = Extract<
@@ -115,12 +92,7 @@ type GitHubAddSuccess = Extract<
  * All the hook needs of a preview's `ok` arm — it never reads a field, only
  * checks `status` and passes the object through.
  *
- * Deliberately NOT derived from either action's return type. Deriving it from
- * the admin action would make the PUBLIC consumer's type have to structurally
- * extend an action it never calls, so an admin-only field added to that `ok`
- * arm would break the public flow with an error pointing somewhere it has no
- * business looking. They happen to agree today only because both validators
- * share one `previewOkFields` object server-side.
+ * Hand-written rather than derived from the action's return type.
  */
 export type PreviewOkBase = { status: "ok" };
 
@@ -139,12 +111,10 @@ type AliasRef = { source: string; skillId: string };
 /**
  * Passed to `report` as a second argument rather than read off the hook's
  * return value, because a reporter defined before the hook call cannot close
- * over that return without a temporal-dead-zone crash — which is exactly the
- * bug the public flow's quota backstop hit when it tried.
+ * over that return without a temporal-dead-zone crash.
  */
 export type ReportHelpers<TOk extends PreviewOkBase> = {
-  /** Amend the pending candidate in place, e.g. to reflect a quota rejection
-   *  the server discovered only at confirm time. No-op if none is pending. */
+  /** Amend the pending candidate in place. No-op if none is pending. */
   patchCandidate: (fn: (c: Candidate<TOk>) => Candidate<TOk>) => void;
 };
 
@@ -449,10 +419,8 @@ export function useAddSkillFlow<TOk extends PreviewOkBase>({
   );
 
   /**
-   * Run the protocol for `trimmed`. Surface-specific gates (auth, input-shape
-   * validation) belong in the caller and run BEFORE this — the public flow's
-   * signed-out redirect has to fire even on an empty field, which an entry
-   * guard in here could not express.
+   * Run the protocol for `trimmed`. Input-shape validation belongs in the
+   * caller and runs BEFORE this.
    */
   const submit = useCallback(
     async (trimmed: string) => {

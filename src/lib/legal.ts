@@ -29,7 +29,7 @@ export const GOVERNING_LAW = "the State of California, United States";
  * Update by hand when the text changes in a way that affects users. Changing a
  * typo is not that.
  */
-export const LEGAL_LAST_UPDATED = "9 December 2026";
+export const LEGAL_LAST_UPDATED = "26 December 2026";
 
 /**
  * The third parties that process user data, listed in the privacy policy.
@@ -50,16 +50,6 @@ export const SUBPROCESSORS = [
     href: "https://www.convex.dev/legal/privacy",
   },
   {
-    name: "Clerk",
-    purpose: "Account creation, sign-in, and session management",
-    href: "https://clerk.com/legal/privacy",
-  },
-  {
-    name: "Polar",
-    purpose: "Subscription payments, as merchant of record",
-    href: "https://polar.sh/legal/privacy",
-  },
-  {
     name: "Typesense (Railway)",
     purpose: "Catalog search. Receives your search queries, not your identity",
     href: "https://typesense.org/privacy",
@@ -71,8 +61,7 @@ export const SUBPROCESSORS = [
   },
   {
     name: "GitHub",
-    purpose:
-      "Reading public repository contents to index skills, and optional sign-in",
+    purpose: "Reading public repository contents to index and match skills",
     href: "https://docs.github.com/en/site-policy/privacy-policies",
   },
   {

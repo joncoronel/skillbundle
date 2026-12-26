@@ -1,64 +1,41 @@
-// Repo-match policy: the demo allowlist, the free allowances, and the error
-// codes a refusal carries. Unlimited on Pro; free accounts get
-// FREE_MONTHLY_REPOS a month (convex/repoMatchQuota.ts), signed-out visitors
-// ANON_DAILY_ANALYSES a day per IP (convex/rateLimits.ts). Shared by the
-// Convex backend and the client so the two can't drift.
-
-/**
- * Server-side cap on how many of the user's GitHub repos `listMyRepos`
- * returns (newest-pushed first). Shared here so client copy about the cap
- * can't drift from the server's actual limit.
- */
-export const MAX_GITHUB_REPOS = 200;
+// Repo-match policy: the demo repo, the daily allowance, and the error codes a
+// refusal carries. Shared by the Convex backend and the client so the two can't
+// drift.
 
 /** The repo shown in the repo-mode empty state's "Try it" button. */
 export const EXAMPLE_REPO_SLUG = "shadcn-ui/ui";
 export const EXAMPLE_REPO_URL = `https://github.com/${EXAMPLE_REPO_SLUG}`;
 
-/** The current UTC calendar month as "YYYY-MM": the free allowance's period. */
-export function currentMonth(now: number = Date.now()): string {
-  return new Date(now).toISOString().slice(0, 7);
-}
-
-/** Distinct repos a signed-in free account can match per calendar month (UTC). */
-export const FREE_MONTHLY_REPOS = 5;
-
 /**
- * Successful fresh analyses a signed-out visitor gets per IP, refilling over
- * a rolling day. Errors don't count.
+ * Successful fresh matches a visitor gets per IP, refilling over a rolling day
+ * (convex/rateLimits.ts). Errors, cached results and the demo repo don't count.
  */
-export const ANON_DAILY_ANALYSES = 3;
+export const ANON_DAILY_ANALYSES = 5;
 
 // Codes on the ConvexErrors the repo-match gates throw. Here so the client can
 // match on them without importing server code.
 
-/** A Pro-only feature was asked for on a free plan (the GitHub repo picker). */
-export const PRO_REQUIRED = "pro_required" as const;
-/** A free account has used its FREE_MONTHLY_REPOS for this month. */
-export const FREE_LIMIT = "repo_match_free_limit" as const;
-/** A signed-out visitor has used their ANON_DAILY_ANALYSES. */
+/** The visitor has used their ANON_DAILY_ANALYSES. */
 export const ANON_LIMIT = "repo_match_anon_limit" as const;
-/** A signed-out non-demo call reached `analyzeRepo` instead of the site. */
-export const SIGN_IN_REQUIRED = "repo_match_sign_in_required" as const;
-/** The signed-out server function's Turnstile check refused the request. */
+/** The server function's Turnstile check refused the request. */
 export const BOT_REFUSED = "repo_match_bot" as const;
 /** The visitor cancelled the Turnstile check, so nothing was sent. Returned
- *  in the browser (src/server/signed-out-repo-match.ts), not by the server. */
+ *  in the browser (src/server/repo-match.ts), not by the server. */
 export const CHECK_CANCELLED = "repo_match_check_cancelled" as const;
-/** Signed-out matching is misconfigured on this deployment (no secret). */
-export const SIGNED_OUT_UNAVAILABLE = "repo_match_unavailable" as const;
+/** Repo matching is misconfigured on this deployment (no secret). */
+export const MATCH_UNAVAILABLE = "repo_match_unavailable" as const;
 
-/** Every code the signed-out server function returns. */
-export const SIGNED_OUT_CODES = [
+/** Every code the server function returns. */
+export const MATCH_CODES = [
   ANON_LIMIT,
   BOT_REFUSED,
-  SIGNED_OUT_UNAVAILABLE,
+  MATCH_UNAVAILABLE,
   CHECK_CANCELLED,
   "rate_limited",
   "invalid_url",
   "failed",
 ] as const;
-export type SignedOutCode = (typeof SIGNED_OUT_CODES)[number];
+export type MatchCode = (typeof MATCH_CODES)[number];
 
 // Lowercased `owner/repo` slugs anyone can analyze for free.
 const DEMO_REPO_SLUGS: ReadonlySet<string> = new Set([EXAMPLE_REPO_SLUG]);
@@ -118,25 +95,14 @@ export function extractRepoSlug(
   return null;
 }
 
-/**
- * Which allowance a repo match draws on: none (demo repo, or Pro), a free
- * account's monthly repos, or a signed-out visitor's daily per-IP runs. The
- * server enforces it; the client uses it to route the request and word the
- * refusal.
- */
-export type RepoMatchMeter = "none" | "monthly" | "anonymous";
-
-export function repoMatchMeter(
-  caller: { signedIn: boolean; canAutoDetect: boolean },
-  owner: string,
-  repo: string,
-): RepoMatchMeter {
-  if (matchesDemoRepo(owner, repo)) return "none";
-  if (!caller.signedIn) return "anonymous";
-  return caller.canAutoDetect ? "none" : "monthly";
+/** Whether this input is the free demo repo. It costs nothing to answer, so it
+ *  skips the bot check and the allowance. */
+export function isDemoRepoInput(input: string): boolean {
+  const parsed = extractRepoSlug(input);
+  return !!parsed && matchesDemoRepo(parsed.owner, parsed.repo);
 }
 
-/** The key a repo is counted under: lowercased, like analyzeRepo's cache key. */
+/** The key a repo is cached under: GitHub names ignore case. */
 export function repoMatchKey(owner: string, repo: string): string {
   return `${owner.toLowerCase()}/${repo.toLowerCase()}`;
 }

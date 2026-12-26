@@ -35,7 +35,7 @@ import type { PageMeta } from "@/lib/page-head";
 // long tail by construction, so if this title is wrong nothing else compensates.
 const HOME_TITLE = "Agent Skills Directory for Claude Code, Cursor and Codex";
 const HOME_DESCRIPTION =
-  "Search, filter, and compare agent skills for Claude Code, Cursor, and Codex. Save the ones you use to a bundle and get told when they change.";
+  "Search, filter, and compare agent skills for Claude Code, Cursor, and Codex. See security audits, install trends, and what changed.";
 
 export const metadata: PageMeta = {
   title: HOME_TITLE,

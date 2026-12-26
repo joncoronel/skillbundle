@@ -11,22 +11,7 @@ import {
   ArrowLeft02Icon,
   CheckmarkBadge01Icon,
   TextAlignLeftIcon,
-  SquareLock02Icon,
 } from "@hugeicons/core-free-icons";
-import { Autocomplete as BaseAutocomplete } from "@base-ui/react/autocomplete";
-import {
-  AutocompletePortal,
-  AutocompletePositioner,
-  AutocompletePopup,
-  AutocompleteList,
-  AutocompleteItem,
-  AutocompleteEmpty,
-  AutocompleteCollection,
-  AutocompleteStatus,
-  useAutocompleteFilter,
-} from "@/components/ui/cubby-ui/autocomplete";
-import { useMyRepos } from "@/hooks/use-my-repos";
-import type { MyRepo } from "@convex/githubAccount";
 import {
   InputGroup,
   InputGroupAddon,
@@ -72,10 +57,6 @@ import { cn } from "@/lib/utils";
 function looksLikeRepo(value: string) {
   return extractRepoSlug(value) !== null;
 }
-
-// Stable empty list for the modes/states where repo suggestions don't apply,
-// so the Autocomplete root's `items` identity doesn't churn per render.
-const NO_REPOS: MyRepo[] = [];
 
 // One tooltip shared by both scope toggles, addressed by handle. A single
 // popup means moving between the two adjacent cells morphs the existing label
@@ -174,10 +155,6 @@ function ScopeToggle({
   );
 }
 
-// Cap on rendered suggestions (the server list caps at 200; nobody scrolls
-// that in a popup — they type). A Status line reports what's hidden.
-const SUGGESTION_LIMIT = 60;
-
 interface SkillComposerProps {
   /** Derived in SkillExplorer from the shared query cache. */
   showInputSpinner: boolean;
@@ -232,54 +209,6 @@ export function SkillComposer({ showInputSpinner }: SkillComposerProps) {
   const [repoInputInvalid, setRepoInputInvalid] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Repo suggestions: the input doubles as an autocomplete over the user's
-  // own repos once their GitHub connection is healthy (connect/grant CTAs
-  // live in the empty state below). Everything degrades to the plain URL
-  // field when the list isn't available.
-  const { repos, account, hasRepoScope, isPro } = useMyRepos();
-  const showRepoSuggestions =
-    isRepo && isPro && !!account && hasRepoScope && repos.length > 0;
-
-  // Diacritic/case-insensitive matcher, shared by the root's filter and the
-  // hidden-count Status line so they can't disagree.
-  const { contains } = useAutocompleteFilter({ sensitivity: "base" });
-
-  // The currently highlighted suggestion (arrow keys / hover). Read by the
-  // Enter handler so "commit the highlighted repo" and "analyze the typed
-  // text" can't both fire from one keypress.
-  const highlightedRepoRef = useRef<MyRepo | null>(null);
-
-  // Whether the suggestion popup is open, for the Escape handler. A ref
-  // (not state) because it's only read inside keydown: Base UI dismisses
-  // the popup from a document-level listener that runs AFTER our
-  // root-attached React handler, so `e.defaultPrevented` can never tell us
-  // Escape was spent on closing the popup — this flag can.
-  const suggestionsOpenRef = useRef(false);
-
-  // Anchor the suggestion popup to the whole InputGroup, not the bare input —
-  // otherwise --anchor-width is the input element's width (minus both addons)
-  // and the popup renders narrower than the field it belongs to. Same fix as
-  // the multi-select combobox's chips anchor.
-  const [suggestionsAnchor, setSuggestionsAnchor] =
-    useState<HTMLDivElement | null>(null);
-
-  // Matches beyond SUGGESTION_LIMIT are hidden by the root's `limit`; count
-  // them here (same matcher) so the Status line can say so instead of the
-  // popup silently pretending the list is complete.
-  const totalMatches = useMemo(() => {
-    if (!showRepoSuggestions) return 0;
-    const q = repoDraft.trim();
-    if (!q) return repos.length;
-    return repos.filter((r) => contains(r.fullName, q)).length;
-  }, [showRepoSuggestions, repos, repoDraft, contains]);
-  const hiddenCount = Math.max(0, totalMatches - SUGGESTION_LIMIT);
-
-  function selectRepo(repo: MyRepo) {
-    setRepoDraft(repo.fullName);
-    setRepoInputInvalid(false);
-    setParams({ repoUrl: repo.fullName });
-  }
-
   // Entering repo mode keeps the composer card; only the contents morph. If
   // what's typed already looks like a repo (URL or owner/repo), carry it into
   // the repo input so the click doesn't discard it.
@@ -328,8 +257,6 @@ export function SkillComposer({ showInputSpinner }: SkillComposerProps) {
     ? "https://github.com/owner/repo"
     : "Search skills or publishers…";
 
-  // Autocomplete-root value handler — fires for keystrokes AND for Base UI
-  // filling the input on a suggestion commit, so both paths stay in sync.
   const handleValueChange = (value: string) => {
     if (isRepo) {
       setRepoDraft(value);
@@ -342,24 +269,10 @@ export function SkillComposer({ showInputSpinner }: SkillComposerProps) {
   const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (!isRepo) return;
     if (e.key === "Enter") {
-      // A highlighted suggestion wins the keypress: submit it directly
-      // (covers keyboard commit regardless of how Base UI sequences the
-      // fill), never the half-typed text under it.
-      const highlighted = highlightedRepoRef.current;
-      if (showRepoSuggestions && highlighted) {
-        selectRepo(highlighted);
-        return;
-      }
       handleRepoSubmit();
     }
-    // Esc on an empty repo input backs out to search (same as "Search
-    // skills") — but an Esc spent closing the suggestion popup is not also
-    // an exit, so it takes two presses from an open popup.
-    if (
-      e.key === "Escape" &&
-      !suggestionsOpenRef.current &&
-      !repoDraft.trim()
-    ) {
+    // Esc on an empty repo input backs out to search, same as "Search skills".
+    if (e.key === "Escape" && !repoDraft.trim()) {
       setParams({ mode: "text" });
     }
   };
@@ -390,26 +303,21 @@ export function SkillComposer({ showInputSpinner }: SkillComposerProps) {
           />
         )}
       </InputGroupAddon>
-      {/* The Autocomplete root (wrapping the whole InputGroup below) owns
-          value + onChange; this render pairing keeps the composer's own
-          input styling and ref. */}
-      <BaseAutocomplete.Input
-        render={
-          <InputGroupInput
-            ref={inputRef}
-            // `aria-busy`, not a live region: the spinner is decorative and
-            // the listbox announces its own results.
-            aria-busy={showInputSpinner}
-            placeholder={placeholder}
-            onKeyDown={handleInputKeyDown}
-            // h-11 at BOTH breakpoints: the Input's own sm:h-9 would win the
-            // merge over a bare h-11 (the field silently rendered 36px for
-            // months because of this trap). 44px is the hero scale on purpose
-            // — the 32px trailing controls sit inside the field's height
-            // instead of inflating the row.
-            className={cn("h-11 pl-2 sm:h-11")}
-          />
-        }
+      <InputGroupInput
+        ref={inputRef}
+        value={inputValue}
+        onChange={(e) => handleValueChange(e.target.value)}
+        // `aria-busy`, not a live region: the spinner is decorative and the
+        // results announce themselves.
+        aria-busy={showInputSpinner}
+        placeholder={placeholder}
+        onKeyDown={handleInputKeyDown}
+        // h-11 at BOTH breakpoints: the Input's own sm:h-9 would win the
+        // merge over a bare h-11 (the field silently rendered 36px for
+        // months because of this trap). 44px is the hero scale on purpose
+        // — the 32px trailing controls sit inside the field's height
+        // instead of inflating the row.
+        className={cn("h-11 pl-2 sm:h-11")}
       />
       {/* The field is deliberately 44px (hero scale), so the 32px controls
           here sit INSIDE the input's own height with the addon's standard
@@ -591,95 +499,14 @@ export function SkillComposer({ showInputSpinner }: SkillComposerProps) {
             rim instead of a 1px line), and --popup-surface is set so
             elevated components nested inside composite against the
             right substrate. */}
-        {/* The Autocomplete root is a context provider (no DOM); it wraps the
-            input in BOTH modes so the input element never remounts on the
-            morph (focus survives). Suggestions only exist in repo mode with a
-            healthy GitHub connection — otherwise items is a stable empty list
-            and no popup markup renders at all. */}
-        <BaseAutocomplete.Root
-          value={inputValue}
-          onValueChange={handleValueChange}
-          items={showRepoSuggestions ? repos : NO_REPOS}
-          itemToStringValue={(repo: MyRepo) => repo.fullName}
-          filter={contains}
-          limit={SUGGESTION_LIMIT}
-          openOnInputClick={showRepoSuggestions}
-          onItemHighlighted={(repo) => {
-            highlightedRepoRef.current = repo ?? null;
-          }}
-          onOpenChange={(open) => {
-            suggestionsOpenRef.current = open;
-          }}
-        >
-          {/* The group sets its own height from --input-group-h (36px at
+        {/* The group sets its own height from --input-group-h (36px at
               sm), so the input's h-11 alone no longer sizes the field: set
               the variable to 44px at both breakpoints. The fill is surface-3
               to match the shadow and rim, rather than the default translucent
               bg-input. */}
-          <InputGroup
-            ref={setSuggestionsAnchor}
-            className="border-0 bg-(--surface-3) shadow-[var(--surface-shadow-3),var(--surface-rim-3)] [--input-group-h:--spacing(11)] [--popup-surface:var(--surface-3)] sm:not-pointer-coarse:[--input-group-h:--spacing(11)]"
-          >
-            {searchField}
-          </InputGroup>
-          {showRepoSuggestions && (
-            <AutocompletePortal>
-              {/* Above the sticky composer's own z-30 so the list never
-                  slides under the results it filters. */}
-              <AutocompletePositioner
-                className="z-40"
-                align="start"
-                anchor={suggestionsAnchor ?? undefined}
-              >
-                <AutocompletePopup>
-                  {/* An unlisted value is still valid input — say so instead
-                      of a dead "no results". */}
-                  <AutocompleteEmpty>
-                    Not one of your repos — Analyze reads any public repo URL.
-                  </AutocompleteEmpty>
-                  <AutocompleteList className="max-h-72">
-                    <AutocompleteCollection>
-                      {(repo: MyRepo) => (
-                        <AutocompleteItem
-                          key={repo.fullName}
-                          value={repo}
-                          onClick={() => selectRepo(repo)}
-                        >
-                          <span className="min-w-0 truncate">
-                            {repo.fullName}
-                          </span>
-                          {repo.private && (
-                            <>
-                              <HugeiconsIcon
-                                icon={SquareLock02Icon}
-                                strokeWidth={2}
-                                className="ml-1.5 size-3.5 shrink-0 text-muted-foreground"
-                                aria-hidden="true"
-                              />
-                              {/* Screen readers skip aria-label on a bare
-                                  svg; real (hidden) text always announces. */}
-                              <span className="sr-only">private</span>
-                            </>
-                          )}
-                          {repo.language && (
-                            <span className="ml-auto shrink-0 pl-3 text-xs text-muted-foreground">
-                              {repo.language}
-                            </span>
-                          )}
-                        </AutocompleteItem>
-                      )}
-                    </AutocompleteCollection>
-                  </AutocompleteList>
-                  <AutocompleteStatus className="text-xs">
-                    {hiddenCount > 0
-                      ? `${hiddenCount} more — keep typing to narrow`
-                      : null}
-                  </AutocompleteStatus>
-                </AutocompletePopup>
-              </AutocompletePositioner>
-            </AutocompletePortal>
-          )}
-        </BaseAutocomplete.Root>
+        <InputGroup className="border-0 bg-(--surface-3) shadow-[var(--surface-shadow-3),var(--surface-rim-3)] [--input-group-h:--spacing(11)] [--popup-surface:var(--surface-3)] sm:not-pointer-coarse:[--input-group-h:--spacing(11)]">
+          {searchField}
+        </InputGroup>
 
         {/* Chin: filters left, leaderboards entry right. On mobile the
             filters collapse to one trigger → bottom sheet (sort lives

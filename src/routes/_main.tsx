@@ -2,7 +2,7 @@ import { createFileRoute, Outlet } from "@tanstack/react-router";
 import MainLayout from "@/pages/main-layout";
 import NotFound from "@/pages/not-found";
 
-// The main layout's chrome: skip link, header, <main>, footer, bundle bar.
+// The main layout's chrome: skip link, header, <main>, footer, selection bar.
 // The layout itself is src/pages/main-layout.tsx.
 //
 // `notFoundComponent` puts the site's 404 (src/pages/not-found.tsx) inside

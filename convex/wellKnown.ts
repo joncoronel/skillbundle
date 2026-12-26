@@ -482,11 +482,10 @@ export const refreshWellKnownIndexes = internalAction({
  * serves no index or has never been checked, and absent means "show no
  * command" — every reader treats it that way.
  *
- * Public because the bundle page and the quick-look sheet are client islands
- * and read it over the websocket; the site pages read it on the server
+ * Public because the selection bar reads it in the browser; the site pages read it on the server
  * (src/lib/well-known-index.ts) inside their cached server functions. GitHub
- * sources are dropped rather than rejected: the bundle page passes whatever a
- * bundle holds, and mixed bundles are normal.
+ * sources are dropped rather than rejected: a selection holds whatever was
+ * ticked, and mixed ones are normal.
  */
 export const wellKnownSkillNames = query({
   args: { sources: v.array(v.string()) },

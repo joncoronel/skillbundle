@@ -2,11 +2,11 @@ import "@tanstack/react-start/server-only";
 import { createHmac } from "node:crypto";
 
 /**
- * The key the signed-out repo-match allowance is counted under: an HMAC of the
+ * The key the repo-match allowance is counted under: an HMAC of the
  * IP, so no address reaches Convex. Pseudonymous rather than anonymous, since
  * Convex also holds the secret.
  *
- * The IP is CF-Connecting-IP (src/server/signed-out-repo-match.ts). Not
+ * The IP is CF-Connecting-IP (src/server/repo-match.ts). Not
  * X-Real-IP or X-Forwarded-For: on Workers the visitor sets both.
  */
 export function visitorKey(ip: string, secret: string): string {

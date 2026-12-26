@@ -63,17 +63,18 @@ setup("authenticate", async ({ page }) => {
     });
   }
 
-  // clerk.signIn requires Clerk to be loaded, so land on a public page first.
-  await page.goto("/");
+  // clerk.signIn requires Clerk to be loaded, and only /dev loads it.
+  await page.goto("/dev");
   await clerk.signIn({
     page,
     signInParams: { strategy: "email_code", identifier: TEST_EMAIL },
   });
 
   // Prove the session actually took before persisting it — otherwise every
-  // downstream spec fails with a confusing redirect instead of pointing here.
-  await page.goto("/dashboard");
-  await page.waitForURL((url) => url.pathname === "/dashboard");
+  // downstream spec fails confusingly instead of pointing here. Signed in, /dev
+  // shows a heading (the 404, or the dashboard for an admin) and no form.
+  await page.goto("/dev");
+  await page.locator("main h1").waitFor();
 
   await page.context().storageState({ path: STORAGE_STATE });
 });

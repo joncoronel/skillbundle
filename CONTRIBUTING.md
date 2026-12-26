@@ -12,8 +12,8 @@ Thanks for taking an interest in SkillBundle.
 
 The full app depends on several hosted services, so expect to create a few free accounts:
 
-- **Required:** Convex, Clerk, and Typesense.
-- **Only for the features that use them:** Polar (billing), Voyage AI (repo matching), and a skills.sh API key (syncing the catalog).
+- **Required:** Convex, Typesense, and Clerk (its key is needed to build; only the admin pages use it).
+- **Only for the features that use them:** Voyage AI (repo matching), and a skills.sh API key (syncing the catalog).
 
 You need [pnpm](https://pnpm.io). Then:
 
@@ -31,7 +31,7 @@ Development deployments don't run the scheduled sync. Populate one with `npx con
 
 ## Checks
 
-Run `pnpm format` before you commit, then `pnpm check`, which runs the format check, lint, typecheck, and unit tests. CI runs lint, typecheck, and unit tests on every pull request. The Playwright e2e suite, which is also the only job that runs a production build, runs only for branches in this repository, because GitHub doesn't give repository secrets to pull requests from forks. If you're working from a fork and your change touches rendering, navigation, or auth, run `pnpm build:staging` and, if you can, `pnpm e2e` before opening the pull request.
+Run `pnpm format` before you commit, then `pnpm check`, which runs the format check, lint, typecheck, and unit tests. CI runs lint, typecheck, and unit tests on every pull request. The Playwright e2e suite, which is also the only job that runs a production build, runs only for branches in this repository, because GitHub doesn't give repository secrets to pull requests from forks. If you're working from a fork and your change touches rendering or navigation, run `pnpm build:staging` and, if you can, `pnpm e2e` before opening the pull request.
 
 ## Conventions
 

@@ -25,13 +25,11 @@
 import { v, ConvexError } from "convex/values";
 import { action, internalQuery } from "./_generated/server";
 import type { ActionCtx } from "./_generated/server";
-import type { Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { assertAdmin } from "./devStats";
 import { parseSkillInput } from "../src/lib/parse-skill-input";
 import { isGitHubSource } from "./lib/source";
 import { assertSourceNotBlocked } from "./lib/blockedSources";
-import { assertSourceAllowed } from "./lib/sourceHold";
 import {
   fetchRepoMetadata,
   fetchRepoTree,
@@ -53,17 +51,12 @@ import { canonicalSlug, matchesSkillIdExactly } from "./lib/skillMatch";
 import { probePathsFor } from "./lib/discoveryPlacement";
 import { pickSkillMd } from "./lib/resolvePlacement";
 import { aliasCandidate, decideSlug } from "./lib/slugDecision";
-import {
-  GITHUB_LEADERBOARD,
-  gitHubQuotaValidator,
-  type GitHubAddQuotaStatus,
-} from "./lib/githubQuota";
 import { kickPostAddChain } from "./lib/postAdd";
-import { toPublicError } from "./lib/publicError";
 import {
   extractBodyContent,
   extractFrontmatterDescription,
   extractSkillMdName,
+  GITHUB_LEADERBOARD,
   humanizeSlug,
 } from "./skills";
 
@@ -209,7 +202,6 @@ async function resolveGitHubSkillMd(
   /** See `parseSkillInput`'s `path`. A hint to try before walking the tree. */
   pathHint: string | undefined,
   /** Throws if this source may not be added. */
-  assertAllowed: (source: string) => Promise<void>,
 ): Promise<GitHubSkillResolution> {
   const [owner, repo] = source.split("/");
   const meta = await fetchRepoMetadata(owner, repo);
@@ -217,7 +209,7 @@ async function resolveGitHubSkillMd(
   // return null), so the caller's message for no_repo hedges accordingly.
   if (!meta) return { status: "no_repo" };
   // GitHub redirects an old name, so check the one it answered with too.
-  await assertAllowed(meta.fullName);
+  assertSourceNotBlocked(meta.fullName);
 
   const rawUrl = (branch: string, path: string) =>
     rawGitHubUrl(source, branch, path);
@@ -393,8 +385,7 @@ type GitHubPreview =
       // though the client never sees it.
       body?: string;
       // The row exists in the catalog but is delisted, so confirming performs
-      // a RELIST — which stamps no `addedBy` and consumes no quota. The UI
-      // uses this to keep the confirm available for at-limit users.
+      // a RELIST.
       wasDelisted: boolean;
     };
 
@@ -503,25 +494,14 @@ async function checkAliasSlug(
  * in priority order: a definitive catalog answer beats a listing answer beats
  * resolution, and a lower-priority check's failure must not mask a
  * higher-priority success. The waste when an early check short-circuits is
- * accepted; the public actions are throttled.
+ * accepted: only admins run it.
  */
 async function previewGitHubCore(
   ctx: ActionCtx,
   input: string,
-  isPublicAdd: boolean,
 ): Promise<GitHubPreview> {
   const { source, skillId, path: pathHint } = parseAdminInput(input);
-  const assertAllowed = async (name: string) => {
-    assertSourceNotBlocked(name);
-    // Held and rejected sources are refused for public adds only. An admin
-    // adding by hand has looked at it.
-    if (isPublicAdd) {
-      assertSourceAllowed(
-        await ctx.runQuery(internal.heldSources.getVerdict, { source: name }),
-      );
-    }
-  };
-  await assertAllowed(source);
+  assertSourceNotBlocked(source);
 
   // Well-known sources have no repo to read a SKILL.md out of.
   if (!isGitHubSource(source)) return { status: "not_github" };
@@ -533,7 +513,7 @@ async function previewGitHubCore(
       skillId,
     }) as Promise<Precheck>,
     checkSkillsShListing(auth, source, skillId),
-    resolveGitHubSkillMd(source, skillId, pathHint, assertAllowed),
+    resolveGitHubSkillMd(source, skillId, pathHint),
   ]);
 
   const precheck = unwrap(precheckR);
@@ -682,40 +662,20 @@ function stripSeedContent<T extends { body?: string }>(
 type GitHubAddResult = GitHubAddSuccess | GitHubPreviewFailure;
 
 /**
- * Insert a skill straight from its GitHub repo, shared by the admin and public
- * confirm actions. Runs the same previewGitHubCore checks server-side rather
- * than trusting the client's preview, then inserts. `opts.addedBy` records the
- * adder (public flow); `opts.enforceGitHubQuotaFor` makes upsertSkillsBatch
- * enforce the free-tier cap atomically with the insert (genuine inserts only —
- * relists consume no quota). Callers own the auth gate.
+ * Insert a skill straight from its GitHub repo. Runs the same previewGitHubCore
+ * checks server-side rather than trusting the client's preview, then inserts.
+ * Callers own the auth gate.
  *
  * A failed re-check is RETURNED, not thrown: confirm re-runs
  * `previewGitHubCore`, so its refusals are literally preview failures and
- * belong in the same status union the preview returns. Throwing them meant a
- * second prose table server-side (`previewFailureError`, now deleted) that had
- * to be kept in step with `src/lib/add-skill-copy.ts` by hand — and it wasn't:
- * a review round rewrote one side's wording and missed the twin.
- *
- * Quota and transient failures still THROW, deliberately. The public client's
- * at-limit backstop keys on `isQuotaError(err)` in a catch block, and a
- * rate-limited upstream is not a verdict about this skill the way a preview
- * status is. So the contract is: preview refusals return, everything else
- * throws.
+ * belong in the same status union the preview returns. Transient failures still
+ * throw.
  */
 async function addGitHubCore(
   ctx: ActionCtx,
   input: string,
-  opts?: {
-    /** Set by the public flow only, and what marks the add as public. */
-    addedBy?: Id<"users">;
-    enforceGitHubQuotaFor?: { userId: Id<"users">; limit: number };
-  },
 ): Promise<GitHubAddResult> {
-  const preview = await previewGitHubCore(
-    ctx,
-    input,
-    opts?.addedBy !== undefined,
-  );
+  const preview = await previewGitHubCore(ctx, input);
   if (preview.status !== "ok") return preview;
   // The preview owns the slug from here on, not the parse: when the SKILL.md's
   // frontmatter name disagrees with the folder the URL pointed at, it settles
@@ -742,10 +702,6 @@ async function addGitHubCore(
     // (delisted row re-claimed as GitHub-only) keeps its last-known install
     // count instead of being zeroed, and writes no spurious 0-install snapshot.
     ownsInstalls: false,
-    ...(opts?.addedBy && { addedBy: opts.addedBy }),
-    ...(opts?.enforceGitHubQuotaFor && {
-      enforceGitHubQuotaFor: opts.enforceGitHubQuotaFor,
-    }),
   });
 
   // Seed + backfill chain + cache bust + immediate Typesense index — shared
@@ -768,11 +724,8 @@ async function addGitHubCore(
 }
 
 /**
- * The non-`ok` arms and the `ok` fields, declared once. The admin and public
- * previews return the SAME union apart from `quota`, and nothing type-checks
- * one hand-written copy against the other — a drifted arm surfaces only as a
- * runtime return-validation error in production, so they're composed rather
- * than duplicated.
+ * The non-`ok` arms, declared once: the preview and the confirm's re-check both
+ * return them.
  */
 const previewTerminalArms = [
   v.object({ status: v.literal("not_github") }),
@@ -815,7 +768,7 @@ export const previewGitHubSkill = action({
   returns: v.union(...previewTerminalArms, v.object(previewOkFields)),
   handler: async (ctx, { input }): Promise<GitHubPreviewWire> => {
     await assertAdmin(ctx);
-    const preview = await previewGitHubCore(ctx, input, false);
+    const preview = await previewGitHubCore(ctx, input);
     // Narrowed rather than stripped wholesale: only the `ok` arm carries a
     // body, and mapping over the whole union would collapse the discriminant.
     return preview.status === "ok" ? stripSeedContent(preview) : preview;
@@ -978,97 +931,5 @@ export const listGitHubOnlyRows = internalQuery({
       })),
       cursor: page.isDone ? null : page.continueCursor,
     };
-  },
-});
-
-// ---------------------------------------------------------------------------
-// Public add flow (Branch 2 — the GitHub-only fallback)
-//
-// Branch 1 (a skill that IS on skills.sh) is skills.addSkillManuallyPublic;
-// the client tries that first and falls through here on `not_on_skills_sh`.
-// Both actions gate on auth by calling skills.getGitHubAddQuota, which throws
-// a clean ConvexError when signed out, and both count against the per-user
-// add-flow rate limits (rateLimits.ts) — repo resolution runs on the
-// pipeline's shared GitHub token, so it can't be free-for-all even though only
-// this branch is quota-limited.
-// ---------------------------------------------------------------------------
-
-const PUBLIC_ADD_FALLBACK_ERROR =
-  "Something went wrong talking to GitHub or skills.sh. Try again in a minute.";
-
-type GitHubPreviewPublic =
-  | GitHubPreviewFailure
-  | (Omit<Extract<GitHubPreview, { status: "ok" }>, "body"> & {
-      quota: GitHubAddQuotaStatus;
-    });
-
-/**
- * Public preview: resolves the repo AND returns the caller's GitHub-only-add
- * quota on the `ok` branch, so the flow can show "N of M used" and swap the
- * confirm button for an upgrade prompt when the user is already at the cap.
- * Not short-circuited at the cap: `wasDelisted` previews must stay reachable
- * (relists consume no quota), and the throttle bounds the resolution cost.
- */
-export const previewGitHubSkillPublic = action({
-  args: { input: v.string() },
-  returns: v.union(
-    ...previewTerminalArms,
-    v.object({ ...previewOkFields, quota: gitHubQuotaValidator }),
-  ),
-  handler: async (ctx, { input }): Promise<GitHubPreviewPublic> => {
-    // Doubles as the auth gate: getGitHubAddQuota throws if not signed in.
-    const quota = await ctx.runQuery(internal.skills.getGitHubAddQuota, {});
-    await ctx.runMutation(internal.rateLimits.enforceAddSkill, {
-      userId: quota.userId,
-      capped: quota.limit !== null,
-    });
-    try {
-      const preview = await previewGitHubCore(ctx, input, true);
-      if (preview.status === "ok") {
-        return {
-          ...stripSeedContent(preview),
-          quota: {
-            plan: quota.plan,
-            used: quota.used,
-            limit: quota.limit,
-            atLimit: quota.atLimit,
-          },
-        };
-      }
-      return preview;
-    } catch (err) {
-      throw toPublicError(err, PUBLIC_ADD_FALLBACK_ERROR);
-    }
-  },
-});
-
-/**
- * Public confirm: attributes the add and enforces the free-tier cap
- * atomically inside upsertSkillsBatch (enforceGitHubQuotaFor) — and only on
- * the genuine-insert branch, so an at-limit user can still relist a delisted
- * row (no quota consumed there). No action-level atLimit pre-throw for the
- * same reason; the UI gates the genuine-insert case and the throttle bounds
- * the resolution cost of anything that slips past it.
- */
-export const addSkillFromGitHubPublic = action({
-  args: { input: v.string() },
-  returns: gitHubAddReturns,
-  handler: async (ctx, { input }): Promise<GitHubAddResult> => {
-    const quota = await ctx.runQuery(internal.skills.getGitHubAddQuota, {});
-    await ctx.runMutation(internal.rateLimits.enforceAddSkill, {
-      userId: quota.userId,
-      capped: quota.limit !== null,
-    });
-    try {
-      return await addGitHubCore(ctx, input, {
-        addedBy: quota.userId,
-        // Only free users (finite limit) get the atomic gate; Pro is null.
-        ...(quota.limit !== null && {
-          enforceGitHubQuotaFor: { userId: quota.userId, limit: quota.limit },
-        }),
-      });
-    } catch (err) {
-      throw toPublicError(err, PUBLIC_ADD_FALLBACK_ERROR);
-    }
   },
 });

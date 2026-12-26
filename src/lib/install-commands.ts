@@ -162,8 +162,7 @@ export function generateInstallCommands(
       // An identifier we refuse to put in a shell command. `hasWarning` is the
       // amber "source files could not be found" line, which is only ever about
       // a skill we cannot fetch, so it stays scoped to that plus the two cases
-      // below. A well-known skill its index does not name is neither; it falls
-      // to `uncoveredSkills`, which states the real reason.
+      // below. A well-known skill its index does not name is neither.
       existing.excludedSkills.push(skill.skillId);
       existing.hasWarning = true;
     } else if (
@@ -204,43 +203,6 @@ export function generateAllCommandsText(
 /** "no-index": the domain serves none we can reach. "not-in-index": it does,
  *  and this skill is not named in it. */
 export type UncoveredReason = "no-index" | "not-in-index";
-
-export interface UncoveredGroup {
-  source: string;
-  skillIds: string[];
-  reason: UncoveredReason;
-}
-
-/**
- * Well-known skills with no install command, grouped by source and reason.
- * The bundle page names them instead of quietly listing fewer skills than the
- * reader added.
- *
- * Scoped to that one reason on purpose. Unsafe identifiers are excluded from a
- * command too, but they already surface as their source's `excludedSkills`, and
- * folding them in here would attach them to a sentence about missing indexes
- * that is not true of them.
- */
-export function uncoveredSkills(
-  skills: BundleSkill[],
-  wellKnown: WellKnownIndexes,
-): UncoveredGroup[] {
-  const bySource = new Map<string, UncoveredGroup>();
-  for (const skill of skills) {
-    if (skill.isBlocked) continue;
-    if (isGitHubSource(skill.source)) continue;
-    if (!isSafeSkillRef(skill.source, skill.skillId)) continue;
-    if (installBase(skill.source, wellKnown, skill.skillId) !== null) continue;
-    const group = bySource.get(skill.source) ?? {
-      source: skill.source,
-      skillIds: [],
-      reason: uncoveredReason(skill.source, wellKnown),
-    };
-    group.skillIds.push(skill.skillId);
-    bySource.set(skill.source, group);
-  }
-  return [...bySource.values()];
-}
 
 /**
  * Why a well-known source cannot install this skill.

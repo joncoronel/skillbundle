@@ -10,9 +10,8 @@ Include a description of the issue, the steps to reproduce it, and the impact yo
 
 ## Testing against the live app
 
-- Use only accounts you created. Don't access, change, or delete anyone else's data, including their bundles and share links.
+- Don't access, change, or delete data that isn't yours.
 - Don't run denial-of-service tests or automated bulk scanning, or do anything else that slows the site down for other people.
-- Don't test billing with real payments.
 - Once you've confirmed an issue, stop and report it instead of exploring further into real data.
 
 ## Scope
@@ -21,4 +20,4 @@ Include a description of the issue, the steps to reproduce it, and the impact yo
 - The code in this repository
 - How SkillBundle configures the services it uses
 
-Report vulnerabilities in those services themselves (Clerk, Convex, Polar, Vercel, Typesense, Voyage AI, GitHub, skills.sh) to the providers directly.
+Report vulnerabilities in those services themselves (Cloudflare, Clerk, Convex, Vercel, Typesense, Voyage AI, GitHub, skills.sh) to the providers directly.

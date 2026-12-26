@@ -1,6 +1,5 @@
 import { AppHeader } from "@/components/app-header";
-import { GlobalBundleBar } from "@/components/global-bundle-bar";
-import { LocalBundleImporter } from "@/components/local-bundle-importer";
+import { GlobalSelectionBar } from "@/components/global-selection-bar";
 import { SiteFooter } from "@/components/site-footer";
 
 export default function MainLayout({
@@ -11,8 +10,8 @@ export default function MainLayout({
   return (
     <div className="min-h-screen">
       {/* First focusable thing in the DOM, so Tab-once reaches it. Without it a
-          keyboard user crosses 8 header stops — brand, four nav links, theme,
-          and both auth actions — before any page content, on every navigation.
+          keyboard user crosses 4 header stops — brand, two nav links and
+          theme — before any page content, on every navigation.
 
           `z-50` because the header's layering contract tops out at z-40 for the
           pill (see app-header.tsx); this has to clear it while visible. */}
@@ -50,8 +49,8 @@ export default function MainLayout({
           it scrolls nothing and only moves focus, which is what it should
           do.
 
-          The min-height keeps the footer below the fold on short pages (an
-          empty dashboard, a loading skeleton): the header's height (68px, 72px
+          The min-height keeps the footer below the fold on short pages (a
+          404, a loading skeleton): the header's height (68px, 72px
           from `sm`, see app-header.tsx) plus the footer's 96px `mt-24`, so at
           scroll-top the footer's top border sits exactly at the bottom of the
           viewport. Change either and this has to follow. `svh` rather than
@@ -75,13 +74,9 @@ export default function MainLayout({
 
       {/* Lives in the layout (not per page) so the same instance — and its
           open/collapsed state — persists across home ↔ compare navigations.
-          GlobalBundleBar reads the pathname to gate visibility, and self-hides on
+          GlobalSelectionBar reads the pathname to gate visibility, and self-hides on
           an empty selection. */}
-      <GlobalBundleBar />
-
-      {/* Moves bundles saved in the browser into the account on sign-in.
-          Renders nothing and reads no URL state, so it needs no boundary. */}
-      <LocalBundleImporter />
+      <GlobalSelectionBar />
     </div>
   );
 }

@@ -356,9 +356,8 @@ export const fetchAuditBatch = internalAction({
                 },
               );
               // Not `isFirstRecord`: a never-audited row 404ing writes
-              // "unknown" over an absent field, and the bundle register's
-              // `AuditCell` renders the same "Not audited" dash for either, so
-              // nothing visible moved. New skills arrive daily, so counting
+              // "unknown" over an absent field, and the site shows the same "not
+              // audited" for either, so nothing visible moved. New skills arrive daily, so counting
               // them would inflate the verdict-change figure every day.
               if (denormChanged && !isFirstRecord) denormChangeCount++;
               unknownCount++;

@@ -21,7 +21,7 @@ import {
   type SectionNavItem,
 } from "@/components/skill-section-nav";
 import { SkillDocument, SkillDocumentMeta } from "@/components/skill-document";
-import { BundleToggleButton } from "@/components/bundle-toggle-button";
+import { SelectionToggleButton } from "@/components/selection-toggle-button";
 import { skillHref } from "@/lib/skill-urls";
 import { isCategoryKey } from "@convex/lib/categories";
 import type { UncoveredReason } from "@/lib/install-commands";
@@ -303,7 +303,7 @@ export function SkillDetailBodyView({
         stars={stars}
         categories={(skill.tags ?? []).filter(isCategoryKey)}
         // Passed in rather than imported by the card, so the card stays free of
-        // bundle state and this server component keeps composing the sidebar.
+        // selection state and this server component keeps composing the sidebar.
         //
         // Both actions on this skill, ranked and adjacent — the same pairing
         // the quick-look sheet already uses in its footer. Compare survives the
@@ -312,7 +312,7 @@ export function SkillDetailBodyView({
         // reading the file, not only before you start.
         action={
           <div className="space-y-2">
-            <BundleToggleButton
+            <SelectionToggleButton
               source={source}
               skillId={skillId}
               name={skill.name}
@@ -422,7 +422,7 @@ export function SkillDetailPageSkeleton({
               unfolded: the fold is a scroll state, and the body resolves long
               before anyone has scrolled into the document. */}
         <div className={cn("divide-y divide-border", RECORD_SURFACE)}>
-          {/* The action block. BundleToggleButton renders its own skeleton
+          {/* The action block. SelectionToggleButton renders its own skeleton
                 until hydration, so the first of these reserves the same box it
                 will; the second is Compare, which resolves with the shell. */}
           <div className="space-y-2 px-4 py-3">

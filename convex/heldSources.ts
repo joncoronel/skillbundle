@@ -1,7 +1,6 @@
 /**
  * Review of the sources lib/sourceHold.ts is holding back: the /dev panel's
- * list and its decisions, the automatic release of renamed repos, and the checks
- * the public add flows make.
+ * list and its decisions, and the automatic release of renamed repos.
  */
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
@@ -17,20 +16,9 @@ import { assertAdmin } from "./devStats";
 import { isBlockedSource } from "./lib/blockedSources";
 import { resolveRepoIdentity } from "./lib/github";
 import { isGitHubSource, isSameSource } from "./lib/source";
-import {
-  HOLD_MS,
-  findHold,
-  holdNewSource,
-  sourceVerdict,
-} from "./lib/sourceHold";
+import { HOLD_MS, findHold } from "./lib/sourceHold";
 
 const LIST_LIMIT = 200;
-
-const verdict = v.union(
-  v.literal("allowed"),
-  v.literal("held"),
-  v.literal("rejected"),
-);
 
 /**
  * Sources waiting for a decision, newest first. Holds past HOLD_DAYS are left
@@ -130,9 +118,9 @@ export const settleRenamed = internalMutation({
     if (rows.some((s) => isBlockedSource(s.source))) status = "rejected";
     else {
       for (const row of rows) {
-        // Public adds don't make a source known, same as in holdNewSource.
+        // Old public adds don't make a source known, same as in holdNewSource.
         const skill = await ctx.db.get(row.skillDocId);
-        if (skill && !skill.addedBy) {
+        if (skill && !skill.publicAdd && !skill.addedBy) {
           status = "approved";
           break;
         }
@@ -169,18 +157,4 @@ export const releaseRenamed = internalAction({
     }
     return null;
   },
-});
-
-/** For adds of a skill skills.sh lists: may start a hold. */
-export const checkListedAdd = internalMutation({
-  args: { source: v.string(), skillId: v.string(), installs: v.number() },
-  returns: verdict,
-  handler: (ctx, skill) => holdNewSource(ctx, skill),
-});
-
-/** For GitHub-only adds, which have no installs to judge by. */
-export const getVerdict = internalQuery({
-  args: { source: v.string() },
-  returns: verdict,
-  handler: (ctx, { source }) => sourceVerdict(ctx, source),
 });

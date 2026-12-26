@@ -219,10 +219,10 @@ The stack behind it is `Allo fallback, system-ui, -apple-system, Segoe UI, Robot
 
 **The Page-Fit Rule.** A display size is right or wrong only relative to the
 page under it, never on its own. Measure the type ladder of the actual page
-before sizing its heading: `/pricing` carries a 30px price tier, so a 56px hero
-has something to step down to; `/add` and `/official` are 12-14px throughout, so
-the same 56px would open a gap with nothing in it. This is not theory — one
-display step was applied to every page alike and `/add` measured 64 → 18 → 14,
+before sizing its heading: a page with a 30px figure on it gives a 56px hero
+something to step down to; `/official` is 12-14px throughout, so the same 56px
+would open a gap with nothing in it. This is not theory — one display step was
+applied to every page alike and the old `/add` page measured 64 → 18 → 14,
 a 4.6x jump straight from the title to the body. An app page title lands about
 3x its body text; a hero can go further only where the page earns it.
 
@@ -268,18 +268,18 @@ This rule is worth stating because the app once broke it invisibly: the display 
 ## 4. Layout
 
 There is no container in the route shell. `app/(main)/layout.tsx` holds the
-sticky header, the children, and the global bundle bar; **every page owns its
-own width.** That is deliberate, because a catalog table and a sign-in form want
+sticky header, the children, and the global selection bar; **every page owns its
+own width.** That is deliberate, because a catalog table and a legal page want
 different measures, but it means a new page inherits nothing and must state one.
 
 ### Containers
 
 - **`max-w-6xl` (72rem) with `mx-auto px-4`** is the default page width, and the
   one to reach for unless there is a reason not to. Catalog pages, leaderboards,
-  the dashboard, and the bundle page all use it.
+  and `/dev` all use it.
 - **`max-w-4xl` / `max-w-2xl`** for reading surfaces, where measure beats
   density. Prose inside them still caps at 65–75ch (§3).
-- **`max-w-md` / `max-w-sm`** for the auth column and other single-task forms.
+- **`max-w-md` / `max-w-sm`** for single-task forms.
 - Horizontal padding steps with the viewport on the header (`px-4 sm:px-6
 lg:px-8`) but stays flat at `px-4` on page bodies. Match the page bodies.
 
@@ -415,52 +415,6 @@ Built on the cubby-ui library (Base UI primitives + CVA variants). Components ar
 
 - Neutral by default, Signal Blue marks the active item. Section headers take the Section role (§3) at `text-xs` in the narrow sidebar column; sidebar uses `surface-1` with a hairline border. Collapse the sidebar at small breakpoints rather than reflowing type.
 
-### Status light and condition vocabulary
-
-The monitoring surfaces (the dashboard change panel, the bundle register) share
-one state readout, and it is system rather than local — a third surface must
-reuse it, not reinvent it.
-
-**This now has one implementation, and it is not optional.** `Condition`,
-`CONDITION_RANK`, `GROUP_OF` and `resolveCondition` live in
-`src/lib/monitoring/conditions.ts`, which is dependency-free so `convex/` imports it
-too; `StatusLight`, `DescriptionDelta` and `CONDITION_META` live in
-`src/components/monitoring/`. Stating the vocabulary here and letting each surface
-build its own was not enough: a panel review found three status lights across
-five tone vocabularies for three colours, two `DescriptionDelta` copies that had
-already drifted on measure and on their empty-input guard, and — because the
-server owned a SHORTER ranking than the client — a dashboard that rendered a
-green all-clear over a delisted dependency the bundle page was calling "Needs
-attention". Add a condition in the shared module or not at all.
-
-**Faults are states, not events.** `blocked` (the source was reported as
-malicious, ranked above everything), `delisted` and `fetch-error` have no
-timestamp and no read-state: nothing records when a skill was delisted, so
-render no relative time for one, and never let "mark all read" clear it —
-reading that a dependency is gone does not bring it back.
-
-- **The light.** A `size-1.5` dot centred in a `size-5` ring of its own hue at
-  20% (15% for the neutral tones). Small on purpose: the healthy state is the
-  common one, so a large green mark would be seen every visit and learned as
-  noise. Five tones, in this order of precedence:
-  `pending` (`muted-foreground`, pulsing, `motion-reduce:animate-none`) →
-  `empty` (`muted-foreground`) → `fault` (`danger-foreground`) →
-  `changed` (`warning-foreground`) → `clear` (`success-foreground`).
-- **Pending and empty are never green.** They resolve ahead of `clear` in the
-  precedence chain because both used to fall through to it, which made a surface
-  claim "nothing has changed" before it had checked. In a monitoring product an
-  unverified all-clear is the one state that costs trust.
-- **Condition ranking.** One ordering carries triage everywhere:
-  security regression → delisted → install-may-fail → description changed →
-  content edited → steady. Sort by it and the worst item is the first row; no
-  surface needs a separate "needs attention" section.
-- **Consequence outranks recency.** A verdict that went `pass → fail` three
-  weeks ago sits above a typo fix from an hour ago.
-- **The state is never colour alone.** Every condition pairs its tone with a
-  distinct HugeIcons glyph and a text label, `sr-only` where the visible row
-  stays quiet. Diffs use `−`/`+` notation in mono so additions and removals
-  survive without hue.
-
 ### Register table
 
 A dense `<table>` is the right form for an inventory whose rows carry state —
@@ -575,7 +529,7 @@ mid-request. And keep it to a short sentence, because `role="status"` implies
 - **Don't** make it look template-generated, cartoonish, or like a generic SaaS landing page.
 - **Don't** use a grid of same-size cards as the structure for a set whose items
   differ in state. Equal cards assert equal standing and bury the one that needs
-  attention; that is what the register replaced on the bundle page.
+  attention.
 - **Don't** fade `muted-foreground` below its own value (`/50`, `/60`) for
   elegance — it is tuned to land at 4.5:1 and anything under it fails the
   contrast floor.

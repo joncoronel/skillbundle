@@ -25,15 +25,14 @@ export default function ComparePage() {
         <h1 className="text-display">Compare.</h1>
         <p className="mt-3 max-w-prose text-sm text-muted-foreground">
           Installs, rank, audits, and docs side by side, with every skill&apos;s
-          install trend on one chart. Pick up to three and see which earns the
-          spot in your bundle.
+          install trend on one chart. Pick up to three.
         </p>
       </header>
       <div className="mt-10">
         <CompareContent />
       </div>
-      {/* The floating bundle selection bar is mounted by the main layout
-          (GlobalBundleBar), so the instance carried over from the discovery
+      {/* The floating selection bar is mounted by the main layout
+          (GlobalSelectionBar), so the instance carried over from the discovery
           surfaces persists here. */}
     </div>
   );
