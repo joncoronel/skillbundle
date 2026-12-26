@@ -19,11 +19,20 @@ export default defineConfig((ctx) => {
         DB: bindings.d1({
           name: production ? "skillbundle-production" : "skillbundle-staging",
         }),
+        FILES: bindings.r2({
+          name: production ? "skillbundle-production" : "skillbundle-staging",
+        }),
+        VECTORS: bindings.vectorize({
+          name: production ? "skillbundle-production" : "skillbundle-staging",
+        }),
         SKILLS_SH_API_KEY: bindings.secret(),
       },
       exports: {
         DailySync: exports.workflow({
           name: production ? "daily-sync-production" : "daily-sync",
+        }),
+        ImportData: exports.workflow({
+          name: production ? "import-data-production" : "import-data",
         }),
       },
     },

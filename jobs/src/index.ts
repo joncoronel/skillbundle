@@ -1,6 +1,7 @@
 // The jobs Worker (plans/012-move-off-convex.md): everything that runs on a
 // schedule. It has no public address, so `fetch` answers nothing.
 export { DailySync } from "./daily-sync";
+export { ImportData } from "./import-data";
 
 export default {
   fetch: () => new Response(null, { status: 404 }),

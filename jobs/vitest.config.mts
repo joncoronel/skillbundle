@@ -15,8 +15,10 @@ export default defineConfig({
         compatibilityDate: "2026-12-01",
         compatibilityFlags: ["nodejs_compat"],
         d1Databases: ["DB"],
+        r2Buckets: ["FILES"],
         workflows: {
           DAILY_SYNC: { name: "daily-sync", className: "DailySync" },
+          IMPORT_DATA: { name: "import-data", className: "ImportData" },
         },
         bindings: {
           SKILLS_SH_API_KEY: "test-key",
@@ -28,6 +30,7 @@ export default defineConfig({
   test: {
     root: path("."),
     include: ["tests/**/*.test.ts"],
+    globalSetup: ["./tests/import-fixture.ts"],
     setupFiles: ["./tests/setup.ts"],
   },
 });
