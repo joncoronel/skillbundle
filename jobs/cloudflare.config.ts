@@ -15,6 +15,9 @@ export default defineConfig((ctx) => {
       compatibilityFlags: ["nodejs_compat"],
       workersDev: false,
       observability: { enabled: true },
+      // Counted over a whole Workflow run, and the default 10,000 is too few: the
+      // import stores well over 100,000 files, one request each.
+      limits: { subrequests: 1_000_000 },
       env: {
         DB: bindings.d1({
           name: production ? "skillbundle-production" : "skillbundle-staging",

@@ -6,7 +6,6 @@ import {
 import { NonRetryableError } from "cloudflare:workflows";
 import {
   COLUMNS,
-  versionFileKey,
   type FileRow,
   type Kind,
   type Manifest,
@@ -14,13 +13,14 @@ import {
   type VectorRow,
 } from "../import/format";
 import type { Env } from "./env";
+import { versionFileKey } from "./version-files";
 
 /**
  * Loads what `jobs/import/convert.ts` made from a Convex export. The parts wait
  * in R2 under `import/`. One step per part, and loading a part twice changes
  * nothing, so a failure picks up where it stopped.
  *
- * DELETE with jobs/import/ once production runs on D1 (plans/012, step 7).
+ * DELETE once production runs on D1. Plan 012, step 7 lists what goes with it.
  */
 export class ImportData extends WorkflowEntrypoint<Env> {
   async run(_event: WorkflowEvent<unknown>, step: WorkflowStep) {
@@ -45,7 +45,7 @@ async function readPart(env: Env, key: string): Promise<R2ObjectBody> {
   return object;
 }
 
-/** Refuses a database that already holds something else. */
+/** Refuses a database or a vector index that already holds something else. */
 export async function start(env: Env): Promise<Manifest> {
   const manifest = await (
     await readPart(env, "manifest.json")
@@ -58,6 +58,13 @@ export async function start(env: Env): Promise<Manifest> {
   if (loadedFrom ? loadedFrom.value !== manifest.id : skills.results.length) {
     throw new NonRetryableError(
       "This database already has data that isn't from this import. Load into an empty one.",
+    );
+  }
+  // Ids start at 1 in every import, so a vector left from another one would end
+  // up belonging to the wrong skill.
+  if (!loadedFrom && (await env.VECTORS.describe()).vectorCount > 0) {
+    throw new NonRetryableError(
+      "The vector index isn't empty. Delete it and create it again first.",
     );
   }
   await env.DB.prepare(
@@ -75,18 +82,15 @@ export async function loadPart(
 ): Promise<void> {
   if (kind === "files") {
     const files = await (await readPart(env, key)).json<FileRow[]>();
-    // Six at a time is all a Worker sends anyway.
-    for (let i = 0; i < files.length; i += 6) {
-      await Promise.all(
-        files.slice(i, i + 6).map(({ hash, text }) =>
-          // R2 refuses the file if its bytes don't match the hash.
-          env.FILES.put(versionFileKey(hash), text, {
-            sha256: hash,
-            httpMetadata: { contentType: "text/markdown; charset=utf-8" },
-          }),
-        ),
-      );
-    }
+    await Promise.all(
+      files.map(({ hash, text }) =>
+        // R2 refuses the file if its bytes don't match the hash.
+        env.FILES.put(versionFileKey(hash), text, {
+          sha256: hash,
+          httpMetadata: { contentType: "text/markdown; charset=utf-8" },
+        }),
+      ),
+    );
     return;
   }
   if (kind === "vectors") {

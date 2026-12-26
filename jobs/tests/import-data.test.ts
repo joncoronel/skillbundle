@@ -1,8 +1,7 @@
 import { introspectWorkflowInstance } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { beforeEach, expect, inject, test, vi } from "vitest";
+import { beforeEach, expect, inject, test } from "vitest";
 import { check, loadPart, start } from "../src/import-data";
-import type { Env } from "../src/env";
 import type { VectorRow } from "../import/format";
 
 // tests/import-fixture.ts writes a small Convex export and converts it with the
@@ -19,10 +18,6 @@ beforeEach(async () => {
 async function load(id: string) {
   await using instance = await introspectWorkflowInstance(env.IMPORT_DATA, id);
   await instance.modify((m) => m.disableRetryDelays());
-  // Vectorize has no local version; its part is tested on its own below.
-  await instance.modify((m) =>
-    m.mockStepResult({ name: "vectors-00000.json" }, {}),
-  );
   await env.IMPORT_DATA.create({ id });
   await instance.waitForStatus("complete");
   return await instance.getOutput();
@@ -33,7 +28,7 @@ test("loads every table, with skills in the order they were created", async () =
   expect(await load("a")).toMatchObject({
     skills: 3,
     skill_content: 2,
-    install_history: 4,
+    install_history: 5,
     skill_versions: 2,
     skill_audits: 1,
     held_sources: 1,
@@ -59,7 +54,9 @@ test("the summary wins where the two Convex rows disagree", async () => {
     needs_tagging: 1,
     tags: '["testing"]',
     primary_category_confidence: 0.75,
+    // Cleared on the summary, still on the old skill row.
     description: null,
+    curated_owner: null,
   });
   // No summary at all: copied from the skill row, not dropped.
   expect(
@@ -75,6 +72,9 @@ test("history keeps only the days a count changed", async () => {
     { skill: 1, day: "2026-12-01", installs: 100 },
     { skill: 1, day: "2026-12-04", installs: 110 },
     { skill: 1, day: "2026-12-05", installs: 100 },
+    // The skill says 120 and its last recorded day says 100, so the day it was
+    // last seen gets the current count.
+    { skill: 1, day: "2026-12-07", installs: 120 },
     { skill: 2, day: "2026-12-05", installs: 1 },
   ]);
 });
@@ -103,9 +103,7 @@ test("refuses a database that holds other data", async () => {
     `INSERT INTO skills (source, skill_id, name, origin, created_at, last_seen_at)
      VALUES ('a/b', 'c', 'c', 'all-time', 0, 0)`,
   ).run();
-  await expect(start(env as unknown as Env)).rejects.toThrow(
-    "already has data",
-  );
+  await expect(start(env)).rejects.toThrow("already has data");
   expect(await all("SELECT count(*) AS n FROM skills")).toEqual([{ n: 1 }]);
 });
 
@@ -113,17 +111,40 @@ test("says which table came up short", async () => {
   await load("a");
   await env.DB.prepare("DELETE FROM skill_audits").run();
   const manifest = JSON.parse(text("manifest.json"));
-  await expect(check(env as unknown as Env, manifest)).rejects.toThrow(
-    "skill_audits has 0 of 1",
-  );
+  await expect(check(env, manifest)).rejects.toThrow("skill_audits has 0 of 1");
 });
 
 test("vectors go in under the skill's new id, without delisted ones", async () => {
-  const upsert = vi.fn();
-  await loadPart({ ...env, VECTORS: { upsert } } as unknown as Env, {
-    key: "vectors-00000.json",
-    kind: "vectors",
-  });
-  const [vectors] = upsert.mock.calls[0] as [VectorRow[]];
-  expect(vectors).toEqual([{ id: "1", values: [0.5, -0.5] }]);
+  await load("a");
+  const stored = await env.FILES.get("test/vectors");
+  expect(await stored!.json<VectorRow[]>()).toEqual([
+    { id: "1", values: [0.5, -0.5] },
+  ]);
+});
+
+test("refuses a vector index left from another import", async () => {
+  await env.VECTORS.upsert([{ id: "9", values: [1, 1] }]);
+  await expect(start(env)).rejects.toThrow("vector index isn't empty");
+  // Nothing was stamped, so it works once the index is empty.
+  await env.FILES.delete("test/vectors");
+  expect(await load("a")).toMatchObject({ skills: 3 });
+});
+
+test("a part that didn't upload stops the load, even beside an older one", async () => {
+  const manifest = JSON.parse(text("manifest.json"));
+  const { key } = manifest.parts.find(
+    (p: { kind: string }) => p.kind === "skills",
+  );
+  await env.FILES.put("import/older-skills-00000.json", text(key));
+  await env.FILES.delete(`import/${key}`);
+  await expect(loadPart(env, { key, kind: "skills" })).rejects.toThrow(
+    "is not in R2",
+  );
+});
+
+test("text holding a line separator survives the copy", async () => {
+  await load("a");
+  expect(await all("SELECT body FROM skill_content WHERE skill = 1")).toEqual([
+    { body: "Old\u2028text\u2029here" },
+  ]);
 });

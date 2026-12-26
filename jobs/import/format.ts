@@ -107,7 +107,7 @@ export type Row<T extends Table> = Record<
   string | number | null
 >;
 
-/** A raw SKILL.md. Its R2 key is the hash of its bytes. */
+/** A raw SKILL.md and the SHA-256 of its bytes. */
 export type FileRow = { hash: string; text: string };
 export type VectorRow = { id: string; values: number[] };
 
@@ -118,5 +118,3 @@ export type Manifest = {
   parts: { key: string; kind: Kind; rows: number }[];
   totals: Partial<Record<Kind, number>>;
 };
-
-export const versionFileKey = (hash: string) => `versions/${hash}`;

@@ -1,93 +1,199 @@
 /**
- * Compares random skills in D1 with the Convex export they came from:
+ * Compares random skills in D1 and R2 with the Convex export they came from:
  *
- *   node jobs/import/compare.ts <export folder> <database id> [how many]
+ *   node jobs/import/compare.ts <export folder> <database id> <bucket> [how many]
  *
- * Reads the export on its own and shares no code with convert.ts, so a mistake
- * there shows up here. DELETE with the rest of this folder.
+ * It shares only the line reader with convert.ts. What each column should hold is
+ * worked out again here, so a mistake there shows up. Goes when convert.ts does.
  */
 import { spawnSync } from "node:child_process";
-import { createReadStream } from "node:fs";
 import { createHash } from "node:crypto";
-import { join } from "node:path";
-import { createInterface } from "node:readline";
+import { readTable, type Doc } from "./read-export.ts";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Doc = Record<string, any>;
+const FILES_TO_READ = 25;
 
-const [folder, database, howMany = "200"] = process.argv.slice(2);
-if (!folder || !database) {
+const [folder, database, bucket, howMany = "200"] = process.argv.slice(2);
+if (!folder || !database || !bucket) {
   console.error(
-    "node jobs/import/compare.ts <export folder> <database id> [how many]",
+    "node jobs/import/compare.ts <export folder> <database id> <bucket> [how many]",
   );
   process.exit(1);
 }
 
-async function* docs(table: string): AsyncGenerator<Doc> {
-  const input = createReadStream(join(folder, table, "documents.jsonl"));
-  for await (const line of createInterface({ input })) {
-    if (line) yield JSON.parse(line);
-  }
+function cf(...args: string[]): Buffer {
+  const run = spawnSync(process.execPath, ["node_modules/cf/bin/cf", ...args], {
+    maxBuffer: 1 << 28,
+  });
+  if (run.status !== 0) throw new Error(run.stderr.toString());
+  return run.stdout;
 }
 
 function query(sql: string): Doc[] {
-  const run = spawnSync(
-    process.execPath,
-    ["node_modules/cf/bin/cf", "d1", "query", database, `--sql=${sql}`],
-    { encoding: "utf8", maxBuffer: 1 << 28 },
-  );
-  const start = run.stdout.search(/^[[{]/m);
-  if (start < 0) throw new Error(run.stderr || run.stdout);
-  const parsed = JSON.parse(run.stdout.slice(start));
+  const out = cf("d1", "query", database, `--sql=${sql}`).toString();
+  const parsed = JSON.parse(out.slice(out.search(/^[[{]/m)));
   const [result] = Array.isArray(parsed) ? parsed : parsed.result;
   return result.results;
 }
 
-const all: { id: string; source: string; skillId: string }[] = [];
-for await (const s of docs("skills")) {
-  all.push({ id: s._id, source: s.source, skillId: s.skillId });
+type Picked = {
+  skill: Doc;
+  summary?: Doc;
+  audit?: Doc;
+  embedded?: boolean;
+  days: { day: string; installs: number }[];
+  versions: Doc[];
+};
+
+// Up to half of them from skills with a version, or a catalog where few have one
+// would leave versions and files unchecked.
+const shuffled = (ids: string[]) => ids.sort(() => Math.random() - 0.5);
+const all: string[] = [];
+for await (const s of readTable(folder, "skills")) all.push(s._id);
+const versioned = new Set<string>();
+for await (const v of readTable(folder, "skillVersions")) {
+  versioned.add(v.skillDocId);
 }
-const picked = new Map<string, Doc>();
-while (picked.size < Math.min(Number(howMany), all.length)) {
-  const s = all[Math.floor(Math.random() * all.length)];
-  picked.set(s.id, { days: [], versions: [] });
+const total = Math.min(Number(howMany), all.length);
+const wanted = new Set(shuffled([...versioned]).slice(0, total / 2));
+for (const id of shuffled(all)) {
+  if (wanted.size >= total) break;
+  wanted.add(id);
 }
-for await (const s of docs("skills")) {
-  const p = picked.get(s._id);
-  if (p) p.skill = s;
+const picked = new Map<string, Picked>();
+for await (const skill of readTable(folder, "skills")) {
+  if (wanted.has(skill._id)) {
+    picked.set(skill._id, { skill, days: [], versions: [] });
+  }
 }
-for await (const s of docs("skillSummaries")) {
+for await (const s of readTable(folder, "skillSummaries")) {
   const p = picked.get(s.skillDocId);
   if (p) p.summary = s;
 }
-for await (const a of docs("skillAudits")) {
+for await (const a of readTable(folder, "skillAudits")) {
   const p = picked.get(a.skillDocId);
-  if (p) p.audits = a.audits;
+  if (p) p.audit = a;
 }
-for await (const d of docs("skillSnapshots")) {
-  picked.get(d.skillDocId)?.days.push([d.day, d.installs]);
-}
-for await (const v of docs("skillVersions")) {
-  picked.get(v.skillDocId)?.versions.push(v.syncHash);
-}
-for await (const e of docs("skillEmbeddings")) {
+for await (const e of readTable(folder, "skillEmbeddings")) {
   const p = picked.get(e.skillId);
   if (p && !e.isDelisted) p.embedded = true;
 }
+for await (const { skillDocId, day, installs } of readTable(
+  folder,
+  "skillSnapshots",
+)) {
+  picked.get(skillDocId)?.days.push({ day, installs });
+}
+for await (const v of readTable(folder, "skillVersions")) {
+  picked.get(v.skillDocId)?.versions.push(v);
+}
+const fileHash = new Map<string, string>();
+for await (const f of readTable(folder, "_storage")) {
+  fileHash.set(f._id, Buffer.from(f.sha256, "base64").toString("hex"));
+}
 
-const md5 = (s: string) => createHash("md5").update(s).digest("hex");
+const bool = (v: unknown) => (v === true ? 1 : 0);
+const ms = (v: number | undefined) => (v === undefined ? null : Math.floor(v));
+const sha = (s: string | Buffer) =>
+  createHash("sha256").update(s).digest("hex");
+
+/** What each column of `skills` should hold. JSON columns are parsed. */
+function expected({ skill, summary, embedded }: Picked): Doc {
+  const shown = summary ?? skill;
+  return {
+    source: shown.source,
+    skill_id: shown.skillId,
+    name: shown.name,
+    description: shown.description,
+    created_at: ms(skill._creationTime),
+    origin: skill.leaderboard,
+    installs: shown.installs,
+    install_rank: summary?.installRank,
+    trending_rank: summary?.trendingRank,
+    trending_installs: summary?.trendingInstalls,
+    hot_rank: summary?.hotRank,
+    hot_change: summary?.hotChange,
+    hot_installs_yesterday: summary?.hotInstallsYesterday,
+    last_seen_at: ms(shown.lastSeenInApi ?? skill._creationTime),
+    is_delisted: bool(shown.isDelisted),
+    is_duplicate: bool(shown.isDuplicate),
+    is_github_only: bool(shown.isGitHubOnly),
+    is_public_add: bool(skill.publicAdd),
+    curated_owner: shown.curatedOwner,
+    skill_md_url: shown.skillMdUrl,
+    content_hash: shown.syncHash ?? skill.syncHash,
+    github_blob_sha: shown.githubBlobSha,
+    content_fetched_at: ms(shown.contentFetchedAt),
+    content_updated_at: ms(shown.contentUpdatedAt ?? skill.contentUpdatedAt),
+    needs_discovery: bool(shown.needsDiscovery),
+    needs_content_fetch: bool(shown.needsContentFetch),
+    has_content_fetch_error: bool(shown.hasContentFetchError),
+    discovery_fail_count: shown.discoveryFailCount ?? 0,
+    content_fetch_fail_count: skill.contentFetchFailCount ?? 0,
+    needs_audit: bool(shown.needsAudit),
+    audit_fetched_at: ms(shown.auditFetchedAt),
+    worst_audit_status: shown.worstAuditStatus,
+    worst_audit_risk_level: shown.worstAuditRiskLevel,
+    needs_embedding: bool(shown.needsEmbedding),
+    has_embedding: bool(embedded),
+    embedding_mode: summary?.embeddingMode,
+    embedding_skip_reason: shown.embeddingSkipReason,
+    needs_tagging: bool(skill.needsTagging),
+    tags: shown.tags,
+    tag_scores: skill.tagScores,
+    primary_category: skill.primaryCategory,
+    primary_category_confidence: skill.primaryCategoryConfidence,
+    tags_model: skill.tagsModel,
+    tags_version: skill.tagsVersion,
+    tagged_at: ms(skill.taggedAt),
+    tag_skip_reason: skill.tagSkipReason,
+    needs_repo_resolution: bool(summary?.needsRepoResolution),
+    github_repo_id: summary?.githubRepoId,
+    repo_live_name: summary?.repoLiveName,
+    copy_count: summary?.copyCount,
+  };
+}
+
+const expectedVersion = (v: Doc) => ({
+  changed_at: ms(v.changedAt),
+  file_hash: fileHash.get(v.rawStorageId),
+  file_bytes: v.rawBytes,
+  content_hash: v.syncHash,
+  previous_content_hash: v.previousSyncHash ?? null,
+  frontmatter_version: v.frontmatterVersion ?? null,
+  previous_frontmatter_version: v.previousFrontmatterVersion ?? null,
+  description_before: v.descriptionBefore ?? null,
+  description_after: v.descriptionAfter ?? null,
+  description_changed: bool(v.descriptionChanged),
+  content_changed: bool(v.contentChanged),
+  is_baseline: bool(v.isBaseline),
+});
+const VERSION_COLUMNS = Object.keys(expectedVersion({}));
+
+const JSON_COLUMNS = new Set(["tags", "tag_scores"]);
 const quote = (s: string) => `'${s.replaceAll("'", "''")}'`;
 const wrong: string[] = [];
 let compared = 0;
+let versionsCompared = 0;
+let daysCompared = 0;
+const files = new Set<string>();
+
+function same(what: string, got: unknown, want: unknown) {
+  compared++;
+  const [a, b] = [got, want].map((v) => JSON.stringify(v ?? null));
+  if (a !== b)
+    wrong.push(`${what} is ${a.slice(0, 80)}, not ${b.slice(0, 80)}`);
+}
+
 const entries = [...picked.values()];
 for (let i = 0; i < entries.length; i += 25) {
   const page = entries.slice(i, i + 25);
   const rows = query(
-    `SELECT s.*, c.body, a.audits,
+    `SELECT s.*, c.body, a.audits, a.previous_worst_status,
+       a.previous_worst_risk_level, a.worst_status_changed_at,
        (SELECT json_group_array(json_array(day, installs))
         FROM (SELECT * FROM install_history h WHERE h.skill = s.id ORDER BY day)) AS history,
-       (SELECT json_group_array(content_hash)
-        FROM (SELECT * FROM skill_versions v WHERE v.skill = s.id ORDER BY changed_at)) AS versions
+       (SELECT json_group_array(json_object(${VERSION_COLUMNS.map((c) => `'${c}', ${c}`).join(", ")}))
+        FROM (SELECT * FROM skill_versions v WHERE v.skill = s.id ORDER BY changed_at, content_hash)) AS versions
      FROM skills s
      LEFT JOIN skill_content c ON c.skill = s.id
      LEFT JOIN skill_audits a ON a.skill = s.id
@@ -99,52 +205,77 @@ for (let i = 0; i < entries.length; i += 25) {
       (r) => r.source === p.skill.source && r.skill_id === p.skill.skillId,
     );
     if (!row) {
-      wrong.push(`${name}: missing`);
+      wrong.push(`${name} is missing`);
       continue;
     }
-    const shown = p.summary ?? p.skill;
-    const same = (field: string, got: unknown, want: unknown) => {
-      compared++;
-      const a = JSON.stringify(got ?? null);
-      const b = JSON.stringify(want ?? null);
-      if (a !== b) {
-        wrong.push(
-          `${name}: ${field} is ${a.slice(0, 80)}, not ${b.slice(0, 80)}`,
-        );
-      }
-    };
-    same("name", row.name, shown.name);
-    same("description", row.description, shown.description);
-    same("installs", row.installs, shown.installs);
-    same("rank", row.install_rank, shown.installRank);
-    same("origin", row.origin, p.skill.leaderboard);
-    same("delisted", row.is_delisted === 1, shown.isDelisted ?? false);
-    same("duplicate", row.is_duplicate === 1, shown.isDuplicate ?? false);
-    same("curated owner", row.curated_owner, shown.curatedOwner);
-    same("url", row.skill_md_url, shown.skillMdUrl);
-    same("hash", row.content_hash, shown.syncHash);
-    same("audit status", row.worst_audit_status, shown.worstAuditStatus);
-    same("vector", row.has_embedding === 1, p.embedded ?? false);
+    const want = expected(p);
+    for (const [column, value] of Object.entries(want)) {
+      const got = JSON_COLUMNS.has(column)
+        ? JSON.parse(row[column] ?? "null")
+        : row[column];
+      same(`${name}: ${column}`, got, value);
+    }
+    // A column added to the table but not here would go unchecked.
+    for (const column of Object.keys(row)) {
+      const extra = ["id", "body", "audits", "history", "versions"];
+      if (column in want || extra.includes(column)) continue;
+      if (/^previous_worst|^worst_status_changed/.test(column)) continue;
+      throw new Error(`compare.ts doesn't check ${column}`);
+    }
+
+    same(`${name}: text`, sha(row.body ?? ""), sha(p.skill.content ?? ""));
+    same(`${name}: audits`, JSON.parse(row.audits ?? "null"), p.audit?.audits);
     same(
-      "needs content",
-      row.needs_content_fetch === 1,
-      shown.needsContentFetch ?? false,
+      `${name}: previous verdict`,
+      [
+        row.previous_worst_status,
+        row.previous_worst_risk_level,
+        row.worst_status_changed_at,
+      ],
+      [
+        p.audit?.previousWorstStatus ?? null,
+        p.audit?.previousWorstRiskLevel ?? null,
+        ms(p.audit?.worstStatusChangedAt),
+      ],
     );
-    same("tags", JSON.parse(row.tags ?? "null"), shown.tags);
-    same("category", row.primary_category, p.skill.primaryCategory);
-    same("audits", JSON.parse(row.audits ?? "null"), p.audits);
-    same("text", md5(row.body ?? ""), md5(p.skill.content ?? ""));
-    same("versions", JSON.parse(row.versions).sort(), p.versions.sort());
-    // Filling the gaps back in has to give every day Convex had.
+
+    const versions = p.versions.map(expectedVersion);
+    const order = (v: Doc) => `${v.changed_at} ${v.content_hash}`;
+    versions.sort((a, b) => (order(a) < order(b) ? -1 : 1));
+    versionsCompared += versions.length;
+    same(`${name}: versions`, JSON.parse(row.versions), versions);
+    for (const v of versions) if (v.file_hash) files.add(v.file_hash);
+
+    // Filling the gaps has to give back every day Convex had, except that a
+    // chart ends on the skill's current count.
     const history: [string, number][] = JSON.parse(row.history);
-    for (const [day, installs] of p.days) {
-      const last = history.filter(([d]) => d <= day).at(-1);
-      same(`installs on ${day}`, last?.[1], installs);
+    for (const { day, installs } of p.days) {
+      daysCompared++;
+      const got = history.filter(([d]) => d <= day).at(-1)?.[1];
+      if (day === history.at(-1)?.[0] && got === want.installs) continue;
+      same(`${name}: installs on ${day}`, got, installs);
+    }
+    if (p.days.length > 0) {
+      same(`${name}: last count`, history.at(-1)?.[1], want.installs);
     }
   }
 }
+
+const sample = shuffled([...files]).slice(0, FILES_TO_READ);
+for (const hash of sample) {
+  const bytes = cf(
+    "r2",
+    "objects",
+    "get",
+    `versions/${hash}`,
+    `--bucket-name=${bucket}`,
+  );
+  same(`file ${hash}`, sha(bytes), hash);
+}
+
 console.log(
-  `${entries.length} skills, ${compared} values compared, ${wrong.length} wrong`,
+  `${entries.length} skills, ${daysCompared} days, ${versionsCompared} versions, ` +
+    `${sample.length} files, ${compared} values: ${wrong.length} wrong`,
 );
 for (const w of wrong.slice(0, 30)) console.log(w);
 process.exit(wrong.length > 0 ? 1 : 0);

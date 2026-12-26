@@ -7,11 +7,10 @@
  * Reads only the tables below. The account, session and token tables an export
  * can also hold are never opened. Keep both folders outside the repo.
  */
-import { createReadStream, existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createHash, randomUUID } from "node:crypto";
 import { join } from "node:path";
-import { createInterface } from "node:readline";
+import { appDay } from "../../convex/lib/appDay.ts";
 import type {
   FileRow,
   Kind,
@@ -20,6 +19,7 @@ import type {
   Table,
   VectorRow,
 } from "./format.ts";
+import { readTable, type Doc } from "./read-export.ts";
 
 // D1 takes a table part as one bound value, and a value can be 2 MB.
 const TABLE_PART_BYTES = 1_800_000;
@@ -27,27 +27,16 @@ const FILE_PART_BYTES = 8_000_000;
 /** Vectorize takes at most 1,000 at a time from a Worker. */
 const VECTORS_PER_PART = 1000;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Doc = Record<string, any>;
-
 export async function convert(from: string, to: string) {
   await mkdir(to, { recursive: true });
+  const id = randomUUID();
   const parts: Manifest["parts"] = [];
   const totals: Manifest["totals"] = {};
   /** Things worth reading before trusting the copy. */
   const notes: Record<string, number> = {};
   const note = (what: string) => (notes[what] = (notes[what] ?? 0) + 1);
 
-  async function* docs(table: string): AsyncGenerator<Doc> {
-    const file = join(from, table, "documents.jsonl");
-    if (!existsSync(file)) return;
-    for await (const line of createInterface({
-      input: createReadStream(file),
-      crlfDelay: Infinity,
-    })) {
-      if (line) yield JSON.parse(line);
-    }
-  }
+  const docs = (table: string) => readTable(from, table);
 
   /** Collects rows into files no bigger than the loader can take at once. */
   function writer<R>(kind: Kind, maxBytes: number, maxRows = Infinity) {
@@ -56,7 +45,9 @@ export async function convert(from: string, to: string) {
     let part = 0;
     const flush = async () => {
       if (rows.length === 0) return;
-      const key = `${kind}-${String(part++).padStart(5, "0")}.json`;
+      // The id keeps a part of an earlier conversion from being loaded instead
+      // when one of ours fails to upload.
+      const key = `${id}-${kind}-${String(part++).padStart(5, "0")}.json`;
       await writeFile(join(to, key), `[${rows.join(",")}]`);
       parts.push({ key, kind, rows: rows.length });
       totals[kind] = (totals[kind] ?? 0) + rows.length;
@@ -114,18 +105,21 @@ export async function convert(from: string, to: string) {
 
   const skills = tableWriter("skills");
   const content = tableWriter("skill_content");
-  const installsNow = new Map<number, number>();
+  const current = new Map<number, { installs: number; day: number }>();
   for await (const doc of docs("skills")) {
     const id = ids.get(doc._id)!;
     const summary = summaries.get(doc._id);
     if (!summary) note("skills without a summary, copied from the skill alone");
-    // Lists and cards read the summary, so where the two disagree it is what
-    // the site shows today.
-    const s: Doc = { ...doc, ...summary };
-    if (summary && summary.installs !== doc.installs) {
-      note("installs differ between skill and summary, summary kept");
+    // Where the two rows disagree the summary wins, because lists and cards read
+    // it, so it is what the site shows. That includes a field it left out.
+    const s: Doc = summary ?? doc;
+    const lastSeen = s.lastSeenInApi ?? doc._creationTime;
+    for (const field of MIRRORED) {
+      if (summary && json(summary[field]) !== json(doc[field])) {
+        note(`${field} differs between skill and summary`);
+      }
     }
-    installsNow.set(id, s.installs);
+    current.set(id, { installs: s.installs, day: dayNumber(appDay(lastSeen)) });
     await skills.add({
       id,
       source: s.source,
@@ -141,17 +135,18 @@ export async function convert(from: string, to: string) {
       hot_rank: s.hotRank ?? null,
       hot_change: s.hotChange ?? null,
       hot_installs_yesterday: s.hotInstallsYesterday ?? null,
-      last_seen_at: Math.floor(s.lastSeenInApi ?? doc._creationTime),
+      last_seen_at: Math.floor(lastSeen),
       is_delisted: flag(s.isDelisted),
       is_duplicate: flag(s.isDuplicate),
       is_github_only: flag(s.isGitHubOnly),
       is_public_add: flag(doc.publicAdd),
       curated_owner: s.curatedOwner ?? null,
       skill_md_url: s.skillMdUrl ?? null,
-      content_hash: s.syncHash ?? null,
+      // These two were added to the summary late, so it can be missing them.
+      content_hash: s.syncHash ?? doc.syncHash ?? null,
       github_blob_sha: s.githubBlobSha ?? null,
       content_fetched_at: time(s.contentFetchedAt),
-      content_updated_at: time(s.contentUpdatedAt),
+      content_updated_at: time(s.contentUpdatedAt ?? doc.contentUpdatedAt),
       needs_discovery: flag(s.needsDiscovery),
       needs_content_fetch: flag(s.needsContentFetch),
       has_content_fetch_error: flag(s.hasContentFetchError),
@@ -194,13 +189,22 @@ export async function convert(from: string, to: string) {
       continue;
     }
     const list = days.get(skill);
-    const row = { day: Date.parse(s.day) / 86_400_000, installs: s.installs };
+    const row = { day: dayNumber(s.day), installs: s.installs };
     if (list) list.push(row);
     else days.set(skill, [row]);
   }
   const history = tableWriter("install_history");
   for (const [skill, list] of days) {
     list.sort((a, b) => a.day - b.day);
+    // The sync only writes history when a count moves away from the one on the
+    // skill, so a chart that ends on another number would stay there.
+    const now = current.get(skill)!;
+    const latest = list[list.length - 1];
+    if (latest.installs !== now.installs) {
+      note("charts that ended on another count, current one added");
+      if (now.day > latest.day) list.push(now);
+      else latest.installs = now.installs;
+    }
     let last: number | undefined;
     for (const { day, installs } of list) {
       if (installs === last) continue;
@@ -210,10 +214,6 @@ export async function convert(from: string, to: string) {
         day: new Date(day * 86_400_000).toISOString().slice(0, 10),
         installs,
       });
-    }
-    // The next sync writes the current count, so a gap here closes by itself.
-    if (last !== installsNow.get(skill)) {
-      note("latest recorded count differs from the current one");
     }
   }
   await history.flush();
@@ -325,11 +325,40 @@ export async function convert(from: string, to: string) {
     resolved_at: Math.floor(d.resolvedAt),
   }));
 
-  const manifest: Manifest = { id: randomUUID(), parts, totals };
+  const manifest: Manifest = { id, parts, totals };
   await writeFile(join(to, "manifest.json"), JSON.stringify(manifest));
   return { manifest, notes };
 }
 
+/** Kept on both of a skill's Convex rows. */
+const MIRRORED = [
+  "name",
+  "description",
+  "installs",
+  "lastSeenInApi",
+  "isDelisted",
+  "isDuplicate",
+  "isGitHubOnly",
+  "curatedOwner",
+  "skillMdUrl",
+  "syncHash",
+  "githubBlobSha",
+  "contentFetchedAt",
+  "contentUpdatedAt",
+  "needsDiscovery",
+  "needsContentFetch",
+  "hasContentFetchError",
+  "discoveryFailCount",
+  "needsAudit",
+  "auditFetchedAt",
+  "worstAuditStatus",
+  "worstAuditRiskLevel",
+  "needsEmbedding",
+  "embeddingSkipReason",
+  "tags",
+];
+
+const dayNumber = (day: string) => Date.parse(day) / 86_400_000;
 const flag = (v: unknown) => (v ? 1 : 0);
 /** Convex times can carry fractions of a millisecond. */
 const time = (v: number | undefined) =>

@@ -28,7 +28,8 @@ const skill = (id: string, at: number, more: object) => ({
   name: id,
   leaderboard: "all-time",
   lastSynced: 0,
-  lastSeenInApi: 5000.5,
+  // Dec 8, 06:00 UTC, which is still Dec 7 in Los Angeles.
+  lastSeenInApi: Date.parse("2026-12-08T06:00:00Z") + 0.5,
   isDelisted: false,
   ...more,
 });
@@ -60,19 +61,27 @@ const EXPORT: Record<string, object[]> = {
     skill("newer", 2000.7, { installs: 1, content: "New" }),
     skill("oldest", 1000.2, {
       installs: 90,
-      content: "Old",
+      content: "Old\u2028text\u2029here",
+      description: "stale",
+      curatedOwner: "stale",
       needsTagging: true,
       tags: ["testing"],
       primaryCategoryConfidence: 0.75,
     }),
     skill("orphan", 3000, { installs: 5, isDelisted: true, publicAdd: true }),
   ],
+  // Exports have a file for empty tables too.
+  curatedOwnerSummaries: [],
+  wellKnownIndexes: [],
+  repoSweepState: [],
+  githubRepoResolution: [],
   skillSummaries: [
     {
       ...skill("oldest", 1500, {}),
       skillDocId: "oldest",
       installs: 120,
       installRank: 7,
+      tags: ["testing"],
     },
     { ...skill("newer", 2500, {}), skillDocId: "newer", installs: 1 },
   ],
@@ -126,5 +135,12 @@ export default async function setup(project: TestProject) {
       ),
     ),
   );
+  // Runs here because it needs Node: a wrong folder must not look like an empty
+  // catalog.
+  await rm(join(from, "skillAudits"), { recursive: true });
+  const partial = await convert(from, to).catch((e: Error) => e);
+  if (!(partial instanceof Error)) {
+    throw new Error("convert() accepted an export with a table missing");
+  }
   await rm(dir, { recursive: true });
 }
