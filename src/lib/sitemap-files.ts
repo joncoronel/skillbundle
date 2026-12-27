@@ -4,6 +4,7 @@ import type { FunctionReturnType } from "convex/server";
 import { api } from "@convex/_generated/api";
 import { CATALOG_MAX_ROWS, maxIterForRows } from "@convex/lib/pagination";
 import { IS_PRODUCTION_DEPLOYMENT } from "@/lib/deployment-env";
+import { USE_D1 } from "@/lib/backend";
 import { SITE_URL } from "@/lib/site-url";
 import {
   buildSitemapEntries,
@@ -12,6 +13,8 @@ import {
   type SitemapEntry,
   type SitemapSkillRow,
 } from "@/lib/sitemap-entries";
+import { database } from "@/server/d1/bindings";
+import { listSitemapRows } from "@/server/d1/catalog";
 
 /**
  * The catalog sitemap: the skills with SITEMAP_MIN_INSTALLS or more, plus the
@@ -357,6 +360,17 @@ async function catalogEntries(
   fromSource: string | undefined,
   toSource: string | undefined,
 ): Promise<SitemapEntry[]> {
+  // D1 answers a whole range in one query, so there is nothing to page through or
+  // to cut short.
+  if (USE_D1) {
+    const rows = await listSitemapRows(
+      database(),
+      fromSource,
+      toSource,
+      SITEMAP_MIN_INSTALLS,
+    );
+    return buildSitemapEntries(rows, SITE_URL, { sitePages: false });
+  }
   // Outside production only the first catalog file walks, and only
   // NON_PRODUCTION_PAGES of it: enough to review the XML off production and
   // run the cursor path, without paying for the other files' reads. The other

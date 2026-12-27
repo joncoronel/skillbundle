@@ -16,6 +16,16 @@ import { bindings, defineConfig, type WorkerConfig } from "cf/config";
 // vite.config.mts refuses a build without an explicit --mode, so no build
 // lands on production by default. The selection itself is at the bottom.
 
+// The catalog database and the raw SKILL.md files, which the jobs Worker fills
+// (jobs/cloudflare.config.ts). Only for a build that reads them: vite.config.mts
+// puts the build's VITE_BACKEND in process.env. Locally they are the deployed ones
+// too (`remote`, which needs the id), because a local copy would be empty.
+const catalog = (name: string, id?: string) =>
+  process.env.VITE_BACKEND === "d1" && {
+    DB: bindings.d1({ name, id, dev: { remote: true } }),
+    FILES: bindings.r2({ name, dev: { remote: true } }),
+  };
+
 // What both Workers share. One object, so the two can't drift.
 const shared = {
   compatibilityDate: "2026-12-01",
@@ -43,7 +53,14 @@ const shared = {
 // Staging: the workers.dev Worker, on dev Convex and Clerk's development
 // instance (`pnpm deploy:staging`, values in .env.staging.local). With no
 // `domains`, workers.dev is on by default, as are its version URLs.
-const staging = { ...shared, name: "skillbundle" } satisfies WorkerConfig;
+const staging = {
+  ...shared,
+  name: "skillbundle",
+  env: {
+    ...shared.env,
+    ...catalog("skillbundle-staging", "ee5bb5fc-b6f3-4a14-9205-b6743aede3a5"),
+  },
+} satisfies WorkerConfig;
 
 // Production: a separate Worker, `skillbundle-production`
 // (`pnpm deploy:production`, values in .env.production.local). Its own
@@ -55,6 +72,7 @@ const staging = { ...shared, name: "skillbundle" } satisfies WorkerConfig;
 const production = {
   ...shared,
   name: "skillbundle-production",
+  env: { ...shared.env, ...catalog("skillbundle-production") },
   workersDev: false,
   // Plain strings serve production traffic only, like Wrangler's
   // `custom_domain: true` routes did.

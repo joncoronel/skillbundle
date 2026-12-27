@@ -37,6 +37,9 @@ Each file takes:
   uses its own address.
 - `VITE_CONVEX_URL`: that mode's Convex deployment (dev Convex for dev and
   staging, production Convex for production).
+- `VITE_BACKEND`: which database the pages read, `convex` (when unset) or `d1`,
+  Cloudflare's (plans/012-move-off-convex.md). With `d1`, a build for staging or the
+  dev server reads the deployed staging database, so it needs `cf auth login`.
 - `VITE_CLERK_PUBLISHABLE_KEY`: the admin sign-in on `/dev`. A production build
   refuses a dev key (it must be `pk_live_`).
 - `VITE_TYPESENSE_HOST`, `VITE_TYPESENSE_SEARCH_KEY`,

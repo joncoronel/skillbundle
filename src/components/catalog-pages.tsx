@@ -1,6 +1,5 @@
 import Link from "@/components/link";
-import type { FunctionReturnType } from "convex/server";
-import type { api } from "@convex/_generated/api";
+import type { CuratedOwner } from "@/lib/catalog-types";
 import {
   Breadcrumb,
   BreadcrumbList,
@@ -42,8 +41,6 @@ import {
  * skeleton in the same commit.
  */
 
-type CuratedOwners = FunctionReturnType<typeof api.curated.listCuratedOwners>;
-
 // ── /official ─────────────────────────────────────────────────────────────
 
 export function OfficialHeader() {
@@ -67,7 +64,7 @@ export function OfficialHeader() {
   );
 }
 
-export function OfficialOwnersView({ owners }: { owners: CuratedOwners }) {
+export function OfficialOwnersView({ owners }: { owners: CuratedOwner[] }) {
   if (owners.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">

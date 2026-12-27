@@ -1,7 +1,21 @@
 import "@tanstack/react-start/server-only";
 import { fetchQuery } from "@/lib/convex-server";
 import { api } from "@convex/_generated/api";
+import { USE_D1 } from "@/lib/backend";
+import type {
+  SkillAudits,
+  SkillCopiesData,
+  SkillDetail,
+  SkillVersion,
+} from "@/lib/catalog-types";
 import { SKILL_VERSION_LIMIT } from "@/lib/skill-copies";
+import { database } from "@/server/d1/bindings";
+import {
+  getAudits,
+  getSkill,
+  getSkillCopies,
+  listVersions,
+} from "@/server/d1/catalog";
 
 /**
  * The server-side reads behind every skill page (Overview and tabs), called by
@@ -35,8 +49,16 @@ import { SKILL_VERSION_LIMIT } from "@/lib/skill-copies";
 
 /** The skill row. Its `installs` is what the server HTML and the meta
  *  description show before the live count loads. */
-export async function loadSkill(source: string, skillId: string) {
-  return fetchQuery(api.skills.getBySourceAndSkillId, { source, skillId });
+export async function loadSkill(
+  source: string,
+  skillId: string,
+): Promise<SkillDetail | null> {
+  if (USE_D1) return getSkill(database(), source, skillId);
+  const row = await fetchQuery(api.skills.getBySourceAndSkillId, {
+    source,
+    skillId,
+  });
+  return row && { ...row, createdAt: row._creationTime };
 }
 
 /**
@@ -47,7 +69,11 @@ export async function loadSkill(source: string, skillId: string) {
  * tag: it fired nearly every day. Per skill it doesn't matter, because only
  * that skill's page is cleared.
  */
-export async function loadAudits(source: string, skillId: string) {
+export async function loadAudits(
+  source: string,
+  skillId: string,
+): Promise<SkillAudits | null> {
+  if (USE_D1) return getAudits(database(), source, skillId);
   const row = await fetchQuery(api.audits.getBySourceAndSkillId, {
     source,
     skillId,
@@ -71,7 +97,18 @@ export async function loadAudits(source: string, skillId: string) {
  * Named loadSkillSyncData until Dec 2026, when it also held install counts,
  * rank and snapshots; those now load live in the browser (see the header).
  */
-export async function loadSkillRelations(source: string, skillId: string) {
+export async function loadSkillRelations(
+  source: string,
+  skillId: string,
+): Promise<{ copies: SkillCopiesData; versions: SkillVersion[] }> {
+  if (USE_D1) {
+    const db = database();
+    const [copies, versions] = await Promise.all([
+      getSkillCopies(db, source, skillId),
+      listVersions(db, source, skillId, SKILL_VERSION_LIMIT),
+    ]);
+    return { copies, versions };
+  }
   const [copies, versions] = await Promise.all([
     fetchQuery(api.duplicates.getSkillCopies, { source, skillId }),
     fetchQuery(api.skillVersions.listForSkill, {

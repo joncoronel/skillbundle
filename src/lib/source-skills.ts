@@ -1,6 +1,10 @@
 import "@tanstack/react-start/server-only";
 import { fetchQuery } from "@/lib/convex-server";
 import { api } from "@convex/_generated/api";
+import { USE_D1 } from "@/lib/backend";
+import type { OrgListing, SkillListRow } from "@/lib/catalog-types";
+import { database } from "@/server/d1/bindings";
+import { getOrgRepos, listSourceSkills } from "@/server/d1/catalog";
 
 // Shared loader for the two source-directory routes — the GitHub repo page
 // (`/[org]/[repo]`) and the well-known source page (`/site/[source]`). Both
@@ -16,12 +20,25 @@ import { api } from "@convex/_generated/api";
 // be missing from its directory (or the source 404) for up to a day even though
 // the detail page already renders.
 export async function loadSourceSkills(source: string) {
+  const skills = USE_D1
+    ? await listSourceSkills(database(), source)
+    : await listFromConvex(source);
+  return {
+    skills,
+    totalInstalls: skills.reduce((sum, s) => sum + s.installs, 0),
+  };
+}
+
+async function listFromConvex(source: string): Promise<SkillListRow[]> {
   const skills = await fetchQuery(api.skills.listBySource, { source });
-  const visible = skills
+  return skills
     .filter((s) => !s.isDelisted)
     .sort((a, b) => b.installs - a.installs);
-  return {
-    skills: visible,
-    totalInstalls: visible.reduce((sum, s) => sum + s.installs, 0),
-  };
+}
+
+/** An org's repos, for its page and its share image. */
+export async function loadOrgRepos(org: string): Promise<OrgListing> {
+  return USE_D1
+    ? getOrgRepos(database(), org)
+    : fetchQuery(api.skills.listRepoAggregatesByOrg, { org });
 }

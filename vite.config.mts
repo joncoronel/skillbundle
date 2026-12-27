@@ -43,6 +43,13 @@ export default defineConfig(({ command, mode }) => {
   } else {
     checkBuildEnv(mode);
   }
+  // Which database the pages read (src/lib/backend.ts). Written back to
+  // process.env so cloudflare.config.ts connects the Worker to the same one.
+  const backend = loadEnv(mode, root, "VITE_").VITE_BACKEND || "convex";
+  if (backend !== "convex" && backend !== "d1") {
+    throw new Error(`VITE_BACKEND is "convex" or "d1" (got "${backend}").`);
+  }
+  process.env.VITE_BACKEND = backend;
 
   return {
     resolve: {

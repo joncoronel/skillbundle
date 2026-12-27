@@ -8,6 +8,8 @@ const path = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 // Bindings are written out here rather than read from cloudflare.config.ts, so
 // no local secret is needed.
 export default defineConfig({
+  // `@/` and `@convex/`, for the site's reads (tests/site-reads.test.ts).
+  resolve: { tsconfigPaths: true },
   plugins: [
     cloudflareTest(async () => ({
       main: path("./tests/worker.ts"),

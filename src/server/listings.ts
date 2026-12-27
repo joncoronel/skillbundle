@@ -1,8 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeaders } from "@tanstack/react-start/server";
-import { fetchQuery } from "@/lib/convex-server";
-import { api } from "@convex/_generated/api";
-import { loadSourceSkills } from "@/lib/source-skills";
+import { loadOrgRepos, loadSourceSkills } from "@/lib/source-skills";
 import { loadWellKnownIndexes } from "@/lib/well-known-index";
 import { isGitHubSource } from "@/lib/skill-urls";
 import { listingCacheHeaders } from "./cache-headers";
@@ -14,7 +12,7 @@ import { listingCacheHeaders } from "./cache-headers";
  *
  * Headers are set only once the data is in. A server function that throws
  * still answers 200 (the error is in the body), so headers set before a
- * failed Convex read would cache that error for a day.
+ * failed database read would cache that error for a day.
  */
 
 function text(input: unknown, max = 300): string {
@@ -27,9 +25,7 @@ function text(input: unknown, max = 300): string {
 export const getOrgListing = createServerFn({ method: "GET" })
   .validator((org: string) => text(org, 100))
   .handler(async ({ data: org }) => {
-    const listing = await fetchQuery(api.skills.listRepoAggregatesByOrg, {
-      org,
-    });
+    const listing = await loadOrgRepos(org);
     setResponseHeaders(new Headers(listingCacheHeaders()));
     return listing;
   });

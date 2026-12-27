@@ -123,6 +123,7 @@ edge treats an entry as fresh; each also serves stale while it refreshes.
 | `/sitemap-0.xml` ... `/sitemap-6.xml`                                                             | day                       | none                       | `src/lib/sitemap-files.ts`                                                                                           |
 | OG images (`.../opengraph-image`)                                                                 | year, day or week         | none                       | `src/lib/og/` (see "OG images")                                                                                      |
 | `/api/revalidate`                                                                                 | POST, not cached          |                            | the purge endpoint (§1, "Purging")                                                                                   |
+| `/api/skill-file/$hash`                                                                           | year                      | none                       | a raw SKILL.md from R2, for history diffs (D1 builds)                                                                |
 | `/api/op/$`                                                                                       | not cached                |                            | OpenPanel beacon proxy                                                                                               |
 
 "Static" pages carry no tag because they only change on a deploy, and every
@@ -550,6 +551,14 @@ export const Route = createFileRoute("/_main/$org/")({
   there), and the route's `head()` converts it with `pageHead`
   (`src/lib/page-head.ts`, beside `listingHead`, which builds the same tags).
 
+### Two databases while the site moves off Convex
+
+`VITE_BACKEND` picks what a build's page data comes from (`src/lib/backend.ts`):
+Convex, or Cloudflare's D1 through `src/server/d1/catalog.ts`. Each loader branches on it
+and returns a type from `src/lib/catalog-types.ts`, so pages can't tell which answered.
+**Until the switch, a rule changed on one side has to be changed on the other.** The
+SQL is tested in `jobs/tests/site-reads.test.ts`, against a real local database.
+
 ### Server-side Convex reads are never authenticated
 
 Server code (server functions, and shared loaders in `lib/` such as
@@ -948,10 +957,12 @@ src/
     (og)/                   # OG image server routes
     (meta)/                 # robots, sitemaps, manifest, icons
     api/revalidate.ts       # Workers Cache purge by tag (Convex calls it)
+    api/skill-file.$hash.ts # a raw SKILL.md from R2, for history diffs (D1 builds)
     api/op/$.ts             # OpenPanel beacon proxy
   server/
     cache-headers.ts        # the three cache policies; read before changing any lifetime
     skill-page.ts listings.ts catalog.ts   # GET server functions (page data)
+    d1/                                      # page data from D1 (VITE_BACKEND=d1)
     repo-match.ts turnstile.ts               # POST server function and its bot check
     og-response.ts highlight-html.ts openpanel-proxy.ts sitemap-file.ts sitemap-index.ts
     static-file.ts robots-txt.ts robots.ts manifest.ts

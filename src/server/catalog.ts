@@ -2,12 +2,16 @@ import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeaders } from "@tanstack/react-start/server";
 import { fetchQuery } from "@/lib/convex-server";
 import { api } from "@convex/_generated/api";
+import { USE_D1 } from "@/lib/backend";
+import type { CuratedOwner } from "@/lib/catalog-types";
 import { HOME_POPULAR_TAG, SKILL_SYNC_TAG } from "@/lib/cache-tags";
 import { loadCategoryCounts } from "@/lib/category-counts";
 import { loadCategorySkills } from "@/lib/category-skills";
 import { categoryKeyFromSlug } from "@convex/lib/categories";
 import { categoryBlurb } from "@/lib/category-blurb";
 import { listingCacheHeaders } from "./cache-headers";
+import { database } from "./d1/bindings";
+import { listCuratedOwners } from "./d1/catalog";
 
 /**
  * Server data for the catalog pages (home, /official, /skills and each
@@ -31,7 +35,9 @@ export const getHomePopular = createServerFn({ method: "GET" }).handler(
 /** /official: the curated publishers. */
 export const getCuratedOwners = createServerFn({ method: "GET" }).handler(
   async () => {
-    const owners = await fetchQuery(api.curated.listCuratedOwners, {});
+    const owners: CuratedOwner[] = USE_D1
+      ? await listCuratedOwners(database())
+      : await fetchQuery(api.curated.listCuratedOwners, {});
     setResponseHeaders(new Headers(listingCacheHeaders(SKILL_SYNC_TAG)));
     return owners;
   },
