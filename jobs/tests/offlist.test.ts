@@ -91,6 +91,24 @@ describe("which skills are refreshed", () => {
     ]);
   });
 
+  test("an official skill is asked for once it is off the leaderboard", async () => {
+    // Marked seen by their own feed today, and after that only by the leaderboard.
+    const official = { curated_owner: "acme", last_seen_at: now - 5000 };
+    await add("off/popular", { ...official, installs: 500, install_rank: 9 });
+    await add("on/list", { ...official, installs: 500, last_seen_at: now });
+    for (let i = 0; i < 7; i++) await add(`small/r${i}`, official);
+    const due = async (at: number, seenAt: number | null = at - 5000) =>
+      (await sourcesOf((await listUnseen(env, at, seenAt)).ids)) as string[];
+
+    const today = await due(now);
+    expect(today).toContain("off/popular");
+    expect(today).not.toContain("on/list");
+    // The small ones are spread over the week.
+    expect(today.filter((s) => s.startsWith("small/"))).toHaveLength(1);
+    // After a walk that was cut short nobody knows what is off the list.
+    expect(await due(now, null)).toEqual([]);
+  });
+
   test("skills skills.sh can't answer for are left out", async () => {
     // GitHub capitalises the name and skills.sh lowercases it: not a rename.
     await add("cased/repo", { repo_live_name: "Cased/Repo" });
