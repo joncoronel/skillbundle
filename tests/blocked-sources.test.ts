@@ -6,7 +6,10 @@
 import { beforeAll, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../convex/_generated/api";
 import { isBlockedSource, OTHER_REPOS } from "../convex/lib/blockedSources";
-import { LEADERBOARD_COUP_REPOS } from "../convex/lib/blockedRepos";
+import {
+  LEADERBOARD_COUP_REPOS,
+  SAME_DAY_COPY_REPOS,
+} from "../convex/lib/blockedRepos";
 import { skillPageTag } from "../src/lib/cache-tags";
 import { makeTest } from "./_setup";
 
@@ -81,7 +84,11 @@ describe("isBlockedSource", () => {
   });
 
   test("every listed repo is a lowercase owner/repo, or it would never match", () => {
-    for (const r of [...LEADERBOARD_COUP_REPOS, ...OTHER_REPOS]) {
+    for (const r of [
+      ...LEADERBOARD_COUP_REPOS,
+      ...SAME_DAY_COPY_REPOS,
+      ...OTHER_REPOS,
+    ]) {
       expect(isBlockedSource(r), r).toBe(true);
       expect(r).toMatch(/^[a-z0-9-]+\/[a-z0-9._-]+$/);
     }
@@ -110,10 +117,10 @@ test("both add flows refuse a blocked source, even for an admin", async () => {
     const input = `${REPO}/s`;
     await expect(
       asAdmin.action(api.skills.addSkillManually, { input }),
-    ).rejects.toThrow(/reported for publishing malicious/);
+    ).rejects.toThrow(/publishes malicious or fake skills/);
     await expect(
       asAdmin.action(api.githubOnly.previewGitHubSkill, { input }),
-    ).rejects.toThrow(/reported for publishing malicious/);
+    ).rejects.toThrow(/publishes malicious or fake skills/);
     expect(fetched).not.toHaveBeenCalled();
   } finally {
     vi.unstubAllGlobals();
@@ -141,7 +148,7 @@ test("an add is refused when GitHub answers with a blocked repo's name", async (
       t.action(api.githubOnly.previewGitHubSkill, {
         input: "glade2059/old-name/s",
       }),
-    ).rejects.toThrow(/reported for publishing malicious/);
+    ).rejects.toThrow(/publishes malicious or fake skills/);
   } finally {
     vi.unstubAllGlobals();
   }
@@ -221,6 +228,9 @@ test("purge: the dry run changes nothing, the real one takes down only blocked r
     expect(await live(t)).toEqual([GOOD]);
 
     const after = await t.run(async (ctx) => ({
+      needId: (await ctx.db.query("skillSummaries").collect())
+        .filter((s) => s.needsRepoResolution)
+        .map((s) => s.source),
       indexes: (await ctx.db.query("wellKnownIndexes").collect()).length,
       queued: (await ctx.db.query("pendingRevalidations").collect())
         .map((r) => r.tag)
@@ -230,6 +240,8 @@ test("purge: the dry run changes nothing, the real one takes down only blocked r
       ).map((f) => f.name),
     }));
     expect(after.indexes).toBe(0);
+    // Its id is how a new name for it is recognised. A site has none.
+    expect(after.needId).toEqual([REPO]);
     expect(after.queued).toEqual(
       [skillPageTag(REPO, "s"), skillPageTag(SITE, "s")].sort(),
     );

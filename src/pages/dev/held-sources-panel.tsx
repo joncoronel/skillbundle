@@ -25,6 +25,7 @@ export function HeldSourcesPanel({ admin }: { admin: boolean | undefined }) {
     enabled: !!admin,
   });
   const held = data?.sources;
+  const alreadyListed = data?.alreadyListed ?? [];
   const decide = useMutation(api.heldSources.decide);
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
 
@@ -67,9 +68,11 @@ export function HeldSourcesPanel({ admin }: { admin: boolean | undefined }) {
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-sm text-muted-foreground">
-          New sources that already had 500+ installs when we first saw them.
-          They stay out of the catalog until you approve them, or for{" "}
-          {HOLD_DAYS} days if you do nothing.
+          New sources that already had 500+ installs when we first saw them, or
+          whose GitHub account is gone. They stay out of the catalog until you
+          approve them, or for {HOLD_DAYS} days if you do nothing. Ones marked
+          as a batch come from several accounts created on the same day, and
+          stay out until you approve them.
         </p>
         {error ? (
           <p className="text-sm text-danger-foreground">
@@ -98,6 +101,11 @@ export function HeldSourcesPanel({ admin }: { admin: boolean | undefined }) {
                   <p className="text-xs text-muted-foreground">
                     {h.skillId}, {formatInstalls(h.installs)} installs, held{" "}
                     {timeAgo(h.heldAt)}
+                    {h.sameDayBatch
+                      ? `. Batch: accounts created ${h.accountCreated}`
+                      : h.accountGone
+                        ? ". GitHub account is gone"
+                        : ""}
                   </p>
                 </div>
                 <div className="flex gap-2">
@@ -123,6 +131,28 @@ export function HeldSourcesPanel({ admin }: { admin: boolean | undefined }) {
               </li>
             ))}
           </ul>
+        )}
+        {alreadyListed.length > 0 && (
+          <div className="space-y-1 border-t border-border pt-3 text-sm">
+            <p>
+              Already in the catalog, from accounts created on the same day as a
+              batch. To take them down, add them to blockedSources.ts.
+            </p>
+            <ul>
+              {alreadyListed.map((s) => (
+                <li key={s.source}>
+                  <a
+                    href={externalSkillUrl(s.source, s.skillId)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium break-all underline-offset-2 hover:underline"
+                  >
+                    {s.source}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </CardContent>
     </Card>
