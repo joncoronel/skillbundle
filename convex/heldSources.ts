@@ -1,6 +1,7 @@
 /**
- * Review of the sources lib/sourceHold.ts is holding back: the /dev panel's
- * list and its decisions, and the automatic release of renamed repos.
+ * The sources lib/sourceHold.ts is holding back: the /dev panel's list and its
+ * decisions, the check of each new source's GitHub account, and the automatic
+ * release of renamed repos.
  */
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
@@ -14,23 +15,33 @@ import {
 } from "./_generated/server";
 import { assertAdmin } from "./devStats";
 import { isBlockedSource } from "./lib/blockedSources";
-import { resolveRepoIdentity } from "./lib/github";
+import { fetchAccountCreated, resolveRepoIdentity } from "./lib/github";
 import { isGitHubSource, isSameSource } from "./lib/source";
-import { HOLD_MS, findHold } from "./lib/sourceHold";
+import {
+  HOLD_MS,
+  SAME_DAY_ACCOUNTS,
+  SAME_DAY_WINDOW_MS,
+  findHold,
+} from "./lib/sourceHold";
 
 const LIST_LIMIT = 200;
 
 /**
  * Sources waiting for a decision, newest first. Holds past HOLD_DAYS are left
- * out: skills.sh stopped listing those, or a sync would have let them in.
+ * out: skills.sh stopped listing those, or a sync would have let them in. A
+ * same-day batch stays, because no sync lets one in.
  */
 const waiting = (ctx: QueryCtx) =>
   ctx.db
     .query("heldSources")
-    .withIndex("by_status_heldAt", (q) =>
-      q.eq("status", "held").gt("heldAt", Date.now() - HOLD_MS),
-    )
-    .order("desc");
+    .withIndex("by_status_heldAt", (q) => q.eq("status", "held"))
+    .order("desc")
+    .filter((q) =>
+      q.or(
+        q.gt(q.field("heldAt"), Date.now() - HOLD_MS),
+        q.eq(q.field("sameDayBatch"), true),
+      ),
+    );
 
 export const listHeld = query({
   args: {},
@@ -41,6 +52,8 @@ export const listHeld = query({
         skillId: v.string(),
         installs: v.number(),
         heldAt: v.number(),
+        accountCreated: v.optional(v.string()),
+        sameDayBatch: v.optional(v.boolean()),
       }),
     ),
     hasMore: v.boolean(),
@@ -49,14 +62,14 @@ export const listHeld = query({
     await assertAdmin(ctx);
     const rows = await waiting(ctx).take(LIST_LIMIT + 1);
     return {
-      sources: rows
-        .slice(0, LIST_LIMIT)
-        .map(({ source, skillId, installs, heldAt }) => ({
-          source,
-          skillId,
-          installs,
-          heldAt,
-        })),
+      sources: rows.slice(0, LIST_LIMIT).map((r) => ({
+        source: r.source,
+        skillId: r.skillId,
+        installs: r.installs,
+        heldAt: r.heldAt,
+        accountCreated: r.accountCreated,
+        sameDayBatch: r.sameDayBatch,
+      })),
       hasMore: rows.length > LIST_LIMIT,
     };
   },
@@ -154,6 +167,120 @@ export const releaseRenamed = internalAction({
         source,
         repoId: repo.repoId,
       });
+    }
+    return null;
+  },
+});
+
+/** Lookups a run. A normal day has about 20, and what's left waits a day. */
+const ACCOUNT_CHECKS = 1000;
+const ACCOUNT_CONCURRENCY = 5;
+
+/** GitHub sources whose account hasn't been looked up, popular holds included so
+ *  they count towards a batch. */
+export const listUncheckedAccounts = internalQuery({
+  args: {},
+  returns: v.array(v.string()),
+  handler: async (ctx) => {
+    const since = Date.now() - HOLD_MS;
+    const rows = [];
+    for (const status of ["unchecked", "held"] as const) {
+      rows.push(
+        ...(await ctx.db
+          .query("heldSources")
+          .withIndex("by_status_heldAt", (q) =>
+            q.eq("status", status).gt("heldAt", since),
+          )
+          .take(ACCOUNT_CHECKS)),
+      );
+    }
+    return rows
+      .filter((r) => !r.accountCreated && isGitHubSource(r.source))
+      .map((r) => r.source)
+      .slice(0, ACCOUNT_CHECKS);
+  },
+});
+
+/** Decides every looked-up source at once, so a batch is seen whole. */
+export const settleAccounts = internalMutation({
+  args: {
+    accounts: v.array(v.object({ source: v.string(), created: v.string() })),
+  },
+  returns: v.null(),
+  handler: async (ctx, { accounts }) => {
+    const now = Date.now();
+    const days = new Set<string>();
+    for (const { source, created } of accounts) {
+      const hold = await findHold(ctx, source);
+      if (!hold) continue;
+      const gone = created === "gone";
+      await ctx.db.patch(hold._id, {
+        accountCreated: created,
+        ...(gone && hold.status === "unchecked" && { status: "held" as const }),
+      });
+      if (!gone) days.add(created);
+    }
+
+    for (const day of days) {
+      const rows = (
+        await ctx.db
+          .query("heldSources")
+          .withIndex("by_accountCreated", (q) => q.eq("accountCreated", day))
+          .collect()
+      ).filter((r) => r.heldAt > now - SAME_DAY_WINDOW_MS);
+      const owners = new Set(rows.map((r) => r.source.split("/")[0]));
+      const isBatch = owners.size >= SAME_DAY_ACCOUNTS;
+      for (const row of rows) {
+        if (isBatch && (row.status === "unchecked" || row.status === "held")) {
+          await ctx.db.patch(row._id, { status: "held", sameDayBatch: true });
+        } else if (row.status === "unchecked") {
+          await ctx.db.patch(row._id, { status: "approved", decidedAt: now });
+        }
+      }
+      if (isBatch) {
+        const listed = rows.filter((r) => r.status === "approved");
+        console.warn(
+          `Held new sources from ${owners.size} accounts created on ${day}.` +
+            (listed.length > 0
+              ? ` Already listed: ${listed.map((r) => r.source).join(", ")}`
+              : ""),
+        );
+      }
+    }
+    return null;
+  },
+});
+
+/**
+ * Chained off the daily sync. Looks up the GitHub account behind each new source,
+ * then decides them together. One GitHub can't answer for is tried again
+ * tomorrow, and let in after HOLD_DAYS like any other hold.
+ */
+export const checkAccounts = internalAction({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx): Promise<null> => {
+    const sources: string[] = await ctx.runQuery(
+      internal.heldSources.listUncheckedAccounts,
+      {},
+    );
+    const accounts: { source: string; created: string }[] = [];
+    const queue = sources.values();
+    const work = async () => {
+      // Shared, so each source is taken once.
+      for (const source of queue) {
+        const created = await fetchAccountCreated(source.split("/")[0]);
+        if (created) accounts.push({ source, created });
+      }
+    };
+    await Promise.all(Array.from({ length: ACCOUNT_CONCURRENCY }, work));
+    if (accounts.length > 0) {
+      await ctx.runMutation(internal.heldSources.settleAccounts, { accounts });
+    }
+    if (accounts.length < sources.length) {
+      console.warn(
+        `Account check: no answer for ${sources.length - accounts.length} of ${sources.length} new sources`,
+      );
     }
     return null;
   },

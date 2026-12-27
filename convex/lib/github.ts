@@ -131,6 +131,28 @@ export async function resolveRepoIdentity(
   }
 }
 
+/**
+ * The day an account was created, "YYYY-MM-DD". "gone" when GitHub has no such
+ * account, which is also its answer for one it suspended. Null when it can't say
+ * right now.
+ */
+export async function fetchAccountCreated(
+  owner: string,
+): Promise<string | "gone" | null> {
+  if (!isSafeRepoSegment(owner)) return "gone";
+  try {
+    const res = await fetch(`https://api.github.com/users/${owner}`, {
+      headers: githubHeaders(),
+    });
+    if (res.status === 404) return "gone";
+    if (!res.ok) return null;
+    const { created_at } = (await res.json()) as { created_at?: unknown };
+    return typeof created_at === "string" ? created_at.slice(0, 10) : null;
+  } catch {
+    return null;
+  }
+}
+
 export interface TreeEntry {
   path: string;
   type: string; // "blob" | "tree"

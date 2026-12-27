@@ -247,6 +247,9 @@ async function finishSyncWalk(
   // the 30-day window is what absorbs a bad day, not skipping the job.
   await ctx.scheduler.runAfter(5_000, internal.skills.markDelistedSkills, {});
 
+  // The small new sources this walk found are listed tomorrow if this passes them.
+  await ctx.scheduler.runAfter(0, internal.heldSources.checkAccounts, {});
+
   // Refresh stale content. markStaleContent re-flags rows older than 7 days
   // for re-fetch, then chains into the discovery → raw fetch → v1 detail
   // sequence. New rows from this sync (already flagged in upsertSkillsBatch)

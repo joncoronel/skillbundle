@@ -1,5 +1,6 @@
 /**
- * Holds back sources that show up already popular.
+ * Holds back new sources that look fake: ones that show up already popular, and
+ * groups of small ones run by the same person.
  *
  * A real new publisher starts small: we sync daily, so its first appearance
  * catches it with a handful of installs. A source we have never seen whose
@@ -8,10 +9,21 @@
  * weeks to Dec 22 2026: 500+ installs on first sight describes all 521 campaign
  * sources and 54 of 1,457 legitimate ones, about one a day.
  *
+ * The second rule is for many small fakes. Every small new GitHub source waits
+ * until heldSources:checkAccounts, right after the sync, has asked GitHub when its
+ * account was created. When SAME_DAY_ACCOUNTS of them share a day, all are held,
+ * and only an admin can let them in. The rest are listed by the next sync, a day
+ * later than before. On Dec 26 2026 one operator got 57 repos in with about 90
+ * installs each, from 57 accounts created on Mar 11. Among 822 real publishers
+ * first seen over six weeks, no more than 3 ever shared a day within a month. An
+ * account GitHub no longer has is held too: all 488 in the Dec 2026 campaign are
+ * gone, and 5 of those 822.
+ *
  * No content is read. The cost is one small row per newly listed skill.
  *
  * What it does not catch: a source that starts under the line and is inflated
- * later, or an established repo that turns malicious.
+ * later, an established repo that turns malicious, or fakes whose accounts were
+ * created on different days.
  *
  * A repo we already list that gets renamed also looks like this, because
  * skills.sh carries the installs over to the new name: 39 of those 54. So after
@@ -23,11 +35,16 @@
  * by which time a campaign has usually been reported and removed upstream.
  */
 import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { isGitHubSource } from "./source";
 
 export const HOLD_MIN_INSTALLS = 500;
 export const HOLD_DAYS = 14;
 const DAY_MS = 86_400_000;
 export const HOLD_MS = HOLD_DAYS * DAY_MS;
+
+/** Accounts created on one day, among sources first seen within SAME_DAY_WINDOW_MS. */
+export const SAME_DAY_ACCOUNTS = 5;
+export const SAME_DAY_WINDOW_MS = 30 * DAY_MS;
 
 export type SourceVerdict = "allowed" | "held" | "rejected";
 
@@ -59,12 +76,14 @@ export async function holdNewSource(
   if (record) {
     if (record.status === "approved") return "allowed";
     if (record.status === "rejected") return "rejected";
-    if (now - record.heldAt < HOLD_MS) return "held";
+    if (record.sameDayBatch || now - record.heldAt < HOLD_MS) return "held";
     await ctx.db.patch(record._id, { status: "approved", decidedAt: now });
     return "allowed";
   }
 
-  if (skill.installs < HOLD_MIN_INSTALLS) return "allowed";
+  // A site has no account to check.
+  const popular = skill.installs >= HOLD_MIN_INSTALLS;
+  if (!popular && !isGitHubSource(source)) return "allowed";
 
   // Rows from the old public add page don't count: anyone could add one small
   // skill first and carry the rest of the repo past the hold.
@@ -81,13 +100,15 @@ export async function holdNewSource(
 
   await ctx.db.insert("heldSources", {
     source: source.toLowerCase(),
-    status: "held",
+    status: popular ? "held" : "unchecked",
     heldAt: now,
     skillId: skill.skillId,
     installs: skill.installs,
   });
-  console.log(
-    `Held new source ${source}: first seen with ${skill.installs} installs`,
-  );
+  if (popular) {
+    console.log(
+      `Held new source ${source}: first seen with ${skill.installs} installs`,
+    );
+  }
   return "held";
 }

@@ -180,8 +180,19 @@ describes all 521 campaign sources and 54 of 1,457 legitimate ones.
 - **How it ends.** As above, or approve or "Keep hidden" on `/dev`, or by itself
   after 14 days if skills.sh still lists the source. Approved sources appear on
   the next sync. Decisions ignore letter case, as GitHub does.
-- **What it misses.** A source that starts under 500 and is inflated later, and an
-  established repo that turns malicious.
+- **Small sources wait for an account check.** A new GitHub source under 500
+  installs gets an `unchecked` row. Right after the sync, `heldSources:checkAccounts`
+  asks GitHub when each account was created and decides them together. When 5 or
+  more (`SAME_DAY_ACCOUNTS`) first seen within 30 days share a creation day, all of
+  them are held as a batch, and a batch never ends by itself. A source whose
+  account GitHub no longer has is held like any other. The rest are approved and
+  listed by the next sync, so a new publisher appears a day later than before.
+  Dec 26 2026 is why: one operator got 57 repos in, with about 90 installs each,
+  from 57 accounts created on one day. Among 822 real publishers first seen over six
+  weeks, no more than 3 shared a day within a month.
+- **What it misses.** A source that starts under 500 and is inflated later, an
+  established repo that turns malicious, and fakes whose accounts were created on
+  different days.
 - **An empty catalog holds nothing** until its oldest row is a day old, so a fresh
   deployment can fill itself.
 

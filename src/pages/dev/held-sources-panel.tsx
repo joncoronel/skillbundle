@@ -67,9 +67,11 @@ export function HeldSourcesPanel({ admin }: { admin: boolean | undefined }) {
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-sm text-muted-foreground">
-          New sources that already had 500+ installs when we first saw them.
-          They stay out of the catalog until you approve them, or for{" "}
-          {HOLD_DAYS} days if you do nothing.
+          New sources that already had 500+ installs when we first saw them, or
+          whose GitHub account is gone. They stay out of the catalog until you
+          approve them, or for {HOLD_DAYS} days if you do nothing. Ones marked
+          as a batch come from several accounts created on the same day, and
+          stay out until you approve them.
         </p>
         {error ? (
           <p className="text-sm text-danger-foreground">
@@ -98,6 +100,11 @@ export function HeldSourcesPanel({ admin }: { admin: boolean | undefined }) {
                   <p className="text-xs text-muted-foreground">
                     {h.skillId}, {formatInstalls(h.installs)} installs, held{" "}
                     {timeAgo(h.heldAt)}
+                    {h.sameDayBatch
+                      ? `. Batch: accounts created ${h.accountCreated}`
+                      : h.accountCreated === "gone"
+                        ? ". GitHub account is gone"
+                        : ""}
                   </p>
                 </div>
                 <div className="flex gap-2">

@@ -1,5 +1,5 @@
 /**
- * Sources we refuse to list, because they publish malicious skills.
+ * Sources we refuse to list, because they publish malicious or fake skills.
  *
  * Needed as its own list because delisting doesn't stick: a delisted row is
  * relisted the next time any skills.sh feed reports it, and its page stays up
@@ -22,7 +22,7 @@
  * in "-kit", and so do github/spec-kit and dozens of other real ones.
  */
 import { ConvexError } from "convex/values";
-import { LEADERBOARD_COUP_REPOS } from "./blockedRepos";
+import { LEADERBOARD_COUP_REPOS, SAME_DAY_COPY_REPOS } from "./blockedRepos";
 
 /** Repos we found ourselves, each with the reason. */
 export const OTHER_REPOS: readonly string[] = [
@@ -33,6 +33,7 @@ export const OTHER_REPOS: readonly string[] = [
 
 const BLOCKED_REPOS: ReadonlySet<string> = new Set([
   ...LEADERBOARD_COUP_REPOS,
+  ...SAME_DAY_COPY_REPOS,
   ...OTHER_REPOS,
 ]);
 
