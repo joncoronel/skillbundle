@@ -1,10 +1,13 @@
 /**
+ * Lists of blocked GitHub repos. Data only. The rules and the steps for adding
+ * to them are in blockedSources.ts.
+ */
+
+/**
  * GitHub repos from JFrog's published list for the Dec 2026 "LeaderboardCoup"
  * campaign: copies of popular skills whose bundled script ran a Windows
  * infostealer. Source (repo column, lowercased, deduplicated, Dec 22 2026):
  * https://research.jfrog.com/leaderboardcoup-skills-sh-campaign-github-kit-skills.csv
- *
- * Data only. The rules and the steps for adding to it are in blockedSources.ts.
  */
 export const LEADERBOARD_COUP_REPOS: readonly string[] = [
   "aaronspencer649/drizzle-deployment-graphql-deployment-kit",
@@ -495,4 +498,69 @@ export const LEADERBOARD_COUP_REPOS: readonly string[] = [
   "zachariah77868/nodejs-performance-fastapi-performance-kit",
   "zgupta424/markdown-clerk-kit",
   "zofiajohansson392/browser-agent-code-review-solidity-security-audit-kit",
+];
+
+/**
+ * One operator's copies of popular projects, found Dec 26 2026: 57 accounts all
+ * created on Mar 11 2026, with one repo each here, all created on Apr 28, and 82
+ * to 111 installs. We found nothing harmful in their SKILL.md files.
+ */
+export const SAME_DAY_COPY_REPOS: readonly string[] = [
+  "agenttestingclamp/r02-alirezarezvani-claude-skills-seo",
+  "axisfrommall/r02-alirezarezvani-claude-skills-security",
+  "banmartincode/b01-gbrain-ecommerce",
+  "bitexpertmarket/b02-skills-main-devops",
+  "cardinalestate/r04-alirezarezvani-claude-code-skill-factory-security",
+  "centerbytemanage/r18-anthropics-claude-code-ecommerce",
+  "chamberteller/b02-skills-main-datascience",
+  "chipspiderwarm/r15-shanraisshan-claude-code-best-practice-devops",
+  "cometbureaucratequip/b01-gbrain-seo",
+  "crystalograb/r09-travisvn-awesome-claude-skills-ecommerce",
+  "dendonormind/r06-alirezarezvani-claude-code-tresor-devops",
+  "fabledpackerredeem/r05-jqueryscript-awesome-claude-code-seo",
+  "femtopremiertag/r15-shanraisshan-claude-code-best-practice-security",
+  "flametonesheave/b01-gbrain-datascience",
+  "fountainstorkloop/b02-skills-main-ecommerce",
+  "freestageline90/r06-alirezarezvani-claude-code-tresor-ecommerce",
+  "fusescorpionbeam/r10-wshobson-commands-ecommerce",
+  "guardtrailclip/r03-anthropics-skills-datascience",
+  "hemomancerrepair/r19-iannuttall-claude-agents-datascience",
+  "jaguarpillage/r04-alirezarezvani-claude-code-skill-factory-seo",
+  "knitcockatookey/r10-wshobson-commands-security",
+  "lacquerpharaohcover/r06-alirezarezvani-claude-code-tresor-security",
+  "lairlightningderrick/r06-alirezarezvani-claude-code-tresor-seo",
+  "lavendertalesun/r20-glebis-claude-skills-security",
+  "legionkyomanacle/r10-wshobson-commands-datascience",
+  "lengthcolonel/r01-hesreallyhim-awesome-claude-code-ecommerce",
+  "macrohelpclippers/r19-iannuttall-claude-agents-seo",
+  "magicstarfishboost/r15-shanraisshan-claude-code-best-practice-seo",
+  "mistchandlergazebo/r02-alirezarezvani-claude-skills-ecommerce",
+  "mixedkindweave/r05-jqueryscript-awesome-claude-code-devops",
+  "moonweaponsmith/r19-iannuttall-claude-agents-ecommerce",
+  "nick48459/r10-wshobson-commands-devops",
+  "nightwayvibrate/r02-alirezarezvani-claude-skills-devops",
+  "novabaronlast/b02-skills-main-seo",
+  "ohmwhaleincrease/r20-glebis-claude-skills-seo",
+  "orangevoinultra/r02-alirezarezvani-claude-skills-datascience",
+  "passiondershout/r06-alirezarezvani-claude-code-tresor-datascience",
+  "pennantpholeap/r18-anthropics-claude-code-security",
+  "plateeocondense/r10-wshobson-commands-seo",
+  "pondhelpplain/r15-shanraisshan-claude-code-best-practice-ecommerce",
+  "prefectflourish22/r18-anthropics-claude-code-seo",
+  "pulverizedirector/b01-gbrain-security",
+  "quakedudone94/r19-iannuttall-claude-agents-devops",
+  "regimentpebblehearth/r09-travisvn-awesome-claude-skills-security",
+  "restraintsound/r19-iannuttall-claude-agents-security",
+  "shareswordsmanruin/r05-jqueryscript-awesome-claude-code-datascience",
+  "slayerassassinjack/b01-gbrain-devops",
+  "soapmakerrepresent/r05-jqueryscript-awesome-claude-code-ecommerce",
+  "sparkfinderoven/r01-hesreallyhim-awesome-claude-code-security",
+  "streettsuchikage/r20-glebis-claude-skills-devops",
+  "teamartisanthrive/r03-anthropics-skills-security",
+  "tiemaideradicate/r04-alirezarezvani-claude-code-skill-factory-datascience",
+  "topclicondense/r04-alirezarezvani-claude-code-skill-factory-ecommerce",
+  "topcoppersmithruin/r09-travisvn-awesome-claude-skills-devops",
+  "ultimatedenpruner/r15-shanraisshan-claude-code-best-practice-datascience",
+  "wiretarantulaknife/r09-travisvn-awesome-claude-skills-datascience",
+  "zenithbaseshadow/r18-anthropics-claude-code-datascience",
 ];

@@ -1,5 +1,5 @@
 /**
- * Sources we refuse to list, because they publish malicious skills.
+ * Sources we refuse to list, because they publish malicious or fake skills.
  *
  * Needed as its own list because delisting doesn't stick: a delisted row is
  * relisted the next time any skills.sh feed reports it, and its page stays up
@@ -7,7 +7,7 @@
  * (`upsertSkillsBatch`, both manual adds) and its pages answer 404.
  *
  * To block a source:
- *   1. Add it here. A GitHub repo goes in BLOCKED_REPOS as "owner/repo", all
+ *   1. Add it here. A GitHub repo goes in OTHER_REPOS as "owner/repo", all
  *      lowercase. A site goes in BLOCKED_HOSTS, which also covers subdomains.
  *   2. `npx convex deploy`
  *   3. `npx convex run blockedSources:purge '{"dryRun": true}' --prod` to see
@@ -22,9 +22,20 @@
  * in "-kit", and so do github/spec-kit and dozens of other real ones.
  */
 import { ConvexError } from "convex/values";
-import { LEADERBOARD_COUP_REPOS } from "./blockedRepos";
+import { LEADERBOARD_COUP_REPOS, SAME_DAY_COPY_REPOS } from "./blockedRepos";
 
-const BLOCKED_REPOS: ReadonlySet<string> = new Set(LEADERBOARD_COUP_REPOS);
+/** Repos we found ourselves, each with the reason. */
+export const OTHER_REPOS: readonly string[] = [
+  // An account made on Dec 21 2026, like the campaign's, with repos named after
+  // well-known tools. This one is an empty "skills.sh probe".
+  "ravilab619/probe-6767a",
+];
+
+const BLOCKED_REPOS: ReadonlySet<string> = new Set([
+  ...LEADERBOARD_COUP_REPOS,
+  ...SAME_DAY_COPY_REPOS,
+  ...OTHER_REPOS,
+]);
 
 // surge.sh is free anonymous hosting, and skills.sh blocked all of it over the
 // same campaign (Vercel's bulletin, Dec 21 2026).
@@ -40,7 +51,7 @@ export function isBlockedSource(source: string): boolean {
 export function assertSourceNotBlocked(source: string): void {
   if (isBlockedSource(source)) {
     throw new ConvexError(
-      "This source is blocked because it was reported for publishing malicious skills.",
+      "This source is blocked because it publishes malicious or fake skills.",
     );
   }
 }

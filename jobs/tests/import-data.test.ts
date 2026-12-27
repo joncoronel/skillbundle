@@ -31,7 +31,7 @@ test("loads every table, with skills in the order they were created", async () =
     install_history: 5,
     skill_versions: 2,
     skill_audits: 1,
-    held_sources: 1,
+    held_sources: 3,
   });
   expect(await all("SELECT id, skill_id FROM skills ORDER BY id")).toEqual([
     { id: 1, skill_id: "oldest" },
@@ -130,6 +130,26 @@ test("a failed fetch is tried again", async () => {
   );
   expect(output).toEqual({ stored: 1, missing: [] });
   expect(urls).toHaveLength(3);
+});
+
+test("a hold keeps its status and its batch", async () => {
+  await load("a");
+  const holds = await all(
+    `SELECT source, status, account_created, account_gone, same_day_batch
+     FROM held_sources ORDER BY held_at`,
+  );
+  const plain = { account_created: null, account_gone: 0, same_day_batch: 0 };
+  expect(holds).toEqual([
+    { source: "new/one", status: "held", ...plain },
+    { source: "new/small", status: "unchecked", ...plain },
+    {
+      source: "new/batch",
+      status: "held",
+      account_created: "2026-03-11",
+      account_gone: 0,
+      same_day_batch: 1,
+    },
+  ]);
 });
 
 test("running the same import again changes nothing", async () => {

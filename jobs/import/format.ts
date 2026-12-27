@@ -88,6 +88,9 @@ export const COLUMNS = {
     "decided_at",
     "skill_id",
     "installs",
+    "account_created",
+    "account_gone",
+    "same_day_batch",
   ],
   curated_owners: ["owner", "skill_count", "repo_count"],
   well_known_indexes: [

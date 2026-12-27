@@ -168,11 +168,12 @@ Modules, grouped by concern:
 - **Skill sync & lifecycle:** `skills.ts` (sync pipeline + catalog queries), `reconcile.ts`, `curated.ts` / `curatedRefresh.ts`, `duplicates.ts`, `audits.ts`, `crons.ts`, plus `lib/*` helpers (`detailRefresh`, `skillHealth`, `source`, `appDay`, `pagination`, `github`, `skillsApi`, `embeddings`, `aiFloor` — the 500-install floor for embedding and Jev tagging). Documented in docs/skill-lifecycle.md.
 - **Leaderboards & discovery:** `leaderboards.ts` (trending/hot), `recommendations.ts` (repo-fingerprint matching: `analyzeRepoAnonymous`, called by the site's server function), `rateLimits.ts` (the per-visitor repo-match limits; read its header before changing a number or adding an app-wide limit), `tags.ts` (category tagging with TypeSafe's Jev model; the category list is `lib/categories.ts`, what each category means to the model is `lib/categoryDefinitions.ts`).
 - **Well-known sources:** `wellKnown.ts` (weekly probe of each well-known domain's skills index, at the root and under a fixed set of base paths). Read its header before touching any `npx skills add` string — the command for a well-known source is not derivable from the source, and the obvious form is one the CLI resolves to a GitHub repo.
-- **Blocklist:** `lib/blockedSources.ts` (sources refused as malicious, checked
+- **Blocklist:** `lib/blockedSources.ts` (sources refused as malicious or fake, checked
   at every way in) and `blockedSources.ts` (the hand-run purge). Steps to block a
   source are in the lib file's header.
 - **New-source hold:** `lib/sourceHold.ts` (keeps never-seen sources that arrive
-  already popular out of the catalog) and `heldSources.ts` (the /dev review).
+  already popular, or in a group of accounts created on one day, out of the
+  catalog) and `heldSources.ts` (the account check and the /dev review).
 - **Version archive & monitoring:** `skillVersions.ts` (read + write API over the change archive; `freshness.ts` decides which SKILL.mds to re-check).
 - **Admin auth:** `auth.config.ts` (validates Clerk's JWT) and `assertAdmin` in `devStats.ts`. `convex.config.ts` registers the `@convex-dev/rate-limiter` component.
 - **Admin / dev:** `devStats.ts` (the `/dev` dashboard stats), `devSeed.ts`,

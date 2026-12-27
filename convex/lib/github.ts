@@ -131,6 +131,31 @@ export async function resolveRepoIdentity(
   }
 }
 
+export type AccountResult =
+  | { status: "ok"; created: string } // "YYYY-MM-DD"
+  | { status: "gone" } // 404, which is also the answer for a suspended account
+  | { status: "unknown" }; // no answer right now, ask again later
+
+/** When a user or organisation was created. */
+export async function fetchAccountCreated(
+  owner: string,
+): Promise<AccountResult> {
+  if (!isSafeRepoSegment(owner)) return { status: "gone" };
+  try {
+    const res = await fetch(`https://api.github.com/users/${owner}`, {
+      headers: githubHeaders(),
+    });
+    if (res.status === 404) return { status: "gone" };
+    if (!res.ok) return { status: "unknown" };
+    const { created_at } = (await res.json()) as { created_at?: unknown };
+    return typeof created_at === "string"
+      ? { status: "ok", created: created_at.slice(0, 10) }
+      : { status: "unknown" };
+  } catch {
+    return { status: "unknown" };
+  }
+}
+
 export interface TreeEntry {
   path: string;
   type: string; // "blob" | "tree"

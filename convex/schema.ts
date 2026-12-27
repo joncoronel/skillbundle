@@ -803,14 +803,30 @@ export default defineSchema({
       v.literal("held"),
       v.literal("approved"),
       v.literal("rejected"),
+      // Small and new: out of the catalog until heldSources:checkAccounts has
+      // looked at its GitHub account, right after the sync.
+      v.literal("unchecked"),
     ),
+    // When we first saw the source.
     heldAt: v.number(),
     decidedAt: v.optional(v.number()),
     // The skill that triggered the hold, with its installs at that moment.
     skillId: v.string(),
     installs: v.number(),
+    // The day its GitHub account was created, "YYYY-MM-DD".
+    accountCreated: v.optional(v.string()),
+    // GitHub has no such account, or suspended it.
+    accountGone: v.optional(v.boolean()),
+    // Several new sources share that day. Never let in without a review.
+    sameDayBatch: v.optional(v.boolean()),
   })
     .index("by_source", ["source"])
+    .index("by_accountCreated", ["accountCreated"])
+    .index("by_sameDayBatch_status_heldAt", [
+      "sameDayBatch",
+      "status",
+      "heldAt",
+    ])
     .index("by_status_heldAt", ["status", "heldAt"]),
 
   // Skill pages owed a cache clear on the site (convex/lib/pageRevalidation.ts).
