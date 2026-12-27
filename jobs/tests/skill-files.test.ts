@@ -1,5 +1,5 @@
 import { introspectWorkflowInstance } from "cloudflare:test";
-import { env } from "cloudflare:workers";
+import { env, type WorkflowStep } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { skillPageTag } from "../../src/lib/cache-tags";
 import type { SyncResult } from "../src/daily-sync";
@@ -11,6 +11,7 @@ import {
 import { findFiles, listSourcesToSearch } from "../src/find-files";
 import { markStale } from "../src/mark-stale";
 import { saveFiles } from "../src/save-files";
+import { updateFiles } from "../src/skill-files";
 import { listRepos, sweepRepos } from "../src/sweep-repos";
 import { versionFileKey } from "../src/version-files";
 
@@ -339,6 +340,28 @@ describe("finding files", () => {
       [skillPageTag(REPO, "by-folder"), skillPageTag(REPO, "nowhere")].sort(),
     );
     expect(await listSourcesToSearch(env)).toEqual([]);
+  });
+
+  test("copies of one file are read once", async () => {
+    const first = await add(REPO, "by-name", waiting);
+    const second = await add(REPO, "other", waiting);
+    const read = (name: string) => () =>
+      new Response(`---\nname: ${name}\n---`);
+    const { asked } = web({
+      [repoUrl]: branch,
+      [treeUrl(REPO, "trunk")]: tree({
+        "x/SKILL.md": "same",
+        "y/SKILL.md": "same",
+        "z/SKILL.md": "s2",
+      }),
+      [urlOf("x/SKILL.md", REPO, "trunk")]: read("by-name"),
+      [urlOf("y/SKILL.md", REPO, "trunk")]: read("by-name"),
+      [urlOf("z/SKILL.md", REPO, "trunk")]: read("other"),
+    });
+    expect(await findFiles(env, REPO)).toMatchObject({ found: 2 });
+    expect(asked().filter((url) => url.endsWith("SKILL.md"))).toHaveLength(2);
+    expect(await skill(first)).toMatchObject({ github_blob_sha: "same" });
+    expect(await skill(second)).toMatchObject({ github_blob_sha: "s2" });
   });
 
   test("without a file list it tries the usual places, and keeps a known hash", async () => {
@@ -823,11 +846,23 @@ test("the daily run finds, fetches and saves a new skill's file", async () => {
     content_fetched_at: Date.now() - 31 * DAY,
     skill_md_url: urlOf("SKILL.md", "solo/repo"),
   });
+  // Its second failure tonight. The file has a new place in the repo.
+  const moved = await add(REPO, "moved", {
+    skill_md_url: urlOf("skills/moved/SKILL.md"),
+    content_fetch_fail_count: 1,
+    has_content_fetch_error: 1,
+    content_fetched_at: Date.now() - DAY,
+    last_seen_at: Date.now(),
+  });
   const answers: Record<string, () => Response> = {
     [`https://api.github.com/repos/${REPO}`]: () =>
       Response.json({ default_branch: "main" }),
-    [treeUrl()]: tree({ "skills/new/SKILL.md": "s" }),
+    [treeUrl()]: tree({
+      "skills/new/SKILL.md": "s",
+      "plugin/skills/moved/SKILL.md": "s2",
+    }),
     [urlOf("skills/new/SKILL.md")]: () => new Response(md("New")),
+    [urlOf("plugin/skills/moved/SKILL.md")]: () => new Response(md("Moved")),
     [treeUrl("solo/repo")]: tree({ "SKILL.md": "s" }),
     "https://www.skills.sh/api/v1/skills/curated": () =>
       Response.json({
@@ -862,14 +897,68 @@ test("the daily run finds, fetches and saves a new skill's file", async () => {
   await instance.waitForStatus("complete");
   expect((await instance.getOutput()) as SyncResult).toMatchObject({
     files: {
-      sweep: { swept: 1 },
+      sweep: { swept: 2 },
       search: { found: 1, notFound: 0 },
-      github: { changed: 2, failed: 0 },
+      github: { changed: 2, failed: 1 },
+      again: {
+        search: { found: 1, notFound: 0 },
+        github: { changed: 1, failed: 0 },
+      },
     },
-    enriched: { audits: { checked: 2 }, vectors: { embedded: 2 } },
+    enriched: { audits: { checked: 3 }, vectors: { embedded: 2 } },
     delisted: 0,
     failed: [],
   });
   expect(await skill(added)).toMatchObject({ description: "Does things" });
+  expect(await skill(moved)).toMatchObject({
+    skill_md_url: urlOf("plugin/skills/moved/SKILL.md"),
+    description: "Does things",
+  });
   expect(await skill(only)).toMatchObject({ is_delisted: 0 });
+});
+
+describe("the second pass over GitHub", () => {
+  /** Runs the steps in place, each tried once, and lists the parts that ran. */
+  const update = async () => {
+    const parts: string[] = [];
+    const gaveUp: string[] = [];
+    const step = {
+      do: (_name: string, _retry: unknown, work: () => unknown) => work(),
+      sleep: async () => {},
+    } as unknown as WorkflowStep;
+    const files = await updateFiles(env, step, async (name, work) => {
+      parts.push(name);
+      try {
+        return await work();
+      } catch {
+        gaveUp.push(name);
+        return null;
+      }
+    });
+    return { files, parts, gaveUp };
+  };
+  const waiting = (repo: string) =>
+    add(repo, "a", { needs_discovery: 1, last_seen_at: Date.now() });
+
+  test("is skipped when GitHub limited the first one for hours", async () => {
+    await waiting(REPO);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("", { status: 429 })),
+    );
+    const { files, parts, gaveUp } = await update();
+    expect(gaveUp).toContain("find files");
+    expect(parts).not.toContain("find moved files");
+    expect(parts).toContain("fetch from skills.sh");
+    expect(files.again).toBeNull();
+  });
+
+  test("runs when only one repo failed", async () => {
+    await waiting(REPO);
+    web({ [treeUrl()]: tree({ "skills/b/SKILL.md": "s" }) });
+    vi.spyOn(env.DB, "batch").mockRejectedValue(new Error("Broken repo"));
+    const { parts, gaveUp } = await update();
+    expect(gaveUp).toContain("find files");
+    expect(parts).toContain("find moved files");
+  });
 });

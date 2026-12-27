@@ -228,7 +228,16 @@ In this order, each with its tests moved first:
 - [x] The Typesense sync (`jobs/src/search-index.ts`) and the page purge queue
       (`jobs/src/live.ts`). The daily, hourly and 10-minute schedules are in
       `jobs/cloudflare.config.ts`, for production only.
-- [ ] One full `DailySync` on staging, with `LIVE_EFFECTS` off.
+- [x] One full `DailySync` on staging, with `LIVE_EFFECTS` off (Dec 27 2026). It took
+      3 hours 51 minutes, about 50 minutes of it waiting for GitHub's hourly limit,
+      because a first run has every repo's name to check. Only categories failed: there
+      are no TypeSafe credits. Its catalog matched the live one: 102,761 skills listed
+      against 102,843, none missing, and every kind of difference was traced to a cause.
+- [ ] Deploy the fixes from that run to staging and run it again. The run after a full
+      one is what a normal day costs.
+- [ ] Sign in to skills.sh with the relay's token (`skills-token-relay/`), as Convex
+      does (`convex/skillsAuth.ts`), and keep `SKILLS_SH_API_KEY` as the fallback. The
+      jobs use only the key so far. It's undocumented, so do this before step 5.
 
 27 test files run against Convex's test database. They describe years of fixed bugs,
 so port the test before the code, and don't drop one without writing down why.

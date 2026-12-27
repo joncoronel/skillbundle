@@ -20,7 +20,10 @@ export default defineConfig((ctx) => {
       observability: { enabled: true },
       // Counted over a whole Workflow run, and the default 10,000 is too few: the
       // import copies well over 100,000 files, two requests each.
-      limits: { subrequests: 1_000_000 },
+      // The docs give the CPU time per step in one place and per invocation in another.
+      // At the default 30 seconds a light step ran out late in the first full sync, so
+      // steps seem to share it. This is the most there is.
+      limits: { subrequests: 1_000_000, cpuMs: 300_000 },
       env: {
         DB: bindings.d1({
           name: production ? "skillbundle-production" : "skillbundle-staging",
@@ -50,6 +53,9 @@ export default defineConfig((ctx) => {
       exports: {
         DailySync: exports.workflow({
           name: production ? "daily-sync-production" : "daily-sync",
+          // The most there is. A normal day takes 2,500, but the one after an import
+          // can pass the default 10,000, which would end the run partway.
+          limits: { steps: 25_000 },
           ...every("0 6 * * *"),
         }),
         ClearPages: exports.workflow({

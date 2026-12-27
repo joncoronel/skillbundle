@@ -19,7 +19,7 @@ import { queuePages } from "./queue-pages";
 import { rawFileExists, readRawFile } from "./raw-files";
 import { GITHUB_WAIT_SECONDS } from "./steps";
 
-/** Repos a day. Only the first run after an import has more than a few hundred. */
+/** Repos a pass, and there are two a night. Only the first run after an import has more than a few hundred. */
 const MAX_SOURCES = 3000;
 
 export type FindResult = {
@@ -46,8 +46,8 @@ export async function listSourcesToSearch(env: Env): Promise<string[]> {
  * `discoverSkillMdUrls`. Which file belongs to which skill is decided in
  * convex/lib/discoveryPlacement.ts, and docs/skill-lifecycle.md explains it.
  *
- * Unlike there, no answer from GitHub leaves the skills waiting for tomorrow. It
- * would otherwise be recorded as "no file" for skills that have one.
+ * Unlike there, no answer from GitHub leaves the skills waiting for the next
+ * pass. It would otherwise be recorded as "no file" for skills that have one.
  */
 export async function findFiles(env: Env, source: string): Promise<FindResult> {
   const { results: rows } = await env.DB.prepare(
@@ -69,10 +69,14 @@ export async function findFiles(env: Env, source: string): Promise<FindResult> {
         waitSeconds: GITHUB_WAIT_SECONDS,
       };
     }
-    console.error(`Search of ${source} left for tomorrow`, e);
+    console.error(`Search of ${source} left for the next pass`, e);
     return { found: 0, notFound: 0, unanswered: rows.length };
   }
 }
+
+/** A string cut out of a file can keep the whole file in memory. This one doesn't. */
+const copyOf = (text: string | null) =>
+  text && new TextDecoder().decode(new TextEncoder().encode(text));
 
 type Row = { id: number; skill_id: string; has_content_fetch_error: number };
 
@@ -116,21 +120,33 @@ async function search(
       })),
     );
   }
+  // By the file's hash, so copies are read once. One repo has 10,807 files and
+  // 4,261 different ones, which took half of the step's time limit.
+  const names = new Map<string, Promise<string | null>>();
+  const nameOf = (path: string) => {
+    const key = shaByPath.get(path) ?? path;
+    let name = names.get(key);
+    if (!name) {
+      name = readRawFile(urlOf(path)).then((raw) =>
+        raw ? copyOf(parseSkillMdName(raw)) : null,
+      );
+      names.set(key, name);
+    }
+    return name;
+  };
   const usedPaths = new Set(placements.map((p) => p.path));
   placements.push(
     ...(await planNamePlacements({
       remaining: unplaced(),
       candidates: candidates.filter((path) => !usedPaths.has(path)),
       usedPaths,
-      readNames: async (paths) => {
-        const bodies = await Promise.all(
-          paths.map((path) => readRawFile(urlOf(path))),
-        );
-        return paths.map((path, i) => {
-          const name = bodies[i] ? parseSkillMdName(bodies[i]) : null;
-          return name ? { path, name } : null;
-        });
-      },
+      readNames: (paths) =>
+        Promise.all(
+          paths.map(async (path) => {
+            const name = await nameOf(path);
+            return name ? { path, name } : null;
+          }),
+        ),
     })),
   );
 
