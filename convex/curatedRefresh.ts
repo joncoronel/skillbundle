@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Curated-only refresh
+// Curated refresh
 // ---------------------------------------------------------------------------
 //
 // Curated skills that aren't on the leaderboard get their installs ONLY from

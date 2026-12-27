@@ -4,9 +4,12 @@ import { bindings, defineConfig, exports } from "cf/config";
 // don't load the sync code and a failing job can't take the site down. Both use
 // the same database.
 //
-// Not deployed yet, and it has no schedules: plans/012-move-off-convex.md.
+// Production isn't deployed yet. Staging has no schedules, so it runs only what is
+// started by hand: plans/012-move-off-convex.md.
 export default defineConfig((ctx) => {
   const production = ctx.mode === "production";
+  /** UTC. */
+  const every = (cron: string) => production && { schedules: [cron] };
   return {
     worker: {
       name: production ? "skillbundle-jobs-production" : "skillbundle-jobs",
@@ -32,13 +35,30 @@ export default defineConfig((ctx) => {
         GITHUB_TOKEN: bindings.secret(),
         VOYAGE_API_KEY: bindings.secret(),
         TYPESAFE_API_KEY: bindings.secret(),
+        // Off until the switch: Convex still owns the search index and the cached
+        // pages, and two writers would undo each other (step 6 of the plan). Then
+        // `production ? "on" : "off"`: staging's secrets for them are placeholders.
+        LIVE_EFFECTS: bindings.text("off"),
+        TYPESENSE_HOST: bindings.secret(),
+        TYPESENSE_ADMIN_API_KEY: bindings.secret(),
+        TYPESENSE_COLLECTION: bindings.text(
+          production ? "skills" : "skills_staging",
+        ),
+        SITE_REVALIDATE_URL: bindings.secret(),
+        REVALIDATE_SECRET: bindings.secret(),
       },
       exports: {
         DailySync: exports.workflow({
           name: production ? "daily-sync-production" : "daily-sync",
+          ...every("0 6 * * *"),
+        }),
+        ClearPages: exports.workflow({
+          name: production ? "clear-pages-production" : "clear-pages",
+          ...every("*/10 * * * *"),
         }),
         HourlyLists: exports.workflow({
           name: production ? "hourly-lists-production" : "hourly-lists",
+          ...every("15 * * * *"),
         }),
         ImportData: exports.workflow({
           name: production ? "import-data-production" : "import-data",

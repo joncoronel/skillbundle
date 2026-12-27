@@ -6,7 +6,8 @@
  * the sync actions can call. Uses `fetch` (Convex default runtime), mirroring
  * the skills.sh client in skillsApi.ts.
  *
- * Env (set on the Convex deployment, NOT the Worker — the admin key is secret):
+ * Env, for the sync only: the Convex deployment, and the jobs Worker's secrets and
+ * config (jobs/). Never the site's Worker, because the admin key can delete everything:
  *   TYPESENSE_HOST           e.g. "typesense-production-0c4a.up.railway.app"
  *   TYPESENSE_ADMIN_API_KEY  the admin key from Railway (full read/write)
  *   TYPESENSE_COLLECTION     REQUIRED on non-production deployments (e.g.
@@ -35,8 +36,7 @@ export function getTypesenseConfig(): TypesenseConfig {
   const apiKey = process.env.TYPESENSE_ADMIN_API_KEY;
   if (!host || !apiKey) {
     throw new Error(
-      "Typesense not configured: set TYPESENSE_HOST and TYPESENSE_ADMIN_API_KEY " +
-        "on the Convex deployment (npx convex env set ...).",
+      "Typesense not configured: TYPESENSE_HOST or TYPESENSE_ADMIN_API_KEY is missing.",
     );
   }
   // The "skills" default applies ONLY on the production deployment
