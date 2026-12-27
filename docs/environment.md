@@ -158,7 +158,7 @@ Set on each Convex deployment; add `--prod` for production.
   refuses to follow redirects, since a hop would forward the secret to
   wherever it points, so a non-canonical URL fails every call rather than
   silently working.
-- `SKILLS_TOKEN_URL`, `SKILLS_TOKEN_SECRET` (production only): the Vercel
+- `SKILLS_TOKEN_URL`, `SKILLS_TOKEN_SECRET` (in Convex, production only): the Vercel
   OIDC relay, `https://skillbundle-jon-dev.vercel.app/api/skills-token`
   (`skills-token-relay/`), and the secret it checks, which must match
   `SKILLS_TOKEN_SECRET` on that Vercel project. If the relay fails, calls fall

@@ -1,7 +1,9 @@
 /** Which credential each request to skills.sh carries. */
+import { introspectWorkflowInstance } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { listSkills } from "../../convex/lib/skillsApi";
+import type { SyncResult } from "../src/daily-sync";
 
 const RELAY = "https://relay.test/api/skills-token";
 const MINUTE = 60_000;
@@ -24,8 +26,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** The relay hands out t1, t2 and so on, each good for two hours. */
-function web({ relayDown = false, refuseTokens = false } = {}) {
+/** The relay hands out t1, t2 and so on, each good for two hours unless told otherwise. */
+function web({
+  relayDown = false,
+  refuseTokens = false,
+  goodFor = 120 * MINUTE,
+} = {}) {
   let relayCalls = 0;
   const sent: (string | null)[] = [];
   vi.stubGlobal(
@@ -38,7 +44,7 @@ function web({ relayDown = false, refuseTokens = false } = {}) {
         if (relayDown) return new Response("down", { status: 503 });
         return Response.json({
           token: `t${relayCalls}`,
-          expiresAt: Date.now() + 120 * MINUTE,
+          expiresAt: Date.now() + goodFor,
         });
       }
       const credential = headers.get("Authorization");
@@ -58,18 +64,46 @@ const step = async () => {
   await listSkills(auth, { view: "hot", page: 0, perPage: 1 });
 };
 
-test("one token is used until shortly before it runs out", async () => {
+test("one token is used for an hour, then replaced", async () => {
   const { sent, relayCalls } = web();
   await step();
-  vi.setSystemTime(Date.now() + 100 * MINUTE);
+  vi.setSystemTime(Date.now() + 50 * MINUTE);
   await step();
   expect(relayCalls()).toBe(1);
-  vi.setSystemTime(Date.now() + 10 * MINUTE);
+  vi.setSystemTime(Date.now() + 20 * MINUTE);
   await step();
   expect(sent).toEqual([
     ...Array(4).fill("Bearer t1"),
     ...Array(2).fill("Bearer t2"),
   ]);
+});
+
+test("a token that can't be replaced is used until shortly before it runs out", async () => {
+  web();
+  await step();
+  const { sent } = web({ relayDown: true });
+  vi.setSystemTime(Date.now() + 100 * MINUTE);
+  await step();
+  vi.setSystemTime(Date.now() + 10 * MINUTE);
+  await step();
+  expect(sent).toEqual([
+    ...Array(2).fill("Bearer t1"),
+    ...Array(2).fill("Bearer test-key"),
+  ]);
+});
+
+test("two steps that start together both get a token", async () => {
+  const { sent } = web();
+  await Promise.all([step(), step()]);
+  expect(sent).not.toContain("Bearer test-key");
+});
+
+test("a token with little time left doesn't make every step ask for another", async () => {
+  const { sent, relayCalls } = web({ goodFor: 40 * MINUTE });
+  await step();
+  await step();
+  expect(relayCalls()).toBe(1);
+  expect(sent).toEqual(Array(4).fill("Bearer t1"));
 });
 
 test("the key is used while the relay is down, and the relay isn't asked every step", async () => {
@@ -86,10 +120,12 @@ test("the key is used while the relay is down, and the relay isn't asked every s
 test("requests already on their way when the token is refused go again with the key", async () => {
   const { sent } = web({ refuseTokens: true });
   const auth = await skillsAuth(env);
+  const refused = vi.spyOn(auth, "onOidcRejected");
   const ask = () => listSkills(auth, { view: "hot", page: 0, perPage: 1 });
   await Promise.all([ask(), ask(), ask()]);
   expect(sent.filter((c) => c === "Bearer t1")).toHaveLength(3);
   expect(sent.filter((c) => c === "Bearer test-key")).toHaveLength(3);
+  expect(refused).toHaveBeenCalledTimes(1);
 });
 
 test("a token skills.sh refuses is dropped, and the key takes over", async () => {
@@ -98,4 +134,22 @@ test("a token skills.sh refuses is dropped, and the key takes over", async () =>
   await step();
   expect(sent).toEqual(["Bearer t1", ...Array(4).fill("Bearer test-key")]);
   expect(relayCalls()).toBe(1);
+});
+
+test("the daily result counts the leaderboard pages read with the key", async () => {
+  vi.useRealTimers();
+  const pagesOnKey = async (id: string) => {
+    await using instance = await introspectWorkflowInstance(env.DAILY_SYNC, id);
+    await instance.modify(async (m) => {
+      await m.disableSleeps();
+      await m.disableRetryDelays();
+    });
+    await env.DAILY_SYNC.create({ id });
+    await instance.waitForStatus("complete");
+    return ((await instance.getOutput()) as SyncResult).walk.pagesOnKey;
+  };
+  web();
+  expect(await pagesOnKey("token")).toBe(0);
+  web({ refuseTokens: true });
+  expect(await pagesOnKey("key")).toBe(1);
 });

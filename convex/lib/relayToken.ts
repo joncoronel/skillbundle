@@ -14,9 +14,10 @@ export const EXPIRY_MARGIN_MS = 15 * 60 * 1000;
 /**
  * The single definition of "this cached token is safe to send".
  *
- * Exported because three places need the answer (the loader below, the relay's
- * write-time sanity check, and the /dev readout) and a hand-copied comparison
- * in each is how the dashboard silently stops describing what the sync does.
+ * Exported because four places need the answer (`loadSkillsAuth` in skillsAuth.ts,
+ * the jobs Worker's `skillsAuth` in jobs/src/skills-auth.ts, the check on what the
+ * relay sent below, and the /dev readout) and a hand-copied comparison in each is
+ * how the dashboard silently stops describing what the sync does.
  */
 export function isTokenUsable(
   token: { expiresAt: number } | null | undefined,

@@ -241,7 +241,8 @@ In this order, each with its tests moved first:
 - [x] Sign in to skills.sh with the relay's token (`skills-token-relay/`), as Convex
       does (`convex/skillsAuth.ts`), and keep `SKILLS_SH_API_KEY` as the fallback
       (`jobs/src/skills-auth.ts`). The daily result's `walk.pagesOnKey` is 0 when the
-      token works.
+      token works. It covers only the leaderboard: for the parts after it and the hourly
+      lists, a warning or an error in the log says that the key was used.
 - [x] Give staging `SKILLS_TOKEN_SECRET` and check that skills.sh takes the token (Dec 27
       2026: two runs of `hourly-lists`, and neither logged that it used the key).
 

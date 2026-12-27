@@ -50,13 +50,9 @@ export async function loadSkillsAuth(ctx: ActionCtx): Promise<SkillsAuth> {
   const cached = await ctx.runQuery(internal.skillsAuth.getToken, {});
   const apiKey = process.env.SKILLS_SH_API_KEY ?? null;
 
-  // Reported at most once per action even though `request()` may call it from
-  // any of thousands of concurrent calls — the first rejection is the whole
-  // signal, and the rest would be a write storm at the worst possible moment.
-  let reported = false;
+  // `request()` calls this at most once per action: the first rejection is the
+  // whole signal.
   const onOidcRejected = async (status: number) => {
-    if (reported) return;
-    reported = true;
     await ctx.runMutation(internal.skillsAuth.recordOidcRejected, { status });
   };
 
