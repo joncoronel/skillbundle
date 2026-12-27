@@ -341,6 +341,12 @@ describe("which repo is which", () => {
     expect(fetched).toHaveBeenCalledTimes(2);
   });
 
+  test("when GitHub answers for none, the step fails", async () => {
+    web(() => new Response("", { status: 401 }));
+    const repos = Array.from({ length: 10 }, (_, i) => `r${i}/r`);
+    await expect(identify(repos)).rejects.toThrow("none of 10");
+  });
+
   test("copies are the same repo renamed, or the same file elsewhere", async () => {
     const repo = (id: number, hash: string | null = null) => ({
       github_repo_id: id,
@@ -433,6 +439,26 @@ describe("what websites list", () => {
     for (const site of ["docs.example", "empty.example", "down.example"])
       await add(site);
     expect(await listSitesToProbe(env, Date.now())).toEqual(["down.example"]);
+  });
+
+  test("a site that sends far too much is not read to the end", async () => {
+    let sent = 0;
+    web(
+      () =>
+        new Response(
+          new ReadableStream({
+            pull(controller) {
+              sent += 500_000;
+              controller.enqueue(new Uint8Array(500_000).fill(32));
+            },
+          }),
+        ),
+    );
+    expect(await probeSites(env, ["huge.example"])).toMatchObject({
+      withoutIndex: 1,
+    });
+    // Six addresses, each cut off soon after 2 MB.
+    expect(sent).toBeLessThan(6 * 4_000_000);
   });
 
   test("a site without skills left is forgotten", async () => {

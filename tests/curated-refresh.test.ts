@@ -1,7 +1,12 @@
 /** Which official skills get their count looked up (convex/curatedRefresh.ts). */
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { internal } from "../convex/_generated/api";
+import { drainRefreshBatch } from "../convex/lib/detailRefresh";
+import { revalidateSiteTag } from "../convex/lib/revalidate";
 import { makeTest } from "./_setup";
+
+vi.mock("../convex/lib/detailRefresh", () => ({ drainRefreshBatch: vi.fn() }));
+vi.mock("../convex/lib/revalidate", () => ({ revalidateSiteTag: vi.fn() }));
 
 test("an official skill is refreshed whether or not it was ever ranked", async () => {
   const t = makeTest();
@@ -36,4 +41,40 @@ test("an official skill is refreshed whether or not it was ever ranked", async (
     "never-ranked",
     "ranked-once",
   ]);
+});
+
+test("a run of several pages clears the listing pages once, at its end", async () => {
+  const t = makeTest();
+  await t.run(async (ctx) => {
+    for (let i = 0; i < 250; i++) {
+      const row = { source: "a/a", skillId: `s${i}`, name: "s", installs: 1 };
+      const skillDocId = await ctx.db.insert("skills", {
+        ...row,
+        leaderboard: "curated",
+        lastSynced: 0,
+      });
+      await ctx.db.insert("skillSummaries", {
+        ...row,
+        skillDocId,
+        isDelisted: false,
+        lastSeenInApi: 0,
+        curatedOwner: "a",
+        hasSkillMdUrl: true,
+      });
+    }
+  });
+  // Only the first page refreshes anything, and the second is cut off once.
+  vi.mocked(drainRefreshBatch)
+    .mockResolvedValue({ refreshed: 0, gone: 0 })
+    .mockResolvedValueOnce({ refreshed: 100, gone: 0 })
+    .mockResolvedValueOnce({ refreshed: 0, gone: 0, rateLimitedAfter: 1 });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    await t.action(internal.curatedRefresh.refreshCuratedSkills, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+  } finally {
+    vi.useRealTimers();
+  }
+  expect(drainRefreshBatch).toHaveBeenCalledTimes(4);
+  expect(revalidateSiteTag).toHaveBeenCalledTimes(1);
 });

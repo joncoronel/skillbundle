@@ -43,8 +43,7 @@ import { summaryRefreshHealthy } from "./lib/skillHealth";
 import { maxIterForRows, CATALOG_MAX_ROWS } from "./lib/pagination";
 
 const CURATED_REFRESH_PAGE = 100;
-// Drain backstop. The curated-only set is small (~hundreds), so the job exits on
-// isDone far below this; bounded by the catalog as a safe generous ceiling.
+// Drain backstop. ~7,000 curated skills are ~70 pages, far below this.
 const CURATED_MAX_ITER = maxIterForRows(CATALOG_MAX_ROWS, CURATED_REFRESH_PAGE);
 
 export const listCuratedToRefresh = internalQuery({
@@ -77,6 +76,8 @@ export const refreshCuratedSkills = internalAction({
     cursor: v.optional(v.string()),
     iteration: v.optional(v.number()),
     day: v.optional(v.string()),
+    // Whether any page of this run refreshed something.
+    refreshedAny: v.optional(v.boolean()),
   },
   handler: async (
     ctx,
@@ -96,13 +97,18 @@ export const refreshCuratedSkills = internalAction({
       { day, leaderboard: "curated" },
     );
 
-    if (refreshed > 0) await revalidateSiteTag("skill-sync");
+    const refreshedAny = (args.refreshedAny ?? false) || refreshed > 0;
 
     if (rateLimitedAfter !== undefined) {
       await ctx.scheduler.runAfter(
         rateLimitedAfter * 1000,
         internal.curatedRefresh.refreshCuratedSkills,
-        { cursor: args.cursor, iteration: iteration + 1, day },
+        {
+          cursor: args.cursor,
+          iteration: iteration + 1,
+          day,
+          refreshedAny,
+        },
       );
       return { refreshed, gone, done: false };
     }
@@ -115,11 +121,15 @@ export const refreshCuratedSkills = internalAction({
           cursor: page.nextCursor,
           iteration: iteration + 1,
           day,
+          refreshedAny,
         },
       );
       return { refreshed, gone, done: false };
     }
 
+    // Once, at the end: this clears every listing page, and there are ~70 pages of
+    // skills in a run.
+    if (refreshedAny) await revalidateSiteTag("skill-sync");
     console.log(`refreshCuratedSkills: done (iteration ${iteration})`);
     return { refreshed, gone, done: page.isDone };
   },

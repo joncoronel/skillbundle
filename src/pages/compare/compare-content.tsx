@@ -629,7 +629,8 @@ function CompareColumn({
             auditStatus === "fail" ? (
               <AuditBadge status={auditStatus} />
             ) : (
-              <span className="text-sm text-muted-foreground">Not scanned</span>
+              // "unknown" is both no audits and a verdict we don't know.
+              <span className="text-sm text-muted-foreground">No verdict</span>
             )}
           </StatCell>
         </>

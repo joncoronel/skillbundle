@@ -1,4 +1,5 @@
 import { GitHubNoAnswerError } from "../../convex/lib/github";
+import { readTextUpTo } from "../../convex/lib/readText";
 
 /** D1 takes 2 MB in a value. The biggest SKILL.md so far is half of that. */
 export const MAX_FILE_BYTES = 1_900_000;
@@ -38,17 +39,9 @@ export const rawFileExists = async (url: string) =>
 export async function readRawFile(url: string): Promise<string | null> {
   const res = await ask(url, "GET");
   if (!res) return null;
-  if (!res.body) return "";
-  const chunks: Uint8Array[] = [];
-  let size = 0;
   try {
-    for await (const chunk of res.body) {
-      size += chunk.length;
-      if (size > MAX_FILE_BYTES) return null; // leaving the loop cancels the rest
-      chunks.push(chunk);
-    }
+    return await readTextUpTo(res, MAX_FILE_BYTES);
   } catch (e) {
     throw new GitHubNoAnswerError(`Cut off reading ${url}: ${e}`);
   }
-  return new Blob(chunks).text();
 }

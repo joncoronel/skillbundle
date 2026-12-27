@@ -1,7 +1,7 @@
 import { resolveRepoIdentity } from "../../convex/lib/github";
 import { isGitHubSource } from "../../convex/lib/source";
 import type { Env } from "./env";
-import { eachOf, GITHUB_WAIT_SECONDS } from "./steps";
+import { eachOf, GITHUB_WAIT_SECONDS, OUTAGE_MIN } from "./steps";
 
 export const IDENTITIES_PER_STEP = 50;
 const CONCURRENCY = 5;
@@ -82,6 +82,9 @@ export async function identifyRepos(
   )
     .bind(JSON.stringify(found), Date.now())
     .run();
+  if (unanswered >= OUTAGE_MIN && found.length === 0 && !limited) {
+    throw new Error(`GitHub answered for none of ${unanswered} repos`);
+  }
   return {
     checked: found.length,
     unanswered,

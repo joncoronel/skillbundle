@@ -40,6 +40,7 @@ import type * as lib_jev from "../lib/jev.js";
 import type * as lib_pageRevalidation from "../lib/pageRevalidation.js";
 import type * as lib_pagination from "../lib/pagination.js";
 import type * as lib_postAdd from "../lib/postAdd.js";
+import type * as lib_readText from "../lib/readText.js";
 import type * as lib_resolvePlacement from "../lib/resolvePlacement.js";
 import type * as lib_revalidate from "../lib/revalidate.js";
 import type * as lib_sharedSecret from "../lib/sharedSecret.js";
@@ -103,6 +104,7 @@ declare const fullApi: ApiFromModules<{
   "lib/pageRevalidation": typeof lib_pageRevalidation;
   "lib/pagination": typeof lib_pagination;
   "lib/postAdd": typeof lib_postAdd;
+  "lib/readText": typeof lib_readText;
   "lib/resolvePlacement": typeof lib_resolvePlacement;
   "lib/revalidate": typeof lib_revalidate;
   "lib/sharedSecret": typeof lib_sharedSecret;

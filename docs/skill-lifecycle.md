@@ -459,14 +459,19 @@ To quantify on demand, run `devStats.countDeadButInstallable`.
 
 ## Install-count ownership (who writes `installs`)
 
-The install count has exactly one trustworthy owner per skill state:
+Who writes the install count, by skill state. The leaderboard and the detail endpoint
+report the same live number, so it does no harm that a curated skill on the
+leaderboard gets it from both:
 
 - **On the leaderboard** → `syncSkills` (the leaderboard count is authoritative;
   it also sets `installRank` + writes the daily snapshot).
 - **Off-board but healthy** (coverage-gap or manually-added) → `reconcileUnseenSkills`
   via the **detail endpoint** (reliable for live skills).
-- **Curated-only** (never on the leaderboard) → `refreshCuratedSkills` via the
-  detail endpoint, **weekly**.
+- **Curated** → `refreshCuratedSkills` via the detail endpoint, **weekly**, whether
+  or not it is on the leaderboard: about 7,000 calls. Nothing else covers one that is
+  off it, because `syncCurated` marks it seen every day. Until Dec 2026 the job left
+  out any skill with an `installRank`, which outlives a place on the leaderboard, and
+  322 had no new count after Oct 5.
 - **Dead renamed aliases** → nobody refreshes them (detail returns a stale,
   inflated count for a renamed repo's old name — see [dead-alias skip](#dead-alias-skip)).
 
@@ -480,7 +485,7 @@ detail count, worst ~15% low for fast-growers like `nuxt/ui`). Two consequences:
 counts backward and sawtooth the chart — hence `ownsInstalls:false`; (2) reading
 them _daily_ buys nothing, since the snapshot only changes ~monthly (you'd get the
 same frozen number for weeks, then a step). The **detail** endpoint is live and
-exact, so curated-only counts come from there, weekly, to bound per-skill cost.
+exact, so curated counts come from there, weekly, to bound per-skill cost.
 Re-check `generatedAt` periodically: if skills.sh starts regenerating curated
 daily, using it directly could become viable.
 
@@ -814,7 +819,7 @@ the live repo; off-board ones simply delist.
 
 ## Edge cases & known non-issues
 
-- **Curated endpoint installs unreliable** → curated-only counts come from detail
+- **Curated endpoint installs unreliable** → curated counts come from detail
   (weekly), not the curated feed. (See ownership above.)
 - **Detail unreliable for renamed aliases** → handled by the dead-alias skip.
 - **Exhausted-stuck**: a skill that breaks (exhausted) then recovers but gets no

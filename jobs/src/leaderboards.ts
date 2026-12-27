@@ -62,15 +62,12 @@ async function updateList(
     ...columnsOf({ ...s, rank: i + 1 }),
   }));
   const columns = Object.keys(columnsOf({ ...data[0]!, rank: 1 }));
-  const [rank] = columns;
   const list = JSON.stringify(rows);
   const [cleared, changed] = await env.DB.batch([
     env.DB.prepare(
       `UPDATE skills SET ${columns.map((c) => `${c} = NULL`).join(", ")}
-       WHERE ${rank} IS NOT NULL AND NOT EXISTS (
-         SELECT 1 FROM json_each(?1) j
-         WHERE j.value ->> 'source' = skills.source
-           AND j.value ->> 'skill_id' = skills.skill_id)`,
+       WHERE ${view}_rank IS NOT NULL AND (source, skill_id) NOT IN (
+         SELECT value ->> 'source', value ->> 'skill_id' FROM json_each(?1))`,
     ).bind(list),
     env.DB.prepare(
       `UPDATE skills

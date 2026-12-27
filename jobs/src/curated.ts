@@ -63,9 +63,9 @@ export async function updateCurated(env: Env): Promise<CuratedResult> {
      UNION ALL
      SELECT s.id, s.source, s.skill_id, NULL
      FROM skills s
-     WHERE s.curated_owner IS NOT NULL AND NOT EXISTS (
-       SELECT 1 FROM wanted w
-       WHERE w.source = s.source AND w.skill_id = s.skill_id)`,
+     WHERE s.curated_owner IS NOT NULL
+       AND (s.source, s.skill_id) NOT IN (
+         SELECT source, skill_id FROM wanted)`,
   )
     .bind(wanted)
     .all<{

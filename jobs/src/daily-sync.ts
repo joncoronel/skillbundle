@@ -128,7 +128,7 @@ export class DailySync extends WorkflowEntrypoint<Env> {
         )
       : 0;
 
-    // Last of the long parts, so nothing is spent on a skill that just left.
+    // After the delisting, so nothing is spent on a skill that just left.
     const enriched = await enrich(this.env, step, part);
 
     const upkept = await upkeep(this.env, step, part);

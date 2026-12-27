@@ -3,6 +3,8 @@
  * explains why the sites have to be asked, and by jobs/src/well-known.ts.
  */
 
+import { readTextUpTo } from "./readText";
+
 // The two paths the CLI tries, in its order. First one to answer with a
 // parseable index wins, which mirrors what the CLI itself would pick.
 const WELL_KNOWN_PATHS = [".well-known/agent-skills", ".well-known/skills"];
@@ -31,8 +33,7 @@ const MAX_INDEX_SKILLS = 500;
 const MAX_SKILL_NAME_LENGTH = 200;
 
 // Largest index body we will parse. The biggest real one is ~40 KB; this is the
-// guard against a domain that answers 200 with something enormous, checked
-// before `res.json()` rather than after.
+// guard against a domain that answers 200 with something enormous.
 const MAX_INDEX_BYTES = 2_000_000;
 
 export type ProbeResult = {
@@ -64,7 +65,7 @@ function isProbeableHost(source: string): boolean {
   // this runs on a server with whatever egress that has, so a source
   // of `169.254.169.254` or `metadata.google.internal` would point the probe at
   // an internal endpoint. Any body shaped `{skills:[{name}]}` would then have
-  // its names echoed by the public query below.
+  // its names echoed by the public query in wellKnown.ts.
   const host = source.toLowerCase();
   const labels = host.split(".");
   const last = labels[labels.length - 1];
@@ -145,8 +146,8 @@ export async function probeSource(source: string): Promise<ProbeResult> {
       // rather than keeping it forever.
       let body: unknown;
       try {
-        const text = await res.text();
-        if (text.length > MAX_INDEX_BYTES) continue;
+        const text = await readTextUpTo(res, MAX_INDEX_BYTES);
+        if (text === null) continue;
         body = JSON.parse(text);
       } catch {
         continue;
