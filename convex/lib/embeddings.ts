@@ -34,7 +34,7 @@ const VOYAGE_EMBEDDINGS_URL = "https://api.voyageai.com/v1/embeddings";
  * 8K limit). At 2-4 chars/token, 16,000 chars ≈ 4-8K tokens — well within the
  * 32K limit even for pathological content.
  */
-const MAX_INPUT_CHARS = 16_000;
+export const MAX_INPUT_CHARS = 16_000;
 
 export const EMBEDDING_VERSION = 5;
 export const EMBEDDING_DIMENSIONS = VOYAGE_EMBEDDING_DIMENSIONS;
