@@ -33,6 +33,7 @@ const STATUS_TEXT: Record<string, string> = {
   pass: "No issues found",
   warn: "Warn",
   fail: "Fail",
+  unknown: "Unknown",
 };
 
 // Risk-level → severity dot color (the verdict pill carries the loud signal;
@@ -82,7 +83,8 @@ export function AuditBadge({
 export function worstAuditStatus(audits: SkillAuditEntry[]): string {
   if (audits.some((a) => a.status === "fail")) return "fail";
   if (audits.some((a) => a.status === "warn")) return "warn";
-  return "pass";
+  // A word we don't know must not read as "No issues found".
+  return audits.every((a) => a.status === "pass") ? "pass" : "unknown";
 }
 
 /**
