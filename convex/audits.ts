@@ -28,56 +28,14 @@ import {
   SkillsApiNotFoundError,
   SkillsApiRateLimitError,
   withTransientRetry,
-  type V1AuditEntry,
-  type AuditStatus,
-  type AuditRiskLevel,
 } from "./lib/skillsApi";
+import { worstVerdict } from "./lib/auditVerdict";
 import { loadSkillsAuth } from "./lib/skillsAuth";
 import type { Id } from "./_generated/dataModel";
 import { queueSkillPage } from "./lib/pageRevalidation";
 
 const AUDIT_BATCH_SIZE = 10;
 const AUDIT_CHAIN_DELAY_MS = 5_000;
-
-// ---------------------------------------------------------------------------
-// Worst-status reduction
-// ---------------------------------------------------------------------------
-
-const STATUS_RANK: Record<AuditStatus | "unknown", number> = {
-  unknown: 0,
-  pass: 1,
-  warn: 2,
-  fail: 3,
-};
-const RISK_RANK: Record<AuditRiskLevel, number> = {
-  NONE: 0,
-  LOW: 1,
-  MEDIUM: 2,
-  HIGH: 3,
-  CRITICAL: 4,
-};
-
-function reduceWorst(audits: V1AuditEntry[]): {
-  worstStatus: string;
-  worstRiskLevel?: string;
-} {
-  if (audits.length === 0) {
-    return { worstStatus: "unknown" };
-  }
-  let worstStatus: AuditStatus | "unknown" = "pass";
-  let worstRisk: AuditRiskLevel | undefined;
-  for (const a of audits) {
-    if (STATUS_RANK[a.status] > STATUS_RANK[worstStatus]) {
-      worstStatus = a.status;
-    }
-    if (a.riskLevel) {
-      if (!worstRisk || RISK_RANK[a.riskLevel] > RISK_RANK[worstRisk]) {
-        worstRisk = a.riskLevel;
-      }
-    }
-  }
-  return { worstStatus, worstRiskLevel: worstRisk };
-}
 
 // ---------------------------------------------------------------------------
 // Audit-fetch queue (per-skill, drained by the daily chain)
@@ -167,7 +125,9 @@ export const writeAuditResult = internalMutation({
       auditsChanged || worstStatusChanged || worstRiskChanged;
 
     // Clear the skill page when what it shows changed: a verdict, a summary,
-    // a risk level, a provider added or dropped. NOT a provider re-stamping
+    // a risk level, a provider added or dropped. Not the rolled-up worst values:
+    // they follow from those, and fixing how they are computed must not rebuild
+    // every page. NOT a provider re-stamping
     // `auditedAt` under an identical verdict, which happens most days and is
     // what made the Aug 2026 shared "skill-audit" tag fire daily. The page's
     // own weekly expiry picks up a newer audit date.
@@ -175,8 +135,6 @@ export const writeAuditResult = internalMutation({
       audits.map((audit) => ({ ...audit, auditedAt: "" }));
     if (
       !existing ||
-      worstStatusChanged ||
-      worstRiskChanged ||
       !dequal(withoutDates(existing.audits), withoutDates(args.audits))
     ) {
       await queueSkillPage(ctx, args.source, args.skillId);
@@ -316,8 +274,9 @@ export const fetchAuditBatch = internalAction({
             const response = await withTransientRetry(() =>
               getSkillAudits(auth, s.source, s.skillId),
             );
-            const audits = response.audits ?? [];
-            const { worstStatus, worstRiskLevel } = reduceWorst(audits);
+            const { audits } = response;
+            const { status: worstStatus, risk: worstRiskLevel } =
+              worstVerdict(audits);
             const { denormChanged } = await ctx.runMutation(
               internal.audits.writeAuditResult,
               {

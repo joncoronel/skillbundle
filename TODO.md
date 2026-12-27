@@ -23,6 +23,21 @@ accounts "have been deleted", and that isn't true until the first two are done.
   `CLERK_WEBHOOK_SECRET` and every `POLAR_*`. On the Workers, remove
   `CLERK_SECRET_KEY`. Keep `CLERK_JWT_ISSUER_DOMAIN` and `ADMIN_EMAILS`.
 
+## Category tagging is paused: out of TypeSafe credits (Dec 2026)
+
+No skill has been tagged since Dec 22 2026, when the credits ran out. Jonny may look
+for a cheaper service. On Dec 26, 1,220 skills over the install floor were waiting, 79
+of them with no categories at all. Nothing is lost: they stay queued, and tagging
+carries on by itself once a key works.
+
+- **Topping up:** about $0.0003 a skill (`convex/lib/jev.ts`), so the queue is under
+  $1. The bulk re-tag on Dec 18 to 22 was about 12,900 skills, or $4.
+- **Switching service:** `categorizeSkill` in `convex/lib/jev.ts` is the only code that
+  talks to TypeSafe, and Convex and the jobs Worker both use it. A new one has to give
+  a score from 0 to 1 for each category and one main category. Compare it with the
+  tags stored now, since the cut-offs in `convex/lib/categories.ts` were tuned for Jev,
+  and re-tag everything after switching so all skills are judged alike.
+
 ## Embedding model: voyage-4-lite (Oct 2026)
 
 Prod was moved to voyage-code-4 on Oct 21 (code-3's free tokens had run out),

@@ -8,7 +8,7 @@ import {
   type SkillsAuth,
 } from "../../convex/lib/skillsApi";
 import type { Env } from "./env";
-import { eachOf } from "./steps";
+import { eachOf, OUTAGE_MIN } from "./steps";
 import { upsertSkills, type FeedSkill } from "./upsert-skills";
 
 const HOUR_MS = 3_600_000;
@@ -25,9 +25,6 @@ const POPULAR_REFRESH_AFTER_MS = 23 * HOUR_MS;
 export const MAX_REFRESH_PER_RUN = 25_000;
 export const REFRESH_BATCH = 100;
 const CONCURRENCY = 4;
-/** Too few skills to tell an outage from a skill that always fails. */
-const OUTAGE_MIN = 10;
-
 export type RefreshResult = {
   refreshed: number;
   /** Not on skills.sh any more. Left unseen, so the 30-day limit takes them. */

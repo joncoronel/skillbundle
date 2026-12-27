@@ -1,15 +1,13 @@
 import { isBlockedSource } from "../../convex/lib/blockedSources";
 import type { Env } from "./env";
 import { queuePages } from "./queue-pages";
+import { deleteVectors } from "./vectors";
 
 const DAY_MS = 86_400_000;
 /** A skill leaves the catalog after this long without any feed listing it and
  *  without the refresh finding it on skills.sh. */
 const DELIST_AFTER_MS = 30 * DAY_MS;
 const DELIST_BATCH = 500;
-/** Vectorize refuses more ids than this in one call (error 40007). Its docs don't
- *  say so; tried on staging on Dec 26 2026. */
-const MAX_VECTOR_IDS = 100;
 
 type Row = { id: number; source: string; skill_id: string };
 
@@ -92,10 +90,10 @@ export async function delistBlocked(env: Env, now: number): Promise<number> {
  */
 async function delist(env: Env, rows: Row[], now: number): Promise<void> {
   if (rows.length === 0) return;
-  const ids = rows.map((r) => String(r.id));
-  for (let i = 0; i < ids.length; i += MAX_VECTOR_IDS) {
-    await env.VECTORS.deleteByIds(ids.slice(i, i + MAX_VECTOR_IDS));
-  }
+  await deleteVectors(
+    env,
+    rows.map((r) => r.id),
+  );
   await env.DB.batch([
     env.DB.prepare(
       `UPDATE skills

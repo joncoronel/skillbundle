@@ -11,6 +11,9 @@ const MAX_WAIT_SECONDS = 3 * 60 * 60;
 const MIN_WAIT_SECONDS = 10;
 /** For GitHub, which says how long only sometimes. Its longest limit is an hour. */
 export const GITHUB_WAIT_SECONDS = 10 * 60;
+/** With fewer items than this and no answer for any, it may be the items that fail
+ *  and not the service. */
+export const OUTAGE_MIN = 10;
 /** This many chunks failing in a row means the service is down, not a few items. */
 const MAX_FAILED_CHUNKS = 3;
 
@@ -88,4 +91,36 @@ export async function eachOf<T>(
       for (const item of queue) await work(item);
     }),
   );
+}
+
+/** Runs one part of the daily job. Null when it gave up, which stops nothing after
+ *  it. */
+export type Part = <T>(
+  name: string,
+  run: () => Promise<T>,
+) => Promise<T | null>;
+
+/** Adds a chunk's counts to a running total. */
+export const addTo =
+  <K extends string>(sum: Record<K, number>) =>
+  (result: Record<K, number>): void => {
+    for (const key of Object.keys(sum) as K[]) sum[key] += result[key];
+  };
+
+/** Repeats `batch` until it finds nothing more, and adds up its counts. */
+export async function untilEmpty(
+  step: WorkflowStep,
+  part: Part,
+  name: string,
+  batch: () => Promise<number>,
+): Promise<number> {
+  let total = 0;
+  await part(name, async () => {
+    for (let i = 0; ; i++) {
+      const n = await step.do(`${name} ${i}`, RETRY, batch);
+      if (n === 0) break;
+      total += n;
+    }
+  });
+  return total;
 }

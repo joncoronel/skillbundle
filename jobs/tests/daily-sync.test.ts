@@ -22,7 +22,12 @@ function skillsSh(
     "fetch",
     vi.fn(async (input: string) => {
       const url = new URL(input);
-      if (!url.searchParams.has("page")) return detail(url.pathname);
+      if (!url.searchParams.has("page")) {
+        const answer = detail(url.pathname);
+        return answer.ok && url.pathname.includes("/audit/")
+          ? Response.json({ audits: [] })
+          : answer;
+      }
       const page = Number(url.searchParams.get("page"));
       asked.push(page);
       return (
@@ -33,7 +38,8 @@ function skillsSh(
               slug: `skill-${page}`,
               name: `Skill ${page}`,
               source: "example.com",
-              installs: 1000 - page,
+              // Under the floor for a vector and categories.
+              installs: 400 - page,
             },
           ],
           pagination: { page, hasMore: page < LAST_PAGE },
@@ -173,7 +179,8 @@ test("nothing is delisted on a day skills.sh can't be asked", async () => {
     walk: { complete: true },
     refresh: { complete: false },
     delisted: 0,
-    failed: ["refresh"],
+    // Every part that needs it says so.
+    failed: ["fetch from skills.sh", "refresh", "audits"],
   });
   expect(await delistedIds()).toEqual([]);
 });

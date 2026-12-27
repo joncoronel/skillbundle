@@ -13,11 +13,12 @@ import {
 } from "../../convex/lib/skillsApi";
 import { checkAccounts, type AccountCheck } from "./check-accounts";
 import { delistBlocked, delistUnseen, type Unsettled } from "./delist";
+import { enrich, type EnrichResult } from "./enrich";
 import type { Env } from "./env";
 import { pruneHistory } from "./prune-history";
 import { listUnseen, refreshBatch, REFRESH_BATCH } from "./refresh-unseen";
 import { updateFiles, type FilesResult } from "./skill-files";
-import { rateLimits, RETRY } from "./steps";
+import { rateLimits, RETRY, untilEmpty } from "./steps";
 import { upsertSkills } from "./upsert-skills";
 
 /** The most skills.sh returns in one page. */
@@ -44,6 +45,7 @@ export type SyncResult = {
   /** Null when it gave up. */
   accounts: AccountCheck | null;
   files: FilesResult;
+  enriched: EnrichResult;
   historyPruned: number;
   /** Parts that gave up. The rest still ran, and tomorrow's run tries again. */
   failed: string[];
@@ -82,21 +84,9 @@ export class DailySync extends WorkflowEntrypoint<Env> {
         return null;
       }
     };
-    /** Repeats `batch` until it finds nothing more, and adds up its counts. */
-    const untilEmpty = async (name: string, batch: () => Promise<number>) => {
-      let total = 0;
-      await part(name, async () => {
-        for (let i = 0; ; i++) {
-          const n = await step.do(`${name} ${i}`, RETRY, batch);
-          if (n === 0) break;
-          total += n;
-        }
-      });
-      return total;
-    };
 
     // First, so a source blocked today is gone before the hour-long parts.
-    const blocked = await untilEmpty("delist blocked", () =>
+    const blocked = await untilEmpty(step, part, "delist blocked", () =>
       delistBlocked(this.env, now),
     );
     const walk = await walkLeaderboard(this.env, step, day);
@@ -123,10 +113,13 @@ export class DailySync extends WorkflowEntrypoint<Env> {
     // Only once the refresh had its chance to find them alive. An incomplete walk
     // doesn't matter here: 30 days absorb it.
     const delisted = refresh.complete
-      ? await untilEmpty("delist unseen", () =>
+      ? await untilEmpty(step, part, "delist unseen", () =>
           delistUnseen(this.env, now, { failedIds, askedUpTo }),
         )
       : 0;
+
+    // Last of the long parts, so nothing is spent on a skill that just left.
+    const enriched = await enrich(this.env, step, part);
 
     let historyPruned = 0;
     await part("prune history", async () => {
@@ -148,6 +141,7 @@ export class DailySync extends WorkflowEntrypoint<Env> {
       blocked,
       accounts,
       files,
+      enriched,
       historyPruned,
       failed,
     };

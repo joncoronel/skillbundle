@@ -219,7 +219,9 @@ In this order, each with its tests moved first:
 - [x] Finding, fetching and archiving SKILL.md files. They run inside `DailySync` too
       (`jobs/src/skill-files.ts`), before the delisting. The re-check of old audits
       (the other half of Convex's `markStaleContent`) moves with the audits.
-- [ ] Audits, vectors and categories.
+- [x] Audits, vectors and categories (`jobs/src/enrich.ts`), also inside `DailySync`,
+      after the delisting. Marking everything to be tagged again after a change to the
+      category definitions (`tags:markAllForTagging`) moves with the admin pages.
 - [ ] Trending and hot lists, curated owners, and the Sunday jobs.
 - [ ] The Typesense sync and the page purge queue.
 
@@ -250,8 +252,14 @@ so port the test before the code, and don't drop one without writing down why.
 - **An outage doesn't count as every file failing.** Two failures send a skill back to
   be looked for.
 
-The next deploy of the jobs Worker needs a `GITHUB_TOKEN` secret, and staging's
-database needs migrations `0002` and `0003`.
+**And in the third part:** a skill's page is rebuilt when its categories change, and
+skills under the install floor leave the queues first, so a paid service being down
+doesn't keep them there. Also fixed on Convex: a provider's "SAFE" hid higher risk
+levels, so about 91,000 skills have a wrong `worst_audit_risk_level`. No page shows it.
+It corrects itself within a week of the next Convex deploy, as each is audited again.
+
+The next deploy of the jobs Worker needs the secrets `GITHUB_TOKEN`, `VOYAGE_API_KEY`
+and `TYPESAFE_API_KEY`, and staging's database needs migrations `0002` and `0003`.
 
 A setting, `LIVE_EFFECTS`, stays off until step 6. While it's off the jobs write only
 to D1, R2 and Vectorize. They don't touch Typesense or purge the live site.

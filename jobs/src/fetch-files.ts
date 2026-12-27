@@ -111,7 +111,8 @@ const hasWaitedTooLong = (s: Waiting) => Date.now() - s.since > GIVE_UP_MS;
  * and its hash covers the skill's whole folder.
  *
  * One at a time, because it sends that whole folder, which can be many megabytes,
- * and each is saved before the next, so running out of memory loses only one.
+ * and each is saved before the next. Running out of memory then costs that skill
+ * and the few after it in the step.
  */
 export async function fetchFromSkillsSh(
   env: Env,

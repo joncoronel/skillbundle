@@ -7,8 +7,8 @@ const DAY_MS = 24 * HOUR_MS;
 const DAILY_MS = 20 * HOUR_MS;
 
 /**
- * Queues files by age. The port of Convex's `markStaleContent`; its audit half
- * comes with the audit job.
+ * Queues files by age. The port of Convex's `markStaleContent`, without the
+ * audits: `listAuditsDue` (audits.ts) finds the old ones itself.
  *
  * - GitHub: 30 days, only a backstop for what `sweepRepos` can't see.
  * - GitHub-only: 7 days, because fetching the file is what proves such a skill is

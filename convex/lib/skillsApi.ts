@@ -353,8 +353,13 @@ export async function getSkillAudits(
   source: string,
   slug: string,
 ): Promise<V1AuditResponse> {
-  return request(
+  const response = await request<V1AuditResponse>(
     `/skills/audit/${encodeSource(source)}/${encodeURIComponent(slug)}`,
     auth,
   );
+  // Taken for "no audits", a broken answer would erase a "fail".
+  if (!Array.isArray(response.audits)) {
+    throw new Error(`skills.sh sent no audit list for ${source}/${slug}`);
+  }
+  return response;
 }
