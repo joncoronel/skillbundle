@@ -57,39 +57,13 @@ import {
   NOT_MODIFIED,
   RATE_LIMITED,
 } from "./lib/github";
+import { pathFromRawUrl } from "./lib/skillMd";
 import { isGitHubSource } from "./lib/source";
 
 /** Repos inspected per action invocation before chaining. */
 const REPOS_PER_BATCH = 40;
 /** Rows read per page. Kept well under Convex's limits; ~6.8 skills per repo. */
 const SUMMARY_PAGE = 400;
-
-/**
- * Recover a tree path from a stored raw URL.
- *
- * `skillMdUrl` is built by `rawGitHubUrl` as
- * `https://raw.githubusercontent.com/{owner}/{repo}/{branch}/{path...}`, and the
- * tree indexes SHAs by that trailing path. Nothing else on the row records it,
- * so the URL is the only place to get it back.
- *
- * Returns null on anything that does not match the shape, which is the correct
- * outcome for a GitHub-only row pointing somewhere unexpected: skip it and let
- * the timer handle that skill.
- */
-export function pathFromRawUrl(
-  url: string,
-): { branch: string; path: string } | null {
-  const match = url.match(
-    /^https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/([^/]+)\/(.+)$/,
-  );
-  // The branch used to be matched and thrown away, which is why a repo whose
-  // default is neither `main` nor `master` could never be swept: both guesses
-  // 404, no `repoSweepState` row is ever written, so it can never LEARN its
-  // branch and is excluded forever — with its skills falling back to the
-  // 30-day content timer. Discovery already resolved the real branch and baked
-  // it into this very URL.
-  return match ? { branch: match[1], path: match[2] } : null;
-}
 
 type SweepSkill = {
   skillDocId: Id<"skills">;

@@ -29,7 +29,13 @@ const HOUR = 60 * 60 * 1000;
 
 async function seed(
   t: TestHandle,
-  opts: { source: string; skillId: string; fetchedAgo: number },
+  opts: {
+    source: string;
+    skillId: string;
+    fetchedAgo: number;
+    failedOnce?: boolean;
+    isGitHubOnly?: boolean;
+  },
 ) {
   const contentFetchedAt = Date.now() - opts.fetchedAgo;
   const isGitHub = opts.source.includes("/");
@@ -58,6 +64,8 @@ async function seed(
       installs: 100,
       skillDocId,
       isDelisted: false,
+      hasContentFetchError: opts.failedOnce,
+      isGitHubOnly: opts.isGitHubOnly,
       lastSeenInApi: Date.now(),
       contentFetchedAt,
       skillMdUrl: isGitHub
@@ -153,5 +161,34 @@ describe("the two tiers together", () => {
     // split, and the thing a future reader is most likely to "simplify" back
     // into one constant.
     expect(await scanAndCollectFlagged(t)).toEqual(["wk"]);
+  });
+});
+
+describe("the two GitHub exceptions to the backstop", () => {
+  const source = "owner/repo";
+  test("a file that failed once is tried again the next day", async () => {
+    const t = makeTest();
+    await seed(t, {
+      source,
+      skillId: "failed-yesterday",
+      fetchedAgo: DAY,
+      failedOnce: true,
+    });
+    await seed(t, {
+      source,
+      skillId: "failed-today",
+      fetchedAgo: 5 * HOUR,
+      failedOnce: true,
+    });
+    await seed(t, { source, skillId: "fine", fetchedAgo: DAY });
+    expect(await scanAndCollectFlagged(t)).toEqual(["failed-yesterday"]);
+  });
+
+  test("a GitHub-only skill is fetched weekly, well before 30 days unseen", async () => {
+    const t = makeTest();
+    const only = { source, isGitHubOnly: true };
+    await seed(t, { ...only, skillId: "due", fetchedAgo: 8 * DAY });
+    await seed(t, { ...only, skillId: "not-yet", fetchedAgo: 6 * DAY });
+    expect(await scanAndCollectFlagged(t)).toEqual(["due"]);
   });
 });

@@ -372,7 +372,9 @@ summary, since the hot scans read summaries only) and `installs: 0`.
 rows, so `updateDescription` stamps `lastSeenInApi` itself whenever a raw
 SKILL.md fetch succeeds — on the unchanged-hash path too, since identical
 content still proves the repo is serving the file. `markStaleContent` re-flags
-content every 7 days, comfortably inside the 30-day delist window. **This is
+their content every 7 days (`GITHUB_ONLY_REFRESH_MS`), comfortably inside the
+30-day delist window. From Aug to Dec 2026 they shared the 30-day GitHub backstop,
+and all four were delisted. **This is
 why no delist exemption exists:** if the repo dies, fetches fail, the stamps
 stop, and `markDelistedSkills` removes the row on the normal 30-day track.
 (Discovery never permanently exhausts for these rows — they're exempt from the
@@ -607,7 +609,7 @@ identity check on existing rows.
 | State         | Meaning                                                             | In app?                       | Content    |
 | ------------- | ------------------------------------------------------------------- | ----------------------------- | ---------- |
 | Healthy       | working SKILL.md URL, no fetch error, discovery not exhausted       | yes                           | loads      |
-| Content-error | 1st content-fetch failure (transient)                               | yes, "install may fail" badge | last-good  |
+| Content-error | 1st content-fetch failure, tried again the next day                 | yes, "install may fail" badge | last-good  |
 | Exhausted     | discovery failed `MAX_DISCOVERY_FAILURES` (3) times → stop retrying | yes (degraded)                | stale/none |
 
 These do **not** delist a skill — an exhausted skill stays listed, just degraded.

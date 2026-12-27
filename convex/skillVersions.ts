@@ -189,30 +189,6 @@ export const changeRateHealth = internalQuery({
 // ---------------------------------------------------------------------------
 
 /**
- * Pull `version` out of SKILL.md frontmatter, for the version archive's
- * timeline ("4.0.3 → 4.0.4" reads far better than a hash delta, and a major
- * bump is a real severity signal).
- *
- * Deliberately STRICT where `extractFrontmatterDescription` above is forgiving.
- * A description is prose that authors wrap, quote, and fold across lines, so its
- * parser has to cope with block scalars. A version is a short scalar on one line
- * or it is not a version. Matching anything looser would turn a malformed field
- * into a fake "version changed" event, and the entire value of this field is
- * that when it does report a bump, the bump is real.
- *
- * Returns null when absent, which is the common case — most skills declare no
- * version, so this enriches the timeline rather than carrying it.
- */
-export function extractFrontmatterVersion(content: string): string | null {
-  const match = content.match(/^---\s*\n([\s\S]*?)\n---/);
-  if (!match) return null;
-  const single = match[1].match(
-    /^version:[ \t]*["']?([A-Za-z0-9][A-Za-z0-9.+_-]*)["']?[ \t]*$/m,
-  );
-  return single ? single[1].trim() : null;
-}
-
-/**
  * Append one row to the version archive, taking ownership of an already-stored
  * raw blob.
  *

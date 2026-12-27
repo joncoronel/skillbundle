@@ -18,9 +18,9 @@
  */
 import { test, expect, describe } from "vitest";
 import { internal } from "../convex/_generated/api";
-import type { Id } from "../convex/_generated/dataModel";
 import { makeTest } from "./_setup";
-import { pathFromRawUrl, shouldSendConditional } from "../convex/freshness";
+import { shouldSendConditional } from "../convex/freshness";
+import { pathFromRawUrl } from "../convex/lib/skillMd";
 
 type TestHandle = ReturnType<typeof makeTest>;
 

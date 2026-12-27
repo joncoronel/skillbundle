@@ -39,7 +39,11 @@ import { AI_MIN_INSTALLS, meetsAiFloor } from "./lib/aiFloor";
 import { isGitHubSource } from "./lib/source";
 import { assertSourceNotBlocked, isBlockedSource } from "./lib/blockedSources";
 import { holdNewSource } from "./lib/sourceHold";
-import { extractFrontmatterVersion } from "./skillVersions";
+import {
+  extractBodyContent,
+  extractFrontmatterDescription,
+  extractFrontmatterVersion,
+} from "./lib/skillMd";
 import {
   fetchRawText,
   indexSkillMds,
@@ -937,68 +941,7 @@ export const upsertSkillsBatch = internalMutation({
 // Content helpers
 // ---------------------------------------------------------------------------
 
-export function extractFrontmatterDescription(content: string): string | null {
-  // YAML frontmatter is between --- markers
-  const match = content.match(/^---\s*\n([\s\S]*?)\n---/);
-  if (!match) return null;
-
-  const frontmatter = match[1];
-
-  // Single-line: `description: text` or `description: "text"`.
-  // Use [ \t]* (not \s*) so the match can't accidentally span newlines and
-  // truncate an implicit multi-line value at the first wrapped line.
-  const singleLine = frontmatter.match(
-    /^description:[ \t]*["']?([^\s|>"'].*?)["']?[ \t]*$/m,
-  );
-  if (singleLine) return singleLine[1].trim();
-
-  // Block scalar: `description: |` or `description: >` followed by indented lines.
-  const blockScalar = frontmatter.match(
-    /^description:[ \t]*[|>]-?[ \t]*\n((?:[ \t]+.*(?:\n|$))*)/m,
-  );
-  if (blockScalar) {
-    const folded = blockScalar[1]
-      .split("\n")
-      .map((l) => l.trim())
-      .filter(Boolean)
-      .join(" ")
-      .trim();
-    if (folded) return folded;
-  }
-
-  // Implicit multi-line plain scalar — value starts on the next line, indented,
-  // with no `|`/`>` indicator. YAML folds such lines into a single space-joined string.
-  const plainMultiline = frontmatter.match(
-    /^description:[ \t]*\n((?:[ \t]+.+(?:\n|$))+)/m,
-  );
-  if (plainMultiline) {
-    const folded = plainMultiline[1]
-      .split("\n")
-      .map((l) => l.trim())
-      .filter(Boolean)
-      .join(" ")
-      .trim();
-    if (folded) return folded;
-  }
-
-  return null;
-}
-
-export function extractBodyContent(raw: string): string | null {
-  // Strip YAML frontmatter (between --- markers), return remaining markdown body
-  const match = raw.match(/^---\s*\n[\s\S]*?\n---\s*\n?([\s\S]*)/);
-  if (match) {
-    const body = match[1].trim();
-    return body || null;
-  }
-  // No frontmatter — treat the whole content as the body
-  const trimmed = raw.trim();
-  return trimmed || null;
-}
-
-// `extractFrontmatterVersion` and `recordSkillVersion` moved to
-// convex/skillVersions.ts — the archive owns both halves now. See the note
-// at the top of that file. `archiveSkillVersion` below stays here: it is the
+// The parsers are in lib/skillMd.ts and `recordSkillVersion` in skillVersions.ts. `archiveSkillVersion` below stays here: it is the
 // action-side helper the sync pipeline calls, and it needs pipeline context.
 
 // ---------------------------------------------------------------------------
@@ -1486,6 +1429,18 @@ export const backfillDiscoverUrls = internalAction({
  * REDISCOVERY_INTERVAL_MS below.
  */
 const GITHUB_CONTENT_BACKSTOP_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+/**
+ * A file that failed once. The second failure is what sends it back to discovery,
+ * which finds one that moved, so it can't wait for the backstop. From Aug to Dec
+ * 2026 it did, and about 1,600 live skills sat with a warning for up to 30 days.
+ */
+const CONTENT_RETRY_MS = 20 * 60 * 60 * 1000;
+/**
+ * For a GitHub-only skill the fetch is what proves it is live (gitHubOnlyHeartbeat),
+ * so it has to come well before the 30-day delist. The backstop alone doesn't:
+ * all four such skills had been delisted by Dec 2026.
+ */
+const GITHUB_ONLY_REFRESH_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
  * How stale a WELL-KNOWN skill's content may get.
@@ -2143,10 +2098,15 @@ export const markStaleContentBatch = internalMutation({
         const hasUrl = s.skillMdUrl && s.skillMdUrl !== "";
         // Backstop only — the daily sweep is what normally catches GitHub
         // changes. See GITHUB_CONTENT_BACKSTOP_MS.
+        const refetchAfter = s.hasContentFetchError
+          ? CONTENT_RETRY_MS
+          : s.isGitHubOnly
+            ? GITHUB_ONLY_REFRESH_MS
+            : GITHUB_CONTENT_BACKSTOP_MS;
         const contentStale =
           hasUrl &&
           !s.needsContentFetch &&
-          now - (s.contentFetchedAt ?? 0) > GITHUB_CONTENT_BACKSTOP_MS;
+          now - (s.contentFetchedAt ?? 0) > refetchAfter;
         // GitHub-only rows are exempt from the MAX_DISCOVERY_FAILURES cap:
         // ordinary skills un-stick from exhausted discovery when new installs
         // arrive (installsChanged resets the counter), but no feed ever

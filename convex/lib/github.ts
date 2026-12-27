@@ -242,7 +242,10 @@ export async function fetchRepoTree(
     }
 
     try {
-      const res = await fetch(url, { headers: reqHeaders });
+      const res = await fetch(url, {
+        headers: reqHeaders,
+        signal: AbortSignal.timeout(30_000),
+      });
 
       if (res.status === 304) {
         return NOT_MODIFIED;
@@ -314,7 +317,7 @@ export function rawGitHubUrl(
  */
 export async function fetchRawText(url: string): Promise<string | null> {
   try {
-    const res = await fetch(url);
+    const res = await fetch(url, { signal: AbortSignal.timeout(30_000) });
     return res.ok ? await res.text() : null;
   } catch {
     return null;
