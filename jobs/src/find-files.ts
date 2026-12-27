@@ -87,12 +87,10 @@ async function search(
   }));
   const [owner, repo] = source.split("/") as [string, string];
   const defaultBranch = await lookUpDefaultBranch(owner, repo);
-  const tree = await fetchRepoTree(
-    owner,
-    repo,
-    [...new Set([defaultBranch, "main", "master"])],
-    { strict: true },
-  );
+  // Only this branch. Trying others when it gives an error could find an old copy.
+  const tree = await fetchRepoTree(owner, repo, [defaultBranch], {
+    strict: true,
+  });
   if (tree === RATE_LIMITED) {
     throw new GitHubNoAnswerError(`Rate limited at ${source}`, true);
   }

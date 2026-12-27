@@ -388,8 +388,8 @@ describe("a search GitHub doesn't answer", () => {
     const id = await add(REPO, "a", { needs_discovery: 1 });
     web({
       ...answers,
-      // Else the other branches answer that they have no list.
-      [treeUrl(REPO, "master")]: down,
+      // An old copy on another branch must not be used instead.
+      [treeUrl(REPO, "master")]: tree({ "a/SKILL.md": "old" }),
       [url]: down,
     });
     expect(await findFiles(env, REPO)).toMatchObject({ unanswered: 1 });
@@ -829,6 +829,9 @@ test("the daily run finds, fetches and saves a new skill's file", async () => {
     [treeUrl()]: tree({ "skills/new/SKILL.md": "s" }),
     [urlOf("skills/new/SKILL.md")]: () => new Response(md("New")),
     [treeUrl("solo/repo")]: tree({ "SKILL.md": "s" }),
+    // A GitHub-only skill gets a vector however few installs it has.
+    "https://api.voyageai.com/v1/embeddings": () =>
+      Response.json({ data: [{ index: 0, embedding: [1] }] }),
     [urlOf("SKILL.md", "solo/repo")]: () => new Response(md("Only")),
   };
   vi.stubGlobal(
@@ -855,6 +858,7 @@ test("the daily run finds, fetches and saves a new skill's file", async () => {
       search: { found: 1, notFound: 0 },
       github: { changed: 2, failed: 0 },
     },
+    enriched: { audits: { checked: 2 }, vectors: { embedded: 1 } },
     delisted: 0,
     failed: [],
   });

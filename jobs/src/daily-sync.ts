@@ -13,6 +13,7 @@ import {
 } from "../../convex/lib/skillsApi";
 import { checkAccounts, type AccountCheck } from "./check-accounts";
 import { delistBlocked, delistUnseen, type Unsettled } from "./delist";
+import { enrich, type EnrichResult } from "./enrich";
 import type { Env } from "./env";
 import { pruneHistory } from "./prune-history";
 import { listUnseen, refreshBatch, REFRESH_BATCH } from "./refresh-unseen";
@@ -44,6 +45,7 @@ export type SyncResult = {
   /** Null when it gave up. */
   accounts: AccountCheck | null;
   files: FilesResult;
+  enriched: EnrichResult;
   historyPruned: number;
   /** Parts that gave up. The rest still ran, and tomorrow's run tries again. */
   failed: string[];
@@ -128,6 +130,9 @@ export class DailySync extends WorkflowEntrypoint<Env> {
         )
       : 0;
 
+    // Last of the long parts, so nothing is spent on a skill that just left.
+    const enriched = await enrich(this.env, step, part);
+
     let historyPruned = 0;
     await part("prune history", async () => {
       let from: number | null = 0;
@@ -148,6 +153,7 @@ export class DailySync extends WorkflowEntrypoint<Env> {
       blocked,
       accounts,
       files,
+      enriched,
       historyPruned,
       failed,
     };

@@ -10,7 +10,7 @@ import {
 } from "./fetch-files";
 import { findFiles, listSourcesToSearch, type FindResult } from "./find-files";
 import { markStale } from "./mark-stale";
-import { inChunks, RETRY } from "./steps";
+import { addTo, inChunks, RETRY, type Part } from "./steps";
 import {
   listRepos,
   REPOS_PER_STEP,
@@ -34,7 +34,7 @@ export type FilesResult = {
 export async function updateFiles(
   env: Env,
   step: WorkflowStep,
-  part: <T>(name: string, run: () => Promise<T>) => Promise<T | null>,
+  part: Part,
 ): Promise<FilesResult> {
   const total: FilesResult = {
     sweep: { swept: 0, skipped: 0, changed: 0 },
@@ -42,12 +42,6 @@ export async function updateFiles(
     github: { changed: 0, unchanged: 0, failed: 0, unanswered: 0 },
     sites: { changed: 0, unchanged: 0, failed: 0, unanswered: 0 },
   };
-  const addTo =
-    <K extends string>(sum: Record<K, number>) =>
-    (result: Record<K, number>) => {
-      for (const key of Object.keys(sum) as K[]) sum[key] += result[key];
-    };
-
   await part("sweep repos", async () => {
     const { repos, since } = await step.do("list repos", RETRY, async () => ({
       repos: await listRepos(env),

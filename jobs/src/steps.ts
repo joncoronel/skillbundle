@@ -89,3 +89,17 @@ export async function eachOf<T>(
     }),
   );
 }
+
+/** Runs one part of the daily job. Null when it gave up, which stops nothing after
+ *  it. */
+export type Part = <T>(
+  name: string,
+  run: () => Promise<T>,
+) => Promise<T | null>;
+
+/** Adds a chunk's counts to a running total. */
+export const addTo =
+  <K extends string>(sum: Record<K, number>) =>
+  (result: Record<K, number>): void => {
+    for (const key of Object.keys(sum) as K[]) sum[key] += result[key];
+  };

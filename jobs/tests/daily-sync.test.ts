@@ -33,7 +33,8 @@ function skillsSh(
               slug: `skill-${page}`,
               name: `Skill ${page}`,
               source: "example.com",
-              installs: 1000 - page,
+              // Under the floor for a vector and categories.
+              installs: 400 - page,
             },
           ],
           pagination: { page, hasMore: page < LAST_PAGE },
@@ -173,7 +174,8 @@ test("nothing is delisted on a day skills.sh can't be asked", async () => {
     walk: { complete: true },
     refresh: { complete: false },
     delisted: 0,
-    failed: ["refresh"],
+    // Every part that needs it says so.
+    failed: ["fetch from skills.sh", "refresh", "audits"],
   });
   expect(await delistedIds()).toEqual([]);
 });

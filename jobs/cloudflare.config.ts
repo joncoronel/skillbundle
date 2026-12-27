@@ -30,6 +30,8 @@ export default defineConfig((ctx) => {
         }),
         SKILLS_SH_API_KEY: bindings.secret(),
         GITHUB_TOKEN: bindings.secret(),
+        VOYAGE_API_KEY: bindings.secret(),
+        TYPESAFE_API_KEY: bindings.secret(),
       },
       exports: {
         DailySync: exports.workflow({

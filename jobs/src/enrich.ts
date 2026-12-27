@@ -1,0 +1,89 @@
+import type { WorkflowStep } from "cloudflare:workers";
+import { hasTypeSafeKey } from "../../convex/lib/jev";
+import { dropBelowFloor, listWaiting } from "./ai-floor";
+import {
+  AUDITS_PER_STEP,
+  fetchAudits,
+  listAuditsDue,
+  type AuditResult,
+} from "./audits";
+import {
+  embedSkills,
+  EMBEDDINGS_PER_STEP,
+  type EmbedResult,
+} from "./embed-skills";
+import type { Env } from "./env";
+import { addTo, inChunks, RETRY, type Part } from "./steps";
+import { tagSkills, TAGS_PER_STEP, type TagResult } from "./tag-skills";
+
+export type EnrichResult = {
+  audits: AuditResult;
+  vectors: EmbedResult;
+  categories: TagResult;
+};
+
+/** What a skill gets besides its file: security verdicts, a vector for repo
+ *  matching, and categories. Only popular skills get the last two, which are paid
+ *  for by the skill. */
+export async function enrich(
+  env: Env,
+  step: WorkflowStep,
+  part: Part,
+): Promise<EnrichResult> {
+  const total: EnrichResult = {
+    audits: { checked: 0, changed: 0, unanswered: 0 },
+    vectors: { embedded: 0, refused: 0 },
+    categories: { tagged: 0, refused: 0, failed: 0 },
+  };
+  await part("audits", async () => {
+    const { ids, since } = await step.do("list audits", RETRY, async () => {
+      const since = Date.now();
+      return { ids: await listAuditsDue(env, since), since };
+    });
+    await inChunks(
+      step,
+      "audit",
+      ids,
+      AUDITS_PER_STEP,
+      (chunk) => fetchAudits(env, chunk, since),
+      addTo(total.audits),
+    );
+  });
+  // First, so that a service being down never leaves these in the queues.
+  await part("drop below the floor", async () => {
+    for (let i = 0; ; i++) {
+      const n = await step.do(`drop below the floor ${i}`, RETRY, () =>
+        dropBelowFloor(env),
+      );
+      if (n === 0) break;
+    }
+  });
+  await part("vectors", async () => {
+    const ids = await step.do("list vectors", RETRY, () =>
+      listWaiting(env, "needs_embedding"),
+    );
+    await inChunks(
+      step,
+      "vector",
+      ids,
+      EMBEDDINGS_PER_STEP,
+      (chunk) => embedSkills(env, chunk),
+      addTo(total.vectors),
+    );
+  });
+  await part("categories", async () => {
+    if (!hasTypeSafeKey()) throw new Error("TYPESAFE_API_KEY is not set");
+    const ids = await step.do("list categories", RETRY, () =>
+      listWaiting(env, "needs_tagging"),
+    );
+    await inChunks(
+      step,
+      "category",
+      ids,
+      TAGS_PER_STEP,
+      (chunk) => tagSkills(env, chunk),
+      addTo(total.categories),
+    );
+  });
+  return total;
+}

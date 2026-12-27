@@ -7,4 +7,8 @@ export type Env = {
   SKILLS_SH_API_KEY: string;
   /** Read as `process.env.GITHUB_TOKEN` by convex/lib/github.ts. */
   GITHUB_TOKEN: string;
+  /** Read as `process.env` by convex/lib/embeddings.ts. */
+  VOYAGE_API_KEY: string;
+  /** Read as `process.env` by convex/lib/jev.ts. */
+  TYPESAFE_API_KEY: string;
 };
