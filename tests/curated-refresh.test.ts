@@ -8,9 +8,9 @@ import { makeTest } from "./_setup";
 vi.mock("../convex/lib/detailRefresh", () => ({ drainRefreshBatch: vi.fn() }));
 vi.mock("../convex/lib/revalidate", () => ({ revalidateSiteTag: vi.fn() }));
 
-test("an official skill is refreshed whether or not it was ever ranked", async () => {
+test("an official skill is refreshed unless the leaderboard just counted it", async () => {
   const t = makeTest();
-  const add = (skillId: string, more: Record<string, unknown>) =>
+  const add = (skillId: string, more: Record<string, unknown>, day?: string) =>
     t.run(async (ctx) => {
       const row = { source: "acme/sdk", skillId, name: skillId, installs: 900 };
       const skillDocId = await ctx.db.insert("skills", {
@@ -27,15 +27,24 @@ test("an official skill is refreshed whether or not it was ever ranked", async (
         hasSkillMdUrl: true,
         ...more,
       });
+      if (day) {
+        await ctx.db.insert("skillSnapshots", {
+          skillDocId,
+          day,
+          installs: 900,
+        });
+      }
     });
   await add("never-ranked", {});
   // It keeps its rank after it drops off the list. Until Dec 2026 that kept it out.
-  await add("ranked-once", { installRank: 5000 });
+  await add("ranked-once", { installRank: 5000 }, "2026-12-25");
+  // Its count is right, and the one this job would get can be far too low.
+  await add("on-the-list", { installRank: 361 }, "2026-12-26");
   await add("broken", { hasContentFetchError: true });
   await add("not-official", { curatedOwner: undefined });
   const { items } = await t.query(
     internal.curatedRefresh.listCuratedToRefresh,
-    {},
+    { day: "2026-12-27" },
   );
   expect(items.map((s) => s.skillId).sort()).toEqual([
     "never-ranked",

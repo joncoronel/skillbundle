@@ -20,7 +20,9 @@ export default defineConfig((ctx) => {
       observability: { enabled: true },
       // Counted over a whole Workflow run, and the default 10,000 is too few: the
       // import copies well over 100,000 files, two requests each.
-      limits: { subrequests: 1_000_000 },
+      // The CPU time is also a run's, not a step's: at the default 30 seconds the first
+      // full sync ran out partway. This is the most there is.
+      limits: { subrequests: 1_000_000, cpuMs: 300_000 },
       env: {
         DB: bindings.d1({
           name: production ? "skillbundle-production" : "skillbundle-staging",

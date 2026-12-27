@@ -13,10 +13,10 @@
 // lastSeenInApi. Skips dead aliases (detail's count is unreliable for a renamed
 // repo's old name).
 //
-// It takes every curated skill, on the leaderboard or not. Until Dec 2026 it took
-// only those that never had an installRank. A skill keeps its rank after it drops
-// off the list, so one that had been on it was refreshed by nobody: 322 had no new
-// count after Oct 5 2026. Asking for all ~7,000 is about 12 minutes of calls.
+// It takes every curated skill the leaderboard walk didn't count the night before.
+// Not by installRank, which outlives a place on the list: until Dec 2026 that left
+// 322 skills refreshed by nobody. And not the ones on the list: for a few of them the
+// detail count is far too low, and on Dec 27 2026 it replaced 111,055 with 34,878.
 //
 // Why a separate job and not folded into reconcile (it's tempting — both find
 // healthy off-board skills and refresh them through the same drainRefreshBatch):
@@ -35,6 +35,7 @@
 import { internalAction, internalQuery } from "./_generated/server";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
 import { revalidateSiteTag } from "./lib/revalidate";
 import { appDay } from "./lib/appDay";
 import { drainRefreshBatch } from "./lib/detailRefresh";
@@ -47,8 +48,20 @@ const CURATED_REFRESH_PAGE = 100;
 const CURATED_MAX_ITER = maxIterForRows(CATALOG_MAX_ROWS, CURATED_REFRESH_PAGE);
 
 export const listCuratedToRefresh = internalQuery({
-  args: { cursor: v.optional(v.string()) },
-  handler: async (ctx, { cursor }) => {
+  // `day` is the run's, a Sunday. The walk a few hours earlier filed its counts
+  // under the day before (lib/appDay.ts).
+  args: { cursor: v.optional(v.string()), day: v.string() },
+  handler: async (ctx, { cursor, day }) => {
+    const dayBefore = new Date(Date.parse(day) - 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    const isCounted = async (skillDocId: Id<"skills">) =>
+      (await ctx.db
+        .query("skillSnapshots")
+        .withIndex("by_skill_day", (q) =>
+          q.eq("skillDocId", skillDocId).gte("day", dayBefore),
+        )
+        .first()) !== null;
     const result = await ctx.db
       .query("skillSummaries")
       .withIndex("by_curatedOwner", (q) => q.gt("curatedOwner", ""))
@@ -57,10 +70,15 @@ export const listCuratedToRefresh = internalQuery({
           ? { numItems: CURATED_REFRESH_PAGE, cursor }
           : { numItems: CURATED_REFRESH_PAGE, cursor: null },
       );
-    const items = result.page
+    const healthy = result.page
       .filter((s) => !s.isDelisted)
       .filter((s) => summaryRefreshHealthy(s))
-      .filter((s) => !isDeadRenamedAlias(s))
+      .filter((s) => !isDeadRenamedAlias(s));
+    const counted = await Promise.all(
+      healthy.map((s) => isCounted(s.skillDocId)),
+    );
+    const items = healthy
+      .filter((_, i) => !counted[i])
       .map((s) => ({
         source: s.source,
         skillId: s.skillId,
@@ -88,7 +106,7 @@ export const refreshCuratedSkills = internalAction({
 
     const page = await ctx.runQuery(
       internal.curatedRefresh.listCuratedToRefresh,
-      { cursor: args.cursor },
+      { cursor: args.cursor, day },
     );
 
     const { refreshed, gone, rateLimitedAfter } = await drainRefreshBatch(

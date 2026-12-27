@@ -77,7 +77,7 @@ stale set is existing summaries), and the tag is set-on-insert only — so
 | `markDelistedSkills`           | (chained off syncSkills)                     | Delist skills unseen for 30 days.                                                                                                                                                                         |
 | `markStaleContent`             | (chained off syncSkills)                     | Re-flag content by age for re-fetch (GitHub 30 days, GitHub-only 7 days, sites daily, a failed file the next day); drives the discovery/content/audit pipeline.                                           |
 | `resolveRepoIdentities`        | weekly Sun 08:00                             | Stamp `githubRepoId` + `repoLiveName` (rename detection) onto **never-resolved** summaries, cached per repo.                                                                                              |
-| `refreshCuratedSkills`         | weekly Sun 09:00                             | Detail-refresh every **curated** skill (their feed's counts aren't used) so their count + chart aren't frozen.                                                                                            |
+| `refreshCuratedSkills`         | weekly Sun 09:00                             | Detail-refresh the **curated** skills off the leaderboard (their feed's counts aren't used) so their count + chart aren't frozen.                                                                         |
 | `reresolveStaleRepoIdentities` | weekly Sun 10:00                             | Re-check **already-resolved** repos past their TTL against GitHub; re-stamp summaries when a repo renamed after it was first stamped.                                                                     |
 | `refreshWellKnownIndexes`      | weekly Sun 11:00                             | Re-probe every well-known domain's skills index, at the root and under `BASE_PATHS`; record which skills it advertises. Decides whether the site pages can print an install command at all. See below.    |
 
@@ -467,11 +467,12 @@ leaderboard gets it from both:
   it also sets `installRank` + writes the daily snapshot).
 - **Off-board but healthy** (coverage-gap or manually-added) → `reconcileUnseenSkills`
   via the **detail endpoint** (reliable for live skills).
-- **Curated** → `refreshCuratedSkills` via the detail endpoint, **weekly**, whether
-  or not it is on the leaderboard: about 7,000 calls. Nothing else covers one that is
-  off it, because `syncCurated` marks it seen every day. Until Dec 2026 the job left
-  out any skill with an `installRank`, which outlives a place on the leaderboard, and
-  322 had no new count after Oct 5.
+- **Curated, off the leaderboard** → `refreshCuratedSkills` via the detail endpoint,
+  **weekly**. Nothing else covers these, because `syncCurated` marks them seen every
+  day. It goes by whether last night's walk wrote a count, not by `installRank`, which
+  outlives a place on the leaderboard: until Dec 2026 that left out 322 skills. It must
+  not take the ones on the leaderboard. For a few the detail count is far too low, and
+  on Dec 27 2026 it replaced `stripe-best-practices`' 111,055 with 34,878 for a day.
 - **Dead renamed aliases** → nobody refreshes them (detail returns a stale,
   inflated count for a renamed repo's old name — see [dead-alias skip](#dead-alias-skip)).
 

@@ -116,21 +116,33 @@ async function search(
       })),
     );
   }
+  // By the file's hash, so copies are read once. One repo has 10,807 files and
+  // 4,261 different ones, which took half of the step's time limit.
+  const names = new Map<string, Promise<string | null>>();
+  const nameOf = (path: string) => {
+    const key = shaByPath.get(path) ?? path;
+    let name = names.get(key);
+    if (!name) {
+      name = readRawFile(urlOf(path)).then((raw) =>
+        raw ? parseSkillMdName(raw) : null,
+      );
+      names.set(key, name);
+    }
+    return name;
+  };
   const usedPaths = new Set(placements.map((p) => p.path));
   placements.push(
     ...(await planNamePlacements({
       remaining: unplaced(),
       candidates: candidates.filter((path) => !usedPaths.has(path)),
       usedPaths,
-      readNames: async (paths) => {
-        const bodies = await Promise.all(
-          paths.map((path) => readRawFile(urlOf(path))),
-        );
-        return paths.map((path, i) => {
-          const name = bodies[i] ? parseSkillMdName(bodies[i]) : null;
-          return name ? { path, name } : null;
-        });
-      },
+      readNames: (paths) =>
+        Promise.all(
+          paths.map(async (path) => {
+            const name = await nameOf(path);
+            return name ? { path, name } : null;
+          }),
+        ),
     })),
   );
 

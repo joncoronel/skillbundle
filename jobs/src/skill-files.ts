@@ -42,6 +42,32 @@ export async function updateFiles(
     github: { changed: 0, unchanged: 0, failed: 0, unanswered: 0 },
     sites: { changed: 0, unchanged: 0, failed: 0, unanswered: 0 },
   };
+  const findAll = async () => {
+    const sources = await step.do("list searches", RETRY, () =>
+      listSourcesToSearch(env),
+    );
+    await inChunks(
+      step,
+      "find",
+      sources,
+      1,
+      ([source]) => findFiles(env, source!),
+      addTo(total.search),
+    );
+  };
+  const fetchAll = async () => {
+    const ids = await step.do("list GitHub files", RETRY, () =>
+      listFilesToFetch(env, "github"),
+    );
+    await inChunks(
+      step,
+      "github",
+      ids,
+      FILES_PER_STEP,
+      (chunk) => fetchFromGitHub(env, chunk),
+      addTo(total.github),
+    );
+  };
   await part("sweep repos", async () => {
     const { repos, since } = await step.do("list repos", RETRY, async () => ({
       repos: await listRepos(env),
@@ -61,32 +87,12 @@ export async function updateFiles(
     // from its start they would look fresh to the next one.
     step.do("mark stale", RETRY, () => markStale(env, Date.now())),
   );
-  await part("find files", async () => {
-    const sources = await step.do("list searches", RETRY, () =>
-      listSourcesToSearch(env),
-    );
-    await inChunks(
-      step,
-      "find",
-      sources,
-      1,
-      ([source]) => findFiles(env, source!),
-      addTo(total.search),
-    );
-  });
-  await part("fetch from GitHub", async () => {
-    const ids = await step.do("list GitHub files", RETRY, () =>
-      listFilesToFetch(env, "github"),
-    );
-    await inChunks(
-      step,
-      "github",
-      ids,
-      FILES_PER_STEP,
-      (chunk) => fetchFromGitHub(env, chunk),
-      addTo(total.github),
-    );
-  });
+  await part("find files", findAll);
+  await part("fetch from GitHub", fetchAll);
+  // A file that failed for the second time has to be looked for again, and one that
+  // moved is then found the same night. Whatever else is left gets another try.
+  await part("find moved files", findAll);
+  await part("fetch moved files", fetchAll);
   await part("fetch from skills.sh", async () => {
     const ids = await step.do("list site files", RETRY, () =>
       listFilesToFetch(env, "sites"),
