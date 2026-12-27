@@ -52,6 +52,7 @@ import type * as lib_slugDecision from "../lib/slugDecision.js";
 import type * as lib_source from "../lib/source.js";
 import type * as lib_sourceHold from "../lib/sourceHold.js";
 import type * as lib_typesense from "../lib/typesense.js";
+import type * as lib_wellKnownProbe from "../lib/wellKnownProbe.js";
 import type * as pageRevalidation from "../pageRevalidation.js";
 import type * as rateLimits from "../rateLimits.js";
 import type * as recommendations from "../recommendations.js";
@@ -114,6 +115,7 @@ declare const fullApi: ApiFromModules<{
   "lib/source": typeof lib_source;
   "lib/sourceHold": typeof lib_sourceHold;
   "lib/typesense": typeof lib_typesense;
+  "lib/wellKnownProbe": typeof lib_wellKnownProbe;
   pageRevalidation: typeof pageRevalidation;
   rateLimits: typeof rateLimits;
   recommendations: typeof recommendations;
