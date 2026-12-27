@@ -1,6 +1,6 @@
 import { introspectWorkflowInstance } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { beforeEach, expect, inject, test } from "vitest";
+import { afterEach, beforeEach, expect, inject, test, vi } from "vitest";
 import { check, loadPart, start } from "../src/import-data";
 import type { VectorRow } from "../import/format";
 
@@ -79,16 +79,57 @@ test("history keeps only the days a count changed", async () => {
   ]);
 });
 
-test("a file shared by two versions is stored once, under its hash", async () => {
+async function copyFiles(answer: () => Response) {
+  const fetched = vi.fn<(url: string) => Promise<Response>>(async () =>
+    answer(),
+  );
+  vi.stubGlobal("fetch", fetched);
+  await using instance = await introspectWorkflowInstance(
+    env.IMPORT_FILES,
+    "files",
+  );
+  await instance.modify((m) => m.disableRetryDelays());
+  // As text, the way the CLI sends it.
+  await env.IMPORT_FILES.create({
+    id: "files",
+    params: JSON.stringify({ shard: 0, of: 1 }),
+  });
+  await instance.waitForStatus("complete");
+  return {
+    output: await instance.getOutput(),
+    urls: fetched.mock.calls.map(([url]) => url),
+  };
+}
+afterEach(() => vi.unstubAllGlobals());
+
+test("a file shared by two versions is fetched and stored once, under its hash", async () => {
   await load("a");
-  const versions = await all("SELECT file_hash FROM skill_versions");
-  expect(new Set(versions.map((v) => v.file_hash)).size).toBe(1);
-  const { objects } = await env.FILES.list({ prefix: "versions/" });
-  expect(objects.map((o) => o.key)).toEqual([
-    `versions/${versions[0]!.file_hash}`,
-  ]);
-  const file = await env.FILES.get(objects[0]!.key);
-  expect(await file!.text()).toBe("---\nname: é\n---\nBody ✓\n");
+  const { output, urls } = await copyFiles(
+    () => new Response(inject("skillFile")),
+  );
+  expect(output).toEqual({ stored: 1, missing: [] });
+  expect(urls).toEqual(["https://example.convex.cloud/api/storage/uuid-f1"]);
+
+  const versions = await all("SELECT DISTINCT file_hash FROM skill_versions");
+  expect(versions).toHaveLength(1);
+  const file = await env.FILES.get(`versions/${versions[0]!.file_hash}`);
+  expect(await file!.text()).toBe(inject("skillFile"));
+});
+
+test("a file that is gone from Convex is reported, not fatal", async () => {
+  const { output } = await copyFiles(() => new Response(null, { status: 404 }));
+  expect(output).toMatchObject({ stored: 0, missing: [expect.any(String)] });
+});
+
+test("a failed fetch is tried again", async () => {
+  let failures = 2;
+  const { output, urls } = await copyFiles(() =>
+    failures-- > 0
+      ? new Response("busy", { status: 503 })
+      : new Response(inject("skillFile")),
+  );
+  expect(output).toEqual({ stored: 1, missing: [] });
+  expect(urls).toHaveLength(3);
 });
 
 test("running the same import again changes nothing", async () => {
@@ -137,9 +178,7 @@ test("a part that didn't upload stops the load, even beside an older one", async
   );
   await env.FILES.put("import/older-skills-00000.json", text(key));
   await env.FILES.delete(`import/${key}`);
-  await expect(loadPart(env, { key, kind: "skills" })).rejects.toThrow(
-    "is not in R2",
-  );
+  await expect(loadPart(env, key, "skills")).rejects.toThrow("is not in R2");
 });
 
 test("text holding a line separator survives the copy", async () => {

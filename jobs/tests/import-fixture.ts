@@ -15,6 +15,7 @@ import { convert } from "../import/convert.ts";
 declare module "vitest" {
   interface ProvidedContext {
     importParts: Record<string, string>;
+    skillFile: string;
   }
 }
 
@@ -52,6 +53,7 @@ const stored = (id: string) => ({
   _id: id,
   sha256: createHash("sha256").update(FILE).digest("base64"),
   size: Buffer.byteLength(FILE),
+  internalId: `uuid-${id}`,
 });
 
 /** What `npx convex export` writes, one list of rows per table. */
@@ -121,12 +123,10 @@ export default async function setup(project: TestProject) {
       rows.map((r) => JSON.stringify(r) + "\n").join(""),
     );
   }
-  for (const id of ["f1", "f2"]) {
-    await writeFile(join(from, "_storage", `${id}.markdown`), FILE);
-  }
   const to = join(dir, "out");
-  await convert(from, to);
+  await convert(from, to, "https://example.convex.cloud");
   const files = await readdir(to);
+  project.provide("skillFile", FILE);
   project.provide(
     "importParts",
     Object.fromEntries(
@@ -138,7 +138,7 @@ export default async function setup(project: TestProject) {
   // Runs here because it needs Node: a wrong folder must not look like an empty
   // catalog.
   await rm(join(from, "skillAudits"), { recursive: true });
-  const partial = await convert(from, to).catch((e: Error) => e);
+  const partial = await convert(from, to, "").catch((e: Error) => e);
   if (!(partial instanceof Error)) {
     throw new Error("convert() accepted an export with a table missing");
   }

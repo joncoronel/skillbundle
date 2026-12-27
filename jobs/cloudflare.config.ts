@@ -16,7 +16,7 @@ export default defineConfig((ctx) => {
       workersDev: false,
       observability: { enabled: true },
       // Counted over a whole Workflow run, and the default 10,000 is too few: the
-      // import stores well over 100,000 files, one request each.
+      // import copies well over 100,000 files, two requests each.
       limits: { subrequests: 1_000_000 },
       env: {
         DB: bindings.d1({
@@ -36,6 +36,9 @@ export default defineConfig((ctx) => {
         }),
         ImportData: exports.workflow({
           name: production ? "import-data-production" : "import-data",
+        }),
+        ImportFiles: exports.workflow({
+          name: production ? "import-files-production" : "import-files",
         }),
       },
     },
