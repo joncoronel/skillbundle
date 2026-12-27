@@ -27,7 +27,7 @@ import { vi, test, expect, beforeEach } from "vitest";
 import { internal } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
 import { makeTest } from "./_setup";
-import { extractFrontmatterVersion } from "../convex/skillVersions";
+import { extractFrontmatterVersion } from "../convex/lib/skillMd";
 
 beforeEach(() => {
   vi.clearAllMocks();

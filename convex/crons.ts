@@ -18,7 +18,7 @@ if (process.env.CRONS_ENABLED === "true") {
   // blob SHAs moved, and flags only those for re-fetch. Because ~98% of the
   // catalog is GitHub at ~6.8 skills per repo, that costs ~2,300 mostly-304
   // tree calls plus a few hundred downloads — fewer file downloads than the
-  // 7-day timer does, at daily resolution instead of weekly.
+  // old 7-day timer did, at daily resolution instead of weekly.
   //
   // Runs two hours ahead of syncSkills so a full walk (self-chaining across
   // ~2,300 repos) and the content fetch it queues both settle before the 06:00
@@ -27,7 +27,7 @@ if (process.env.CRONS_ENABLED === "true") {
   // ever starts overlapping the 06:00 chain, this is the first thing to check.
   //
   // It ACCELERATES `markStaleContent`, it does not replace it — see the header
-  // in freshness.ts for the gaps the 7-day timer still has to cover.
+  // in freshness.ts for the gaps the 30-day timer still has to cover.
   crons.daily(
     "sweep repo freshness",
     { hourUTC: 4, minuteUTC: 0 },
@@ -72,7 +72,7 @@ if (process.env.CRONS_ENABLED === "true") {
   // Daily at 06:00 UTC: full sync. syncSkills walks the v1 listing endpoint
   // (rescheduling itself every 10 pages; about an hour for ~93k rows), upserts
   // presence + installs, schedules markDelistedSkills, then chains
-  // markStaleContent which re-flags rows older than 7 days for re-fetch and
+  // markStaleContent which re-flags rows by age for re-fetch and
   // kicks off the discovery + content-fetch chain (raw fetch for GitHub,
   // v1 detail for well-known). Embeddings and stats run when the chain drains.
   crons.daily(

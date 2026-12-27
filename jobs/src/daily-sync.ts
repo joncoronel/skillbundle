@@ -16,20 +16,12 @@ import { delistBlocked, delistUnseen, type Unsettled } from "./delist";
 import type { Env } from "./env";
 import { pruneHistory } from "./prune-history";
 import { listUnseen, refreshBatch, REFRESH_BATCH } from "./refresh-unseen";
+import { updateFiles, type FilesResult } from "./skill-files";
+import { rateLimits, RETRY } from "./steps";
 import { upsertSkills } from "./upsert-skills";
-
-/** The longest the walk, and then the refresh, waits on rate limits in total. */
-const MAX_WAIT_SECONDS = 3 * 60 * 60;
-/** skills.sh can answer "retry after 0". */
-const MIN_WAIT_SECONDS = 10;
 
 /** The most skills.sh returns in one page. */
 export const PAGE_SIZE = 500;
-
-const RETRY = {
-  retries: { limit: 5, delay: "1 minute", backoff: "constant" },
-  timeout: "10 minutes",
-} as const;
 
 type WalkResult = {
   synced: number;
@@ -51,6 +43,7 @@ export type SyncResult = {
   blocked: number;
   /** Null when it gave up. */
   accounts: AccountCheck | null;
+  files: FilesResult;
   historyPruned: number;
   /** Parts that gave up. The rest still ran, and tomorrow's run tries again. */
   failed: string[];
@@ -66,8 +59,8 @@ type PageResult =
     };
 
 /**
- * Once a day: reads the skills.sh leaderboard, then looks after the skills that
- * aren't on it. One part failing doesn't stop the ones after it.
+ * Once a day: reads the skills.sh leaderboard, updates the SKILL.md files, then
+ * looks after the skills that aren't on the list. One part failing doesn't stop the ones after it.
  */
 export class DailySync extends WorkflowEntrypoint<Env> {
   async run(
@@ -116,6 +109,9 @@ export class DailySync extends WorkflowEntrypoint<Env> {
       ),
     );
 
+    // Before the delisting: fetching its file is what keeps a GitHub-only skill.
+    const files = await updateFiles(this.env, step, part);
+
     // After the walk, so it only asks about skills the walk didn't see.
     const { failedIds, askedUpTo, ...refresh } = await refreshUnseen(
       this.env,
@@ -151,27 +147,13 @@ export class DailySync extends WorkflowEntrypoint<Env> {
       delisted,
       blocked,
       accounts,
+      files,
       historyPruned,
       failed,
     };
     console.log("Daily sync", JSON.stringify(result));
     return result;
   }
-}
-
-/** Sleeps when skills.sh says to, up to a total. */
-function rateLimits(step: WorkflowStep, name: string) {
-  let waits = 0;
-  let waited = 0;
-  /** False when it has waited long enough and should give up. */
-  return async (retryAfter: number): Promise<boolean> => {
-    const seconds = Math.max(retryAfter, MIN_WAIT_SECONDS);
-    waited += seconds;
-    if (waited > MAX_WAIT_SECONDS) return false;
-    waits++;
-    await step.sleep(`${name} rate limit ${waits}`, seconds * 1000);
-    return true;
-  };
 }
 
 /**

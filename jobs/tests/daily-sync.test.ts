@@ -122,10 +122,10 @@ test("a refused key is not tried again", async () => {
 const unseen = (skillId: string, days: number) =>
   env.DB.prepare(
     `INSERT INTO skills (source, skill_id, name, installs, origin, created_at,
-                         last_seen_at)
-     VALUES ('offlist.example', ?1, ?1, 40, 'all-time', 0, ?2)`,
+                         last_seen_at, content_fetched_at)
+     VALUES ('offlist.example', ?1, ?1, 40, 'all-time', 0, ?2, ?3)`,
   )
-    .bind(skillId, Date.now() - days * 86_400_000)
+    .bind(skillId, Date.now() - days * 86_400_000, Date.now())
     .run();
 const delistedIds = async () =>
   (

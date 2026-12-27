@@ -216,7 +216,9 @@ In this order, each with its tests moved first:
 - [x] Daily sync, delisting, the new-source hold and the blocklist. All one Workflow,
       `DailySync`. The admin's hold review moves with the admin pages, including the
       list of batch members let in earlier, and the manual adds with their routes.
-- [ ] Finding, fetching and archiving SKILL.md files.
+- [x] Finding, fetching and archiving SKILL.md files. They run inside `DailySync` too
+      (`jobs/src/skill-files.ts`), before the delisting. The re-check of old audits
+      (the other half of Convex's `markStaleContent`) moves with the audits.
 - [ ] Audits, vectors and categories.
 - [ ] Trending and hot lists, curated owners, and the Sunday jobs.
 - [ ] The Typesense sync and the page purge queue.
@@ -237,6 +239,16 @@ so port the test before the code, and don't drop one without writing down why.
   it couldn't ask about, or got no answer for, stay for another day. On
   Convex it runs first, and a broken key for 30 days would empty the catalog.
 - **Blocked sources are taken down by the daily run.** No purge to run by hand.
+
+**And in the second part** (`jobs/src/skill-files.ts` and the files it uses):
+
+- **A file that failed once is tried again the next day,** and a GitHub-only skill's
+  file is fetched weekly. Both waited 30 days on Convex, which left about 1,600 skills
+  with a warning and delisted all four GitHub-only ones. Fixed there too.
+- **A GitHub rate limit leaves skills waiting.** Convex then guessed at paths and could
+  record "no file" for skills that have one.
+- **An outage doesn't count as every file failing.** Two failures send a skill back to
+  be looked for.
 
 The next deploy of the jobs Worker needs a `GITHUB_TOKEN` secret, and staging's
 database needs migrations `0002` and `0003`.

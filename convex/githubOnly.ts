@@ -55,10 +55,8 @@ import { kickPostAddChain } from "./lib/postAdd";
 import {
   extractBodyContent,
   extractFrontmatterDescription,
-  extractSkillMdName,
-  GITHUB_LEADERBOARD,
-  humanizeSlug,
-} from "./skills";
+} from "./lib/skillMd";
+import { extractSkillMdName, GITHUB_LEADERBOARD, humanizeSlug } from "./skills";
 
 // ---------------------------------------------------------------------------
 // Shared plumbing (used by both preview and confirm — one pipeline, two

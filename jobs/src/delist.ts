@@ -1,6 +1,6 @@
 import { isBlockedSource } from "../../convex/lib/blockedSources";
-import { skillPageTag } from "../../src/lib/cache-tags";
 import type { Env } from "./env";
+import { queuePages } from "./queue-pages";
 
 const DAY_MS = 86_400_000;
 /** A skill leaves the catalog after this long without any feed listing it and
@@ -107,13 +107,6 @@ async function delist(env: Env, rows: Row[], now: number): Promise<void> {
        WHERE id IN (SELECT value FROM json_each(?1))`,
     ).bind(JSON.stringify(rows.map((r) => r.id))),
     // The page then says the skill is no longer listed.
-    env.DB.prepare(
-      `INSERT INTO pending_purges (tag, queued_at)
-       SELECT value, ?2 FROM json_each(?1) WHERE true
-       ON CONFLICT (tag) DO UPDATE SET queued_at = excluded.queued_at`,
-    ).bind(
-      JSON.stringify(rows.map((r) => skillPageTag(r.source, r.skill_id))),
-      now,
-    ),
+    queuePages(env.DB, rows, now),
   ]);
 }
