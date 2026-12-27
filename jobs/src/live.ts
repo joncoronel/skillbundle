@@ -29,14 +29,12 @@ export const MAX_REQUESTS = 8;
  * the queue only when the site accepted it, and only if it didn't change again
  * meanwhile. The port of convex/pageRevalidation.ts.
  */
-export async function clearQueuedPages(
-  env: Env,
-): Promise<{ cleared: number; failed: boolean }> {
+export async function clearQueuedPages(env: Env): Promise<number> {
   if (!isLive(env)) {
     // The live site's pages come from Convex, which clears them. Kept, they would
     // all be sent at once after the switch.
     await env.DB.prepare("DELETE FROM pending_purges").run();
-    return { cleared: 0, failed: false };
+    return 0;
   }
   let cleared = 0;
   for (let i = 0; i < MAX_REQUESTS; i++) {
@@ -48,7 +46,9 @@ export async function clearQueuedPages(
     if (rows.length === 0) break;
     const outcome = await revalidateSkillPages(rows.map((r) => r.tag));
     // "disabled" is a missing address or secret. Live, that is a mistake.
-    if (outcome !== "sent") return { cleared, failed: true };
+    if (outcome !== "sent") {
+      throw new Error("The site refused to clear its pages");
+    }
     await env.DB.prepare(
       `DELETE FROM pending_purges WHERE (tag, queued_at) IN (
          SELECT value ->> 'tag', value ->> 'queued_at' FROM json_each(?1))`,
@@ -58,5 +58,5 @@ export async function clearQueuedPages(
     cleared += rows.length;
     if (rows.length < PAGES_PER_REQUEST) break;
   }
-  return { cleared, failed: false };
+  return cleared;
 }

@@ -53,7 +53,7 @@ export type SyncResult = {
   files: FilesResult;
   enriched: EnrichResult;
   upkeep: UpkeepResult;
-  search: SearchResult;
+  search: SearchResult | null;
   historyPruned: number;
   /** Parts that gave up. The rest still ran, and tomorrow's run tries again. */
   failed: string[];

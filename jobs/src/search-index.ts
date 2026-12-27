@@ -17,11 +17,7 @@ const SKILLS_PER_REQUEST = 500;
 export const MAX_REFUSED = 100;
 const RUN_KEY = "search_run";
 
-export type SearchResult = {
-  /** Null when it gave up, or isn't live yet. */
-  indexed: number | null;
-  removed: number;
-};
+export type SearchResult = { indexed: number; removed: number };
 
 /**
  * Makes the search index (Typesense) match the catalog. The port of Convex's
@@ -30,14 +26,16 @@ export type SearchResult = {
  * Every live skill is sent with this run's start time. After that, whatever still
  * has an older time has left the catalog and is removed. A skill Typesense refused
  * has an older time too, and is left out of the removal.
+ *
+ * Null when it gave up, or isn't live yet.
  */
 export async function updateSearch(
   env: Env,
   step: WorkflowStep,
   part: Part,
-): Promise<SearchResult> {
-  if (!isLive(env)) return { indexed: null, removed: 0 };
-  const result = await part("search", async () => {
+): Promise<SearchResult | null> {
+  if (!isLive(env)) return null;
+  return part("search", async () => {
     const run = await step.do("start search", RETRY, () => startRun(env));
     let indexed = 0;
     const refused: string[] = [];
@@ -47,18 +45,18 @@ export async function updateSearch(
       );
       indexed += batch.indexed;
       refused.push(...batch.refused);
-      if (refused.length > MAX_REFUSED) {
-        throw new Error(`Typesense refused ${refused.length} skills`);
-      }
       if (batch.last === null) break;
       after = batch.last;
+    }
+    // Only the removal is unsafe then. The rest of the catalog is up to date.
+    if (refused.length > MAX_REFUSED) {
+      throw new Error(`Typesense refused ${refused.length} skills`);
     }
     const removed = await step.do("remove old skills", RETRY, () =>
       removeOld(env, run, refused),
     );
     return { indexed, removed };
   });
-  return result ?? { indexed: null, removed: 0 };
 }
 
 /**
@@ -143,7 +141,6 @@ export async function indexBatch(
   after: number,
   run: number,
 ): Promise<{ indexed: number; refused: string[]; last: number | null }> {
-  await assertLatest(env, run);
   const { results: rows } = await env.DB.prepare(
     `SELECT id, source, skill_id, name, description, installs, install_rank,
             curated_owner, is_github_only, is_duplicate, has_content_fetch_error,
@@ -155,6 +152,9 @@ export async function indexBatch(
   let indexed = 0;
   const refused: string[] = [];
   for (let i = 0; i < rows.length; i += SKILLS_PER_REQUEST) {
+    // Before each request: a late one would put this run's older time on skills the
+    // newer run has sent, and that run would remove them.
+    await assertLatest(env, run);
     const { imported, failedIds, errors } = await importDocuments(
       rows.slice(i, i + SKILLS_PER_REQUEST).map((r) => documentOf(r, run)),
     );
@@ -175,9 +175,12 @@ export async function removeOld(
   refused: string[],
 ): Promise<number> {
   await assertLatest(env, run);
+  // A backtick can't be escaped in a filter, so a refused skill with one in its id
+  // is removed too, until Typesense takes it.
+  const ids = refused.filter((id) => !id.includes("`"));
   const except =
-    refused.length > 0
-      ? ` && id:!=[${refused.map((id) => `\`${id}\``).join(",")}]`
+    ids.length > 0
+      ? ` && id:!=[${ids.map((id) => `\`${id}\``).join(",")}]`
       : "";
   return deleteByFilter(`syncedAt:<${run}${except}`);
 }

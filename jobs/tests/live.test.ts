@@ -89,10 +89,7 @@ describe("clearing pages on the site", () => {
   test("queued pages are sent oldest first, and then forgotten", async () => {
     await queue(PAGES_PER_REQUEST + 5);
     const sent = site();
-    expect(await clearQueuedPages(live)).toEqual({
-      cleared: PAGES_PER_REQUEST + 5,
-      failed: false,
-    });
+    expect(await clearQueuedPages(live)).toBe(PAGES_PER_REQUEST + 5);
     expect(sent.map((s) => s.tags!.length)).toEqual([PAGES_PER_REQUEST, 5]);
     expect(sent[0]!.tags![0]).toBe("skill:a/a/s1");
     expect(await queued()).toBe(0);
@@ -101,7 +98,7 @@ describe("clearing pages on the site", () => {
   test("a batch the site refused stays queued", async () => {
     await queue(3);
     site(() => new Response("busy", { status: 503 }));
-    expect(await clearQueuedPages(live)).toEqual({ cleared: 0, failed: true });
+    await expect(clearQueuedPages(live)).rejects.toThrow("refused");
     expect(await queued()).toBe(3);
   });
 
@@ -114,7 +111,7 @@ describe("clearing pages on the site", () => {
       return Response.json({});
     });
     // Sent once more in the same run would be a loop, so the run ends here.
-    expect(await clearQueuedPages(live)).toMatchObject({ cleared: 2 });
+    expect(await clearQueuedPages(live)).toBe(2);
     expect(await all("SELECT * FROM pending_purges")).toEqual([
       { tag: "skill:a/a/s1", queued_at: 99 },
     ]);
@@ -285,13 +282,28 @@ describe("the search index", () => {
     expect([...docs.keys()]).toEqual(["acme/sdk::poison"]);
   });
 
-  test("when Typesense refuses too many, nothing is removed", async () => {
-    for (let i = 0; i <= MAX_REFUSED; i++) await add(`s${i}`);
-    const { filters } = typesense(() => true);
-    expect(await updateSearch(live, step, part)).toEqual({
-      indexed: null,
-      removed: 0,
-    });
+  test("a refused skill with a backtick in its id can't break the filter", async () => {
+    const { filters } = typesense();
+    await removeOld(live, await startRun(live), ["a/a::x`y", "a/a::z"]);
+    expect(filters[0]).toMatch(/^syncedAt:<\d+ && id:!=\[`a\/a::z`\]$/);
+  });
+
+  test("when Typesense refuses too many, the rest is sent and nothing removed", async () => {
+    // The refused ones come first, and the good one is in the next step.
+    await env.DB.prepare(
+      `WITH RECURSIVE n(i) AS (
+         SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?1)
+       INSERT INTO skills (source, skill_id, name, origin, created_at, last_seen_at)
+       SELECT 'a/a', i, i, 'all-time', 0, 0 FROM n`,
+    )
+      .bind(SKILLS_PER_STEP)
+      .run();
+    await add("good");
+    const { docs, filters } = typesense(
+      (d) => Number(d.skillId) <= MAX_REFUSED + 1,
+    );
+    expect(await updateSearch(live, step, part)).toBeNull();
+    expect(docs.has("acme/sdk::good")).toBe(true);
     expect(String(failed[0])).toContain(`refused ${MAX_REFUSED + 1}`);
     expect(filters).toEqual([]);
   });
@@ -307,8 +319,8 @@ describe("the search index", () => {
       .bind(SKILLS_PER_STEP * 2)
       .run();
     const { docs } = typesense();
-    const { indexed } = await updateSearch(live, step, part);
-    expect(indexed).toBe(SKILLS_PER_STEP * 1.6);
+    const result = await updateSearch(live, step, part);
+    expect(result!.indexed).toBe(SKILLS_PER_STEP * 1.6);
     expect(docs.size).toBe(SKILLS_PER_STEP * 1.6);
   });
 
@@ -324,13 +336,30 @@ describe("the search index", () => {
     expect(filters).toEqual([]);
   });
 
+  test("a run that is overtaken between two requests sends no more", async () => {
+    await env.DB.prepare(
+      `WITH RECURSIVE n(i) AS (
+         SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 600)
+       INSERT INTO skills (source, skill_id, name, origin, created_at, last_seen_at)
+       SELECT 'a/a', i, i, 'all-time', 0, 0 FROM n`,
+    ).run();
+    const older = await startRun(live);
+    let requests = 0;
+    vi.stubGlobal("fetch", async (_: string, init: RequestInit) => {
+      requests++;
+      tick();
+      await startRun(live);
+      const lines = (init.body as string).split("\n");
+      return new Response(lines.map(() => '{"success":true}').join("\n"));
+    });
+    await expect(indexBatch(live, 0, older)).rejects.toThrow("newer run");
+    expect(requests).toBe(1);
+  });
+
   test("before the switch the index isn't touched", async () => {
     await add("a");
     typesense();
-    expect(await updateSearch(env, step, part)).toEqual({
-      indexed: null,
-      removed: 0,
-    });
+    expect(await updateSearch(env, step, part)).toBeNull();
     expect(fetch).not.toHaveBeenCalled();
   });
 });

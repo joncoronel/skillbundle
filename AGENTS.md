@@ -185,9 +185,10 @@ Modules, grouped by concern:
   different question from `githubOnlyAudit.ts`).
 
 **Moving off Convex (in progress).** `jobs/` is a second Worker that will take over
-the scheduled work, on Cloudflare's D1. It isn't deployed and nothing uses it yet.
-Convex still runs everything, and all its daily, hourly and weekly jobs now have a copy
-in `jobs/src/`. So a change to a rule in
+the scheduled work, on Cloudflare's D1. Only its staging copy is deployed, which runs
+what is started by hand, and the site doesn't use it yet. Convex still runs everything,
+and its scheduled jobs now have a copy in `jobs/src/`, except the two daily cleanups
+that belong to repo matching. So a change to a rule in
 one of them has to be made in both. What both can share is in `convex/lib/`.
 Read [plans/012-move-off-convex.md](plans/012-move-off-convex.md) first.
 

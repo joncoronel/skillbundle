@@ -36,7 +36,8 @@ export default defineConfig((ctx) => {
         VOYAGE_API_KEY: bindings.secret(),
         TYPESAFE_API_KEY: bindings.secret(),
         // Off until the switch: Convex still owns the search index and the cached
-        // pages, and two writers would undo each other (step 6 of the plan).
+        // pages, and two writers would undo each other (step 6 of the plan). Then
+        // `production ? "on" : "off"`: staging's secrets for them are placeholders.
         LIVE_EFFECTS: bindings.text("off"),
         TYPESENSE_HOST: bindings.secret(),
         TYPESENSE_ADMIN_API_KEY: bindings.secret(),

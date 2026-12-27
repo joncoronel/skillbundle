@@ -275,7 +275,8 @@ It corrects itself within a week of the next Convex deploy, as each is audited a
 
 **And in the fifth part:** search is updated once a day, at the end of the run, and the
 listing pages are cleared twice a day instead of about five times. If two runs update
-the search index at once, the newer one wins.
+the search index at once, the newer one wins. (Cloudflare's limit on runs at once
+wouldn't prevent that: it doesn't count a run that is sleeping.)
 
 The next deploy of the jobs Worker needs these secrets, and staging's database needs
 migrations `0002` and `0003`:
@@ -299,6 +300,9 @@ purge the live site, and the purge queue is emptied without sending it.
       cached requests.
 - [ ] Repo matching runs in the site's Worker. Its limits live in a D1 table: 5 new
       matches a day, 20 tries a day, 10 a minute.
+- [ ] `DailySync` empties old rows from that table and from `repo_match_cache`, as two
+      daily Convex jobs do now. **The privacy page promises the hashed visitor IPs are
+      deleted within a week**, so this ships together with the limits.
 - [ ] Compare repo matches from both backends on 30 public repos.
 
 **Stop if** the matches are clearly worse. The fallback is to load the vectors into the
@@ -317,7 +321,8 @@ two syncs running at different times.
 ### Step 6: Switch (S)
 
 1. Pick a time after both daily syncs have finished.
-2. Turn off Convex's jobs (`CRONS_ENABLED`), then turn on `LIVE_EFFECTS`. In that
+2. Turn off Convex's jobs (`CRONS_ENABLED`), then turn on `LIVE_EFFECTS` for production
+   only (`production ? "on" : "off"`). In that
    order, so two jobs never write to Typesense at once.
 3. Deploy production with `VITE_BACKEND` set to D1.
 4. Check a skill page, history, search, compare, a repo match, `/dev` and the sitemap.
@@ -327,6 +332,12 @@ two syncs running at different times.
 
 Wait two weeks first, so going back stays possible.
 
+- [ ] First move what `jobs/` and the site import from `convex/lib/` out of it, and
+      replace the `convex/values` import in `typesense.ts`.
+- [ ] Port the commands in `convex/typesense.ts` that create and reset the search
+      collection and make its browser key. Without them a change to its fields can't be
+      applied. Nothing has created `skills_staging` yet, so staging needs them first if
+      its `LIVE_EFFECTS` is ever turned on.
 - [ ] Delete `convex/`, the Convex and Clerk packages, their env values and
       `VITE_BACKEND`.
 - [ ] Delete the import: `jobs/import/`, `jobs/src/import-data.ts` and its export in
