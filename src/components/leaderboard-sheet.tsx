@@ -50,12 +50,10 @@ function useLeaderboard(active: LeaderboardViewValue, open: boolean) {
     // disables them, but React Query keeps the cached rows, so the list
     // survives the slide-out rather than emptying under it.
     enabled: open && active === "hot",
-    staleTime: 5 * 60_000,
   });
   const trending = useQuery({
     ...trendingQuery(),
     enabled: open && active === "trending",
-    staleTime: 5 * 60_000,
   });
 
   const source = active === "hot" ? hot : trending;
@@ -69,7 +67,8 @@ function useLeaderboard(active: LeaderboardViewValue, open: boolean) {
     // query instead of failing it, so `isError` stays false, `isLoading` goes
     // false, and `data` is undefined. Measured offline, that rendered the empty
     // state, which is the one message that is definitely wrong.
-    failed: source.isError || source.isPaused,
+    // Rows we already have stay up when only a refresh failed.
+    failed: source.data === undefined && (source.isError || source.isPaused),
     retry: source.refetch,
   };
 }

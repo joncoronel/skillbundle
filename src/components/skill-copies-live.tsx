@@ -47,7 +47,7 @@ export function SkillCopiesLive({
     1,
   );
 
-  if (copiesResult.isError || selfFailed) {
+  if (copiesResult.isLoadingError || selfFailed) {
     return (
       <SkillSection {...COPIES_SECTION} className="mt-8">
         <p className="text-sm text-muted-foreground">

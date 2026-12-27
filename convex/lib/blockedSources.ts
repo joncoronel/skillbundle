@@ -9,7 +9,9 @@
  * To block a source:
  *   1. Add it here. A GitHub repo goes in OTHER_REPOS as "owner/repo", all
  *      lowercase. A site goes in BLOCKED_HOSTS, which also covers subdomains.
- *   2. `npx convex deploy`
+ *   2. Merge it and wait for the site to deploy: the selection bar's check
+ *      (src/server/live.ts) reads this list from the site's own code. Then
+ *      `npx convex deploy`.
  *   3. `npx convex run blockedSources:purge '{"dryRun": true}' --prod` to see
  *      what would go, then the same without dryRun to take it down.
  *   4. When the Typesense sync it starts has finished (a few minutes),

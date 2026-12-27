@@ -99,7 +99,6 @@ export function CompareContent() {
   } = useQuery({
     ...compareInsightsQuery(refs),
     placeholderData: keepPreviousData,
-    staleTime: 5 * 60_000,
   });
   // A `useCallback` so the `series` memo below can depend on it rather than
   // inlining a second copy of the same lookup.
@@ -126,9 +125,10 @@ export function CompareContent() {
 
   // A failed query never covers the refs, so without the error term the chart
   // would hold its placeholder and `aria-busy` forever. On failure it settles
-  // instead, and the chart's own "not enough history yet" state is what shows.
+  // instead, and the chart says it couldn't load.
   const chartLoading =
     !insightsFailed && (insightsPending || !insightsCoverRefs);
+  const chartFailed = insightsFailed && !insightsCoverRefs;
 
   // One line per compared skill, colored by column position so the chart line,
   // the legend swatch, and the column header dot all share a hue.
@@ -186,6 +186,7 @@ export function CompareContent() {
           <CompareTrendSection
             series={series}
             loading={chartLoading}
+            failed={chartFailed}
             // Never both: dimming the placeholder puts its label under the
             // contrast it is tuned for, and doubles up with the reduced-motion
             // dim in `charts.css`.
@@ -331,10 +332,12 @@ function CompareGrid({
 function CompareTrendSection({
   series,
   loading,
+  failed,
   stale,
 }: {
   series: CompareSeries[];
   loading: boolean;
+  failed: boolean;
   stale: boolean;
 }) {
   return (
@@ -345,7 +348,7 @@ function CompareTrendSection({
       <div
         className={cn("transition-opacity duration-200", stale && "opacity-55")}
       >
-        <CompareTrendChart series={series} loading={loading} />
+        <CompareTrendChart series={series} loading={loading} failed={failed} />
       </div>
     </section>
   );
@@ -499,10 +502,12 @@ function CompareColumn({
   // SKILL.md content. React Query caches it for the session, so re-adding a
   // column or revisiting the page in-session doesn't refetch. (Rank + the trend
   // come from the parent's single batched `getCompareInsights`, not per-column.)
-  const { data: skill, isPending } = useQuery({
-    ...skillQuery({ source, skillId }),
-    staleTime: 5 * 60_000,
-  });
+  const {
+    data: skill,
+    isPending,
+    isLoadingError,
+    refetch,
+  } = useQuery(skillQuery({ source, skillId }));
 
   const removeProps = onRemove
     ? { onRemove, removeLabel: `Remove ${skillId} from comparison` }
@@ -562,10 +567,19 @@ function CompareColumn({
         }
         {...removeProps}
         body={
-          <p className="text-sm text-muted-foreground">
-            This skill could not be found. It may have been renamed or removed
-            from skills.sh.
-          </p>
+          isLoadingError ? (
+            <div className="space-y-3 text-sm text-muted-foreground">
+              <p>Couldn&apos;t load this skill.</p>
+              <Button onClick={() => refetch()} size="sm" variant="outline">
+                Try again
+              </Button>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              This skill could not be found. It may have been renamed or removed
+              from skills.sh.
+            </p>
+          )
         }
         footer={null}
       />

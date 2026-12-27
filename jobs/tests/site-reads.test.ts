@@ -19,6 +19,7 @@ import {
   listLeaderboard,
   listPopular,
 } from "../../src/server/d1/live";
+import { upsertSkills } from "../src/upsert-skills";
 
 const BLOCKED = "evil.surge.sh";
 
@@ -357,11 +358,11 @@ describe("install counts", () => {
     const id = await addSkill("a/b/s", {
       installs: 9,
       install_rank: 4,
-      last_seen_at: at("2026-12-20"),
+      counted_day: "2026-12-20",
     });
     await history(id, { "2026-12-15": 5, "2026-12-18": 9 });
     const ref = { source: "a/b", skillId: "s" };
-    expect(await getInsights(env.DB, ref, undefined, now)).toEqual({
+    expect(await getInsights(env.DB, ref, now)).toEqual({
       installs: 9,
       installRank: 4,
       snapshots: [
@@ -373,17 +374,14 @@ describe("install counts", () => {
         { day: "2026-12-20", installs: 9 },
       ],
     });
-    const { snapshots } = await getInsights(env.DB, ref, 2, now);
-    expect(snapshots.map((s) => s.day)).toEqual(["2026-12-19", "2026-12-20"]);
   });
 
   test("start 90 days back at the count of the last change before", async () => {
-    const id = await addSkill("a/b/s", { last_seen_at: at("2026-12-20") });
+    const id = await addSkill("a/b/s", { counted_day: "2026-12-20" });
     await history(id, { "2026-01-01": 1, "2026-08-01": 2, "2026-12-20": 3 });
     const { snapshots } = await getInsights(
       env.DB,
       { source: "a/b", skillId: "s" },
-      undefined,
       now,
     );
     expect(snapshots[0]).toEqual({ day: "2026-09-21", installs: 2 });
@@ -394,16 +392,46 @@ describe("install counts", () => {
   });
 
   test("stop when the skill was last counted", async () => {
-    const id = await addSkill("a/b/s", { last_seen_at: at("2026-12-02") });
+    const id = await addSkill("a/b/s", { counted_day: "2026-12-02" });
     await history(id, { "2026-12-01": 1 });
-    const old = await addSkill("a/b/old", { last_seen_at: at("2026-06-02") });
+    const old = await addSkill("a/b/old", { counted_day: "2026-06-02" });
     await history(old, { "2026-06-01": 1 });
     const days = async (skillId: string) =>
       (
-        await getInsights(env.DB, { source: "a/b", skillId }, undefined, now)
+        await getInsights(env.DB, { source: "a/b", skillId }, now)
       ).snapshots.map((s) => s.day);
     expect(await days("s")).toEqual(["2026-12-01", "2026-12-02"]);
     expect(await days("old")).toEqual([]);
+  });
+
+  test("end on the sync's own day when it runs past midnight", async () => {
+    const skill = {
+      source: "a/b",
+      skillId: "s",
+      name: "s",
+      installs: 5,
+      isDuplicate: false,
+    };
+    const lastDay = async () =>
+      (await getInsights(env.DB, skill, now)).snapshots.at(-1);
+    // Half past midnight in Los Angeles, in a sync that began on the 18th.
+    const late = Date.parse("2026-12-19T08:30:00Z");
+    const allTime = { feed: "all-time", day: "2026-12-18", now: late } as const;
+    await upsertSkills(env.DB, [skill], allTime);
+    expect(await lastDay()).toEqual({ day: "2026-12-18", installs: 5 });
+    // The same count again the next day, which writes no history.
+    await upsertSkills(env.DB, [skill], {
+      ...allTime,
+      day: "2026-12-19",
+      now: late + 86_400_000,
+    });
+    expect(await lastDay()).toEqual({ day: "2026-12-19", installs: 5 });
+    // The official feed sees it a day later, but doesn't count it.
+    await upsertSkills(env.DB, [skill], {
+      feed: "curated",
+      now: late + 2 * 86_400_000,
+    });
+    expect(await lastDay()).toEqual({ day: "2026-12-19", installs: 5 });
   });
 
   test("are null for a skill we don't have", async () => {
@@ -415,7 +443,7 @@ describe("install counts", () => {
   test("compare in the order asked, with an answer for each", async () => {
     const id = await addSkill("a/b/s", {
       installs: 3,
-      last_seen_at: at("2026-12-20"),
+      counted_day: "2026-12-20",
     });
     await history(id, { "2026-12-20": 3 });
     await addSkill("c/d/s", { installs: 1, install_rank: 8 });

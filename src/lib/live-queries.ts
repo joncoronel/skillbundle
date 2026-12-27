@@ -1,5 +1,6 @@
 import type { UseQueryOptions } from "@tanstack/react-query";
 import { convexQuery } from "@convex-dev/react-query";
+import type { ConvexReactClient } from "convex/react";
 import type {
   FunctionArgs,
   FunctionReference,
@@ -10,12 +11,14 @@ import { USE_D1 } from "@/lib/backend";
 import type {
   CompareInsights,
   LeaderboardRow,
+  PopularPage,
   SkillAudits,
   SkillCopiesData,
   SkillDetail,
   SkillInsights,
   SkillRef,
 } from "@/lib/catalog-types";
+import { HOT_ROWS, POPULAR_ROWS, TRENDING_ROWS } from "@/lib/list-sizes";
 import type { WellKnownIndexes } from "@/lib/install-commands";
 import {
   fetchAudits,
@@ -23,6 +26,7 @@ import {
   fetchCopies,
   fetchInsights,
   fetchLeaderboard,
+  fetchPopular,
   fetchSkill,
   fetchWellKnownIndexes,
 } from "@/server/live";
@@ -53,13 +57,15 @@ function fromConvex<Q extends FunctionReference<"query">, T>(
 function fromServer<T>(
   key: readonly unknown[],
   queryFn: () => Promise<T>,
+  select?: (data: T) => T,
 ): LiveQuery<T> {
   return {
     queryKey: ["live", ...key],
     queryFn,
+    ...(select && { select }),
     // The server's copy is up to an hour old anyway.
     staleTime: 5 * 60_000,
-  };
+  } as LiveQuery<T>;
 }
 
 export function insightsQuery(
@@ -67,8 +73,13 @@ export function insightsQuery(
   limit?: number,
 ): LiveQuery<SkillInsights> {
   return USE_D1
-    ? fromServer(["insights", ref, limit], () =>
-        fetchInsights({ data: { ...ref, limit } }),
+    ? fromServer<SkillInsights>(
+        ["insights", ref],
+        () => fetchInsights({ data: ref }),
+        // One request serves every limit, so it is cut here.
+        limit === undefined
+          ? undefined
+          : (d) => ({ ...d, snapshots: d.snapshots.slice(-limit) }),
       )
     : fromConvex(api.skills.getInsights, { ...ref, limit }, (d) => d);
 }
@@ -95,18 +106,9 @@ export function skillQuery(
 /** Only a skill's text, for the side panel. On D1 it's the same request as above. */
 export function skillTextQuery(
   ref: SkillRef,
-): LiveQuery<{ content: string | null; skillMdUrl: string | null }> {
+): LiveQuery<{ content?: string | null; skillMdUrl?: string | null } | null> {
   return USE_D1
-    ? {
-        ...skillQuery(ref),
-        select: (d) => {
-          const skill = d as SkillDetail | null;
-          return {
-            content: skill?.content ?? null,
-            skillMdUrl: skill?.skillMdUrl ?? null,
-          };
-        },
-      }
+    ? skillQuery(ref)
     : fromConvex(api.skills.getContent, ref, (d) => d);
 }
 
@@ -131,7 +133,7 @@ export function hotQuery(): LiveQuery<LeaderboardRow[]> {
     ? fromServer(["leaderboard", "hot"], () =>
         fetchLeaderboard({ data: "hot" }),
       )
-    : fromConvex(api.leaderboards.listHot, { limit: 30 }, (d) => d);
+    : fromConvex(api.leaderboards.listHot, { limit: HOT_ROWS }, (d) => d);
 }
 
 export function trendingQuery(): LiveQuery<LeaderboardRow[]> {
@@ -141,7 +143,7 @@ export function trendingQuery(): LiveQuery<LeaderboardRow[]> {
       )
     : fromConvex(
         api.leaderboards.listTrending,
-        { paginationOpts: { numItems: 60, cursor: null } },
+        { paginationOpts: { numItems: TRENDING_ROWS, cursor: null } },
         (d) => d.page,
       );
 }
@@ -152,4 +154,16 @@ export function wellKnownQuery(sources: string[]): LiveQuery<WellKnownIndexes> {
         fetchWellKnownIndexes({ data: sources }),
       )
     : fromConvex(api.wellKnown.wellKnownSkillNames, { sources }, (d) => d);
+}
+
+/** The popular list after the home page's own first page, which gave the cursor. */
+export function fetchPopularPage(
+  convex: ConvexReactClient,
+  cursor: string | null,
+): Promise<PopularPage> {
+  return USE_D1
+    ? fetchPopular({ data: cursor ?? "" })
+    : convex.query(api.skills.listPopularSkills, {
+        paginationOpts: { numItems: POPULAR_ROWS, cursor },
+      });
 }

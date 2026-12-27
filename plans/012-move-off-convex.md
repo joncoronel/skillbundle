@@ -317,12 +317,14 @@ In three PRs: what the server reads, what the browser reads, then repo matching.
       the sitemap and the share images read D1 (`src/server/d1/catalog.ts`). Checked
       against live on 38 skills (Dec 27 2026): the only differences came from staging
       having synced later. Raw SKILL.md files come from `/api/skill-file/<hash>`.
-      Staging needs migration `0004` first.
+      Staging needs migration `0004` first, which it has.
 - [x] What the browser loads: the popular list, install counts, compare, the
       leaderboards, copies, the skill sheet and the selection bar's checks
       (`src/lib/live-queries.ts`, `src/server/live.ts`). They are requests cached for an
-      hour, 10 minutes for the leaderboards. Checked against live on 40 skills (Dec 27
+      hour, 10 minutes for the leaderboards and a day for the popular list. Checked against live on 40 skills (Dec 27
       2026): every count matched but Dec 26's, which staging was copied before.
+      The jobs now save the day a count was taken (`counted_day`, migration `0005`), so a
+      staging deploy of either Worker needs that first, which it has.
       The blocked-source check and the compare picker's popular list no longer ask
       Convex in any build.
 - [ ] Repo matching runs in the site's Worker. Its limits live in a D1 table: 5 new
@@ -351,7 +353,9 @@ two syncs running at different times.
 2. Turn off Convex's jobs (`CRONS_ENABLED`), then turn on `LIVE_EFFECTS` for production
    only (`production ? "on" : "off"`). In that
    order, so two jobs never write to Typesense at once.
-3. Deploy production with `VITE_BACKEND` set to D1.
+3. Deploy production with `VITE_BACKEND` set to D1. A tab left open from before asks
+   Convex for the next page of the popular list with a D1 cursor, and gets "Couldn't
+   load more" until it is reloaded.
 4. Check a skill page, history, search, compare, a repo match, `/dev` and the sitemap.
 5. Watch the next daily sync finish.
 

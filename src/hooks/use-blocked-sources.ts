@@ -23,7 +23,7 @@ export function useBlockedSources(skills: readonly { source: string }[]): {
     [skills],
   );
   const enabled = sources.length > 0;
-  const { data, isPending, isError } = useQuery({
+  const { data, isPending, isLoadingError } = useQuery({
     queryKey: ["blocked-sources", sources],
     queryFn: () => fetchBlockedSources({ data: sources }),
     staleTime: 5 * 60_000,
@@ -32,6 +32,6 @@ export function useBlockedSources(skills: readonly { source: string }[]): {
   return {
     blocked: data ?? EMPTY,
     pending: enabled && isPending,
-    failed: isError,
+    failed: isLoadingError,
   };
 }

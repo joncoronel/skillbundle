@@ -15,20 +15,16 @@ import type { SkillInsights } from "@/lib/catalog-types";
  * but ran a function on every request, crawlers included, and some bots got a
  * full page render; estimated at $4-13 a month more. Here, a crawler that
  * doesn't run JavaScript costs nothing, and a visitor costs one small Convex
- * query.
+ * query, or on a D1 build one request that is usually cached.
  *
- * On a D1 build it is one cached request instead (src/lib/live-queries.ts), and all
- * that follows about Convex doesn't apply.
+ * Going back to a skill within `gcTime` of leaving it shows the numbers at once. 30
+ * minutes rather than the default 5, because a count changes once a day.
+ * - Convex: the subscription stays open for that long, so the data is never stale and
+ *   nothing is fetched again.
+ * - D1: after 5 minutes, coming back or focusing the window also asks again in the
+ *   background (`fromServer` in src/lib/live-queries.ts).
  *
- * Caching, per the Convex + TanStack Query docs: Convex data is never stale,
- * so `staleTime` and the refetch options don't apply. After the page unmounts,
- * the subscription and its data stay for `gcTime`, so going back to a skill
- * within that window shows the numbers at once with no new query. 30 minutes
- * rather than the default 5: an idle subscription only re-runs when the count
- * changes, which is once a day. A hard reload starts a fresh cache and fetches
- * again.
- *
- * `limit` caps the snapshots read (see `getInsights`). The record card passes
+ * `limit` caps the snapshots. The record card passes
  * RECORD_CARD_SNAPSHOTS; the Stats tab omits it for the full 90 days.
  */
 export function useLiveInsights(
@@ -36,16 +32,18 @@ export function useLiveInsights(
   skillId: string,
   limit?: number,
 ): LiveResult<SkillInsights> {
-  const { data, isError } = useQuery({
+  const { data, isLoadingError } = useQuery({
     ...insightsQuery({ source, skillId }, limit),
     gcTime: LIVE_GC_TIME,
   });
-  return { data, failed: isError };
+  return { data, failed: isLoadingError };
 }
 
 /**
- * What the live hooks return. `failed` is a Convex function error (a dropped
- * connection is not one: Convex reconnects and retries on its own). Callers
+ * What the live hooks return. `failed` means there is nothing to show: the first load
+ * failed. If only a later refresh did, `data` is still there and `failed` stays false.
+ * On Convex that is a function error (it reconnects on its own), and on D1 a request
+ * that failed all its retries. Callers
  * show a short line instead of the skeleton, which would otherwise pulse
  * forever, and keep it local rather than throwing to the page's error
  * boundary, so one missing number doesn't blank the whole skill page.

@@ -3,6 +3,7 @@ import { setResponseHeaders } from "@tanstack/react-start/server";
 import { fetchQuery } from "@/lib/convex-server";
 import { api } from "@convex/_generated/api";
 import { USE_D1 } from "@/lib/backend";
+import { POPULAR_ROWS } from "@/lib/list-sizes";
 import type { CuratedOwner, PopularPage } from "@/lib/catalog-types";
 import { HOME_POPULAR_TAG, SKILL_SYNC_TAG } from "@/lib/cache-tags";
 import { loadCategoryCounts } from "@/lib/category-counts";
@@ -28,7 +29,7 @@ export const getHomePopular = createServerFn({ method: "GET" }).handler(
     const popular: PopularPage = USE_D1
       ? await listPopular(database(), null)
       : await fetchQuery(api.skills.listPopularSkills, {
-          paginationOpts: { numItems: 30, cursor: null },
+          paginationOpts: { numItems: POPULAR_ROWS, cursor: null },
         });
     setResponseHeaders(new Headers(listingCacheHeaders(HOME_POPULAR_TAG)));
     return popular;

@@ -1,10 +1,9 @@
 import { useMemo } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useConvex } from "convex/react";
-import { api } from "@convex/_generated/api";
-import { USE_D1 } from "@/lib/backend";
 import type { PopularPage } from "@/lib/catalog-types";
-import { fetchPopular } from "@/server/live";
+import { fetchPopularPage } from "@/lib/live-queries";
+import { Button } from "@/components/ui/cubby-ui/button";
 import { useInfiniteScrollSentinel } from "@/hooks/use-infinite-scroll-sentinel";
 import {
   LIST_ROW_ON_RAISED,
@@ -51,37 +50,37 @@ export function PopularList({ initialPage }: { initialPage: PopularPage }) {
 function PopularInfiniteList({ initialPage }: { initialPage: PopularPage }) {
   const convex = useConvex();
 
-  const { data, fetchNextPage, hasNextPage, isFetchingNextPage } =
-    useInfiniteQuery({
-      queryKey: ["skills", "popular"] as const,
-      // Only ever asked for a later page: the first came with the home page.
-      queryFn: ({ pageParam }): Promise<PopularPage> =>
-        USE_D1
-          ? fetchPopular({ data: pageParam ?? "" })
-          : convex.query(api.skills.listPopularSkills, {
-              paginationOpts: { numItems: 30, cursor: pageParam },
-            }),
-      initialPageParam: null as string | null,
-      initialData: {
-        pages: [initialPage],
-        pageParams: [null as string | null],
-      },
-      getNextPageParam: (last) =>
-        last.isDone ? undefined : last.continueCursor,
-      staleTime: Infinity,
-      // The list unmounts whenever the home page flips to its active state
-      // (search/filters); a nonzero gcTime keeps already-fetched pages so
-      // clearing the search restores the user's scroll depth instead of
-      // resetting to page one.
-      gcTime: 5 * 60_000,
-      refetchOnMount: false,
-      refetchOnWindowFocus: false,
-      refetchOnReconnect: false,
-    });
+  const {
+    data,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+  } = useInfiniteQuery({
+    queryKey: ["skills", "popular"] as const,
+    // Only ever asked for a later page: the first came with the home page.
+    queryFn: ({ pageParam }) => fetchPopularPage(convex, pageParam),
+    initialPageParam: null as string | null,
+    initialData: {
+      pages: [initialPage],
+      pageParams: [null as string | null],
+    },
+    getNextPageParam: (last) => (last.isDone ? undefined : last.continueCursor),
+    staleTime: Infinity,
+    // The list unmounts whenever the home page flips to its active state
+    // (search/filters); a nonzero gcTime keeps already-fetched pages so
+    // clearing the search restores the user's scroll depth instead of
+    // resetting to page one.
+    gcTime: 5 * 60_000,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
 
   const sentinelRef = useInfiniteScrollSentinel({
     hasNextPage,
     isFetchingNextPage,
+    hasFailed: isFetchNextPageError,
     fetchNextPage,
   });
 
@@ -102,6 +101,9 @@ function PopularInfiniteList({ initialPage }: { initialPage: PopularPage }) {
         <SkillRowGrid skills={skills} />
         <div ref={sentinelRef} aria-hidden="true" className="h-px" />
         {isFetchingNextPage && <LoadingMoreFooter noun="skills" />}
+        {isFetchNextPageError && !isFetchingNextPage && (
+          <LoadMoreFailed noun="skills" onRetry={() => fetchNextPage()} />
+        )}
       </div>
     </>
   );
@@ -179,6 +181,27 @@ export function LoadingMoreFooter({ noun }: { noun: string }) {
     <div className="mt-4 flex items-center justify-center gap-2 text-muted-foreground">
       <Spinner size="xs" />
       <span className="text-xs">Loading more {noun}…</span>
+    </div>
+  );
+}
+
+/** In place of the footer above when the next page didn't load. */
+export function LoadMoreFailed({
+  noun,
+  onRetry,
+}: {
+  noun: string;
+  onRetry: () => void;
+}) {
+  return (
+    <div
+      role="status"
+      className="mt-4 flex items-center justify-center gap-3 text-xs text-muted-foreground"
+    >
+      Couldn&apos;t load more {noun}.
+      <Button onClick={onRetry} size="xs" variant="outline">
+        Try again
+      </Button>
     </div>
   );
 }

@@ -174,13 +174,16 @@ function SkillDetailBody({ skill }: { skill: SkillData }) {
   // and then jump down when the longer documentation finally renders. Wait
   // for both before showing anything.
   const ref = { source: skill.source, skillId: skill.skillId };
-  const { data: contentData, isPending: contentLoading } = useQuery(
-    skillTextQuery(ref),
-  );
+  const {
+    data: contentData,
+    isPending: contentLoading,
+    isLoadingError: contentFailed,
+    refetch: retryContent,
+  } = useQuery(skillTextQuery(ref));
   const {
     data: auditData,
     isPending: auditLoading,
-    isError: auditFailed,
+    isLoadingError: auditFailed,
   } = useQuery(auditsQuery(ref));
 
   if (contentLoading || auditLoading) {
@@ -239,7 +242,17 @@ function SkillDetailBody({ skill }: { skill: SkillData }) {
           </ClientOnly>
         </LabeledSection>
       )}
-      {!content && !skill.description && (
+      {contentFailed && (
+        <LabeledSection label="Documentation" as="h3">
+          <p className="mb-3 text-sm text-muted-foreground">
+            Couldn&apos;t load the documentation.
+          </p>
+          <Button onClick={() => retryContent()} size="sm" variant="outline">
+            Try again
+          </Button>
+        </LabeledSection>
+      )}
+      {!content && !contentFailed && !skill.description && (
         <p className="text-sm text-muted-foreground">
           No detailed content available for this skill.
         </p>

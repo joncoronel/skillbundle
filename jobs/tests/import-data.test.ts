@@ -77,6 +77,12 @@ test("history keeps only the days a count changed", async () => {
     { skill: 1, day: "2026-12-07", installs: 120 },
     { skill: 2, day: "2026-12-05", installs: 1 },
   ]);
+  // Where each chart ends: the last day with a count, changed or not.
+  expect(await all("SELECT id, counted_day FROM skills ORDER BY id")).toEqual([
+    { id: 1, counted_day: "2026-12-07" },
+    { id: 2, counted_day: "2026-12-05" },
+    { id: 3, counted_day: null },
+  ]);
 });
 
 async function copyFiles(answer: () => Response) {

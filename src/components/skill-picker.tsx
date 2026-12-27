@@ -164,10 +164,22 @@ export function PickerSearchResults({ query }: { query: string }) {
 
 export function PickerPopularResults() {
   // The list the home page opens on, so coming from there it is already loaded.
-  const { data, isPending } = useQuery(homePopularQuery());
+  const { data, isPending, isLoadingError, refetch } =
+    useQuery(homePopularQuery());
 
   if (isPending) {
     return <PickerListSkeleton />;
+  }
+
+  if (isLoadingError) {
+    return (
+      <div className="space-y-3 py-8 text-center text-sm text-muted-foreground">
+        <p>Couldn&apos;t load the popular skills. You can still search.</p>
+        <Button onClick={() => refetch()} size="sm" variant="outline">
+          Try again
+        </Button>
+      </div>
+    );
   }
 
   const results = data?.page ?? [];

@@ -5,6 +5,7 @@ import { MAX_COMPARE_SKILLS } from "@/lib/compare";
 import { MAX_SELECTED_SKILLS } from "@/lib/selection-core";
 import type { SkillRef } from "@/lib/catalog-types";
 import { HOME_POPULAR_TAG } from "@/lib/cache-tags";
+import { HOT_ROWS, TRENDING_ROWS } from "@/lib/list-sizes";
 import { liveCacheHeaders, listingCacheHeaders } from "./cache-headers";
 import { database } from "./d1/bindings";
 import {
@@ -20,6 +21,7 @@ import {
   listLeaderboard,
   listPopular,
 } from "./d1/live";
+import { skillRef, text } from "./input";
 
 /**
  * What the browser asks for after a page has opened, as GET calls that Workers Cache
@@ -29,24 +31,10 @@ import {
  * Headers are set only once the data is in (src/server/listings.ts says why).
  */
 
-const MAX_TEXT = 300;
-const isText = (v: unknown): v is string =>
-  typeof v === "string" && v.length > 0 && v.length <= MAX_TEXT;
-
-function skillRef(input: SkillRef): SkillRef {
-  if (!isText(input?.source) || !isText(input?.skillId))
-    throw new Error("invalid input");
-  return { source: input.source, skillId: input.skillId };
-}
-
 function sourceList(input: string[]): string[] {
-  if (
-    !Array.isArray(input) ||
-    input.length > MAX_SELECTED_SKILLS ||
-    !input.every(isText)
-  )
+  if (!Array.isArray(input) || input.length > MAX_SELECTED_SKILLS)
     throw new Error("invalid input");
-  return input;
+  return input.map((source) => text(source));
 }
 
 /** Sets the cache headers and passes the answer on. */
@@ -55,23 +43,16 @@ function live<T>(answer: T, seconds?: number): T {
   return answer;
 }
 
-/** A skill's count, rank and history. `limit` caps the days. */
+/** A skill's count, rank and last 90 days. */
 export const fetchInsights = createServerFn({ method: "GET" })
-  .validator((input: SkillRef & { limit?: number }) => {
-    const { limit } = input;
-    if (limit !== undefined && !(Number.isInteger(limit) && limit > 0))
-      throw new Error("invalid input");
-    return { ...skillRef(input), limit };
-  })
-  .handler(async ({ data: { limit, ...ref } }) =>
-    live(await getInsights(database(), ref, limit)),
-  );
+  .validator(skillRef)
+  .handler(async ({ data: ref }) => live(await getInsights(database(), ref)));
 
 export const fetchCompareInsights = createServerFn({ method: "GET" })
   .validator((refs: SkillRef[]) => {
     if (!Array.isArray(refs) || refs.length > MAX_COMPARE_SKILLS)
       throw new Error("invalid input");
-    return refs.map(skillRef);
+    return refs.map((ref) => skillRef(ref));
   })
   .handler(async ({ data: refs }) =>
     live(await getCompareInsights(database(), refs)),
@@ -98,7 +79,7 @@ export const fetchCopies = createServerFn({ method: "GET" })
 
 /** The jobs refresh both boards every hour, so an hour's cache could be two behind. */
 const LEADERBOARD_SECONDS = 600;
-const LEADERBOARD_ROWS = { hot: 30, trending: 60 };
+const LEADERBOARD_ROWS = { hot: HOT_ROWS, trending: TRENDING_ROWS };
 
 export const fetchLeaderboard = createServerFn({ method: "GET" })
   .validator((board: "hot" | "trending") => {
