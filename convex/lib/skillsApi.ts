@@ -97,8 +97,12 @@ const TIMEOUT_MS = 30_000;
 async function request<T>(path: string, auth: SkillsAuth): Promise<T> {
   const url = `${BASE_URL}${path}`;
 
+  // What THIS request sends. Another one running at the same time can clear
+  // `auth.oidcToken` before the answer to this one arrives, and it still has to
+  // fall back to the key then.
+  const sentToken = auth.oidcToken;
   let res = await fetch(url, {
-    headers: headersFor(auth.oidcToken ?? auth.apiKey),
+    headers: headersFor(sentToken ?? auth.apiKey),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
 
@@ -116,7 +120,7 @@ async function request<T>(path: string, auth: SkillsAuth): Promise<T> {
   // Note this fires only on an auth status. Retrying a 429 with a second
   // credential would just spend both on the same per-(team, project) limit, and
   // retrying a 5xx is withTransientRetry's job.
-  if (isAuthStatus(res.status) && auth.oidcToken) {
+  if (isAuthStatus(res.status) && sentToken) {
     rejectedBody = await res.text().catch(() => "");
     console.error(
       auth.apiKey

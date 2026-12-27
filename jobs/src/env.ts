@@ -4,6 +4,11 @@ export type Env = {
   FILES: R2Bucket;
   /** One vector per embedded skill, under its id. */
   VECTORS: Vectorize;
+  /** Our relay on Vercel, which signs us in to skills.sh. Both are read as
+   *  `process.env` by convex/lib/relayToken.ts. */
+  SKILLS_TOKEN_URL: string;
+  SKILLS_TOKEN_SECRET: string;
+  /** For when the relay fails (skills-auth.ts). */
   SKILLS_SH_API_KEY: string;
   /** Read as `process.env.GITHUB_TOKEN` by convex/lib/github.ts. */
   GITHUB_TOKEN: string;

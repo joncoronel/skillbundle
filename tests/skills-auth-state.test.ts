@@ -11,7 +11,7 @@
 import { test, expect } from "vitest";
 import { internal } from "../convex/_generated/api";
 import { makeTest } from "./_setup";
-import { EXPIRY_MARGIN_MS, isTokenUsable } from "../convex/lib/skillsAuth";
+import { EXPIRY_MARGIN_MS, isTokenUsable } from "../convex/lib/relayToken";
 
 const HOUR = 60 * 60 * 1000;
 

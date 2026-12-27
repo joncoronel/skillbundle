@@ -163,7 +163,8 @@ Set on each Convex deployment; add `--prod` for production.
   (`skills-token-relay/`), and the secret it checks, which must match
   `SKILLS_TOKEN_SECRET` on that Vercel project. If the relay fails, calls fall
   back to `SKILLS_SH_API_KEY`, so keep that set too. See
-  `convex/lib/skillsAuth.ts`.
+  `convex/lib/skillsAuth.ts`. The jobs Worker (`jobs/`) uses the same relay: its
+  URL is in `jobs/cloudflare.config.ts`, and `SKILLS_TOKEN_SECRET` is a secret there.
 - `CRONS_ENABLED`: set to `true` on production only. Cron jobs (skill sync,
   leaderboards) are skipped unless this is `true`, so dev deployments don't run
   the sync. Populate a dev deployment on demand with

@@ -4,11 +4,11 @@ import {
   SkillsApiNotFoundError,
   SkillsApiRateLimitError,
   withTransientRetry,
-  type SkillsAuth,
 } from "../../convex/lib/skillsApi";
 import { NonRetryableError } from "cloudflare:workflows";
 import { GitHubNoAnswerError } from "../../convex/lib/github";
 import type { Env } from "./env";
+import { skillsAuth } from "./skills-auth";
 import { readRawFile } from "./raw-files";
 import { saveFiles, type Fetched, type SaveResult } from "./save-files";
 import { eachOf, GITHUB_WAIT_SECONDS } from "./steps";
@@ -118,7 +118,7 @@ export async function fetchFromSkillsSh(
   env: Env,
   ids: number[],
 ): Promise<FetchResult & { waitSeconds?: number }> {
-  const auth: SkillsAuth = { oidcToken: null, apiKey: env.SKILLS_SH_API_KEY };
+  const auth = await skillsAuth(env);
   const total = { changed: 0, unchanged: 0, failed: 0, unanswered: 0 };
   const save = async (fetched: Fetched) => {
     const { changed, unchanged, failed } = await saveFiles(env, [fetched]);

@@ -34,6 +34,10 @@ export default defineConfig((ctx) => {
         VECTORS: bindings.vectorize({
           name: production ? "skillbundle-production" : "skillbundle-staging",
         }),
+        SKILLS_TOKEN_URL: bindings.text(
+          "https://skillbundle-jon-dev.vercel.app/api/skills-token",
+        ),
+        SKILLS_TOKEN_SECRET: bindings.secret(),
         SKILLS_SH_API_KEY: bindings.secret(),
         GITHUB_TOKEN: bindings.secret(),
         VOYAGE_API_KEY: bindings.secret(),

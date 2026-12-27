@@ -5,6 +5,7 @@ import {
 } from "cloudflare:workers";
 import { listSkills, type V1Skill } from "../../convex/lib/skillsApi";
 import type { Env } from "./env";
+import { skillsAuth } from "./skills-auth";
 import { RETRY } from "./steps";
 
 const TRENDING_LIMIT = 200;
@@ -49,10 +50,11 @@ async function updateList(
   limit: number,
   columnsOf: (skill: V1Skill & { rank: number }) => Record<string, number>,
 ): Promise<{ changed: number; cleared: number }> {
-  const { data } = await listSkills(
-    { oidcToken: null, apiKey: env.SKILLS_SH_API_KEY },
-    { view, page: 0, perPage: limit },
-  );
+  const { data } = await listSkills(await skillsAuth(env), {
+    view,
+    page: 0,
+    perPage: limit,
+  });
   // An empty answer is a fault of theirs, and would empty the tab.
   if (data.length === 0)
     throw new Error(`skills.sh sent an empty ${view} list`);

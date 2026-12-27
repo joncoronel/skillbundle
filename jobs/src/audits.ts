@@ -6,11 +6,11 @@ import {
   SkillsApiNotFoundError,
   SkillsApiRateLimitError,
   withTransientRetry,
-  type SkillsAuth,
   type V1AuditEntry,
 } from "../../convex/lib/skillsApi";
 import { worstVerdict } from "../../convex/lib/auditVerdict";
 import type { Env } from "./env";
+import { skillsAuth } from "./skills-auth";
 import { queuePages } from "./queue-pages";
 import { eachOf, OUTAGE_MIN } from "./steps";
 
@@ -69,7 +69,7 @@ export async function fetchAudits(
     .bind(JSON.stringify(ids), since)
     .all<Row>();
 
-  const auth: SkillsAuth = { oidcToken: null, apiKey: env.SKILLS_SH_API_KEY };
+  const auth = await skillsAuth(env);
   const fetched: { row: Row; audits: V1AuditEntry[] }[] = [];
   let unanswered = 0;
   let waitSeconds: number | undefined;
