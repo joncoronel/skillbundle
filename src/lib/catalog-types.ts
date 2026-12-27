@@ -1,5 +1,3 @@
-import type { SkillAuditEntry } from "@/components/skill-audit-section";
-
 /**
  * What the site's pages get from the database, whichever one answers
  * (src/lib/backend.ts). Only the fields the pages use.
@@ -12,12 +10,10 @@ export type SkillListRow = {
   name: string;
   description?: string;
   installs: number;
-  contentUpdatedAt?: number;
   hasContentFetchError?: boolean;
   isGitHubOnly?: boolean;
   curatedOwner?: string;
   worstAuditStatus?: string;
-  worstAuditRiskLevel?: string;
   copyCount?: number;
 };
 
@@ -42,6 +38,16 @@ export type SkillDetail = {
   content?: string;
 };
 
+/** One provider's security verdict, as skills.sh gives it. */
+export type SkillAuditEntry = {
+  provider: string;
+  slug: string;
+  status: string;
+  summary: string;
+  auditedAt: string;
+  riskLevel?: string;
+  categories?: string[];
+};
 export type SkillAudits = SkillAuditEntry[];
 
 export type SkillRef = { source: string; skillId: string };
@@ -66,7 +72,6 @@ export type SkillVersion = {
   descriptionBefore?: string;
   descriptionAfter?: string;
   descriptionChanged: boolean;
-  contentChanged: boolean;
   /** A starting point rather than an edit. */
   isBaseline: boolean;
   /** Where the browser gets the raw file, frontmatter included. */

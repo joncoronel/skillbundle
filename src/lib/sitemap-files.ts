@@ -171,6 +171,9 @@ const MAX_PAGES = maxIterForRows(CATALOG_MAX_ROWS, PAGE_SIZE);
 // path anyone should reach.
 const NON_PRODUCTION_PAGES = 2;
 
+// (All of this is about Convex. A D1 build reads a file's whole range in one query,
+// in staging too: `catalogEntries`.)
+//
 // Only a production deployment drains the whole catalog. On Next, preview
 // builds and local builds / e2e runs prerendered this route exactly like
 // production did, and nothing ever read what they produced. At ~21 MB of
@@ -368,6 +371,9 @@ async function catalogEntries(
       fromSource,
       toSource,
       SITEMAP_MIN_INSTALLS,
+    );
+    console.log(
+      `[sitemap] d1 range=[${fromSource ?? ""},${toSource ?? ""}) rows=${rows.length}`,
     );
     return buildSitemapEntries(rows, SITE_URL, { sitePages: false });
   }

@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { USE_D1 } from "@/lib/backend";
-import { files } from "@/server/d1/bindings";
+import { database, files } from "@/server/d1/bindings";
+import { isFileListed } from "@/server/d1/catalog";
+import { versionFileKey } from "@convex/lib/versionFiles";
 
 /**
  * One raw SKILL.md, by the SHA-256 of its bytes, for the History tab's diffs. What
@@ -8,16 +10,20 @@ import { files } from "@/server/d1/bindings";
  *
  * Strangers wrote these files and this is our own address, so a browser must never
  * run one as a page: it is sent as plain text, sandboxed, and not to be guessed at.
+ * Blocking a source stops its files too, once the full purge that blocking ends with
+ * (convex/lib/blockedSources.ts) has cleared the copies cached here.
  */
 export const Route = createFileRoute("/api/skill-file/$hash")({
   server: {
     handlers: {
       GET: async ({ params }) => {
-        // The jobs' versionFileKey (jobs/src/version-files.ts).
-        const file =
-          USE_D1 && /^[0-9a-f]{64}$/.test(params.hash)
-            ? await files().get(`versions/${params.hash}`)
-            : null;
+        const isOurs =
+          USE_D1 &&
+          /^[0-9a-f]{64}$/.test(params.hash) &&
+          (await isFileListed(database(), params.hash));
+        const file = isOurs
+          ? await files().get(versionFileKey(params.hash))
+          : null;
         if (!file) return new Response("Not found", { status: 404 });
         return new Response(file.body, {
           headers: {

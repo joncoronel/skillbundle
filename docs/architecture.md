@@ -142,7 +142,8 @@ are the canonical explanation:
   `public, max-age=604800, stale-while-revalidate=2592000`.
 - **`Cache-Control`** is for the browser: `public, max-age=0,
 must-revalidate`, so the browser always checks back and a purge shows on the
-  next visit.
+  next visit. The exception is `/api/skill-file/$hash`, which a browser keeps for a
+  year: what a hash stands for never changes.
 - **`Cache-Tag`** is what a purge matches. Tags must be printable ASCII; an
   invalid tag is dropped silently, so `skillPageCacheHeaders` leaves it off
   when it wouldn't survive and the page relies on its lifetime instead.

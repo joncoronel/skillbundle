@@ -17,9 +17,6 @@ import type { SkillVersion } from "@/lib/catalog-types";
  * dynamic import exists for.
  */
 
-/** One history entry, exported here for both consumers. */
-export type VersionEntry = SkillVersion;
-
 /**
  * A comparison, always OLDER → NEWER. Named rather than passed as two
  * positional arguments so callers cannot silently transpose them: reversing the
@@ -27,8 +24,8 @@ export type VersionEntry = SkillVersion;
  * plausible but completely wrong history.
  */
 export type DiffPair = {
-  from: Pick<VersionEntry, "versionId" | "contentUrl">;
-  to: Pick<VersionEntry, "versionId" | "contentUrl">;
+  from: Pick<SkillVersion, "versionId" | "contentUrl">;
+  to: Pick<SkillVersion, "versionId" | "contentUrl">;
 };
 
 /**

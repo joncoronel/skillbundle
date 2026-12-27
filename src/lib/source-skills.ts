@@ -1,5 +1,6 @@
 import "@tanstack/react-start/server-only";
-import { fetchQuery } from "@/lib/convex-server";
+import type { FunctionReturnType } from "convex/server";
+import { fetchQuery, type FieldsExist } from "@/lib/convex-server";
 import { api } from "@convex/_generated/api";
 import { USE_D1 } from "@/lib/backend";
 import type { OrgListing, SkillListRow } from "@/lib/catalog-types";
@@ -28,6 +29,12 @@ export async function loadSourceSkills(source: string) {
     totalInstalls: skills.reduce((sum, s) => sum + s.installs, 0),
   };
 }
+
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+type _RowFieldsExist = FieldsExist<
+  SkillListRow,
+  FunctionReturnType<typeof api.skills.listBySource>[number]
+>;
 
 async function listFromConvex(source: string): Promise<SkillListRow[]> {
   const skills = await fetchQuery(api.skills.listBySource, { source });

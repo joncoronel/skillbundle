@@ -40,11 +40,9 @@ function present<T>(value: T | null): T | undefined {
 
 const LIST_COLUMNS = `
   source, skill_id AS skillId, name, description, installs,
-  content_updated_at AS contentUpdatedAt,
   has_content_fetch_error AS hasContentFetchError,
   is_github_only AS isGitHubOnly, curated_owner AS curatedOwner,
-  worst_audit_status AS worstAuditStatus,
-  worst_audit_risk_level AS worstAuditRiskLevel, copy_count AS copyCount`;
+  worst_audit_status AS worstAuditStatus, copy_count AS copyCount`;
 
 function toListRow(row: Raw<SkillListRow>): SkillListRow {
   return {
@@ -53,12 +51,10 @@ function toListRow(row: Raw<SkillListRow>): SkillListRow {
     name: row.name,
     description: present(row.description),
     installs: row.installs,
-    contentUpdatedAt: present(row.contentUpdatedAt),
     hasContentFetchError: row.hasContentFetchError === 1,
     isGitHubOnly: row.isGitHubOnly === 1,
     curatedOwner: present(row.curatedOwner),
     worstAuditStatus: present(row.worstAuditStatus),
-    worstAuditRiskLevel: present(row.worstAuditRiskLevel),
     copyCount: present(row.copyCount),
   };
 }
@@ -258,7 +254,7 @@ export async function listVersions(
               description_before AS descriptionBefore,
               description_after AS descriptionAfter,
               description_changed AS descriptionChanged,
-              content_changed AS contentChanged, is_baseline AS isBaseline
+              is_baseline AS isBaseline
        FROM skill_versions v JOIN skills s ON s.id = v.skill
        WHERE source = ?1 AND skill_id = ?2
        ORDER BY changed_at DESC, v.id DESC LIMIT ?3`,
@@ -278,11 +274,26 @@ export async function listVersions(
     descriptionBefore: present(row.descriptionBefore),
     descriptionAfter: present(row.descriptionAfter),
     descriptionChanged: row.descriptionChanged === 1,
-    contentChanged: row.contentChanged === 1,
     isBaseline: row.isBaseline === 1,
     // src/routes/api/skill-file.$hash.ts
     contentUrl: `/api/skill-file/${row.fileHash}`,
   }));
+}
+
+/** Is this file in the history of a skill whose source isn't blocked? A blocked
+ *  source's files stay in R2, because a real skill can have the same one. */
+export async function isFileListed(
+  db: Database,
+  hash: string,
+): Promise<boolean> {
+  const { results } = await db
+    .prepare(
+      `SELECT DISTINCT source FROM skill_versions v JOIN skills s ON s.id = v.skill
+       WHERE file_hash = ?1`,
+    )
+    .bind(hash)
+    .all<{ source: string }>();
+  return results.some((s) => !isBlockedSource(s.source));
 }
 
 /** `skills.listBySource`, without the delisted ones: most installed first. */
@@ -365,7 +376,7 @@ export async function getWellKnownIndexes(
 }
 
 /** `skills.listSitemapEntries`, one whole range of sources at once. An undefined
- *  end is open. */
+ *  end is open: any text sorts before a blob, so the empty one is past the last. */
 export async function listSitemapRows(
   db: Database,
   fromSource: string | undefined,
@@ -379,7 +390,7 @@ export async function listSitemapRows(
               has_content_fetch_error AS hasContentFetchError,
               coalesce(skill_md_url, '') <> '' AS hasSkillMdUrl
        FROM skills
-       WHERE source >= ?1 AND (?2 IS NULL OR source < ?2) AND installs >= ?3
+       WHERE source >= ?1 AND source < coalesce(?2, x'') AND installs >= ?3
          AND is_delisted = 0 AND is_duplicate = 0 AND is_github_only = 0
        ORDER BY source, skill_id`,
     )

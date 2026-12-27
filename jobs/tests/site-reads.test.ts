@@ -6,6 +6,7 @@ import {
   getSkill,
   getSkillCopies,
   getWellKnownIndexes,
+  isFileListed,
   listCuratedOwners,
   listSitemapRows,
   listSourceSkills,
@@ -126,6 +127,27 @@ describe("a skill's page", () => {
     ]);
     expect(await listVersions(env.DB, "a/b", "one", 2)).toHaveLength(2);
   });
+});
+
+test("a file is handed out unless only blocked sources have it", async () => {
+  const addVersion = (skill: number, file_hash: string) =>
+    add("skill_versions", {
+      skill,
+      changed_at: 1,
+      file_hash,
+      file_bytes: 1,
+      content_hash: file_hash,
+      description_changed: 0,
+      content_changed: 1,
+      is_baseline: 1,
+    });
+  const blocked = await addSkill(`${BLOCKED}/one`);
+  await addVersion(blocked, "theirs");
+  await addVersion(blocked, "copied");
+  await addVersion(await addSkill("a/b/gone", { is_delisted: 1 }), "copied");
+  expect(await isFileListed(env.DB, "theirs")).toBe(false);
+  expect(await isFileListed(env.DB, "copied")).toBe(true);
+  expect(await isFileListed(env.DB, "unknown")).toBe(false);
 });
 
 describe("copies", () => {

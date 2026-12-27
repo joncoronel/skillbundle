@@ -1,3 +1,4 @@
+import type { SkillAuditEntry } from "@/lib/catalog-types";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
 import {
@@ -46,16 +47,6 @@ const RISK_DOT: Record<string, string> = {
   MEDIUM: "bg-warning-foreground",
   HIGH: "bg-danger-foreground",
   CRITICAL: "bg-danger-foreground",
-};
-
-export type SkillAuditEntry = {
-  provider: string;
-  slug: string;
-  status: string;
-  summary: string;
-  auditedAt: string;
-  riskLevel?: string;
-  categories?: string[];
 };
 
 /** The verdict pill, shared by the sidebar summary list and the accordion. */

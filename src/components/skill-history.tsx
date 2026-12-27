@@ -1,8 +1,9 @@
+import type { SkillVersion } from "@/lib/catalog-types";
 import type { ReactNode } from "react";
 import { SkillSection } from "@/components/skill-section";
 import { formatDate } from "@/lib/utils";
 import { SKILL_VERSION_LIMIT } from "@/lib/skill-copies";
-import { HistoryRow, type VersionEntry } from "@/components/skill-history-row";
+import { HistoryRow } from "@/components/skill-history-row";
 
 /**
  * The History section — rendered on the server into the cached page.
@@ -36,7 +37,7 @@ export function SkillHistory({
   empty,
   className,
 }: {
-  versions: VersionEntry[];
+  versions: SkillVersion[];
   /** Rendered in place of the timeline when there are no versions. */
   empty: ReactNode;
   className?: string;

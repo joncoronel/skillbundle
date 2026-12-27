@@ -35,3 +35,13 @@ export function fetchAction<A extends FunctionReference<"action">>(
 ): Promise<FunctionReturnType<A>> {
   return convex().action(action, ...(args as [A["_args"]]));
 }
+
+/**
+ * Fails the type check when `Row` has a field Convex doesn't return. Most fields are
+ * optional, so one renamed in convex/ would still compile, and quietly vanish from
+ * the page.
+ */
+export type FieldsExist<
+  Row extends { [K in keyof Row]: K extends keyof Doc ? unknown : never },
+  Doc,
+> = Row;

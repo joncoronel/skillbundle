@@ -4,6 +4,7 @@ import {
   type WorkflowStep,
 } from "cloudflare:workers";
 import { NonRetryableError } from "cloudflare:workflows";
+import { versionFileKey } from "../../convex/lib/versionFiles";
 import {
   COLUMNS,
   type FileRow,
@@ -12,7 +13,6 @@ import {
   type VectorRow,
 } from "../import/format";
 import type { Env } from "./env";
-import { versionFileKey } from "./version-files";
 
 /**
  * Loads the tables and vectors that `jobs/import/convert.ts` made from a Convex
