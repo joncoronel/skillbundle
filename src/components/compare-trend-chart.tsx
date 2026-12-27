@@ -1,3 +1,4 @@
+import type { SkillInsights } from "@/lib/catalog-types";
 import { useEffect, useMemo, useState } from "react";
 import { useHeldFlag } from "@/hooks/use-held-flag";
 import { defineChart, lineY } from "@tanstack/charts";
@@ -48,7 +49,6 @@ import {
   MIN_POINTS,
   seriesSummary,
   toDate,
-  type SkillInsights,
 } from "@/components/skill-chart-shared";
 
 // One categorical color per compared skill, anchored on the brand accent. The

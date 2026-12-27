@@ -1,5 +1,5 @@
 import { Activity } from "react";
-import type { FunctionReturnType } from "convex/server";
+import type { PopularPage } from "@/lib/catalog-types";
 import {
   CatalogFacetsProvider,
   ExplorerStateProvider,
@@ -20,11 +20,10 @@ import {
   SkillDetailHandleProvider,
   createSkillDetailHandle,
 } from "@/components/skill-detail-sheet";
-import type { api } from "@convex/_generated/api";
 import { cn } from "@/lib/utils";
 
 interface SkillExplorerProps {
-  initialPopularSkills: FunctionReturnType<typeof api.skills.listPopularSkills>;
+  initialPopularSkills: PopularPage;
 }
 
 const skillDetailHandle = createSkillDetailHandle();

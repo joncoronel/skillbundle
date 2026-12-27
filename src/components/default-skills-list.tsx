@@ -1,8 +1,10 @@
 import { useMemo } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useConvex } from "convex/react";
-import type { FunctionReturnType } from "convex/server";
 import { api } from "@convex/_generated/api";
+import { USE_D1 } from "@/lib/backend";
+import type { PopularPage } from "@/lib/catalog-types";
+import { fetchPopular } from "@/server/live";
 import { useInfiniteScrollSentinel } from "@/hooks/use-infinite-scroll-sentinel";
 import {
   LIST_ROW_ON_RAISED,
@@ -14,8 +16,6 @@ import {
 import { useHydrated } from "@/hooks/use-hydrated";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
-
-type Page = FunctionReturnType<typeof api.skills.listPopularSkills>;
 
 // ---------------------------------------------------------------------------
 // Popular catalog list (paginated, infinite scroll)
@@ -31,7 +31,7 @@ type Page = FunctionReturnType<typeof api.skills.listPopularSkills>;
 // be baked into cached server HTML. Render the server-cached first page as
 // plain rows for SSR and first paint (real content in the cached HTML), then
 // activate infinite scroll once the client takes over.
-export function PopularList({ initialPage }: { initialPage: Page }) {
+export function PopularList({ initialPage }: { initialPage: PopularPage }) {
   // useHydrated: false during the server and hydration renders, then true —
   // so the Date.now()-reading observer below only mounts on the client.
   const isClient = useHydrated();
@@ -48,19 +48,19 @@ export function PopularList({ initialPage }: { initialPage: Page }) {
   return <PopularInfiniteList initialPage={initialPage} />;
 }
 
-function PopularInfiniteList({ initialPage }: { initialPage: Page }) {
+function PopularInfiniteList({ initialPage }: { initialPage: PopularPage }) {
   const convex = useConvex();
 
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useInfiniteQuery({
       queryKey: ["skills", "popular"] as const,
-      queryFn: async ({ pageParam }) =>
-        convex.query(api.skills.listPopularSkills, {
-          paginationOpts: {
-            numItems: 30,
-            cursor: pageParam as string | null,
-          },
-        }),
+      // Only ever asked for a later page: the first came with the home page.
+      queryFn: ({ pageParam }): Promise<PopularPage> =>
+        USE_D1
+          ? fetchPopular({ data: pageParam ?? "" })
+          : convex.query(api.skills.listPopularSkills, {
+              paginationOpts: { numItems: 30, cursor: pageParam },
+            }),
       initialPageParam: null as string | null,
       initialData: {
         pages: [initialPage],
@@ -194,8 +194,6 @@ export function rowToSkill(r: {
   isGitHubOnly?: boolean;
   curatedOwner?: string;
   worstAuditStatus?: string;
-  worstAuditRiskLevel?: string;
-  trendingRank?: number;
   trendingInstalls?: number;
   hotChange?: number;
   hotInstallsYesterday?: number;

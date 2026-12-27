@@ -1,6 +1,5 @@
 import { createContext, use, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { convexQuery } from "@convex-dev/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Add01Icon,
@@ -9,7 +8,7 @@ import {
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
 
-import { api } from "@convex/_generated/api";
+import { homePopularQuery } from "@/lib/catalog-queries";
 import { Button } from "@/components/ui/cubby-ui/button";
 import {
   InputGroup,
@@ -37,7 +36,6 @@ export interface PickerSkill {
   installs: number;
   curatedOwner?: string;
   worstAuditStatus?: string;
-  worstAuditRiskLevel?: string;
 }
 
 export function skillKey(source: string, skillId: string) {
@@ -165,13 +163,8 @@ export function PickerSearchResults({ query }: { query: string }) {
 }
 
 export function PickerPopularResults() {
-  const { data, isPending } = useQuery({
-    ...convexQuery(api.skills.listPopularSkills, {
-      paginationOpts: { numItems: 30, cursor: null },
-    }),
-    staleTime: 60_000,
-    gcTime: 5 * 60_000,
-  });
+  // The list the home page opens on, so coming from there it is already loaded.
+  const { data, isPending } = useQuery(homePopularQuery());
 
   if (isPending) {
     return <PickerListSkeleton />;
@@ -190,7 +183,7 @@ export function PickerPopularResults() {
     <>
       <p className="text-xs text-muted-foreground">Popular skills</p>
       <PickerList>
-        {/* The summary row is structurally a PickerSkill — pass it through. */}
+        {/* The row is structurally a PickerSkill — pass it through. */}
         {results.map((s) => (
           <PickerRow key={skillKey(s.source, s.skillId)} skill={s} />
         ))}

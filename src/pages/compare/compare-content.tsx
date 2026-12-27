@@ -8,7 +8,6 @@ import {
 import Link from "@/components/link";
 import { useQueryState } from "nuqs";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { convexQuery } from "@convex-dev/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Cancel01Icon,
@@ -16,7 +15,7 @@ import {
   PencilEdit02Icon,
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
-import { api } from "@convex/_generated/api";
+import { compareInsightsQuery, skillQuery } from "@/lib/live-queries";
 import { LabeledSection } from "@/components/labeled-section";
 import { MarkdownContent } from "@/components/markdown-content";
 import { OfficialBadge } from "@/components/skill-badges";
@@ -98,7 +97,7 @@ export function CompareContent() {
     isPlaceholderData: insightsStale,
     isError: insightsFailed,
   } = useQuery({
-    ...convexQuery(api.skills.getCompareInsights, { refs }),
+    ...compareInsightsQuery(refs),
     placeholderData: keepPreviousData,
     staleTime: 5 * 60_000,
   });
@@ -500,18 +499,8 @@ function CompareColumn({
   // SKILL.md content. React Query caches it for the session, so re-adding a
   // column or revisiting the page in-session doesn't refetch. (Rank + the trend
   // come from the parent's single batched `getCompareInsights`, not per-column.)
-  //
-  // This hits Convex directly (one call per skill per visitor). If Convex
-  // call volume or egress ever becomes a real cost, the escape hatch is a
-  // GET server function wrapping `loadSkill` from src/lib/skill-cache.ts, cached
-  // in Workers Cache like the page data (src/server/cache-headers.ts), and
-  // pointing this queryFn (and the skill detail sheet's) at it, restoring
-  // cross-user caching without changing the page architecture. Deliberately
-  // NOT built today: Convex Pro has 25M calls/month of headroom, and cache
-  // misses add a hop vs the already-open Convex websocket. Revisit only when
-  // Convex costs are visible.
   const { data: skill, isPending } = useQuery({
-    ...convexQuery(api.skills.getBySourceAndSkillId, { source, skillId }),
+    ...skillQuery({ source, skillId }),
     staleTime: 5 * 60_000,
   });
 

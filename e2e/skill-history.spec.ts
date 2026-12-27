@@ -40,9 +40,10 @@ import { HISTORY_SKILL_PATH } from "./fixtures";
  * it.
  */
 
-/** Requests that mean real work: the diff chunk, or version content from Convex storage. */
+/** Requests that mean real work: the diff chunk, or version content from Convex storage or R2. */
 // Vite names the diff chunk assets/skill-history-diff-<hash>.js.
-const WORK_REQUEST = /convex\.(cloud|site)|\/assets\/skill-history-diff-/;
+const WORK_REQUEST =
+  /convex\.(cloud|site)|\/api\/skill-file\/|\/assets\/skill-history-diff-/;
 
 /** Matches `MIN_BUSY_MS` in src/components/skill-history-row.tsx, minus scheduling slack. */
 const BUSY_FLOOR_MS = 200;

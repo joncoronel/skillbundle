@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { convexQuery } from "@convex-dev/react-query";
-import { api } from "@convex/_generated/api";
+import { copiesQuery } from "@/lib/live-queries";
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
 import { SkillSection } from "@/components/skill-section";
 import {
@@ -37,18 +36,18 @@ export function SkillCopiesLive({
   /** Rows to sketch while loading: this skill plus its cached copies. */
   rows: number;
 }) {
-  const copiesQuery = useQuery({
-    ...convexQuery(api.duplicates.getSkillCopies, { source, skillId }),
+  const copiesResult = useQuery({
+    ...copiesQuery({ source, skillId }),
     gcTime: LIVE_GC_TIME,
   });
-  const copies = copiesQuery.data;
+  const copies = copiesResult.data;
   const { data: self, failed: selfFailed } = useLiveInsights(
     source,
     skillId,
     1,
   );
 
-  if (copiesQuery.isError || selfFailed) {
+  if (copiesResult.isError || selfFailed) {
     return (
       <SkillSection {...COPIES_SECTION} className="mt-8">
         <p className="text-sm text-muted-foreground">

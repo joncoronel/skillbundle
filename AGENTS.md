@@ -150,8 +150,9 @@ This is a high-level map. The detailed, authoritative guides are:
 Pages are rendered on the Worker and cached whole for everyone in Workers Cache;
 route data comes from GET server functions (`src/server/`, through React Query),
 and live data (install counts, search pickers) arrives in the browser over the
-Convex websocket via `useQuery(convexQuery(...))` through TanStack Query or
-`useQuery` from `convex/react`. There is no middleware and no public sign-in. `/dev`
+Convex websocket, or as cached requests on a D1 build (`src/lib/live-queries.ts`; admin
+pages use `useQuery(convexQuery(...))` through TanStack Query or
+`useQuery` from `convex/react`). There is no middleware and no public sign-in. `/dev`
 lazy-loads Clerk and bridges it to Convex by JWT; the real boundary is
 `assertAdmin` in Convex (docs/architecture.md §3).
 
@@ -187,7 +188,7 @@ Modules, grouped by concern:
 **Moving off Convex (in progress).** `jobs/` is a second Worker that will take over
 the scheduled work, on Cloudflare's D1. Only its staging copy is deployed, which runs
 what is started by hand. The live site runs on Convex. A build with `VITE_BACKEND=d1`
-reads its pages from D1 instead, through `src/server/d1/catalog.ts`, so a change to a page's
+reads its pages from D1 instead, through `src/server/d1/`, so a change to a page's
 read in `convex/` has to be made there too. Convex still runs every scheduled job,
 and they now have a copy in `jobs/src/`, except the two daily cleanups
 that belong to repo matching. So a change to a rule in

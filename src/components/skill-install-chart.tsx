@@ -1,3 +1,4 @@
+import type { SkillInsights } from "@/lib/catalog-types";
 import { useMemo } from "react";
 import { barY, defineChart, lineY } from "@tanstack/charts";
 import { scaleUtc } from "d3-scale";
@@ -44,7 +45,6 @@ import {
   intFmt,
   seriesSummary,
   toDate,
-  type SkillInsights,
 } from "@/components/skill-chart-shared";
 import {
   RangeBrush,

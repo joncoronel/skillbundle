@@ -12,10 +12,17 @@ import {
   listSourceSkills,
   listVersions,
 } from "../../src/server/d1/catalog";
+import {
+  getCompareInsights,
+  getInsights,
+  isPopularCursor,
+  listLeaderboard,
+  listPopular,
+} from "../../src/server/d1/live";
 
 const BLOCKED = "evil.surge.sh";
 
-// What the site's pages read from D1 (src/server/d1/catalog.ts). Here because these
+// What the site's pages read from D1 (src/server/d1/). Here because these
 // tests have a real local one.
 
 let nextId = 1;
@@ -331,4 +338,158 @@ test("the sitemap has a range of sources, without what shouldn't be found", asyn
   expect((await rows("m/m"))[0].hasSkillMdUrl).toBe(false);
   expect(await rows("a/a", "a/a")).toEqual([]);
   expect(await rows()).toHaveLength(2);
+});
+
+describe("install counts", () => {
+  // Noon in Los Angeles.
+  const at = (day: string) => Date.parse(`${day}T20:00:00Z`);
+  const now = at("2026-12-20");
+  const history = async (
+    skill: number,
+    days: Record<string, number>,
+  ): Promise<void> => {
+    for (const [day, installs] of Object.entries(days)) {
+      await add("install_history", { skill, day, installs });
+    }
+  };
+
+  test("have every day between two changes, up to the last count", async () => {
+    const id = await addSkill("a/b/s", {
+      installs: 9,
+      install_rank: 4,
+      last_seen_at: at("2026-12-20"),
+    });
+    await history(id, { "2026-12-15": 5, "2026-12-18": 9 });
+    const ref = { source: "a/b", skillId: "s" };
+    expect(await getInsights(env.DB, ref, undefined, now)).toEqual({
+      installs: 9,
+      installRank: 4,
+      snapshots: [
+        { day: "2026-12-15", installs: 5 },
+        { day: "2026-12-16", installs: 5 },
+        { day: "2026-12-17", installs: 5 },
+        { day: "2026-12-18", installs: 9 },
+        { day: "2026-12-19", installs: 9 },
+        { day: "2026-12-20", installs: 9 },
+      ],
+    });
+    const { snapshots } = await getInsights(env.DB, ref, 2, now);
+    expect(snapshots.map((s) => s.day)).toEqual(["2026-12-19", "2026-12-20"]);
+  });
+
+  test("start 90 days back at the count of the last change before", async () => {
+    const id = await addSkill("a/b/s", { last_seen_at: at("2026-12-20") });
+    await history(id, { "2026-01-01": 1, "2026-08-01": 2, "2026-12-20": 3 });
+    const { snapshots } = await getInsights(
+      env.DB,
+      { source: "a/b", skillId: "s" },
+      undefined,
+      now,
+    );
+    expect(snapshots[0]).toEqual({ day: "2026-09-21", installs: 2 });
+    expect(snapshots.at(-1)).toEqual({ day: "2026-12-20", installs: 3 });
+    expect(snapshots).toHaveLength(91);
+    // Each day once, over the end of daylight saving time too.
+    expect(new Set(snapshots.map((s) => s.day)).size).toBe(91);
+  });
+
+  test("stop when the skill was last counted", async () => {
+    const id = await addSkill("a/b/s", { last_seen_at: at("2026-12-02") });
+    await history(id, { "2026-12-01": 1 });
+    const old = await addSkill("a/b/old", { last_seen_at: at("2026-06-02") });
+    await history(old, { "2026-06-01": 1 });
+    const days = async (skillId: string) =>
+      (
+        await getInsights(env.DB, { source: "a/b", skillId }, undefined, now)
+      ).snapshots.map((s) => s.day);
+    expect(await days("s")).toEqual(["2026-12-01", "2026-12-02"]);
+    expect(await days("old")).toEqual([]);
+  });
+
+  test("are null for a skill we don't have", async () => {
+    expect(
+      await getInsights(env.DB, { source: "a/b", skillId: "never" }),
+    ).toEqual({ installs: null, installRank: null, snapshots: [] });
+  });
+
+  test("compare in the order asked, with an answer for each", async () => {
+    const id = await addSkill("a/b/s", {
+      installs: 3,
+      last_seen_at: at("2026-12-20"),
+    });
+    await history(id, { "2026-12-20": 3 });
+    await addSkill("c/d/s", { installs: 1, install_rank: 8 });
+    const refs = [
+      { source: "c/d", skillId: "s" },
+      { source: "x/y", skillId: "never" },
+      { source: "a/b", skillId: "s" },
+    ];
+    expect((await getCompareInsights(env.DB, refs, now)).skills).toEqual([
+      { ...refs[0], name: "s", installs: 1, installRank: 8, snapshots: [] },
+      {
+        ...refs[1],
+        name: "never",
+        installs: 0,
+        installRank: null,
+        snapshots: [],
+      },
+      {
+        ...refs[2],
+        name: "s",
+        installs: 3,
+        installRank: null,
+        snapshots: [{ day: "2026-12-20", installs: 3 }],
+      },
+    ]);
+  });
+});
+
+describe("lists", () => {
+  test("popular skills come 30 at a time, each once", async () => {
+    for (let i = 0; i < 65; i++) {
+      // Many with the same count, across where a page ends.
+      await addSkill(`a/b/s${i}`, { installs: i < 40 ? 7 : 100 + i });
+    }
+    await addSkill("a/b/gone", { installs: 999, is_delisted: 1 });
+    await addSkill("a/b/copy", { installs: 999, is_duplicate: 1 });
+    const seen: string[] = [];
+    let cursor: string | null = null;
+    const sizes: number[] = [];
+    for (let isDone = false; !isDone;) {
+      const page: Awaited<ReturnType<typeof listPopular>> = await listPopular(
+        env.DB,
+        cursor,
+      );
+      seen.push(...page.page.map((s) => s.skillId));
+      sizes.push(page.page.length);
+      ({ isDone, continueCursor: cursor } = page);
+      expect(isPopularCursor(cursor)).toBe(true);
+    }
+    expect(sizes).toEqual([30, 30, 5]);
+    expect(new Set(seen).size).toBe(65);
+    expect(seen.slice(0, 2)).toEqual(["s64", "s63"]);
+    expect(isPopularCursor("1:2 OR 1")).toBe(false);
+  });
+
+  test("hot and trending follow their own ranks", async () => {
+    await addSkill("a/b/x", { hot_rank: 2, hot_change: 5, trending_rank: 1 });
+    await addSkill("a/b/y", {
+      hot_rank: 1,
+      hot_change: 9,
+      hot_installs_yesterday: 3,
+    });
+    await addSkill("a/b/gone", { hot_rank: 3, is_delisted: 1 });
+    await addSkill("a/b/none");
+    const hot = await listLeaderboard(env.DB, "hot", 30);
+    expect(hot.map((s) => [s.skillId, s.hotChange])).toEqual([
+      ["y", 9],
+      ["x", 5],
+    ]);
+    expect(hot[0].hotInstallsYesterday).toBe(3);
+    expect(hot[1].hotInstallsYesterday).toBeUndefined();
+    expect(names(await listLeaderboard(env.DB, "trending", 30))).toEqual([
+      "a/b/x",
+    ]);
+    expect(await listLeaderboard(env.DB, "hot", 1)).toHaveLength(1);
+  });
 });

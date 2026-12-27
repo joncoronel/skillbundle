@@ -59,8 +59,6 @@ export interface SkillData {
   // v1 API fields, denormalized onto skillSummaries.
   curatedOwner?: string;
   worstAuditStatus?: string;
-  worstAuditRiskLevel?: string;
-  trendingRank?: number;
   hotChange?: number;
   /** Installs in the current hour (delta + same-hour-yesterday). Set only for
    *  Hot-rail rows; rendered there in place of lifetime installs, since it's

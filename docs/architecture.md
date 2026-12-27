@@ -148,7 +148,7 @@ must-revalidate`, so the browser always checks back and a purge shows on the
   invalid tag is dropped silently, so `skillPageCacheHeaders` leaves it off
   when it wouldn't survive and the page relies on its lifetime instead.
 
-Plus **`X-Cache-Policy`** (`week`, `hour`, `day`, `static`, `year`, `none`),
+Plus **`X-Cache-Policy`** (`week`, `hour`, `day`, `static`, `year`, `live`, `none`),
 which exists only because Cloudflare strips the edge header. It is cached with
 the page, so a HIT tells you which policy the entry was stored under.
 
@@ -570,9 +570,17 @@ public. That is deliberate (§1, rule 2),
 not a missing feature. There is no per-function cache either: the whole page
 is the unit of caching.
 
+### What the browser loads after the page
+
+Install counts, compare, the leaderboards, copies and the skill sheet have one
+definition each in `src/lib/live-queries.ts`: `useQuery(insightsQuery(ref))`. On a D1
+build it is a GET server function (`src/server/live.ts`) that Workers Cache keeps for an
+hour (`liveCacheHeaders`). On a Convex build it is a live subscription, and the rest of
+this section applies.
+
 ### Client queries over the Convex websocket
 
-Live data: install counts, search pickers, compare columns, and the admin pages.
+Live data on a Convex build, and the admin pages on both.
 Use `useQuery(convexQuery(...))` through TanStack Query where its options help
 (`placeholderData: keepPreviousData` for search-as-you-type, `staleTime` /
 `gcTime` for compare columns, pickers and history diffs). It is the same

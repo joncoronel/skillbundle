@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { convexQuery } from "@convex-dev/react-query";
-import { api } from "@convex/_generated/api";
-import type { SkillInsights } from "@/components/skill-chart-shared";
+import { insightsQuery } from "@/lib/live-queries";
+import type { SkillInsights } from "@/lib/catalog-types";
 
 /**
  * A skill's install count, rank and daily snapshots, loaded in the browser
@@ -17,6 +16,9 @@ import type { SkillInsights } from "@/components/skill-chart-shared";
  * full page render; estimated at $4-13 a month more. Here, a crawler that
  * doesn't run JavaScript costs nothing, and a visitor costs one small Convex
  * query.
+ *
+ * On a D1 build it is one cached request instead (src/lib/live-queries.ts), and all
+ * that follows about Convex doesn't apply.
  *
  * Caching, per the Convex + TanStack Query docs: Convex data is never stale,
  * so `staleTime` and the refetch options don't apply. After the page unmounts,
@@ -35,7 +37,7 @@ export function useLiveInsights(
   limit?: number,
 ): LiveResult<SkillInsights> {
   const { data, isError } = useQuery({
-    ...convexQuery(api.skills.getInsights, { source, skillId, limit }),
+    ...insightsQuery({ source, skillId }, limit),
     gcTime: LIVE_GC_TIME,
   });
   return { data, failed: isError };

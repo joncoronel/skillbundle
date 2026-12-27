@@ -318,10 +318,13 @@ In three PRs: what the server reads, what the browser reads, then repo matching.
       against live on 38 skills (Dec 27 2026): the only differences came from staging
       having synced later. Raw SKILL.md files come from `/api/skill-file/<hash>`.
       Staging needs migration `0004` first.
-- [ ] The popular list. It moves with the browser's reads, because the browser loads
-      its next pages from where the server's first one ended.
-- [ ] Install counts, compare, leaderboards, the skill sheet and the selection bar's
-      checks become cached requests.
+- [x] What the browser loads: the popular list, install counts, compare, the
+      leaderboards, copies, the skill sheet and the selection bar's checks
+      (`src/lib/live-queries.ts`, `src/server/live.ts`). They are requests cached for an
+      hour, 10 minutes for the leaderboards. Checked against live on 40 skills (Dec 27
+      2026): every count matched but Dec 26's, which staging was copied before.
+      The blocked-source check and the compare picker's popular list no longer ask
+      Convex in any build.
 - [ ] Repo matching runs in the site's Worker. Its limits live in a D1 table: 5 new
       matches a day, 20 tries a day, 10 a minute.
 - [ ] `DailySync` empties old rows from that table and from `repo_match_cache`, as two

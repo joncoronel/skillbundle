@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { convexQuery } from "@convex-dev/react-query";
-import { api } from "@convex/_generated/api";
+import { wellKnownQuery } from "@/lib/live-queries";
 import { isGitHubSource } from "@/lib/skill-urls";
 import type { WellKnownIndexes } from "@/lib/install-commands";
 
@@ -12,7 +11,7 @@ const EMPTY: WellKnownIndexes = {};
 /**
  * The well-known index map for whatever skills a client island is holding, for
  * `buildSkillInstallCommand` and friends. Server pages use
- * `src/lib/well-known-index.ts` instead; this is the websocket half.
+ * `src/lib/well-known-index.ts` instead; this is the browser half.
  *
  * Through TanStack Query rather than `convex/react`'s `useQuery`, which throws
  * on a failed query. One of the callers is the floating selection bar, which lives
@@ -43,7 +42,7 @@ export function useWellKnownIndexes(skills: readonly { source: string }[]): {
 
   const enabled = sources.length > 0;
   const { data, isPending } = useQuery({
-    ...convexQuery(api.wellKnown.wellKnownSkillNames, { sources }),
+    ...wellKnownQuery(sources),
     enabled,
   });
 
