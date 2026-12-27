@@ -30,6 +30,7 @@ export default defineConfig({
         },
         bindings: {
           SKILLS_SH_API_KEY: "test-key",
+          GITHUB_TOKEN: "test-token",
           MIGRATIONS: await readD1Migrations(path("./migrations")),
         },
       },

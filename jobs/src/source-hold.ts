@@ -1,3 +1,4 @@
+import { isGitHubSource } from "../../convex/lib/source";
 import { HOLD_MIN_INSTALLS, HOLD_MS } from "../../convex/lib/sourceHold";
 import type { FeedSkill } from "./upsert-skills";
 
@@ -5,8 +6,9 @@ const DAY_MS = 86_400_000;
 
 type Hold = {
   source: string;
-  status: "held" | "approved" | "rejected";
+  status: "held" | "approved" | "rejected" | "unchecked";
   held_at: number;
+  same_day_batch: number;
 };
 
 /**
@@ -24,7 +26,7 @@ export async function holdNewSources(
   const [holdRows, knownRows, oldest] = await db.batch([
     db
       .prepare(
-        `SELECT source, status, held_at FROM held_sources
+        `SELECT source, status, held_at, same_day_batch FROM held_sources
          WHERE source IN (SELECT lower(value) FROM json_each(?1))`,
       )
       .bind(sources),
@@ -56,13 +58,17 @@ export async function holdNewSources(
     const source = skill.source.toLowerCase();
     const hold = holds.get(source);
     if (hold) {
-      if (hold.status === "held" && now - hold.held_at >= HOLD_MS) {
+      if (
+        (hold.status === "held" || hold.status === "unchecked") &&
+        !hold.same_day_batch &&
+        now - hold.held_at >= HOLD_MS
+      ) {
         hold.status = "approved";
         writes.push(
           db
             .prepare(
               `UPDATE held_sources SET status = 'approved', decided_at = ?2
-               WHERE source = ?1 AND status = 'held'`,
+               WHERE source = ?1 AND status IN ('held', 'unchecked')`,
             )
             .bind(source, now),
         );
@@ -70,8 +76,10 @@ export async function holdNewSources(
       if (hold.status === "approved") allowed.push(skill);
       continue;
     }
+    // A small site is let in: it has no account to check.
+    const popular = skill.installs >= HOLD_MIN_INSTALLS;
     if (
-      skill.installs < HOLD_MIN_INSTALLS ||
+      (!popular && !isGitHubSource(skill.source)) ||
       known.has(skill.source) ||
       filling
     ) {
@@ -80,19 +88,23 @@ export async function holdNewSources(
       allowed.push(skill);
       continue;
     }
-    holds.set(source, { source, status: "held", held_at: now });
+    // Small ones wait for checkAccounts, right after the walk.
+    const status = popular ? "held" : "unchecked";
+    holds.set(source, { source, status, held_at: now, same_day_batch: 0 });
     writes.push(
       db
         .prepare(
           `INSERT INTO held_sources (source, status, held_at, skill_id, installs)
-           VALUES (?1, 'held', ?2, ?3, ?4)
+           VALUES (?1, ?5, ?2, ?3, ?4)
            ON CONFLICT (source) DO NOTHING`,
         )
-        .bind(source, now, skill.skillId, skill.installs),
+        .bind(source, now, skill.skillId, skill.installs, status),
     );
-    console.log(
-      `Held new source ${skill.source}: first seen with ${skill.installs} installs`,
-    );
+    if (popular) {
+      console.log(
+        `Held new source ${skill.source}: first seen with ${skill.installs} installs`,
+      );
+    }
   }
   return { allowed, writes };
 }

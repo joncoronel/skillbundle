@@ -283,8 +283,8 @@ test("a blocked source is neither added nor brought back", async () => {
   expect(await skill("new")).toBeNull();
 });
 
-// Ported from tests/source-hold.test.ts. Its admin and rename cases come over
-// with those jobs.
+// Ported from tests/source-hold.test.ts. Its admin cases come over with the admin
+// pages, and the account and rename ones are in check-accounts.test.ts.
 describe("the new-source hold", () => {
   const decide = (source: string, status: string) =>
     env.DB.prepare("UPDATE held_sources SET status = ? WHERE source = ?")
@@ -301,18 +301,18 @@ describe("the new-source hold", () => {
     expect(await holds()).toEqual([[NEW, "held"]]);
   });
 
-  test("small new sources, known sources and curated ones are listed as usual", async () => {
+  test("small new sites, known sources and curated ones are listed as usual", async () => {
     await established();
     await sync([
-      [NEW, "a", HOLD_MIN_INSTALLS - 1],
+      ["new.example.com", "a", HOLD_MIN_INSTALLS - 1],
       [KNOWN, "b", 90_000],
     ]);
     await sync([["official/skills", "a", 90_000]], { feed: "curated" });
     expect(await listed()).toEqual([
       `${KNOWN}/a`,
       `${KNOWN}/b`,
+      "new.example.com/a",
       "official/skills/a",
-      `${NEW}/a`,
     ]);
     expect(await holds()).toEqual([]);
   });

@@ -10,13 +10,20 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** skills.sh with one skill a page. `fail` answers for a page instead. */
-function skillsSh(fail: (page: number) => Response | null = () => null) {
+/** skills.sh with one skill a page. `fail` answers for a page instead, and
+ *  `detail` for a skill looked up by itself. */
+function skillsSh(
+  fail: (page: number) => Response | null = () => null,
+  detail: (path: string) => Response = () =>
+    new Response(null, { status: 404 }),
+) {
   const asked: number[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: string) => {
-      const page = Number(new URL(input).searchParams.get("page"));
+      const url = new URL(input);
+      if (!url.searchParams.has("page")) return detail(url.pathname);
+      const page = Number(url.searchParams.get("page"));
       asked.push(page);
       return (
         fail(page) ??
@@ -53,7 +60,7 @@ async function runSync() {
 
 test("walks every page, and ranks carry on from one to the next", async () => {
   skillsSh();
-  expect(await runSync()).toMatchObject({ synced: 12, complete: true });
+  expect((await runSync()).walk).toMatchObject({ synced: 12, complete: true });
   const last = await env.DB.prepare(
     "SELECT count(*) AS n, max(install_rank) AS rank FROM skills",
   ).first();
@@ -65,7 +72,7 @@ test("a page that fails is tried again, and the walk carries on", async () => {
   const asked = skillsSh((page) =>
     page === 1 && failures-- > 0 ? new Response("oops", { status: 500 }) : null,
   );
-  expect(await runSync()).toMatchObject({ synced: 12, complete: true });
+  expect((await runSync()).walk).toMatchObject({ synced: 12, complete: true });
   // Only the failed page again, not the ones before it.
   expect(asked.slice(0, 5)).toEqual([0, 1, 1, 1, 2]);
 });
@@ -77,7 +84,7 @@ test("a rate limit waits, then asks for the same page", async () => {
     limited = false;
     return new Response(null, { status: 429, headers: { "Retry-After": "9" } });
   });
-  expect(await runSync()).toMatchObject({ synced: 12, complete: true });
+  expect((await runSync()).walk).toMatchObject({ synced: 12, complete: true });
   expect(asked.slice(0, 6)).toEqual([0, 1, 2, 3, 3, 4]);
 });
 
@@ -88,7 +95,7 @@ test("a rate limit that never lifts ends the walk instead of running for days", 
       ? new Response(null, { status: 429, headers: { "Retry-After": "3600" } })
       : null,
   );
-  expect(await runSync()).toMatchObject({ synced: 2, complete: false });
+  expect((await runSync()).walk).toMatchObject({ synced: 2, complete: false });
   // Three hours of waiting, then one last try.
   expect(asked.filter((p) => p === 2)).toHaveLength(4);
   expect(String(error.mock.calls[0]?.[0])).toContain("GAVE UP at page 2");
@@ -99,7 +106,7 @@ test("a page that never works ends the walk and says so", async () => {
   const asked = skillsSh((page) =>
     page === 4 ? new Response("oops", { status: 500 }) : null,
   );
-  expect(await runSync()).toMatchObject({ synced: 4, complete: false });
+  expect((await runSync()).walk).toMatchObject({ synced: 4, complete: false });
   expect(asked.filter((p) => p === 4)).toHaveLength(6);
   expect(String(error.mock.calls[0]?.[0])).toContain("GAVE UP at page 4");
 });
@@ -107,6 +114,66 @@ test("a page that never works ends the walk and says so", async () => {
 test("a refused key is not tried again", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   const asked = skillsSh(() => new Response("no", { status: 401 }));
-  expect(await runSync()).toMatchObject({ synced: 0, complete: false });
+  expect((await runSync()).walk).toMatchObject({ synced: 0, complete: false });
   expect(asked).toEqual([0]);
+});
+
+/** A skill last seen `days` ago, which the walk's list doesn't have. */
+const unseen = (skillId: string, days: number) =>
+  env.DB.prepare(
+    `INSERT INTO skills (source, skill_id, name, installs, origin, created_at,
+                         last_seen_at)
+     VALUES ('offlist.example', ?1, ?1, 40, 'all-time', 0, ?2)`,
+  )
+    .bind(skillId, Date.now() - days * 86_400_000)
+    .run();
+const delistedIds = async () =>
+  (
+    await env.DB.prepare(
+      "SELECT skill_id FROM skills WHERE is_delisted = 1 ORDER BY 1",
+    ).all<{ skill_id: string }>()
+  ).results.map((r) => r.skill_id);
+
+test("a live skill off the list is refreshed, one gone for 30 days is delisted", async () => {
+  await unseen("alive", 40);
+  await unseen("dead", 40);
+  await unseen("missing-lately", 20);
+  skillsSh(undefined, (path) =>
+    path.endsWith("/alive")
+      ? Response.json({ installs: 55 })
+      : new Response(null, { status: 404 }),
+  );
+  expect(await runSync()).toMatchObject({
+    refresh: { refreshed: 1, gone: 2, failed: 0, complete: true },
+    delisted: 1,
+    failed: [],
+  });
+  expect(await delistedIds()).toEqual(["dead"]);
+});
+
+test("a refresh that waits on a rate limit loses no skill", async () => {
+  for (const id of ["a", "b", "c"]) await unseen(id, 10);
+  let limited = true;
+  skillsSh(undefined, (path) => {
+    if (path.endsWith("/b") && limited) {
+      limited = false;
+      return new Response(null, { status: 429 });
+    }
+    return Response.json({ installs: 55 });
+  });
+  const { refresh } = await runSync();
+  expect(refresh).toMatchObject({ refreshed: 3, complete: true });
+});
+
+test("nothing is delisted on a day skills.sh can't be asked", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  await unseen("alive", 40);
+  skillsSh(undefined, () => new Response("no", { status: 401 }));
+  expect(await runSync()).toMatchObject({
+    walk: { complete: true },
+    refresh: { complete: false },
+    delisted: 0,
+    failed: ["refresh"],
+  });
+  expect(await delistedIds()).toEqual([]);
 });
