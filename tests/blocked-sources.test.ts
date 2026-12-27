@@ -5,7 +5,7 @@
  */
 import { beforeAll, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../convex/_generated/api";
-import { isBlockedSource } from "../convex/lib/blockedSources";
+import { isBlockedSource, OTHER_REPOS } from "../convex/lib/blockedSources";
 import { LEADERBOARD_COUP_REPOS } from "../convex/lib/blockedRepos";
 import { skillPageTag } from "../src/lib/cache-tags";
 import { makeTest } from "./_setup";
@@ -81,7 +81,8 @@ describe("isBlockedSource", () => {
   });
 
   test("every listed repo is a lowercase owner/repo, or it would never match", () => {
-    for (const r of LEADERBOARD_COUP_REPOS) {
+    for (const r of [...LEADERBOARD_COUP_REPOS, ...OTHER_REPOS]) {
+      expect(isBlockedSource(r), r).toBe(true);
       expect(r).toMatch(/^[a-z0-9-]+\/[a-z0-9._-]+$/);
     }
   });
