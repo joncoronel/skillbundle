@@ -108,7 +108,7 @@ describe("the sweep for changed files", () => {
   const sweep = (repos = [REPO], since = Date.now()) =>
     sweepRepos(env, repos, since);
 
-  test("only repos with a known file are looked at, the longest unseen first", async () => {
+  test("only repos with a known file are looked at", async () => {
     await add("a/seen", "x", { skill_md_url: urlOf("SKILL.md", "a/seen") });
     await add("b/older", "x", { skill_md_url: urlOf("SKILL.md", "b/older") });
     await add("c/never", "x", { skill_md_url: urlOf("SKILL.md", "c/never") });
@@ -119,11 +119,11 @@ describe("the sweep for changed files", () => {
       is_delisted: 1,
     });
     await add(SITE, "x");
-    await run(
-      `INSERT INTO repo_sweeps (repo, branch, swept_at)
-       VALUES ('a/seen', 'main', 20), ('b/older', 'main', 10)`,
-    );
-    expect(await listRepos(env)).toEqual(["c/never", "b/older", "a/seen"]);
+    expect((await listRepos(env)).sort()).toEqual([
+      "a/seen",
+      "b/older",
+      "c/never",
+    ]);
   });
 
   test("a changed file is queued, a first hash only recorded", async () => {
@@ -208,6 +208,25 @@ describe("the sweep for changed files", () => {
     expect(cut.changed + rest.changed).toBe(6);
   });
 
+  test("a repo GitHub disabled is skipped, though that is a 403 too", async () => {
+    await add(REPO, "a", file("a/SKILL.md", "old"));
+    await add("fine/repo", "b", {
+      ...file("SKILL.md", "old"),
+      skill_md_url: urlOf("SKILL.md", "fine/repo"),
+    });
+    web({
+      [treeUrl()]: () =>
+        Response.json(
+          { message: "Repository access blocked" },
+          { status: 403, headers: { "x-ratelimit-remaining": "4000" } },
+        ),
+      [treeUrl("fine/repo")]: tree({ "SKILL.md": "new" }),
+    });
+    const result = await sweep([REPO, "fine/repo"]);
+    expect(result).toMatchObject({ swept: 1, skipped: 1, changed: 1 });
+    expect(result.waitSeconds).toBeUndefined();
+  });
+
   test("a repo that is gone is skipped, and left for the timer", async () => {
     const id = await add(REPO, "a", file("a/SKILL.md", "old"));
     web({});
@@ -290,7 +309,11 @@ describe("finding files", () => {
         new Response("---\nname: by-name\n---\n"),
     });
     expect(await listSourcesToSearch(env)).toEqual([REPO]);
-    expect(await findFiles(env, REPO)).toEqual({ found: 2, notFound: 1 });
+    expect(await findFiles(env, REPO)).toEqual({
+      found: 2,
+      notFound: 1,
+      unanswered: 0,
+    });
     expect(await skill(folder)).toMatchObject({
       skill_md_url: urlOf("skills/by-folder/SKILL.md", REPO, "trunk"),
       github_blob_sha: "s1",
@@ -336,13 +359,67 @@ describe("finding files", () => {
     const id = await add(REPO, "a", waiting);
     web({
       [repoUrl]: branch,
-      [treeUrl(REPO, "trunk")]: () => new Response(null, { status: 403 }),
+      [treeUrl(REPO, "trunk")]: () => new Response(null, { status: 429 }),
     });
     const { waitSeconds } = await findFiles(env, REPO);
     expect(waitSeconds).toBeGreaterThan(0);
     expect(await skill(id)).toMatchObject({
       needs_discovery: 1,
       discovery_fail_count: 0,
+    });
+  });
+});
+
+describe("a search GitHub doesn't answer", () => {
+  const repoUrl = `https://api.github.com/repos/${REPO}`;
+  const branch = () => Response.json({ default_branch: "main" });
+  const down = () => new Response("oops", { status: 502 });
+  const answers = {
+    [repoUrl]: branch,
+    [treeUrl()]: tree({ "odd/SKILL.md": "s" }),
+    [urlOf("odd/SKILL.md")]: () => new Response("name: a"),
+  };
+
+  test.each([
+    ["the repo", repoUrl],
+    ["its file list", treeUrl()],
+    ["a file", urlOf("odd/SKILL.md")],
+  ])("is left for tomorrow: %s", async (_, url) => {
+    const id = await add(REPO, "a", { needs_discovery: 1 });
+    web({
+      ...answers,
+      // Else the other branches answer that they have no list.
+      [treeUrl(REPO, "master")]: down,
+      [url]: down,
+    });
+    expect(await findFiles(env, REPO)).toMatchObject({ unanswered: 1 });
+    expect(await skill(id)).toMatchObject({
+      needs_discovery: 1,
+      discovery_fail_count: 0,
+      has_content_fetch_error: 0,
+    });
+    web(answers);
+    expect(await findFiles(env, REPO)).toMatchObject({ found: 1 });
+  });
+
+  test("a list that was cut off is completed with the usual places", async () => {
+    const listed = await add(REPO, "listed", { needs_discovery: 1 });
+    const cut = await add(REPO, "cut", { needs_discovery: 1 });
+    web({
+      [repoUrl]: branch,
+      [treeUrl()]: () =>
+        Response.json({
+          tree: [{ path: "x/listed/SKILL.md", sha: "s", type: "blob" }],
+          truncated: true,
+        }),
+      [urlOf("skills/cut/SKILL.md")]: () => new Response(null),
+    });
+    expect(await findFiles(env, REPO)).toMatchObject({ found: 2 });
+    expect(await skill(listed)).toMatchObject({
+      skill_md_url: urlOf("x/listed/SKILL.md"),
+    });
+    expect(await skill(cut)).toMatchObject({
+      skill_md_url: urlOf("skills/cut/SKILL.md"),
     });
   });
 });
@@ -554,6 +631,32 @@ describe("saving a file", () => {
     expect(await save(id, "x".repeat(1_900_001))).toMatchObject({ failed: 1 });
   });
 
+  test("copies of one file are stored with a single write", async () => {
+    const ids = [await add(REPO, "a", git), await add("fork/repo", "a", git)];
+    const put = vi.fn(env.FILES.put.bind(env.FILES));
+    const files = new Proxy(env.FILES, {
+      get: (t, k) => (k === "put" ? put : Reflect.get(t, k)),
+    });
+    await saveFiles(
+      { ...env, FILES: files },
+      ids.map((id) => ({ id, file: { raw: md("Same") } })),
+    );
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(await versions()).toHaveLength(2);
+  });
+
+  test("a huge description is cut, so two fit in a history row", async () => {
+    const id = await add(REPO, "a", {
+      ...git,
+      content_hash: "earlier",
+      description: "o".repeat(1_100_000),
+    });
+    await save(id, md("Body", `description: ${"n".repeat(1_100_000)}`));
+    const [version] = await versions();
+    expect((version!.description_before as string).length).toBe(20_000);
+    expect((version!.description_after as string).length).toBe(20_000);
+  });
+
   test("many big files fit, though together they pass D1's limit for one value", async () => {
     const fetched = [];
     for (let i = 0; i < 4; i++)
@@ -597,32 +700,71 @@ describe("fetching", () => {
       [urlOf("ok/SKILL.md")]: () => new Response(md("Body")),
       [urlOf("broken/SKILL.md")]: () => new Response("", { status: 503 }),
     });
-    expect(await fetchFromGitHub(env, ids)).toEqual({
+    expect(await fetchFromGitHub(env, ids)).toMatchObject({
       changed: 1,
       unchanged: 0,
-      failed: 2,
+      failed: 1,
+      unanswered: 1,
     });
     // A 404 is an answer. A 503 is worth asking again.
     expect(asked().filter((u) => u.includes("missing"))).toHaveLength(1);
     expect(asked().filter((u) => u.includes("broken"))).toHaveLength(3);
   });
 
-  test("an outage leaves the files waiting, instead of failing them all", async () => {
+  test("a file nobody answers for keeps waiting, but not forever", async () => {
     instantly();
+    const url = { ...git, skill_md_url: urlOf("SKILL.md") };
+    const day = (n: number) => ({ content_fetched_at: Date.now() - n * DAY });
+    const waits = await add(REPO, "a", { ...url, ...day(36) });
+    const failed = await add(REPO, "b", { ...url, ...day(38) });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("", { status: 500 })),
+    );
+    expect(await fetchFromGitHub(env, [waits, failed])).toMatchObject({
+      unanswered: 1,
+      failed: 1,
+    });
+    expect(await listFilesToFetch(env, "github")).toEqual([waits]);
+    expect(await skill(waits)).toMatchObject({ has_content_fetch_error: 0 });
+  });
+
+  test("a rate limit stops the step at once and keeps the rest waiting", async () => {
     const ids = [];
-    for (let i = 0; i < 10; i++)
+    for (let i = 0; i < 12; i++)
       ids.push(
         await add(REPO, `s${i}`, {
           ...git,
           skill_md_url: urlOf(`${i}/SKILL.md`),
         }),
       );
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response("", { status: 500 })),
-    );
-    await expect(fetchFromGitHub(env, ids)).rejects.toThrow("any of 10 files");
-    expect(await listFilesToFetch(env, "github")).toHaveLength(10);
+    const fetched = vi.fn(async () => new Response("", { status: 429 }));
+    vi.stubGlobal("fetch", fetched);
+    const result = await fetchFromGitHub(env, ids);
+    expect(result).toMatchObject({ failed: 0, unanswered: 0 });
+    expect(result.waitSeconds).toBeGreaterThan(0);
+    expect(fetched.mock.calls.length).toBeLessThanOrEqual(6);
+    expect(await listFilesToFetch(env, "github")).toHaveLength(12);
+  });
+
+  test("a file too big to hold is not read to the end", async () => {
+    const id = await add(REPO, "a", {
+      ...git,
+      skill_md_url: urlOf("SKILL.md"),
+    });
+    let sent = 0;
+    const endless = () =>
+      new Response(
+        new ReadableStream({
+          pull(controller) {
+            sent += 500_000;
+            controller.enqueue(new Uint8Array(500_000));
+          },
+        }),
+      );
+    web({ [urlOf("SKILL.md")]: endless });
+    expect(await fetchFromGitHub(env, [id])).toMatchObject({ failed: 1 });
+    expect(sent).toBeLessThan(4_000_000);
   });
 
   const detail = (id: string) =>
@@ -653,7 +795,7 @@ describe("fetching", () => {
     });
     expect(await fetchFromSkillsSh(env, ids)).toMatchObject({
       changed: 1,
-      failed: 2 - cut.failed,
+      failed: 2,
     });
     expect(asked()).not.toContain(detail("a"));
   });

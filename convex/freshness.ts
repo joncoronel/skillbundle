@@ -4,7 +4,7 @@
  * ## What it replaces, and what it does not
  *
  * Finding out whether a skill changed used to mean downloading its SKILL.md and
- * hashing it — `markStaleContent` re-flags every row whose `contentFetchedAt` is
+ * hashing it — `markStaleContent` re-flagged every row whose `contentFetchedAt` was
  * older than 7 days, so the catalog costs ~2,280 file downloads a day just to
  * discover that almost nothing moved.
  *
@@ -29,7 +29,7 @@
  *
  * ## This is an accelerator, not a replacement
  *
- * `markStaleContent` stays exactly as it is, on its 7-day cadence. This sweep
+ * `markStaleContent` still runs, with a 30-day backstop for GitHub files. This sweep
  * runs alongside it and only ever flags rows EARLIER than the timer would have.
  * That ordering matters:
  *
@@ -39,7 +39,7 @@
  *   - If a content fetch fails after this flags it, the SHA has already been
  *     advanced and the sweep will not re-flag it.
  *
- * Every one of those is a gap, and the 7-day timer closes all of them. Deleting
+ * Every one of those is a gap, and that timer closes all of them. Deleting
  * it to "save" the duplicate work would trade a bounded cost for an unbounded
  * correctness hole.
  */
@@ -280,7 +280,7 @@ export const getSweepState = internalQuery({
  *
  * The new SHA is written at the same time as the flag, NOT after the content
  * fetch succeeds. That is a deliberate trade: carrying a pending-SHA column
- * would be the precise fix, but it doubles the state for a case the 7-day timer
+ * would be the precise fix, but it doubles the state for a case `markStaleContent`
  * already recovers — a failed fetch sets `hasContentFetchError`, and two
  * failures re-queue discovery, which rewrites the SHA anyway.
  */

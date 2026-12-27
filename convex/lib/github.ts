@@ -18,6 +18,10 @@ export function githubHeaders(userToken?: string): Record<string, string> {
   return headers;
 }
 
+/** For the lookups made for many repos in a row, where one that hangs holds up
+ *  the rest. */
+const LOOKUP_TIMEOUT_MS = 15_000;
+
 // GitHub owner/repo names are limited to [A-Za-z0-9._-]. Validate any
 // source-derived "owner/repo" before interpolating it into an api.github.com
 // URL: reject "."/".." segments (which would traverse the API path) and any
@@ -33,6 +37,68 @@ function isSafeRepoSegment(segment: string): boolean {
 export function isSafeRepoPath(path: string): boolean {
   const parts = path.split("/");
   return parts.length === 2 && parts.every(isSafeRepoSegment);
+}
+
+/**
+ * What a refused request means: "limited" to come back later, "none" when it
+ * isn't there or never will be, "unknown" when GitHub couldn't say.
+ *
+ * GitHub answers 403 both for its rate limit and for a repo it has disabled.
+ * Taking the second for the first would stop a walk over the whole catalog.
+ */
+async function refusal(res: Response): Promise<"limited" | "none" | "unknown"> {
+  if (res.status === 429) return "limited";
+  if (res.status === 403) {
+    const isLimit =
+      res.headers.has("retry-after") ||
+      res.headers.get("x-ratelimit-remaining") === "0" ||
+      /rate limit/i.test(await res.text().catch(() => ""));
+    return isLimit ? "limited" : "none";
+  }
+  return res.status >= 500 || res.status === 401 || res.status === 408
+    ? "unknown"
+    : "none";
+}
+
+/** GitHub gave no usable answer, so nothing is known about the repo. */
+export class GitHubNoAnswerError extends Error {
+  constructor(
+    message: string,
+    readonly rateLimited = false,
+  ) {
+    super(message);
+    this.name = "GitHubNoAnswerError";
+  }
+}
+
+/**
+ * The default branch, or "main" for a repo that isn't there. Unlike
+ * `resolveDefaultBranch` it throws GitHubNoAnswerError rather than guess.
+ */
+export async function lookUpDefaultBranch(
+  owner: string,
+  repo: string,
+): Promise<string> {
+  if (!isSafeRepoPath(`${owner}/${repo}`)) return "main";
+  let res: Response;
+  try {
+    res = await fetch(`https://api.github.com/repos/${owner}/${repo}`, {
+      headers: githubHeaders(),
+      signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS),
+    });
+    if (res.ok) {
+      const data = (await res.json()) as { default_branch: string };
+      return data.default_branch;
+    }
+  } catch (e) {
+    throw new GitHubNoAnswerError(`No answer for ${owner}/${repo}: ${e}`);
+  }
+  const reason = await refusal(res);
+  if (reason === "none") return "main";
+  throw new GitHubNoAnswerError(
+    `${res.status} for ${owner}/${repo}`,
+    reason === "limited",
+  );
 }
 
 /** Resolve the default branch for a GitHub repo, falling back to "main". */
@@ -71,6 +137,7 @@ export async function fetchRepoMetadata(
   try {
     const res = await fetch(`https://api.github.com/repos/${owner}/${repo}`, {
       headers,
+      signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS),
     });
     if (!res.ok) return null;
     const data = (await res.json()) as {
@@ -92,13 +159,9 @@ export async function fetchRepoMetadata(
   }
 }
 
-/** For the lookups made for many repos in a row, where one that hangs holds up
- *  the rest. */
-const LOOKUP_TIMEOUT_MS = 15_000;
-
 export type RepoIdentityResult =
   | { status: "ok"; repoId: number; liveName: string }
-  | { status: "not_found" } // 404/451: deleted, private or taken down
+  | { status: "not_found" } // deleted, private, disabled or taken down
   | { status: "rate_limited" } // 403/429 — don't cache, retry later
   | { status: "error" }; // transient — don't cache, retry later
 
@@ -122,14 +185,13 @@ export async function resolveRepoIdentity(
       headers: githubHeaders(),
       signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS),
     });
-    // 451 is a repo GitHub took down over a legal claim. Neither ever changes to
-    // an answer, so calling it an error would have callers ask forever.
-    if (res.status === 404 || res.status === 451) {
-      return { status: "not_found" };
+    if (!res.ok) {
+      const reason = await refusal(res);
+      if (reason === "limited") return { status: "rate_limited" };
+      // "none" covers a repo GitHub disabled (403) or took down over a legal claim
+      // (451). Calling those an error would have callers ask forever.
+      return { status: reason === "none" ? "not_found" : "error" };
     }
-    if (res.status === 403 || res.status === 429)
-      return { status: "rate_limited" };
-    if (!res.ok) return { status: "error" };
     const data = (await res.json()) as { id?: unknown; full_name?: unknown };
     if (typeof data.id !== "number" || typeof data.full_name !== "string") {
       return { status: "error" };
@@ -221,16 +283,18 @@ export type RateLimited = typeof RATE_LIMITED;
  * Returns `RATE_LIMITED` when GitHub refuses on quota — callers should stop,
  * not continue, because every subsequent request will fail the same way.
  * Returns null if the tree cannot be fetched for a reason specific to this repo
- * (404, 409 too large).
+ * (404, 409 too large, or one GitHub has disabled). That includes no answer at all,
+ * unless `strict`, which throws GitHubNoAnswerError for it.
  */
 export async function fetchRepoTree(
   owner: string,
   repo: string,
   branches: string[],
-  options?: { etag?: string; token?: string },
+  options?: { etag?: string; token?: string; strict?: boolean },
 ): Promise<TreeResult | NotModified | RateLimited | null> {
   if (!isSafeRepoPath(`${owner}/${repo}`)) return null;
   const baseHeaders = githubHeaders(options?.token);
+  let noAnswer: string | undefined;
 
   for (const branch of branches) {
     const url = `https://api.github.com/repos/${owner}/${repo}/git/trees/${branch}?recursive=1`;
@@ -269,9 +333,10 @@ export async function fetchRepoTree(
         console.log(`Tree API 409 (too large) for ${owner}/${repo}/${branch}`);
         return null;
       }
+      const reason = await refusal(res);
       // Rate limited — log details and bail. Distinct from null: the caller
       // must stop the whole walk, not skip this repo and keep burning requests.
-      if (res.status === 403 || res.status === 429) {
+      if (reason === "limited") {
         const retryAfter = res.headers.get("retry-after");
         const remaining = res.headers.get("x-ratelimit-remaining");
         const resetEpoch = res.headers.get("x-ratelimit-reset");
@@ -283,10 +348,15 @@ export async function fetchRepoTree(
         return RATE_LIMITED;
       }
       console.error(`Tree API ${res.status} for ${owner}/${repo}/${branch}`);
+      if (reason === "none") return null;
+      noAnswer = `${res.status}`;
     } catch (e) {
       console.error(`Tree API fetch error for ${owner}/${repo}/${branch}:`, e);
-      continue;
+      noAnswer = String(e);
     }
+  }
+  if (noAnswer && options?.strict) {
+    throw new GitHubNoAnswerError(`No tree for ${owner}/${repo}: ${noAnswer}`);
   }
   return null;
 }

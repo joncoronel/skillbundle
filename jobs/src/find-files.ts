@@ -5,25 +5,28 @@ import {
   type Placement,
 } from "../../convex/lib/discoveryPlacement";
 import {
-  fetchRawText,
   fetchRepoTree,
+  GitHubNoAnswerError,
   indexSkillMds,
+  lookUpDefaultBranch,
   NOT_MODIFIED,
   parseSkillMdName,
   RATE_LIMITED,
   rawGitHubUrl,
-  resolveDefaultBranch,
 } from "../../convex/lib/github";
-import { skillPageTag } from "../../src/lib/cache-tags";
 import type { Env } from "./env";
+import { queuePages } from "./queue-pages";
+import { rawFileExists, readRawFile } from "./raw-files";
+import { GITHUB_WAIT_SECONDS } from "./steps";
 
-const RATE_LIMIT_WAIT_SECONDS = 10 * 60;
 /** Repos a day. Only the first run after an import has more than a few hundred. */
 const MAX_SOURCES = 3000;
 
 export type FindResult = {
   found: number;
   notFound: number;
+  /** Left waiting, because GitHub didn't say whether there is a file. */
+  unanswered: number;
   waitSeconds?: number;
 };
 
@@ -31,7 +34,7 @@ export async function listSourcesToSearch(env: Env): Promise<string[]> {
   const { results } = await env.DB.prepare(
     `SELECT DISTINCT source FROM skills
      WHERE needs_discovery = 1 AND is_delisted = 0 AND instr(source, '/') > 0
-     LIMIT ?1`,
+     ORDER BY random() LIMIT ?1`,
   )
     .bind(MAX_SOURCES)
     .all<{ source: string }>();
@@ -43,8 +46,8 @@ export async function listSourcesToSearch(env: Env): Promise<string[]> {
  * `discoverSkillMdUrls`. Which file belongs to which skill is decided in
  * convex/lib/discoveryPlacement.ts, and docs/skill-lifecycle.md explains it.
  *
- * Unlike there, a GitHub rate limit leaves the skills waiting. Guessing at paths
- * instead would record "no file" for skills that have one.
+ * Unlike there, no answer from GitHub leaves the skills waiting for tomorrow. It
+ * would otherwise be recorded as "no file" for skills that have one.
  */
 export async function findFiles(env: Env, source: string): Promise<FindResult> {
   const { results: rows } = await env.DB.prepare(
@@ -52,64 +55,86 @@ export async function findFiles(env: Env, source: string): Promise<FindResult> {
      WHERE source = ?1 AND needs_discovery = 1 AND is_delisted = 0`,
   )
     .bind(source)
-    .all<{ id: number; skill_id: string; has_content_fetch_error: number }>();
-  if (rows.length === 0) return { found: 0, notFound: 0 };
+    .all<Row>();
+  if (rows.length === 0) return { found: 0, notFound: 0, unanswered: 0 };
+  try {
+    return await search(env, source, rows);
+  } catch (e) {
+    if (!(e instanceof GitHubNoAnswerError)) throw e;
+    if (e.rateLimited) {
+      return {
+        found: 0,
+        notFound: 0,
+        unanswered: 0,
+        waitSeconds: GITHUB_WAIT_SECONDS,
+      };
+    }
+    console.error(`Search of ${source} left for tomorrow`, e);
+    return { found: 0, notFound: 0, unanswered: rows.length };
+  }
+}
+
+type Row = { id: number; skill_id: string; has_content_fetch_error: number };
+
+async function search(
+  env: Env,
+  source: string,
+  rows: Row[],
+): Promise<FindResult> {
   const skills = rows.map((r) => ({
     docId: String(r.id),
     skillId: r.skill_id,
   }));
-
   const [owner, repo] = source.split("/") as [string, string];
-  const defaultBranch = await resolveDefaultBranch(owner, repo);
-  const tree = await fetchRepoTree(owner, repo, [
-    ...new Set([defaultBranch, "main", "master"]),
-  ]);
+  const defaultBranch = await lookUpDefaultBranch(owner, repo);
+  const tree = await fetchRepoTree(
+    owner,
+    repo,
+    [...new Set([defaultBranch, "main", "master"])],
+    { strict: true },
+  );
   if (tree === RATE_LIMITED) {
-    return { found: 0, notFound: 0, waitSeconds: RATE_LIMIT_WAIT_SECONDS };
+    throw new GitHubNoAnswerError(`Rate limited at ${source}`, true);
   }
   const listing = tree === NOT_MODIFIED ? null : tree;
   const urlOf = (path: string) =>
     rawGitHubUrl(source, listing?.branch ?? defaultBranch, path);
 
   const placements: Placement[] = [];
-  let shaByPath = new Map<string, string>();
-  if (!listing) {
-    // No file list: the repo is gone, or too big. Try the usual places.
+  const unplaced = () => {
+    const placed = new Set(placements.map((p) => p.skill.docId));
+    return skills.filter((s) => !placed.has(s.docId));
+  };
+  const { candidates, byDir, shaByPath } = indexSkillMds(
+    listing?.entries ?? [],
+  );
+  placements.push(...planDirPlacements(skills, byDir));
+  if (!listing || listing.truncated) {
+    // No list of the repo's files, or only the start of one. Try the usual places.
     placements.push(
       ...(await planProbePlacements({
-        skills,
-        probe: async (path) => {
-          const res = await fetch(urlOf(path), {
-            method: "HEAD",
-            signal: AbortSignal.timeout(15_000),
-          }).catch(() => null);
-          return res?.ok ?? false;
-        },
-      })),
-    );
-  } else {
-    const index = indexSkillMds(listing.entries);
-    shaByPath = index.shaByPath;
-    placements.push(...planDirPlacements(skills, index.byDir));
-    const placed = new Set(placements.map((p) => p.skill.docId));
-    const usedPaths = new Set(placements.map((p) => p.path));
-    placements.push(
-      ...(await planNamePlacements({
-        remaining: skills.filter((s) => !placed.has(s.docId)),
-        candidates: index.candidates.filter((path) => !usedPaths.has(path)),
-        usedPaths,
-        readNames: async (paths) => {
-          const bodies = await Promise.all(
-            paths.map((path) => fetchRawText(urlOf(path))),
-          );
-          return paths.map((path, i) => {
-            const name = bodies[i] ? parseSkillMdName(bodies[i]) : null;
-            return name ? { path, name } : null;
-          });
-        },
+        skills: unplaced(),
+        probe: (path) => rawFileExists(urlOf(path)),
       })),
     );
   }
+  const usedPaths = new Set(placements.map((p) => p.path));
+  placements.push(
+    ...(await planNamePlacements({
+      remaining: unplaced(),
+      candidates: candidates.filter((path) => !usedPaths.has(path)),
+      usedPaths,
+      readNames: async (paths) => {
+        const bodies = await Promise.all(
+          paths.map((path) => readRawFile(urlOf(path))),
+        );
+        return paths.map((path, i) => {
+          const name = bodies[i] ? parseSkillMdName(bodies[i]) : null;
+          return name ? { path, name } : null;
+        });
+      },
+    })),
+  );
 
   const placed = new Map(
     placements.map((p) => [Number(p.skill.docId), p.path]),
@@ -143,26 +168,10 @@ export async function findFiles(env: Env, source: string): Promise<FindResult> {
        WHERE id IN (SELECT value FROM json_each(?1)) AND is_delisted = 0`,
     ).bind(JSON.stringify(notFound.map((r) => r.id)), now),
     queuePages(
-      env,
+      env.DB,
       pages.map((r) => ({ source, skill_id: r.skill_id })),
       now,
     ),
   ]);
-  return { found: found.length, notFound: notFound.length };
-}
-
-/** Has the site rebuild these skill pages. */
-export function queuePages(
-  env: Env,
-  skills: { source: string; skill_id: string }[],
-  now: number,
-): D1PreparedStatement {
-  return env.DB.prepare(
-    `INSERT INTO pending_purges (tag, queued_at)
-     SELECT value, ?2 FROM json_each(?1) WHERE true
-     ON CONFLICT (tag) DO UPDATE SET queued_at = excluded.queued_at`,
-  ).bind(
-    JSON.stringify(skills.map((s) => skillPageTag(s.source, s.skill_id))),
-    now,
-  );
+  return { found: found.length, notFound: notFound.length, unanswered: 0 };
 }

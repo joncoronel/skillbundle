@@ -255,7 +255,7 @@ async function finishSyncWalk(
   // It chains the release of holds on repos we already list under their old name.
   await ctx.scheduler.runAfter(0, internal.heldSources.checkAccounts, {});
 
-  // Refresh stale content. markStaleContent re-flags rows older than 7 days
+  // Refresh stale content. markStaleContent re-flags rows by age
   // for re-fetch, then chains into the discovery → raw fetch → v1 detail
   // sequence. New rows from this sync (already flagged in upsertSkillsBatch)
   // also get picked up.
@@ -1424,9 +1424,8 @@ export const backfillDiscoverUrls = internalAction({
  * lengthening this is that case — a still-fetchable file in a repo whose TREE
  * is unfetchable now waits up to 30 days instead of 7. Narrow and bounded.
  *
- * The other apparent gaps recover faster than this anyway: a moved file and a
- * repeatedly-failing fetch both route through discovery, which stays on
- * REDISCOVERY_INTERVAL_MS below.
+ * A moved file recovers through CONTENT_RETRY_MS: its second failure starts the
+ * search.
  */
 const GITHUB_CONTENT_BACKSTOP_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 /**
@@ -1544,7 +1543,7 @@ export const fetchSkillContent = internalAction({
 
           // Archive only on a real change. The unchanged-hash fast path inside
           // the mutation returns changed:false, which is what keeps this from
-          // storing ~16k blobs on every 7-day content refresh sweep.
+          // storing a blob each time an unchanged file is fetched again.
           if (outcome.changed) {
             await archiveSkillVersion(ctx, {
               skillDocId: skillId,
@@ -2069,7 +2068,8 @@ export const markContentFetchFailed = internalMutation({
 // ---------------------------------------------------------------------------
 //
 // Walks every active skill summary and re-flags the ones whose content is
-// stale (>7 days since last fetch). Routes them per source type:
+// stale. The ages are the constants above GITHUB_CONTENT_BACKSTOP_MS and below it.
+// Routes them per source type:
 //   - GitHub with empty URL: re-flag for discovery (needsDiscovery=true)
 //   - GitHub with URL: re-flag for raw fetch (needsContentFetch=true)
 //   - Well-known: re-flag for v1 detail (needsContentFetch=true)

@@ -6,34 +6,29 @@ import {
 } from "../../convex/lib/github";
 import { pathFromRawUrl } from "../../convex/lib/skillMd";
 import type { Env } from "./env";
-import { eachOf } from "./steps";
+import { eachOf, GITHUB_WAIT_SECONDS } from "./steps";
 
 export const REPOS_PER_STEP = 40;
 /** A tree can be several megabytes, and a Worker has 128. */
 const CONCURRENCY = 4;
-/** GitHub says how long only sometimes. Its hourly limit is the longest. */
-const RATE_LIMIT_WAIT_SECONDS = 10 * 60;
 /** A step can return 1 MB, and a name takes about 30 bytes. */
 const MAX_REPOS = 25_000;
 
 export type SweepResult = {
   swept: number;
-  /** No file list: the repo is gone, or too big for GitHub's Tree API. */
+  /** No file list: the repo is gone, disabled, or GitHub didn't answer. */
   skipped: number;
   /** Skills whose SKILL.md changed. */
   changed: number;
   waitSeconds?: number;
 };
 
-/** Repos to look at, the longest unseen first, so one cut short catches up. */
+/** Every repo we know a file in. */
 export async function listRepos(env: Env): Promise<string[]> {
   const { results } = await env.DB.prepare(
-    `SELECT s.source FROM skills s
-     LEFT JOIN repo_sweeps r ON r.repo = s.source
-     WHERE s.is_delisted = 0 AND instr(s.source, '/') > 0
-       AND s.skill_md_url <> ''
-     GROUP BY s.source
-     ORDER BY coalesce(r.swept_at, 0), s.source LIMIT ?1`,
+    `SELECT DISTINCT source FROM skills
+     WHERE is_delisted = 0 AND instr(source, '/') > 0 AND skill_md_url <> ''
+     ORDER BY random() LIMIT ?1`,
   )
     .bind(MAX_REPOS)
     .all<{ source: string }>();
@@ -160,6 +155,6 @@ export async function sweepRepos(
     swept,
     skipped,
     changed: hashes.filter((h) => h.changed).length,
-    waitSeconds: limited ? RATE_LIMIT_WAIT_SECONDS : undefined,
+    waitSeconds: limited ? GITHUB_WAIT_SECONDS : undefined,
   };
 }

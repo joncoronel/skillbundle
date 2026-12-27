@@ -9,6 +9,8 @@ export const RETRY = {
 const MAX_WAIT_SECONDS = 3 * 60 * 60;
 /** skills.sh can answer "retry after 0". */
 const MIN_WAIT_SECONDS = 10;
+/** For GitHub, which says how long only sometimes. Its longest limit is an hour. */
+export const GITHUB_WAIT_SECONDS = 10 * 60;
 /** This many chunks failing in a row means the service is down, not a few items. */
 const MAX_FAILED_CHUNKS = 3;
 
@@ -32,8 +34,8 @@ export function rateLimits(step: WorkflowStep, name: string) {
  *
  * `work` returns `waitSeconds` when it was cut off. It then gets the same chunk
  * again, so it has to skip what it already did. A chunk that keeps failing is
- * passed over, or the same few items would hold up everything behind them every
- * day.
+ * passed over. Lists come in random order, so that the items next to a bad one
+ * aren't the same every day, and a few bad ones don't end up in a row.
  */
 export async function inChunks<T, R extends Record<string, number>>(
   step: WorkflowStep,

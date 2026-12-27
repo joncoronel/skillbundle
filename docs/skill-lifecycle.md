@@ -75,7 +75,7 @@ stale set is existing summaries), and the tag is set-on-insert only — so
 | `reconcileUnseenSkills`        | chained off syncSkills' end (~07:00)         | Keep alive + refresh **healthy off-board** skills via the detail endpoint (installs + snapshot + stamp). Skips broke + dead aliases. **Chains `typesense.syncCatalog` on its terminal exit** (see below). |
 | `syncCatalog` (Typesense)      | chained off reconcile + daily 09:00 backstop | Mirror the non-delisted catalog into the Typesense search index (mark-and-sweep). See below.                                                                                                              |
 | `markDelistedSkills`           | (chained off syncSkills)                     | Delist skills unseen for 30 days.                                                                                                                                                                         |
-| `markStaleContent`             | (chained off syncSkills)                     | Re-flag content >7 days old for re-fetch; drives the discovery/content/audit pipeline.                                                                                                                    |
+| `markStaleContent`             | (chained off syncSkills)                     | Re-flag content by age for re-fetch (GitHub 30 days, GitHub-only 7 days, sites daily, a failed file the next day); drives the discovery/content/audit pipeline.                                           |
 | `resolveRepoIdentities`        | weekly Sun 08:00                             | Stamp `githubRepoId` + `repoLiveName` (rename detection) onto **never-resolved** summaries, cached per repo.                                                                                              |
 | `refreshCuratedSkills`         | weekly Sun 09:00                             | Detail-refresh **curated-only** skills (never on the leaderboard) so their count + chart aren't frozen.                                                                                                   |
 | `reresolveStaleRepoIdentities` | weekly Sun 10:00                             | Re-check **already-resolved** repos past their TTL against GitHub; re-stamp summaries when a repo renamed after it was first stamped.                                                                     |
@@ -914,20 +914,24 @@ websocket). Both feed `src/lib/install-commands.ts`, where an absent entry means
 
 ## Tuning constants
 
-| Constant                 | Value                                                                                   | Where                                     |
-| ------------------------ | --------------------------------------------------------------------------------------- | ----------------------------------------- |
-| install floor            | **removed** (was `MIN_INSTALLS = 50`)                                                   | `syncSkills` ingests the full leaderboard |
-| `HOLD_MIN_INSTALLS`      | 500 on first sight of a new source (held for review)                                    | `lib/sourceHold.ts`                       |
-| `SAME_DAY_ACCOUNTS`      | 5 accounts created on one day, first seen within `SAME_DAY_WINDOW_MS` (30 days)         | `lib/sourceHold.ts`                       |
-| `AI_MIN_INSTALLS`        | 500 (embedding + Jev tagging only; sync is unaffected)                                  | `lib/aiFloor.ts`                          |
-| `REFRESH_AFTER_MS`       | 7 days less an hour; 23h at `POPULAR_INSTALLS` (500) or more                            | `reconcile.ts`                            |
-| `MAX_REFRESH_PER_RUN`    | 5000 detail calls a day, oldest first                                                   | `reconcile.ts`                            |
-| `RECONCILE_PAGE`         | 150                                                                                     | `reconcile.ts`                            |
-| `DELIST_THRESHOLD_MS`    | 30 days                                                                                 | `skills.ts`                               |
-| `MAX_DISCOVERY_FAILURES` | 3                                                                                       | `devStats.ts`                             |
-| `RERESOLVE_TTL_MS`       | 14 days (re-check a resolved repo's identity at most this often)                        | `duplicates.ts`                           |
-| `RESTAMP_CAP`            | 200 (max summaries re-stamped per repo)                                                 | `duplicates.ts`                           |
-| `CATALOG_MAX_ROWS`       | 150000 (catalog headroom; sizes every full-catalog continuation cap; warns if exceeded) | `lib/pagination.ts`                       |
+| Constant                        | Value                                                                                   | Where                                     |
+| ------------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------- |
+| install floor                   | **removed** (was `MIN_INSTALLS = 50`)                                                   | `syncSkills` ingests the full leaderboard |
+| `HOLD_MIN_INSTALLS`             | 500 on first sight of a new source (held for review)                                    | `lib/sourceHold.ts`                       |
+| `SAME_DAY_ACCOUNTS`             | 5 accounts created on one day, first seen within `SAME_DAY_WINDOW_MS` (30 days)         | `lib/sourceHold.ts`                       |
+| `AI_MIN_INSTALLS`               | 500 (embedding + Jev tagging only; sync is unaffected)                                  | `lib/aiFloor.ts`                          |
+| `REFRESH_AFTER_MS`              | 7 days less an hour; 23h at `POPULAR_INSTALLS` (500) or more                            | `reconcile.ts`                            |
+| `MAX_REFRESH_PER_RUN`           | 5000 detail calls a day, oldest first                                                   | `reconcile.ts`                            |
+| `RECONCILE_PAGE`                | 150                                                                                     | `reconcile.ts`                            |
+| `DELIST_THRESHOLD_MS`           | 30 days                                                                                 | `skills.ts`                               |
+| `GITHUB_CONTENT_BACKSTOP_MS`    | 30 days: a GitHub file the sweep reports unchanged                                      | `skills.ts`                               |
+| `CONTENT_RETRY_MS`              | 20 hours: a file that failed once                                                       | `skills.ts`                               |
+| `GITHUB_ONLY_REFRESH_MS`        | 7 days: a GitHub-only skill's file, its proof of life                                   | `skills.ts`                               |
+| `WELL_KNOWN_CONTENT_REFRESH_MS` | 1 day: a site's skill                                                                   | `skills.ts`                               |
+| `MAX_DISCOVERY_FAILURES`        | 3                                                                                       | `devStats.ts`                             |
+| `RERESOLVE_TTL_MS`              | 14 days (re-check a resolved repo's identity at most this often)                        | `duplicates.ts`                           |
+| `RESTAMP_CAP`                   | 200 (max summaries re-stamped per repo)                                                 | `duplicates.ts`                           |
+| `CATALOG_MAX_ROWS`              | 150000 (catalog headroom; sizes every full-catalog continuation cap; warns if exceeded) | `lib/pagination.ts`                       |
 
 ## Migration notes
 

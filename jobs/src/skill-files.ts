@@ -5,18 +5,25 @@ import {
   fetchFromSkillsSh,
   FILES_PER_STEP,
   listFilesToFetch,
+  SITES_PER_STEP,
+  type FetchResult,
 } from "./fetch-files";
-import { findFiles, listSourcesToSearch } from "./find-files";
+import { findFiles, listSourcesToSearch, type FindResult } from "./find-files";
 import { markStale } from "./mark-stale";
-import type { SaveResult } from "./save-files";
 import { inChunks, RETRY } from "./steps";
-import { listRepos, REPOS_PER_STEP, sweepRepos } from "./sweep-repos";
+import {
+  listRepos,
+  REPOS_PER_STEP,
+  sweepRepos,
+  type SweepResult,
+} from "./sweep-repos";
 
+type Counts<R> = Omit<R, "waitSeconds">;
 export type FilesResult = {
-  sweep: { swept: number; skipped: number; changed: number };
-  search: { found: number; notFound: number };
-  github: SaveResult;
-  sites: SaveResult;
+  sweep: Counts<SweepResult>;
+  search: Counts<FindResult>;
+  github: FetchResult;
+  sites: FetchResult;
 };
 
 /**
@@ -27,14 +34,13 @@ export type FilesResult = {
 export async function updateFiles(
   env: Env,
   step: WorkflowStep,
-  now: number,
   part: <T>(name: string, run: () => Promise<T>) => Promise<T | null>,
 ): Promise<FilesResult> {
   const total: FilesResult = {
     sweep: { swept: 0, skipped: 0, changed: 0 },
-    search: { found: 0, notFound: 0 },
-    github: { changed: 0, unchanged: 0, failed: 0 },
-    sites: { changed: 0, unchanged: 0, failed: 0 },
+    search: { found: 0, notFound: 0, unanswered: 0 },
+    github: { changed: 0, unchanged: 0, failed: 0, unanswered: 0 },
+    sites: { changed: 0, unchanged: 0, failed: 0, unanswered: 0 },
   };
   const addTo =
     <K extends string>(sum: Record<K, number>) =>
@@ -57,7 +63,9 @@ export async function updateFiles(
     );
   });
   await part("mark stale", () =>
-    step.do("mark stale", RETRY, () => markStale(env, now)),
+    // The time it is by then: files are saved hours into a slow run, and measured
+    // from its start they would look fresh to the next one.
+    step.do("mark stale", RETRY, () => markStale(env, Date.now())),
   );
   await part("find files", async () => {
     const sources = await step.do("list searches", RETRY, () =>
@@ -93,7 +101,7 @@ export async function updateFiles(
       step,
       "site",
       ids,
-      FILES_PER_STEP,
+      SITES_PER_STEP,
       (chunk) => fetchFromSkillsSh(env, chunk),
       addTo(total.sites),
     );

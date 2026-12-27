@@ -8,6 +8,7 @@ import {
   type SkillsAuth,
 } from "../../convex/lib/skillsApi";
 import type { Env } from "./env";
+import { eachOf } from "./steps";
 import { upsertSkills, type FeedSkill } from "./upsert-skills";
 
 const HOUR_MS = 3_600_000;
@@ -106,37 +107,32 @@ export async function refreshBatch(
   const failedIds: number[] = [];
   let waitSeconds: number | undefined;
   let refused: SkillsApiAuthError | undefined;
-  const queue = rows.values();
-  const work = async () => {
-    // The workers share the iterator, so each row is taken once.
-    for (const row of queue) {
-      try {
-        const { installs } = await withTransientRetry(() =>
-          getSkillDetail(auth, row.source, row.skill_id),
-        );
-        found.push({
-          source: row.source,
-          skillId: row.skill_id,
-          name: row.name,
-          installs,
-          isDuplicate: row.is_duplicate === 1,
-        });
-      } catch (e) {
-        if (e instanceof SkillsApiRateLimitError) {
-          waitSeconds = Math.max(waitSeconds ?? 0, e.retryAfterSeconds);
-        } else if (e instanceof SkillsApiAuthError) {
-          refused = e;
-        } else if (e instanceof SkillsApiNotFoundError) {
-          gone++;
-        } else {
-          failedIds.push(row.id);
-          console.error(`Refresh failed: ${row.source}/${row.skill_id}`, e);
-        }
+  await eachOf(rows, CONCURRENCY, async (row) => {
+    if (waitSeconds !== undefined || refused) return;
+    try {
+      const { installs } = await withTransientRetry(() =>
+        getSkillDetail(auth, row.source, row.skill_id),
+      );
+      found.push({
+        source: row.source,
+        skillId: row.skill_id,
+        name: row.name,
+        installs,
+        isDuplicate: row.is_duplicate === 1,
+      });
+    } catch (e) {
+      if (e instanceof SkillsApiRateLimitError) {
+        waitSeconds = Math.max(waitSeconds ?? 0, e.retryAfterSeconds);
+      } else if (e instanceof SkillsApiAuthError) {
+        refused = e;
+      } else if (e instanceof SkillsApiNotFoundError) {
+        gone++;
+      } else {
+        failedIds.push(row.id);
+        console.error(`Refresh failed: ${row.source}/${row.skill_id}`, e);
       }
-      if (waitSeconds !== undefined || refused) return;
     }
-  };
-  await Promise.all(Array.from({ length: CONCURRENCY }, work));
+  });
 
   // Kept even when the batch then stops: those skills won't be asked for again.
   await upsertSkills(env.DB, found, { feed: "refresh", day });

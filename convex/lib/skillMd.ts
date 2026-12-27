@@ -3,20 +3,59 @@
  * use the same rules as Convex.
  */
 
+/**
+ * Splits a file at its `---` fences. Null when it has no frontmatter.
+ *
+ * Done by position rather than with one pattern: `/^---\s*\n([\s\S]*?)\n---/`
+ * takes time by the square of the length on a file made of blank lines, and
+ * strangers write these files.
+ */
+function splitFrontmatter(
+  raw: string,
+): { frontmatter: string; body: string } | null {
+  if (!raw.startsWith("---")) return null;
+  const text = raw.slice(3).search(/\S/);
+  const gap = text === -1 ? raw.slice(3) : raw.slice(3, 3 + text);
+  const lastBreak = gap.lastIndexOf("\n");
+  if (lastBreak === -1) return null;
+  const start = 3 + lastBreak + 1;
+  const end = raw.indexOf("\n---", start);
+  if (end !== -1) {
+    return { frontmatter: raw.slice(start, end), body: raw.slice(end + 4) };
+  }
+  // Two fences with only blank lines between them.
+  if (raw.startsWith("---", start) && gap.indexOf("\n") !== lastBreak) {
+    return { frontmatter: "", body: raw.slice(start + 3) };
+  }
+  return null;
+}
+
+/** `description: text` or `description: "text"`, on one line. By hand for the same
+ *  reason: the pattern for it is slow on a long run of spaces. */
+function oneLineDescription(frontmatter: string): string | null {
+  for (const line of frontmatter.split(/[\n\r\u2028\u2029]/)) {
+    if (!line.startsWith("description:")) continue;
+    const value = line
+      .slice("description:".length)
+      .replace(/^[ \t]+/, "")
+      .replace(/^["']/, "");
+    // `|` and `>` start a block, below.
+    if (value === "" || /^[\s|>"']/.test(value)) continue;
+    // From the end by hand: `/[ \t]+$/` retries at every space.
+    let end = value.length;
+    while (value[end - 1] === " " || value[end - 1] === "\t") end--;
+    if (end > 1 && /["']/.test(value[end - 1])) end--;
+    return value.slice(0, end).trim();
+  }
+  return null;
+}
+
 export function extractFrontmatterDescription(content: string): string | null {
-  // YAML frontmatter is between --- markers
-  const match = content.match(/^---\s*\n([\s\S]*?)\n---/);
-  if (!match) return null;
+  const frontmatter = splitFrontmatter(content)?.frontmatter;
+  if (frontmatter === undefined) return null;
 
-  const frontmatter = match[1];
-
-  // Single-line: `description: text` or `description: "text"`.
-  // Use [ \t]* (not \s*) so the match can't accidentally span newlines and
-  // truncate an implicit multi-line value at the first wrapped line.
-  const singleLine = frontmatter.match(
-    /^description:[ \t]*["']?([^\s|>"'].*?)["']?[ \t]*$/m,
-  );
-  if (singleLine) return singleLine[1].trim();
+  const singleLine = oneLineDescription(frontmatter);
+  if (singleLine !== null) return singleLine;
 
   // Block scalar: `description: |` or `description: >` followed by indented lines.
   const blockScalar = frontmatter.match(
@@ -51,15 +90,9 @@ export function extractFrontmatterDescription(content: string): string | null {
 }
 
 export function extractBodyContent(raw: string): string | null {
-  // Strip YAML frontmatter (between --- markers), return remaining markdown body
-  const match = raw.match(/^---\s*\n[\s\S]*?\n---\s*\n?([\s\S]*)/);
-  if (match) {
-    const body = match[1].trim();
-    return body || null;
-  }
-  // No frontmatter — treat the whole content as the body
-  const trimmed = raw.trim();
-  return trimmed || null;
+  // The markdown after the frontmatter, or the whole file without any.
+  const body = (splitFrontmatter(raw)?.body ?? raw).trim();
+  return body || null;
 }
 
 /**
@@ -78,9 +111,9 @@ export function extractBodyContent(raw: string): string | null {
  * version, so this enriches the timeline rather than carrying it.
  */
 export function extractFrontmatterVersion(content: string): string | null {
-  const match = content.match(/^---\s*\n([\s\S]*?)\n---/);
-  if (!match) return null;
-  const single = match[1].match(
+  const frontmatter = splitFrontmatter(content)?.frontmatter;
+  if (frontmatter === undefined) return null;
+  const single = frontmatter.match(
     /^version:[ \t]*["']?([A-Za-z0-9][A-Za-z0-9.+_-]*)["']?[ \t]*$/m,
   );
   return single ? single[1].trim() : null;

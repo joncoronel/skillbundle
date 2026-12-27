@@ -4,7 +4,8 @@ import {
   extractFrontmatterVersion,
 } from "../../convex/lib/skillMd";
 import type { Env } from "./env";
-import { queuePages } from "./find-files";
+import { queuePages } from "./queue-pages";
+import { MAX_FILE_BYTES } from "./raw-files";
 import { versionFileKey } from "./version-files";
 
 /** What fetching one skill's file came to. */
@@ -30,8 +31,9 @@ type SkillRow = {
 
 export type SaveResult = { changed: number; unchanged: number; failed: number };
 
-/** D1 takes 2 MB in a value. The biggest file so far is half of that. */
-const MAX_BYTES = 1_900_000;
+/** A history row holds two descriptions, and D1 takes 2 MB in a row. The longest so
+ *  far has 15,347 characters. */
+const MAX_DESCRIPTION = 20_000;
 
 /**
  * Saves fetched SKILL.md files: the text, the version history and the raw file.
@@ -65,7 +67,7 @@ export async function saveFiles(
     const row = rows.get(id);
     if (!row) continue;
     const bytes = file && new TextEncoder().encode(file.raw);
-    if (!file || !bytes || bytes.length > MAX_BYTES) {
+    if (!file || !bytes || bytes.length > MAX_FILE_BYTES) {
       // Twice in a row: maybe it moved, so look for it again. A site's address is
       // skills.sh, which has nowhere else to look.
       const search = row.is_github === 1 && row.content_fetch_fail_count >= 1;
@@ -81,7 +83,9 @@ export async function saveFiles(
       fileHash,
       hash: file.hash ?? fileHash,
       body: extractBodyContent(file.raw),
-      description: extractFrontmatterDescription(file.raw),
+      description:
+        extractFrontmatterDescription(file.raw)?.slice(0, MAX_DESCRIPTION) ??
+        null,
     };
     // A file with nothing in it is still a working one.
     const isEmpty = change.body === null && change.description === null;
@@ -94,16 +98,19 @@ export async function saveFiles(
     pages.push(row);
   }
 
+  // Copies of one file share a key, and R2 refuses two writes to it at once.
+  const files = new Map(changes.map((c) => [c.fileHash, c.bytes]));
   await Promise.all(
-    changes.map(({ bytes, fileHash }) =>
-      env.FILES.put(versionFileKey(fileHash), bytes, {
-        sha256: fileHash,
+    [...files].map(([hash, bytes]) =>
+      env.FILES.put(versionFileKey(hash), bytes, {
+        sha256: hash,
         httpMetadata: { contentType: "text/markdown; charset=utf-8" },
       }),
     ),
   );
   const statements = [
     ...(await writeChanges(env, changes, now)),
+    // Every file that was there, changed or not.
     env.DB.prepare(
       `UPDATE skills
        SET content_fetched_at = ?2, needs_content_fetch = 0,
@@ -111,7 +118,10 @@ export async function saveFiles(
            last_seen_at = CASE is_github_only WHEN 1 THEN ?2
              ELSE last_seen_at END
        WHERE id IN (SELECT value FROM json_each(?1))`,
-    ).bind(JSON.stringify(unchanged), now),
+    ).bind(
+      JSON.stringify([...unchanged, ...changes.map((c) => c.row.id)]),
+      now,
+    ),
     env.DB.prepare(
       `UPDATE skills
        SET content_fetched_at = ?2, needs_content_fetch = 0,
@@ -123,7 +133,7 @@ export async function saveFiles(
              ELSE content_fetch_fail_count + 1 END
        FROM json_each(?1) j WHERE skills.id = j.value ->> 'id'`,
     ).bind(JSON.stringify(failed), now),
-    queuePages(env, pages, now),
+    queuePages(env.DB, pages, now),
   ];
   await env.DB.batch(statements);
   return {
@@ -185,14 +195,9 @@ async function writeChanges(
     const statements = [
       env.DB.prepare(
         `UPDATE skills
-         SET description = ?2, content_hash = ?3,
-             content_fetched_at = ?4, content_updated_at = ?4,
+         SET description = ?2, content_hash = ?3, content_updated_at = ?4,
              needs_embedding = max(needs_embedding, ?5),
-             needs_tagging = max(needs_tagging, ?5),
-             needs_content_fetch = 0, content_fetch_fail_count = 0,
-             has_content_fetch_error = 0,
-             last_seen_at = CASE is_github_only WHEN 1 THEN ?4
-               ELSE last_seen_at END
+             needs_tagging = max(needs_tagging, ?5)
          WHERE id = ?1`,
       ).bind(row.id, description, hash, now, isRead),
     ];
@@ -224,7 +229,9 @@ async function writeChanges(
         row.content_hash,
         extractFrontmatterVersion(raw),
         old?.frontmatter_version ?? null,
-        isBaseline ? null : row.description,
+        isBaseline
+          ? null
+          : (row.description?.slice(0, MAX_DESCRIPTION) ?? null),
         file.description,
         Number(!isBaseline && descriptionChanged),
         Number(contentChanged),

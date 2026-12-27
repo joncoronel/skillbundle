@@ -110,7 +110,7 @@ export class DailySync extends WorkflowEntrypoint<Env> {
     );
 
     // Before the delisting: fetching its file is what keeps a GitHub-only skill.
-    const files = await updateFiles(this.env, step, now, part);
+    const files = await updateFiles(this.env, step, part);
 
     // After the walk, so it only asks about skills the walk didn't see.
     const { failedIds, askedUpTo, ...refresh } = await refreshUnseen(
