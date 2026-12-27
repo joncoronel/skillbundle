@@ -10,7 +10,7 @@ import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import { revalidateSiteTag } from "./lib/revalidate";
 import { summaryRefreshHealthy } from "./lib/skillHealth";
-import { EXPIRY_MARGIN_MS } from "./lib/skillsAuth";
+import { EXPIRY_MARGIN_MS } from "./lib/relayToken";
 import { isDeadRenamedAlias } from "./lib/source";
 
 // Number of discovery attempts before a skill is considered exhausted

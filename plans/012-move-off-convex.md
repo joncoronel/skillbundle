@@ -233,11 +233,18 @@ In this order, each with its tests moved first:
       because a first run has every repo's name to check. Only categories failed: there
       are no TypeSafe credits. Its catalog matched the live one: 102,761 skills listed
       against 102,843, none missing, and every kind of difference was traced to a cause.
-- [ ] Deploy the fixes from that run to staging and run it again. The run after a full
-      one is what a normal day costs.
-- [ ] Sign in to skills.sh with the relay's token (`skills-token-relay/`), as Convex
-      does (`convex/skillsAuth.ts`), and keep `SKILLS_SH_API_KEY` as the fallback. The
-      jobs use only the key so far. It's undocumented, so do this before step 5.
+- [x] Deploy the fixes from that run to staging and run it again (Dec 27 2026, 54
+      minutes, 748 steps). Nothing gave up but the categories: Jev still answers none. All
+      298 moved files were found, at the address live has, and 102 more that live
+      doesn't have. Every search worked first time. Not covered: the audits, as only 13
+      were due, and the second pass, which had nothing left to find.
+- [x] Sign in to skills.sh with the relay's token (`skills-token-relay/`), as Convex
+      does (`convex/skillsAuth.ts`), and keep `SKILLS_SH_API_KEY` as the fallback
+      (`jobs/src/skills-auth.ts`). The daily result's `walk.pagesOnKey` is 0 when the
+      token works. It covers only the leaderboard: for the parts after it and the hourly
+      lists, a warning or an error in the log says that the key was used.
+- [x] Give staging `SKILLS_TOKEN_SECRET` and check that skills.sh takes the token (Dec 27
+      2026: two runs of `hourly-lists`, and neither logged that it used the key).
 
 27 test files run against Convex's test database. They describe years of fixed bugs,
 so port the test before the code, and don't drop one without writing down why.
@@ -290,7 +297,8 @@ wouldn't prevent that: it doesn't count a run that is sleeping.)
 The next deploy of the jobs Worker needs these secrets, and staging's database needs
 migrations `0002` and `0003`:
 
-- `SKILLS_SH_API_KEY`, `GITHUB_TOKEN`, `VOYAGE_API_KEY` and `TYPESAFE_API_KEY`.
+- `SKILLS_TOKEN_SECRET`, `SKILLS_SH_API_KEY`, `GITHUB_TOKEN`, `VOYAGE_API_KEY` and
+  `TYPESAFE_API_KEY`.
 - `TYPESENSE_HOST`, `TYPESENSE_ADMIN_API_KEY`, `SITE_REVALIDATE_URL` and
   `REVALIDATE_SECRET`. Nothing reads them while `LIVE_EFFECTS` is off, but a deploy
   wants a value, so a placeholder will do on staging.

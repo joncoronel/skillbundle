@@ -183,7 +183,7 @@ const RETRY_DELAY_MS = 500;
  *     response with `status: 0`. That is the spec/browser behavior, but NOT
  *     what the Convex runtime does: it returns the literal 3xx with a body.
  *     Verified by pointing a dev deployment's relay URL at a known 308.
- *     `convex/lib/skillsAuth.ts` (which does refuse redirects) therefore
+ *     `convex/lib/relayToken.ts` (which does refuse redirects) therefore
  *     accepts BOTH shapes rather than betting on either.
  *   - A later revision justified following redirects with "GitHub redirects
  *     constantly". It does not, for the only host this function will request.

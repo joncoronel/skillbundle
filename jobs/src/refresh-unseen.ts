@@ -5,9 +5,9 @@ import {
   SkillsApiNotFoundError,
   SkillsApiRateLimitError,
   withTransientRetry,
-  type SkillsAuth,
 } from "../../convex/lib/skillsApi";
 import type { Env } from "./env";
+import { skillsAuth } from "./skills-auth";
 import { eachOf, OUTAGE_MIN } from "./steps";
 import { upsertSkills, type FeedSkill } from "./upsert-skills";
 
@@ -109,7 +109,7 @@ export async function refreshBatch(
       is_duplicate: number;
     }>();
 
-  const auth: SkillsAuth = { oidcToken: null, apiKey: env.SKILLS_SH_API_KEY };
+  const auth = await skillsAuth(env);
   const found: FeedSkill[] = [];
   let gone = 0;
   const failedIds: number[] = [];

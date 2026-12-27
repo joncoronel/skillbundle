@@ -13,7 +13,7 @@ import {
 import type { MutationCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
-import { fetchRelayToken } from "./lib/skillsAuth";
+import { fetchRelayToken } from "./lib/relayToken";
 
 /**
  * The cached token, for actions about to call skills.sh.

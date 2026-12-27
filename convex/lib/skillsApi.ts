@@ -4,8 +4,8 @@
  * Docs: https://skills.sh/docs/api
  *
  * Auth: every call takes a `SkillsAuth` from `loadSkillsAuth(ctx)` (see
- * lib/skillsAuth.ts), which carries BOTH credentials. The documented one is a
- * Vercel OIDC token from our relay on Vercel (`skills-token-relay/`); the
+ * lib/skillsAuth.ts), or in the jobs Worker from jobs/src/skills-auth.ts, which
+ * carries BOTH credentials. The documented one is a Vercel OIDC token from our relay on Vercel (`skills-token-relay/`); the
  * legacy `SKILLS_SH_API_KEY` is the fallback. This module reads no environment of its own,
  * so what a call sends is fully determined by the object handed to it.
  *
@@ -72,8 +72,8 @@ export type SkillsAuth = {
   apiKey: string | null;
   /**
    * Invoked the first time skills.sh rejects the OIDC token, so the fallback
-   * becomes visible on /dev instead of only in the logs. Supplied by
-   * `loadSkillsAuth`; already de-duplicated per action.
+   * becomes visible on /dev instead of only in the logs. Once per `SkillsAuth`,
+   * however many requests were on their way.
    */
   onOidcRejected?: (status: number) => Promise<void>;
 };
@@ -97,8 +97,12 @@ const TIMEOUT_MS = 30_000;
 async function request<T>(path: string, auth: SkillsAuth): Promise<T> {
   const url = `${BASE_URL}${path}`;
 
+  // What THIS request sends. Another one running at the same time can clear
+  // `auth.oidcToken` before the answer to this one arrives, and it still has to
+  // fall back to the key then.
+  const sentToken = auth.oidcToken;
   let res = await fetch(url, {
-    headers: headersFor(auth.oidcToken ?? auth.apiKey),
+    headers: headersFor(sentToken ?? auth.apiKey),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
 
@@ -116,17 +120,20 @@ async function request<T>(path: string, auth: SkillsAuth): Promise<T> {
   // Note this fires only on an auth status. Retrying a 429 with a second
   // credential would just spend both on the same per-(team, project) limit, and
   // retrying a 5xx is withTransientRetry's job.
-  if (isAuthStatus(res.status) && auth.oidcToken) {
+  if (isAuthStatus(res.status) && sentToken) {
     rejectedBody = await res.text().catch(() => "");
-    console.error(
-      auth.apiKey
-        ? `skills.sh rejected the OIDC token (${res.status}: ${rejectedBody.slice(0, 200)}); falling back to the legacy API key for the rest of this action`
-        : `skills.sh rejected the OIDC token (${res.status}: ${rejectedBody.slice(0, 200)}) and no legacy API key is configured`,
-    );
-    // Clear it before reporting: this is what stops the next few thousand calls
-    // in this action from repeating the rejected request.
-    auth.oidcToken = null;
-    await auth.onOidcRejected?.(res.status);
+    // Only for the first of the requests that were on their way.
+    if (auth.oidcToken === sentToken) {
+      // Clear it before reporting: this is what stops the next few thousand calls
+      // in this action from repeating the rejected request.
+      auth.oidcToken = null;
+      console.error(
+        auth.apiKey
+          ? `skills.sh rejected the OIDC token (${res.status}: ${rejectedBody.slice(0, 200)}); falling back to the legacy API key for the rest of this action`
+          : `skills.sh rejected the OIDC token (${res.status}: ${rejectedBody.slice(0, 200)}) and no legacy API key is configured`,
+      );
+      await auth.onOidcRejected?.(res.status);
+    }
     if (auth.apiKey) {
       res = await fetch(url, {
         headers: headersFor(auth.apiKey),

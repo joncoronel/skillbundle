@@ -19,6 +19,7 @@ import type { Env } from "./env";
 import { pruneHistory } from "./prune-history";
 import { listUnseen, refreshBatch, REFRESH_BATCH } from "./refresh-unseen";
 import { updateFiles, type FilesResult } from "./skill-files";
+import { skillsAuth } from "./skills-auth";
 import { rateLimits, RETRY, untilEmpty } from "./steps";
 import { clearListings } from "./live";
 import { updateSearch, type SearchResult } from "./search-index";
@@ -34,6 +35,8 @@ type WalkResult = {
   rowsWritten: number;
   /** False when the walk gave up and the rest of the list was skipped. */
   complete: boolean;
+  /** Pages read with the API key, because the token failed (skills-auth.ts). */
+  pagesOnKey: number;
 };
 
 export type SyncResult = {
@@ -64,6 +67,7 @@ type PageResult =
   | {
       count: number;
       hasMore: boolean;
+      onKey: boolean;
       pagesQueued: number;
       rowsWritten: number;
     };
@@ -185,7 +189,7 @@ async function walkLeaderboard(
   step: WorkflowStep,
   day: string,
 ): Promise<WalkResult> {
-  const total = { synced: 0, pagesQueued: 0, rowsWritten: 0 };
+  const total = { synced: 0, pagesQueued: 0, rowsWritten: 0, pagesOnKey: 0 };
   const wait = rateLimits(step, "walk");
   let page = 0;
   const gaveUp = (why: unknown) => {
@@ -213,6 +217,7 @@ async function walkLeaderboard(
     total.synced += result.count;
     total.pagesQueued += result.pagesQueued;
     total.rowsWritten += result.rowsWritten;
+    if (result.onKey) total.pagesOnKey++;
     page++;
     if (!result.hasMore || result.count === 0) break;
   }
@@ -276,12 +281,14 @@ async function syncPage(
   page: number,
   day: string,
 ): Promise<PageResult> {
+  const auth = await skillsAuth(env);
   let response;
   try {
-    response = await listSkills(
-      { oidcToken: null, apiKey: env.SKILLS_SH_API_KEY },
-      { view: "all-time", page, perPage: PAGE_SIZE },
-    );
+    response = await listSkills(auth, {
+      view: "all-time",
+      page,
+      perPage: PAGE_SIZE,
+    });
   } catch (e) {
     // Returned rather than thrown: waiting as told is not a failed attempt.
     if (e instanceof SkillsApiRateLimitError) {
@@ -312,6 +319,8 @@ async function syncPage(
   return {
     count: response.data.length,
     hasMore: response.pagination.hasMore,
+    // Cleared by the request itself when skills.sh refuses it.
+    onKey: auth.oidcToken === null,
     pagesQueued,
     rowsWritten,
   };

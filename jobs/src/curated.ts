@@ -1,5 +1,6 @@
 import { getCurated } from "../../convex/lib/skillsApi";
 import type { Env } from "./env";
+import { skillsAuth } from "./skills-auth";
 import { queuePages } from "./queue-pages";
 import { upsertSkills } from "./upsert-skills";
 
@@ -23,10 +24,7 @@ export type CuratedResult = {
  * is known to be on it.
  */
 export async function updateCurated(env: Env): Promise<CuratedResult> {
-  const { data } = await getCurated({
-    oidcToken: null,
-    apiKey: env.SKILLS_SH_API_KEY,
-  });
+  const { data } = await getCurated(await skillsAuth(env));
   const listed = data.flatMap(({ owner, skills }) =>
     skills.map((s) => ({ owner, ...s })),
   );
