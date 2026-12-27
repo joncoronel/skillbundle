@@ -11,4 +11,13 @@ export type Env = {
   VOYAGE_API_KEY: string;
   /** Read as `process.env` by convex/lib/jev.ts. */
   TYPESAFE_API_KEY: string;
+  /** "on" lets it change the search index and the site's cached pages (live.ts). */
+  LIVE_EFFECTS: string;
+  /** The rest are read as `process.env` by convex/lib/typesense.ts and
+   *  convex/lib/revalidate.ts, and needed only when LIVE_EFFECTS is on. */
+  TYPESENSE_HOST: string;
+  TYPESENSE_ADMIN_API_KEY: string;
+  TYPESENSE_COLLECTION: string;
+  SITE_REVALIDATE_URL: string;
+  REVALIDATE_SECRET: string;
 };

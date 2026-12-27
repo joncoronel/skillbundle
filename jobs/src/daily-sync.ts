@@ -20,6 +20,8 @@ import { pruneHistory } from "./prune-history";
 import { listUnseen, refreshBatch, REFRESH_BATCH } from "./refresh-unseen";
 import { updateFiles, type FilesResult } from "./skill-files";
 import { rateLimits, RETRY, untilEmpty } from "./steps";
+import { clearListings } from "./live";
+import { updateSearch, type SearchResult } from "./search-index";
 import { upkeep, type UpkeepResult } from "./upkeep";
 import { upsertSkills } from "./upsert-skills";
 
@@ -51,6 +53,7 @@ export type SyncResult = {
   files: FilesResult;
   enriched: EnrichResult;
   upkeep: UpkeepResult;
+  search: SearchResult;
   historyPruned: number;
   /** Parts that gave up. The rest still ran, and tomorrow's run tries again. */
   failed: string[];
@@ -101,6 +104,9 @@ export class DailySync extends WorkflowEntrypoint<Env> {
     const walk = await walkLeaderboard(this.env, step, day);
     if (!walk.complete) failed.push("walk");
 
+    // They show install counts, which have just changed.
+    await step.do("clear listings", () => clearListings(this.env));
+
     // A walk that stopped early may have seen only some of a batch.
     const accounts = await part("check accounts", () =>
       step.do("check accounts", RETRY, () =>
@@ -133,6 +139,10 @@ export class DailySync extends WorkflowEntrypoint<Env> {
 
     const upkept = await upkeep(this.env, step, part);
 
+    // Last of what visitors see, so they find the day's changes in one go.
+    const search = await updateSearch(this.env, step, part);
+    await step.do("clear listings again", () => clearListings(this.env));
+
     let historyPruned = 0;
     await part("prune history", async () => {
       let from: number | null = 0;
@@ -156,6 +166,7 @@ export class DailySync extends WorkflowEntrypoint<Env> {
       files,
       enriched,
       upkeep: upkept,
+      search,
       historyPruned,
       failed,
     };

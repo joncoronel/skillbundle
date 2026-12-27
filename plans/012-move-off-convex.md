@@ -225,7 +225,10 @@ In this order, each with its tests moved first:
 - [x] Trending and hot lists, curated owners, and the Sunday jobs. The two lists are
       an hourly Workflow of their own, `HourlyLists`. There are no weekly jobs left:
       `DailySync` does a share of that work every day (`jobs/src/upkeep.ts`).
-- [ ] The Typesense sync and the page purge queue.
+- [x] The Typesense sync (`jobs/src/search-index.ts`) and the page purge queue
+      (`jobs/src/live.ts`). The daily, hourly and 10-minute schedules are in
+      `jobs/cloudflare.config.ts`, for production only.
+- [ ] One full `DailySync` on staging, with `LIVE_EFFECTS` off.
 
 27 test files run against Convex's test database. They describe years of fixed bugs,
 so port the test before the code, and don't drop one without writing down why.
@@ -270,11 +273,21 @@ It corrects itself within a week of the next Convex deploy, as each is audited a
 - **An empty Trending or Hot answer is refused.** On Convex it would empty the tab.
 - **A website that didn't answer is asked again the next day,** not after a week.
 
-The next deploy of the jobs Worker needs the secrets `GITHUB_TOKEN`, `VOYAGE_API_KEY`
-and `TYPESAFE_API_KEY`, and staging's database needs migrations `0002` and `0003`.
+**And in the fifth part:** search is updated once a day, at the end of the run, and the
+listing pages are cleared twice a day instead of about five times. If two runs update
+the search index at once, the newer one wins.
 
-A setting, `LIVE_EFFECTS`, stays off until step 6. While it's off the jobs write only
-to D1, R2 and Vectorize. They don't touch Typesense or purge the live site.
+The next deploy of the jobs Worker needs these secrets, and staging's database needs
+migrations `0002` and `0003`:
+
+- `SKILLS_SH_API_KEY`, `GITHUB_TOKEN`, `VOYAGE_API_KEY` and `TYPESAFE_API_KEY`.
+- `TYPESENSE_HOST`, `TYPESENSE_ADMIN_API_KEY`, `SITE_REVALIDATE_URL` and
+  `REVALIDATE_SECRET`. Nothing reads them while `LIVE_EFFECTS` is off, but a deploy
+  wants a value, so a placeholder will do on staging.
+
+A setting in `jobs/cloudflare.config.ts`, `LIVE_EFFECTS`, stays off until step 6. While
+it's off the jobs write only to D1, R2 and Vectorize. They don't touch Typesense or
+purge the live site, and the purge queue is emptied without sending it.
 
 ### Step 4: Move the site's reads (M)
 
