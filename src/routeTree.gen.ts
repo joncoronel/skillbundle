@@ -40,6 +40,7 @@ import { Route as MainDevAddSkillRouteImport } from './routes/_main/dev/add-skil
 import { Route as MainSkillsIndexRouteImport } from './routes/_main/skills/index'
 import { Route as MainSkillsCategoryRouteImport } from './routes/_main/skills/$category'
 import { Route as ApiOpSplatRouteImport } from './routes/api/op/$'
+import { Route as ApiSkillFileHashRouteImport } from './routes/api/skill-file.$hash'
 import { Route as ogOrgRepoOpengraphImageRouteImport } from './routes/(og)/$org.$repo.opengraph-image'
 import { Route as ogSiteSourceOpengraphImageRouteImport } from './routes/(og)/site.$source.opengraph-image'
 import { Route as MainOrgRepoIndexRouteImport } from './routes/_main/$org/$repo/index'
@@ -215,6 +216,11 @@ const ApiOpSplatRoute = ApiOpSplatRouteImport.update({
   path: '/api/op/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSkillFileHashRoute = ApiSkillFileHashRouteImport.update({
+  id: '/api/skill-file/$hash',
+  path: '/api/skill-file/$hash',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ogOrgRepoOpengraphImageRoute = ogOrgRepoOpengraphImageRouteImport.update({
   id: '/(og)/$org/$repo/opengraph-image',
   path: '/$org/$repo/opengraph-image',
@@ -346,6 +352,7 @@ export interface FileRoutesByFullPath {
   '/dev/add-skill': typeof MainDevAddSkillRoute
   '/skills/$category': typeof MainSkillsCategoryRoute
   '/api/op/$': typeof ApiOpSplatRoute
+  '/api/skill-file/$hash': typeof ApiSkillFileHashRoute
   '/$org/': typeof MainOrgIndexRoute
   '/dev/': typeof MainDevIndexRoute
   '/skills/': typeof MainSkillsIndexRoute
@@ -395,6 +402,7 @@ export interface FileRoutesByTo {
   '/dev/add-skill': typeof MainDevAddSkillRoute
   '/skills/$category': typeof MainSkillsCategoryRoute
   '/api/op/$': typeof ApiOpSplatRoute
+  '/api/skill-file/$hash': typeof ApiSkillFileHashRoute
   '/$org': typeof MainOrgIndexRoute
   '/dev': typeof MainDevIndexRoute
   '/skills': typeof MainSkillsIndexRoute
@@ -445,6 +453,7 @@ export interface FileRoutesById {
   '/_main/dev/add-skill': typeof MainDevAddSkillRoute
   '/_main/skills/$category': typeof MainSkillsCategoryRoute
   '/api/op/$': typeof ApiOpSplatRoute
+  '/api/skill-file/$hash': typeof ApiSkillFileHashRoute
   '/_main/$org/': typeof MainOrgIndexRoute
   '/_main/dev/': typeof MainDevIndexRoute
   '/_main/skills/': typeof MainSkillsIndexRoute
@@ -497,6 +506,7 @@ export interface FileRouteTypes {
     | '/dev/add-skill'
     | '/skills/$category'
     | '/api/op/$'
+    | '/api/skill-file/$hash'
     | '/$org/'
     | '/dev/'
     | '/skills/'
@@ -546,6 +556,7 @@ export interface FileRouteTypes {
     | '/dev/add-skill'
     | '/skills/$category'
     | '/api/op/$'
+    | '/api/skill-file/$hash'
     | '/$org'
     | '/dev'
     | '/skills'
@@ -595,6 +606,7 @@ export interface FileRouteTypes {
     | '/_main/dev/add-skill'
     | '/_main/skills/$category'
     | '/api/op/$'
+    | '/api/skill-file/$hash'
     | '/_main/$org/'
     | '/_main/dev/'
     | '/_main/skills/'
@@ -639,6 +651,7 @@ export interface RootRouteChildren {
   ogCompareOpengraphImageRoute: typeof ogCompareOpengraphImageRoute
   ogOfficialOpengraphImageRoute: typeof ogOfficialOpengraphImageRoute
   ApiOpSplatRoute: typeof ApiOpSplatRoute
+  ApiSkillFileHashRoute: typeof ApiSkillFileHashRoute
   ogOrgRepoOpengraphImageRoute: typeof ogOrgRepoOpengraphImageRoute
   ogSiteSourceOpengraphImageRoute: typeof ogSiteSourceOpengraphImageRoute
   ogOrgRepoSkillIdOpengraphImageRoute: typeof ogOrgRepoSkillIdOpengraphImageRoute
@@ -862,6 +875,13 @@ declare module '@tanstack/react-router' {
       path: '/api/op/$'
       fullPath: '/api/op/$'
       preLoaderRoute: typeof ApiOpSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/skill-file/$hash': {
+      id: '/api/skill-file/$hash'
+      path: '/api/skill-file/$hash'
+      fullPath: '/api/skill-file/$hash'
+      preLoaderRoute: typeof ApiSkillFileHashRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/(og)/$org/$repo/opengraph-image': {
@@ -1106,6 +1126,7 @@ const rootRouteChildren: RootRouteChildren = {
   ogCompareOpengraphImageRoute: ogCompareOpengraphImageRoute,
   ogOfficialOpengraphImageRoute: ogOfficialOpengraphImageRoute,
   ApiOpSplatRoute: ApiOpSplatRoute,
+  ApiSkillFileHashRoute: ApiSkillFileHashRoute,
   ogOrgRepoOpengraphImageRoute: ogOrgRepoOpengraphImageRoute,
   ogSiteSourceOpengraphImageRoute: ogSiteSourceOpengraphImageRoute,
   ogOrgRepoSkillIdOpengraphImageRoute: ogOrgRepoSkillIdOpengraphImageRoute,

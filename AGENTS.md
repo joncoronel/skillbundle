@@ -186,8 +186,10 @@ Modules, grouped by concern:
 
 **Moving off Convex (in progress).** `jobs/` is a second Worker that will take over
 the scheduled work, on Cloudflare's D1. Only its staging copy is deployed, which runs
-what is started by hand, and the site doesn't use it yet. Convex still runs everything,
-and its scheduled jobs now have a copy in `jobs/src/`, except the two daily cleanups
+what is started by hand. The live site runs on Convex. A build with `VITE_BACKEND=d1`
+reads its pages from D1 instead, through `src/server/d1/catalog.ts`, so a change to a page's
+read in `convex/` has to be made there too. Convex still runs every scheduled job,
+and they now have a copy in `jobs/src/`, except the two daily cleanups
 that belong to repo matching. So a change to a rule in
 one of them has to be made in both. What both can share is in `convex/lib/`.
 Read [plans/012-move-off-convex.md](plans/012-move-off-convex.md) first.

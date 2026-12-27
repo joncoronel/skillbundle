@@ -6,7 +6,7 @@
  * silently on: URL shape per source type, the `lastmod` rollup onto directory
  * pages, and agreement with src/server/robots.ts about what may be listed.
  */
-import { test, expect, describe } from "vitest";
+import { test, expect, describe, vi } from "vitest";
 import {
   buildSitemapEntries,
   RESERVED_ROOT_SEGMENTS,
@@ -18,6 +18,9 @@ import robots from "../src/server/robots";
 import { CATEGORY_KEYS } from "../convex/lib/categories";
 import { categoryHref } from "../src/lib/skill-urls";
 import { SKILL_TAB_IDS } from "../src/lib/skill-urls";
+
+// sitemap-files.ts can read D1 through it. Only its XML is tested here.
+vi.mock("cloudflare:workers", () => ({ env: {} }));
 
 const BASE = "https://skillbundle.dev";
 

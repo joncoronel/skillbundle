@@ -43,6 +43,18 @@ export default defineConfig(({ command, mode }) => {
   } else {
     checkBuildEnv(mode);
   }
+  // Which database the pages read (src/lib/backend.ts). Written back to
+  // process.env so cloudflare.config.ts connects the Worker to the same one.
+  // Vite restarts in this same process when an env file changes, and a value in
+  // process.env beats the file, so the one from last time goes first.
+  if (process.env.BACKEND_FROM_FILE) delete process.env.VITE_BACKEND;
+  const isFromFile = !process.env.VITE_BACKEND;
+  const backend = loadEnv(mode, root, "VITE_").VITE_BACKEND || "convex";
+  if (backend !== "convex" && backend !== "d1") {
+    throw new Error(`VITE_BACKEND is "convex" or "d1" (got "${backend}").`);
+  }
+  process.env.VITE_BACKEND = backend;
+  if (isFromFile) process.env.BACKEND_FROM_FILE = "1";
 
   return {
     resolve: {

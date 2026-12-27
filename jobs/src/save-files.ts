@@ -3,10 +3,10 @@ import {
   extractFrontmatterDescription,
   extractFrontmatterVersion,
 } from "../../convex/lib/skillMd";
+import { versionFileKey } from "../../convex/lib/versionFiles";
 import type { Env } from "./env";
 import { queuePages } from "./queue-pages";
 import { MAX_FILE_BYTES } from "./raw-files";
-import { versionFileKey } from "./version-files";
 
 /** What fetching one skill's file came to. */
 export type Fetched = {

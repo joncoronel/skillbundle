@@ -13,7 +13,7 @@ import { markStale } from "../src/mark-stale";
 import { saveFiles } from "../src/save-files";
 import { updateFiles } from "../src/skill-files";
 import { listRepos, sweepRepos } from "../src/sweep-repos";
-import { versionFileKey } from "../src/version-files";
+import { versionFileKey } from "../../convex/lib/versionFiles";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;

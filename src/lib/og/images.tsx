@@ -1,7 +1,6 @@
 import "@tanstack/react-start/server-only";
-import { fetchQuery } from "@/lib/convex-server";
-import { api } from "@convex/_generated/api";
 import { isBlockedSource } from "@convex/lib/blockedSources";
+import { loadOrgRepos, loadSourceSkills } from "@/lib/source-skills";
 import { formatInstalls } from "@/lib/utils";
 import {
   buildSkillInstallCommand,
@@ -23,9 +22,9 @@ import {
 } from "./templates";
 
 /**
- * High-level OG image builders, one per surface. Data-backed builders read
- * Convex through the small loaders below, once per render. What keeps images
- * from regenerating (and re-reading Convex) on every link is the rendered
+ * High-level OG image builders, one per surface. Data-backed builders use the
+ * listing pages' loaders (src/lib/source-skills.ts), once per render. What keeps
+ * images from regenerating (and re-reading the database) on every link is the rendered
  * PNG's cache entry: `renderOg` (src/lib/og/templates.tsx) states a lifetime and
  * src/server/og-response.ts hands it to Workers Cache.
  *
@@ -40,26 +39,6 @@ import {
  * manual letter-spacing anywhere: Allo's optical size tightens large text
  * itself (see the design notes in templates.tsx).
  */
-
-// ── Cached loaders ──────────────────────────────────────────────────────────
-
-// The loaders below are plain Convex reads, not cached on their own: the PNG
-// they feed is. Each is specific to one OG surface, and none has a second
-// consumer to share with. The skill card has none at all any more — it
-// draws from the URL, which is what buys it OG_CACHE.YEAR. See skillOgImage.
-
-async function loadSourceCounts(source: string) {
-  const skills = await fetchQuery(api.skills.listBySource, { source });
-  const visible = skills.filter((s) => !s.isDelisted);
-  return {
-    count: visible.length,
-    totalInstalls: visible.reduce((sum, s) => sum + s.installs, 0),
-  };
-}
-
-async function loadOrg(org: string) {
-  return fetchQuery(api.skills.listRepoAggregatesByOrg, { org });
-}
 
 // ── Shared bits ───────────────────────────────────────────────────────────
 
@@ -218,7 +197,8 @@ export function skillOgImage(source: string, skillId: string) {
 
 /** Source / repo collection card. */
 export async function sourceOgImage(source: string, category = "Source") {
-  const { count, totalInstalls } = await loadSourceCounts(source);
+  const { skills, totalInstalls } = await loadSourceSkills(source);
+  const count = skills.length;
 
   if (count === 0) {
     return sectionOgImage({
@@ -245,7 +225,7 @@ export async function sourceOgImage(source: string, category = "Source") {
 
 /** Org collection card. */
 export async function orgOgImage(org: string) {
-  const { repos, totalSkillCount, totalInstalls } = await loadOrg(org);
+  const { repos, totalSkillCount, totalInstalls } = await loadOrgRepos(org);
 
   if (!repos || repos.length === 0) {
     return sectionOgImage({

@@ -93,7 +93,7 @@ export function SkillDetailBodyView({
   externalLabel: string;
 }) {
   const updatedKind = skill.contentUpdatedAt ? "Updated" : "Added";
-  const updatedDate = formatDate(skill.contentUpdatedAt ?? skill._creationTime);
+  const updatedDate = formatDate(skill.contentUpdatedAt ?? skill.createdAt);
 
   // The section nav is assembled here, during the server render, so the whole
   // outline is in the cached HTML: the rail is part of the page's structure, not

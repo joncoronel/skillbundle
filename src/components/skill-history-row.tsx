@@ -1,3 +1,4 @@
+import type { SkillVersion } from "@/lib/catalog-types";
 import { useId, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -5,7 +6,6 @@ import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import {
   versionDiffQueryOptions,
   type DiffPair,
-  type VersionEntry,
 } from "./skill-history-diff-query";
 
 import { Badge } from "@/components/ui/cubby-ui/badge";
@@ -77,7 +77,6 @@ function loadDiffModule(): Promise<DiffModule> {
 
 // Re-exported from the query module, which owns it now: the type and the cache
 // key derived from it belong together.
-export type { VersionEntry };
 
 /**
  * How long a busy state stays up once it appears.
@@ -122,10 +121,10 @@ export function HistoryRow({
   previous,
   olderVersions,
 }: {
-  version: VersionEntry;
-  previous: VersionEntry | undefined;
+  version: SkillVersion;
+  previous: SkillVersion | undefined;
   /** Present only on the newest row: everything it can be compared back to. */
-  olderVersions: VersionEntry[] | undefined;
+  olderVersions: SkillVersion[] | undefined;
 }) {
   // Derived, not passed. `olderVersions` is already "only the newest row gets
   // this", so a second prop saying the same thing is a second thing to keep in
@@ -598,7 +597,7 @@ function DiffUnavailable({ onRetry }: { onRetry: () => void }) {
 }
 
 /** Label for a lookback option: when it was, plus its version where declared. */
-function rangeLabel(v: VersionEntry) {
+function rangeLabel(v: SkillVersion) {
   // formatDate, not timeAgo, for the same reason as the row's <time> above
   // (cached server HTML): these labels are built during render, and the
   // select's trigger shows the current one in the server HTML.
@@ -653,7 +652,7 @@ function VersionLabel({
   version,
   isAnchor,
 }: {
-  version: VersionEntry;
+  version: SkillVersion;
   isAnchor: boolean;
 }) {
   const { frontmatterVersion, previousFrontmatterVersion } = version;
@@ -698,7 +697,7 @@ function DescriptionChange({
   version,
   className,
 }: {
-  version: VersionEntry;
+  version: SkillVersion;
   className?: string;
 }) {
   if (!version.descriptionChanged) return null;

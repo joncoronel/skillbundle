@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 
-import type { api } from "@convex/_generated/api";
+import type { SkillVersion } from "@/lib/catalog-types";
 
 /**
  * Query options for a version diff's raw content, in their own module so both
@@ -18,23 +18,14 @@ import type { api } from "@convex/_generated/api";
  */
 
 /**
- * One history entry. Declared here, next to the key that is derived from it,
- * and imported by both consumers — it used to be spelled out identically in
- * three files, which left the boundary this module exists to guarantee resting
- * on nobody editing one copy.
- */
-export type VersionEntry =
-  (typeof api.skillVersions.listForSkill)["_returnType"][number];
-
-/**
  * A comparison, always OLDER → NEWER. Named rather than passed as two
  * positional arguments so callers cannot silently transpose them: reversing the
  * pair renders a diff with additions and deletions swapped, which reads as a
  * plausible but completely wrong history.
  */
 export type DiffPair = {
-  from: Pick<VersionEntry, "versionId" | "contentUrl">;
-  to: Pick<VersionEntry, "versionId" | "contentUrl">;
+  from: Pick<SkillVersion, "versionId" | "contentUrl">;
+  to: Pick<SkillVersion, "versionId" | "contentUrl">;
 };
 
 /**

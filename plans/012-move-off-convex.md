@@ -309,12 +309,19 @@ purge the live site, and the purge queue is emptied without sending it.
 
 ### Step 4: Move the site's reads (M)
 
-- [ ] Replace the 17 functions the public site calls with ones that read D1, keeping the same
-      result shapes so the pages don't change.
-- [ ] Pick the backend with one build setting, `VITE_BACKEND`, so staging can use D1
-      while production stays on Convex.
-- [ ] Install counts, compare, leaderboards and the selection bar's checks become
-      cached requests.
+In three PRs: what the server reads, what the browser reads, then repo matching.
+
+- [x] Pick the backend with one build setting, `VITE_BACKEND`, so staging can use D1
+      while production stays on Convex (`src/lib/backend.ts`).
+- [x] The skill pages and their history, the org, repo and site listings, `/official`,
+      the sitemap and the share images read D1 (`src/server/d1/catalog.ts`). Checked
+      against live on 38 skills (Dec 27 2026): the only differences came from staging
+      having synced later. Raw SKILL.md files come from `/api/skill-file/<hash>`.
+      Staging needs migration `0004` first.
+- [ ] The popular list. It moves with the browser's reads, because the browser loads
+      its next pages from where the server's first one ended.
+- [ ] Install counts, compare, leaderboards, the skill sheet and the selection bar's
+      checks become cached requests.
 - [ ] Repo matching runs in the site's Worker. Its limits live in a D1 table: 5 new
       matches a day, 20 tries a day, 10 a minute.
 - [ ] `DailySync` empties old rows from that table and from `repo_match_cache`, as two
@@ -361,7 +368,7 @@ Wait two weeks first, so going back stays possible.
       `jobs/src/index.ts`, the `ImportData` and `ImportFiles` Workflows and the raised `limits` in
       `jobs/cloudflare.config.ts`, `jobs/tests/import-*.ts` and `jobs/tests/worker.ts`, their lines in
       `jobs/vitest.config.mts`, `jobs/tests/setup.ts` and `jobs/tsconfig.json`, and the
-      `import` row in `app_state`. Keep `jobs/src/version-files.ts`.
+      `import` row in `app_state`. Keep `convex/lib/versionFiles.ts`, moved like the rest.
 - [ ] Update AGENTS.md, docs/architecture.md, docs/skill-lifecycle.md,
       docs/environment.md, the README and the privacy page (it names Convex as a
       provider).

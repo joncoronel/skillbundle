@@ -18,11 +18,9 @@ import { useTheme } from "next-themes";
 import { useQuery } from "@tanstack/react-query";
 import { parseDiffFromFile } from "@pierre/diffs";
 import { CodeView } from "@pierre/diffs/react";
-import {
-  versionDiffQueryOptions,
-  type VersionEntry,
-} from "./skill-history-diff-query";
+import { versionDiffQueryOptions } from "./skill-history-diff-query";
 
+import type { SkillVersion } from "@/lib/catalog-types";
 import { LiveStatus } from "@/components/ui/live-status";
 import { Spinner } from "@/components/ui/spinner";
 import { elevatedSurface } from "@/lib/cubby-ui/elevated";
@@ -161,8 +159,8 @@ export function VersionDiff({
   from,
   to,
 }: {
-  from: VersionEntry;
-  to: VersionEntry;
+  from: SkillVersion;
+  to: SkillVersion;
 }) {
   // Before the early returns below — hooks cannot be conditional.
   const diffOptions = useDiffOptions();

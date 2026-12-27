@@ -1,3 +1,4 @@
+import type { SkillAuditEntry } from "@/lib/catalog-types";
 import { useId, useMemo, useState } from "react";
 import Link from "@/components/link";
 import NumberFlow from "@number-flow/react";
@@ -8,11 +9,7 @@ import {
   StarIcon,
 } from "@hugeicons/core-free-icons";
 import { OfficialBadge } from "@/components/skill-badges";
-import {
-  AuditBadge,
-  worstAuditStatus,
-  type SkillAuditEntry,
-} from "@/components/skill-audit-section";
+import { AuditBadge, worstAuditStatus } from "@/components/skill-audit-section";
 import {
   InstallSparkline,
   InstallSparklineGhost,
