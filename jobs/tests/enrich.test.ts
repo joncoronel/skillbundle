@@ -8,7 +8,7 @@ import {
 import type { V1AuditEntry } from "../../convex/lib/skillsApi";
 import { skillPageTag } from "../../src/lib/cache-tags";
 import { dropBelowFloor, listWaiting } from "../src/ai-floor";
-import { fetchAudits, listAuditsDue, worstOf } from "../src/audits";
+import { fetchAudits, listAuditsDue } from "../src/audits";
 import { embedSkills } from "../src/embed-skills";
 import { tagSkills } from "../src/tag-skills";
 
@@ -101,18 +101,6 @@ describe("audits", () => {
   const stored = async () =>
     (await all<Record<string, unknown>>("SELECT * FROM skill_audits"))[0];
 
-  test("the worst verdict and the worst risk count, wherever they come from", () => {
-    expect(worstOf([])).toEqual({ status: "unknown", risk: null });
-    expect(worstOf([verdict("pass")])).toEqual({ status: "pass", risk: null });
-    expect(
-      worstOf([
-        verdict("fail", { riskLevel: "LOW" }),
-        verdict("warn", { riskLevel: "CRITICAL" }),
-        verdict("pass"),
-      ]),
-    ).toEqual({ status: "fail", risk: "CRITICAL" });
-  });
-
   test("new skills are due, and the rest after a week", async () => {
     const now = Date.now();
     const fresh = await add("new", { needs_audit: 1 });
@@ -197,6 +185,31 @@ describe("audits", () => {
     const fetched = skillsSh([]);
     expect(await fetchAudits(env, ids, since)).toMatchObject({ checked: 5 });
     expect(fetched).toHaveBeenCalledTimes(5);
+  });
+
+  test("when skills.sh answers for none, the step fails", async () => {
+    vi.stubGlobal("setTimeout", (fn: () => void) => queueMicrotask(fn));
+    const ids = [];
+    for (let i = 0; i < 10; i++)
+      ids.push(await add(`s${i}`, { needs_audit: 1 }));
+    skillsSh(500);
+    await expect(fetchAudits(env, ids, Date.now() + 1)).rejects.toThrow(
+      "none of 10",
+    );
+    expect(await listAuditsDue(env, Date.now())).toHaveLength(10);
+  });
+
+  test("an answer without a list doesn't erase a verdict", async () => {
+    vi.stubGlobal("setTimeout", (fn: () => void) => queueMicrotask(fn));
+    const id = await add("a");
+    await check(id, [verdict("fail")]);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({})),
+    );
+    const again = await fetchAudits(env, [id], Date.now() + 1);
+    expect(again).toMatchObject({ checked: 0, unanswered: 1 });
+    expect(await skill(id)).toMatchObject({ worst_audit_status: "fail" });
   });
 
   test("no answer keeps the skill due", async () => {
@@ -319,11 +332,13 @@ describe("vectors", () => {
       has_embedding: 1,
     });
     await env.VECTORS.upsert([{ id: String(hopeless), values: [9] }]);
-    voyage((text) => text.includes("DENSE"));
+    const sent = voyage((text) => text.includes("DENSE"));
     expect(await embedSkills(env, [fine, dense, hopeless])).toEqual({
       embedded: 2,
       refused: 1,
     });
+    // One more request for each refusal, not one for each skill.
+    expect(sent.map((texts) => texts.length)).toEqual([3, 3, 3, 2]);
     expect(await skill(fine)).toMatchObject({ embedding_mode: "full" });
     expect(await skill(dense)).toMatchObject({ embedding_mode: "minimal" });
     expect(await skill(hopeless)).toMatchObject({

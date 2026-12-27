@@ -22,7 +22,12 @@ function skillsSh(
     "fetch",
     vi.fn(async (input: string) => {
       const url = new URL(input);
-      if (!url.searchParams.has("page")) return detail(url.pathname);
+      if (!url.searchParams.has("page")) {
+        const answer = detail(url.pathname);
+        return answer.ok && url.pathname.includes("/audit/")
+          ? Response.json({ audits: [] })
+          : answer;
+      }
       const page = Number(url.searchParams.get("page"));
       asked.push(page);
       return (

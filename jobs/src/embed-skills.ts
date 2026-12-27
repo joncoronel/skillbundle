@@ -1,7 +1,7 @@
 import {
   EmbeddingInputTooLongError,
   embedTexts,
-  truncateForEmbedding,
+  MAX_INPUT_CHARS,
 } from "../../convex/lib/embeddings";
 import type { Env } from "./env";
 import { deleteVectors } from "./vectors";
@@ -21,14 +21,13 @@ type Row = {
   body: string | null;
   content_updated_at: number | null;
 };
-type Vector = { row: Row; values: number[]; mode: "full" | "minimal" };
+type Mode = "full" | "minimal";
 
-const textOf = (row: Row, withBody: boolean) =>
-  truncateForEmbedding(
-    [row.name, row.description, withBody && row.body]
-      .filter(Boolean)
-      .join("\n\n"),
-  );
+/** `embedTexts` cuts it to MAX_INPUT_CHARS. */
+const textOf = (row: Row, mode: Mode) =>
+  [row.name, row.description, mode === "full" && row.body]
+    .filter(Boolean)
+    .join("\n\n");
 
 /** Makes the vectors that repo matching searches. The port of Convex's
  *  `embedSkillsBatch`. */
@@ -38,35 +37,40 @@ export async function embedSkills(
 ): Promise<EmbedResult> {
   const { results: rows } = await env.DB.prepare(
     `SELECT s.id, s.name, s.description, s.content_updated_at,
-            substr(c.body, 1, 16000) AS body
+            substr(c.body, 1, ?2) AS body
      FROM json_each(?1) j
      CROSS JOIN skills s ON s.id = j.value
      LEFT JOIN skill_content c ON c.skill = s.id
      WHERE s.needs_embedding = 1 AND s.is_delisted = 0`,
   )
-    .bind(JSON.stringify(ids))
+    .bind(JSON.stringify(ids), MAX_INPUT_CHARS)
     .all<Row>();
   if (rows.length === 0) return { embedded: 0, refused: 0 };
 
-  let vectors: Vector[];
-  try {
-    const all = await embedTexts(
-      rows.map((r) => textOf(r, true)),
-      "document",
-    );
-    vectors = rows.map((row, i) => ({ row, values: all[i]!, mode: "full" }));
-  } catch (e) {
-    if (!(e instanceof EmbeddingInputTooLongError)) throw e;
-    // One refused text refuses them all.
-    vectors = [];
-    for (const row of rows) {
-      const vector =
-        (await embedOne(row, "full")) ?? (await embedOne(row, "minimal"));
-      if (vector) vectors.push(vector);
+  const todo = rows.map((row) => ({ row, mode: "full" as Mode }));
+  const refused: Row[] = [];
+  let values: number[][] = [];
+  while (todo.length > 0) {
+    try {
+      values = await embedTexts(
+        todo.map(({ row, mode }) => textOf(row, mode)),
+        "document",
+      );
+      break;
+    } catch (e) {
+      const bad = e instanceof EmbeddingInputTooLongError && todo[e.badIndex];
+      if (!bad) throw e;
+      // One text that is too long refuses them all. Try it without the body, and
+      // then the others without it.
+      if (bad.mode === "full") {
+        bad.mode = "minimal";
+      } else {
+        refused.push(bad.row);
+        todo.splice(todo.indexOf(bad), 1);
+      }
     }
   }
-  const done = new Set(vectors.map((v) => v.row.id));
-  const refused = rows.filter((r) => !done.has(r.id));
+  const vectors = todo.map((t, i) => ({ ...t, values: values[i]! }));
 
   // Vectors first: if the database write then fails, the skills stay queued.
   if (vectors.length > 0) {
@@ -104,20 +108,4 @@ export async function embedSkills(
     ),
   ]);
   return { embedded: vectors.length, refused: refused.length };
-}
-
-async function embedOne(
-  row: Row,
-  mode: "full" | "minimal",
-): Promise<Vector | null> {
-  try {
-    const [values] = await embedTexts(
-      [textOf(row, mode === "full")],
-      "document",
-    );
-    return { row, values: values!, mode };
-  } catch (e) {
-    if (e instanceof EmbeddingInputTooLongError) return null;
-    throw e;
-  }
 }

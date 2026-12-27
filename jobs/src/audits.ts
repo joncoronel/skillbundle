@@ -6,35 +6,19 @@ import {
   SkillsApiNotFoundError,
   SkillsApiRateLimitError,
   withTransientRetry,
-  type AuditRiskLevel,
-  type AuditStatus,
   type SkillsAuth,
   type V1AuditEntry,
 } from "../../convex/lib/skillsApi";
+import { worstVerdict } from "../../convex/lib/auditVerdict";
 import type { Env } from "./env";
 import { queuePages } from "./queue-pages";
-import { eachOf } from "./steps";
+import { eachOf, OUTAGE_MIN } from "./steps";
 
-export const AUDITS_PER_STEP = 100;
+/** Answers are saved when the step ends, and it has 10 minutes. A skill that hangs
+ *  takes 91 seconds with its retries: 25 / 5 of those are under 8 minutes. */
+export const AUDITS_PER_STEP = 25;
 const CONCURRENCY = 5;
 const REFRESH_AFTER_MS = 7 * 86_400_000;
-
-// From best to worst.
-const STATUSES: AuditStatus[] = ["pass", "warn", "fail"];
-const RISKS: AuditRiskLevel[] = ["NONE", "LOW", "MEDIUM", "HIGH", "CRITICAL"];
-
-/** The worst verdict of all the providers. "unknown" when none has looked. */
-export function worstOf(audits: V1AuditEntry[]): {
-  status: AuditStatus | "unknown";
-  risk: AuditRiskLevel | null;
-} {
-  if (audits.length === 0) return { status: "unknown", risk: null };
-  const status = Math.max(0, ...audits.map((a) => STATUSES.indexOf(a.status)));
-  const risk = Math.max(
-    ...audits.map((a) => (a.riskLevel ? RISKS.indexOf(a.riskLevel) : -1)),
-  );
-  return { status: STATUSES[status]!, risk: RISKS[risk] ?? null };
-}
 
 /** Skills not checked for a week, and new ones. In random order (steps.ts). A
  *  duplicate has the verdict of the skill it copies. */
@@ -96,7 +80,7 @@ export async function fetchAudits(
       const { audits } = await withTransientRetry(() =>
         getSkillAudits(auth, row.source, row.skill_id),
       );
-      fetched.push({ row, audits: audits ?? [] });
+      fetched.push({ row, audits });
     } catch (e) {
       if (e instanceof SkillsApiRateLimitError) {
         waitSeconds = Math.max(waitSeconds ?? 0, e.retryAfterSeconds);
@@ -114,6 +98,9 @@ export async function fetchAudits(
 
   const changed = await saveAudits(env, fetched);
   if (refused) throw new NonRetryableError(refused.message);
+  if (unanswered >= OUTAGE_MIN && fetched.length === 0) {
+    throw new Error(`skills.sh answered for none of ${unanswered} audits`);
+  }
   return { checked: fetched.length, changed, unanswered, waitSeconds };
 }
 
@@ -127,24 +114,24 @@ async function saveAudits(
   const pages: Row[] = [];
   let changed = 0;
   for (const { row, audits } of fetched) {
-    const { status, risk } = worstOf(audits);
+    const { status, risk = null } = worstVerdict(audits);
     checked.push({ id: row.id, status, risk });
-    const old = row.audits && (JSON.parse(row.audits) as V1AuditEntry[]);
-    const isFirst = old === null;
+    const old =
+      row.audits === null ? null : (JSON.parse(row.audits) as V1AuditEntry[]);
     const statusMoved = row.worst_audit_status !== status;
-    if (!isFirst && (statusMoved || row.worst_audit_risk_level !== risk)) {
+    if (old && (statusMoved || row.worst_audit_risk_level !== risk)) {
       changed++;
     }
-    if (isFirst || !dequal(old, audits)) {
+    if (!old || !dequal(old, audits)) {
       verdicts.push({
         id: row.id,
         audits: JSON.stringify(audits),
-        moved: Number(!isFirst && statusMoved),
+        moved: Number(old !== null && statusMoved),
       });
     }
     // Not for a new date on the same verdict. Providers restamp those most days,
     // and the page picks it up when it expires.
-    if (isFirst || !dequal(old && undated(old), undated(audits))) {
+    if (!old || !dequal(undated(old), undated(audits))) {
       pages.push(row);
     }
   }

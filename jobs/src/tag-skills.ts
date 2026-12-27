@@ -52,7 +52,7 @@ export async function tagSkills(
     .bind(JSON.stringify(ids), SKILL_CONTENT_CHARS)
     .all<Row>();
 
-  const answers: { row: Row; result: SkillCategorization }[] = [];
+  const tagged: { row: Row; result: SkillCategorization; tags: string }[] = [];
   const refused: Row[] = [];
   let failed = 0;
   let failure: unknown;
@@ -63,7 +63,12 @@ export async function tagSkills(
         description: row.description ?? undefined,
         content: row.body ?? undefined,
       });
-      answers.push({ row, result });
+      const tags = deriveTags(
+        result.scores,
+        result.primary,
+        result.primaryConfidence,
+      );
+      tagged.push({ row, result, tags: JSON.stringify(tags) });
     } catch (e) {
       if (e instanceof TaggingInputRejectedError) {
         refused.push(row);
@@ -76,13 +81,6 @@ export async function tagSkills(
   if (failure) console.error(`Tagging failed for ${failed} skills`, failure);
 
   const now = Date.now();
-  const tagged = answers.map(({ row, result }) => ({
-    row,
-    result,
-    tags: JSON.stringify(
-      deriveTags(result.scores, result.primary, result.primaryConfidence),
-    ),
-  }));
   // One whose file changed meanwhile stays queued, for its new text.
   const stillWaiting =
     "needs_tagging = content_updated_at IS NOT j.value ->> 'updated'";

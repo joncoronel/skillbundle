@@ -254,7 +254,9 @@ so port the test before the code, and don't drop one without writing down why.
 
 **And in the third part:** a skill's page is rebuilt when its categories change, and
 skills under the install floor leave the queues first, so a paid service being down
-doesn't keep them there.
+doesn't keep them there. Also fixed on Convex: a provider's "SAFE" hid higher risk
+levels, so about 91,000 skills have a wrong `worst_audit_risk_level`. No page shows it.
+It corrects itself within a week of the next Convex deploy, as each is audited again.
 
 The next deploy of the jobs Worker needs the secrets `GITHUB_TOKEN`, `VOYAGE_API_KEY`
 and `TYPESAFE_API_KEY`, and staging's database needs migrations `0002` and `0003`.

@@ -13,13 +13,15 @@ import {
   type EmbedResult,
 } from "./embed-skills";
 import type { Env } from "./env";
-import { addTo, inChunks, RETRY, type Part } from "./steps";
+import { addTo, inChunks, RETRY, untilEmpty, type Part } from "./steps";
 import { tagSkills, TAGS_PER_STEP, type TagResult } from "./tag-skills";
 
 export type EnrichResult = {
   audits: AuditResult;
   vectors: EmbedResult;
   categories: TagResult;
+  /** Too small for the paid work, and taken out of its queues. */
+  belowFloor: number;
 };
 
 /** What a skill gets besides its file: security verdicts, a vector for repo
@@ -34,6 +36,7 @@ export async function enrich(
     audits: { checked: 0, changed: 0, unanswered: 0 },
     vectors: { embedded: 0, refused: 0 },
     categories: { tagged: 0, refused: 0, failed: 0 },
+    belowFloor: 0,
   };
   await part("audits", async () => {
     const { ids, since } = await step.do("list audits", RETRY, async () => {
@@ -50,14 +53,9 @@ export async function enrich(
     );
   });
   // First, so that a service being down never leaves these in the queues.
-  await part("drop below the floor", async () => {
-    for (let i = 0; ; i++) {
-      const n = await step.do(`drop below the floor ${i}`, RETRY, () =>
-        dropBelowFloor(env),
-      );
-      if (n === 0) break;
-    }
-  });
+  total.belowFloor = await untilEmpty(step, part, "drop below the floor", () =>
+    dropBelowFloor(env),
+  );
   await part("vectors", async () => {
     const ids = await step.do("list vectors", RETRY, () =>
       listWaiting(env, "needs_embedding"),
