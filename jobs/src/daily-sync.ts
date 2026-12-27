@@ -11,6 +11,7 @@ import {
   SkillsApiNotFoundError,
   SkillsApiRateLimitError,
 } from "../../convex/lib/skillsApi";
+import { checkAccounts, type AccountCheck } from "./check-accounts";
 import { delistBlocked, delistUnseen } from "./delist";
 import type { Env } from "./env";
 import { pruneHistory } from "./prune-history";
@@ -49,6 +50,8 @@ export type SyncResult = {
   refresh: RefreshResult & { complete: boolean };
   delisted: number;
   blocked: number;
+  /** Null when it gave up. */
+  accounts: AccountCheck | null;
   renamesSettled: number;
   historyPruned: number;
   /** Parts that gave up. The rest still ran, and tomorrow's run tries again. */
@@ -101,6 +104,17 @@ export class DailySync extends WorkflowEntrypoint<Env> {
     const walk = await walkLeaderboard(this.env, step, day);
     if (!walk.complete) failed.push("walk");
 
+    let accounts: AccountCheck | null = null;
+    try {
+      accounts = await step.do("check accounts", RETRY, () =>
+        checkAccounts(this.env.DB, now),
+      );
+    } catch (e) {
+      console.error("Daily sync: the account check gave up", e);
+      failed.push("check accounts");
+    }
+
+    // After the batches are known, because it must not release one.
     let renamesSettled = 0;
     try {
       renamesSettled = await step.do("settle renamed repos", RETRY, () =>
@@ -142,6 +156,7 @@ export class DailySync extends WorkflowEntrypoint<Env> {
       refresh,
       delisted,
       blocked,
+      accounts,
       renamesSettled,
       historyPruned,
       failed,

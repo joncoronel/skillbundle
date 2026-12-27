@@ -237,6 +237,10 @@ test("a blocked source is taken down, index included, and nothing else is", asyn
   expect(await delistBlocked(env, now)).toBe(2);
   expect(await delistBlocked(env, now)).toBe(0);
   expect(await live()).toEqual(["good/skills"]);
+  // Its id is how a new name for it is recognised. A site has none.
+  expect(
+    await all("SELECT source FROM skills WHERE needs_repo_resolution = 1"),
+  ).toEqual([{ source: REPO }]);
   expect(await all("SELECT source FROM well_known_indexes")).toEqual([
     { source: "good/skills" },
   ]);
@@ -291,6 +295,16 @@ describe("a held repo that GitHub knows under another name", () => {
     github();
     expect(await settleRenamed(env.DB, now)).toBe(0);
     expect(await status()).toBe("held");
+  });
+
+  test("is not let in as part of a same-day batch", async () => {
+    await hold();
+    await run("UPDATE held_sources SET same_day_batch = 1");
+    await add("old-name/skills", { github_repo_id: 7 });
+    const fetched = github();
+    expect(await settleRenamed(env.DB, now)).toBe(0);
+    expect(await status()).toBe("held");
+    expect(fetched).not.toHaveBeenCalled();
   });
 
   test("a GitHub rate limit stops the checks until tomorrow", async () => {

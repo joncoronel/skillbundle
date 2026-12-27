@@ -53,6 +53,16 @@ export async function delistBlocked(env: Env, now: number): Promise<number> {
     .bind(blocked, DELIST_BATCH)
     .all<Row>();
   await delist(env, results, now);
+  // A blocked repo is recognised under a new name by its GitHub id, so the weekly
+  // lookup needs the ones without. Delisting took them out of its queue.
+  await env.DB.prepare(
+    `UPDATE skills SET needs_repo_resolution = 1
+     WHERE source IN (SELECT value FROM json_each(?1))
+       AND instr(source, '/') > 0
+       AND github_repo_id IS NULL AND needs_repo_resolution = 0`,
+  )
+    .bind(blocked)
+    .run();
   return results.length;
 }
 

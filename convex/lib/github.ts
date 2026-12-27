@@ -94,7 +94,7 @@ export async function fetchRepoMetadata(
 
 export type RepoIdentityResult =
   | { status: "ok"; repoId: number; liveName: string }
-  | { status: "not_found" } // 404 — deleted/private; cache as unresolvable
+  | { status: "not_found" } // 404/451: deleted, private or taken down
   | { status: "rate_limited" } // 403/429 — don't cache, retry later
   | { status: "error" }; // transient — don't cache, retry later
 
@@ -117,7 +117,11 @@ export async function resolveRepoIdentity(
     const res = await fetch(`https://api.github.com/repos/${repo}`, {
       headers: githubHeaders(),
     });
-    if (res.status === 404) return { status: "not_found" };
+    // 451 is a repo GitHub took down over a legal claim. Neither ever changes to
+    // an answer, so calling it an error would have callers ask forever.
+    if (res.status === 404 || res.status === 451) {
+      return { status: "not_found" };
+    }
     if (res.status === 403 || res.status === 429)
       return { status: "rate_limited" };
     if (!res.ok) return { status: "error" };

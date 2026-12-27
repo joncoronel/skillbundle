@@ -214,8 +214,8 @@ for production, use the ones in brackets.
 In this order, each with its tests moved first:
 
 - [x] Daily sync, delisting, the new-source hold and the blocklist. All one Workflow,
-      `DailySync`. The admin's hold review moves with the admin pages, and the manual
-      adds with their routes.
+      `DailySync`. The admin's hold review moves with the admin pages, including the
+      list of batch members let in earlier, and the manual adds with their routes.
 - [ ] Finding, fetching and archiving SKILL.md files.
 - [ ] Audits, vectors and categories.
 - [ ] Trending and hot lists, curated owners, and the Sunday jobs.
@@ -237,7 +237,8 @@ so port the test before the code, and don't drop one without writing down why.
   Convex it runs first, and a broken key for 30 days would empty the catalog.
 - **Blocked sources are taken down by the daily run.** No purge to run by hand.
 
-The next deploy of the jobs Worker needs a `GITHUB_TOKEN` secret.
+The next deploy of the jobs Worker needs a `GITHUB_TOKEN` secret, and staging's
+database needs `jobs/migrations/0002_hold_batches.sql`.
 
 A setting, `LIVE_EFFECTS`, stays off until step 6. While it's off the jobs write only
 to D1, R2 and Vectorize. They don't touch Typesense or purge the live site.
