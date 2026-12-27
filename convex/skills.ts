@@ -248,6 +248,7 @@ async function finishSyncWalk(
   await ctx.scheduler.runAfter(5_000, internal.skills.markDelistedSkills, {});
 
   // The small new sources this walk found are listed tomorrow if this passes them.
+  // It chains the release of holds on repos we already list under their old name.
   await ctx.scheduler.runAfter(0, internal.heldSources.checkAccounts, {});
 
   // Refresh stale content. markStaleContent re-flags rows older than 7 days
@@ -262,8 +263,6 @@ async function finishSyncWalk(
   // manual dev sync doesn't spend detail calls. Reconcile chains the Typesense
   // sync in turn.
   if (process.env.CRONS_ENABLED === "true") {
-    // Holds this walk made on repos we already list under their old name.
-    await ctx.scheduler.runAfter(0, internal.heldSources.releaseRenamed, {});
     await ctx.scheduler.runAfter(
       60_000,
       internal.reconcile.reconcileUnseenSkills,

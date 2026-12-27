@@ -302,6 +302,9 @@ export async function convert(from: string, to: string, convexUrl: string) {
     decided_at: time(d.decidedAt),
     skill_id: d.skillId,
     installs: d.installs,
+    account_created: d.accountCreated ?? null,
+    account_gone: flag(d.accountGone),
+    same_day_batch: flag(d.sameDayBatch),
   }));
   await copy("curated_owners", "curatedOwnerSummaries", (d) => ({
     owner: d.owner,

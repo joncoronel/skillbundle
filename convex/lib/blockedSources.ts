@@ -51,7 +51,7 @@ export function isBlockedSource(source: string): boolean {
 export function assertSourceNotBlocked(source: string): void {
   if (isBlockedSource(source)) {
     throw new ConvexError(
-      "This source is blocked because it was reported for publishing malicious skills.",
+      "This source is blocked because it publishes malicious or fake skills.",
     );
   }
 }

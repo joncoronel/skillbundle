@@ -125,12 +125,20 @@ test("small new sites, known sources and curated ones are listed as usual", asyn
   expect(await holds(t)).toEqual([]);
 });
 
-/** What GitHub says about each account, by owner. */
-const github = (created: (owner: string) => string | null) =>
-  vi
-    .mocked(fetchAccountCreated)
+/** What GitHub says about each account, by owner. Null is no answer. */
+const github = (created: (owner: string) => string | null) => {
+  vi.mocked(resolveRepoIdentity)
     .mockReset()
-    .mockImplementation(async (o) => created(o));
+    .mockResolvedValue({ status: "not_found" });
+  vi.mocked(fetchAccountCreated)
+    .mockReset()
+    .mockImplementation(async (owner) => {
+      const answer = created(owner);
+      if (answer === null) return { status: "unknown" };
+      if (answer === "gone") return { status: "gone" };
+      return { status: "ok", created: answer };
+    });
+};
 const checkAccounts = (t: T) =>
   t.action(internal.heldSources.checkAccounts, {});
 /** `n` new repos, each from its own account, with `installs` installs. */
@@ -236,6 +244,76 @@ test("a repo whose account is gone is held, and one GitHub can't answer for wait
   await checkAccounts(t);
   expect(fetchAccountCreated).toHaveBeenCalledTimes(1);
   expect((await holds(t))[1]).toEqual(["unknown/skills", "approved"]);
+});
+
+test("a day waits while an unanswered account could still complete a batch", async () => {
+  const t = await established();
+  const wave = strangers(SAME_DAY_ACCOUNTS);
+  // GitHub stops answering one short of a batch.
+  github((owner) => (owner === "stranger0" ? null : "2026-03-11"));
+  await sync(t, wave);
+  await checkAccounts(t);
+  expect(new Set((await holds(t)).map(([, s]) => s))).toEqual(
+    new Set(["unchecked"]),
+  );
+  github(() => "2026-03-11");
+  await checkAccounts(t);
+  expect(new Set((await holds(t)).map(([, s]) => s))).toEqual(
+    new Set(["held"]),
+  );
+});
+
+test("a day that waited is let in once the missing account turns out unrelated", async () => {
+  const t = await established();
+  const wave = strangers(SAME_DAY_ACCOUNTS);
+  github((owner) => (owner === "stranger0" ? null : "2026-03-11"));
+  await sync(t, wave);
+  await checkAccounts(t);
+  github(() => "2015-01-01");
+  await checkAccounts(t);
+  expect(new Set((await holds(t)).map(([, s]) => s))).toEqual(
+    new Set(["approved"]),
+  );
+});
+
+test("a big batch doesn't push an ordinary hold out of the review list", async () => {
+  const t = await established();
+  github((owner) => (owner === "stranger" ? "2010-01-01" : "2026-03-11"));
+  await sync(t, [[NEW, "a", 9000]]);
+  later(1);
+  await sync(t, strangers(250));
+  await checkAccounts(t);
+  const { sources, hasMore } = await asAdmin(t).query(
+    api.heldSources.listHeld,
+    {},
+  );
+  expect(sources[0]).toMatchObject({ source: NEW });
+  expect(sources).toHaveLength(201);
+  expect(hasMore).toBe(true);
+  // Nor does it spend a daily repo lookup on every member.
+  expect(await t.query(internal.heldSources.listWaitingRepos, {})).toEqual([
+    NEW,
+  ]);
+});
+
+test("the review names batch members that were let in earlier", async () => {
+  const t = await established();
+  github(() => "2026-03-11");
+  const wave = strangers(SAME_DAY_ACCOUNTS);
+  await sync(t, wave.slice(0, 1));
+  await checkAccounts(t);
+  later(1);
+  await sync(t, wave.slice(1));
+  await checkAccounts(t);
+  const alreadyListed = async () =>
+    (await asAdmin(t).query(api.heldSources.listHeld, {})).alreadyListed.map(
+      (s) => s.source,
+    );
+  expect(await alreadyListed()).toEqual(["stranger0/skills"]);
+  // Hiding the rest doesn't hide it, and approving one doesn't add it.
+  for (const [source] of wave.slice(2)) await decide(t, source, "rejected");
+  await decide(t, wave[1][0], "approved");
+  expect(await alreadyListed()).toEqual(["stranger0/skills"]);
 });
 
 test("a catalog being filled for the first time holds nothing", async () => {
@@ -409,6 +487,36 @@ test("renaming a blocked repo, or one only a public add listed, doesn't let it i
   expect(await holds(blocked)).toEqual([[NEW, "rejected"]]);
   const userAdded = await heldRename("old-name/skills", true);
   expect(await holds(userAdded)).toEqual([[NEW, "held"]]);
+});
+
+test("a blocked repo is refused under a new name with few installs too", async () => {
+  const t = await heldRename(LEADERBOARD_COUP_REPOS[0]);
+  github(() => "2020-05-05");
+  vi.mocked(resolveRepoIdentity).mockResolvedValue({
+    status: "ok",
+    repoId: 7,
+    liveName: "Second/Skills",
+  });
+  await sync(t, [["second/skills", "a", 90]]);
+  await checkAccounts(t);
+  expect((await holds(t)).at(-1)).toEqual(["second/skills", "rejected"]);
+});
+
+test("a batch is not let in for being a new name of a listed repo", async () => {
+  const t = await established();
+  github(() => "2026-03-11");
+  await sync(t, [...strangers(SAME_DAY_ACCOUNTS)]);
+  await checkAccounts(t);
+  await t.run(async (ctx) => {
+    const known = await ctx.db.query("skillSummaries").first();
+    await ctx.db.patch(known!._id, { githubRepoId: 7 });
+  });
+  const released = await t.mutation(internal.heldSources.settleRenamed, {
+    source: "stranger0/skills",
+    repoId: 7,
+  });
+  expect(released).toBe(false);
+  expect((await holds(t))[0]).toEqual(["stranger0/skills", "held"]);
 });
 
 const namesake = async (t: T, source: string, skillId = "x") =>

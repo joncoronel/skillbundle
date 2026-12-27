@@ -117,10 +117,10 @@ test("both add flows refuse a blocked source, even for an admin", async () => {
     const input = `${REPO}/s`;
     await expect(
       asAdmin.action(api.skills.addSkillManually, { input }),
-    ).rejects.toThrow(/reported for publishing malicious/);
+    ).rejects.toThrow(/publishes malicious or fake skills/);
     await expect(
       asAdmin.action(api.githubOnly.previewGitHubSkill, { input }),
-    ).rejects.toThrow(/reported for publishing malicious/);
+    ).rejects.toThrow(/publishes malicious or fake skills/);
     expect(fetched).not.toHaveBeenCalled();
   } finally {
     vi.unstubAllGlobals();
@@ -148,7 +148,7 @@ test("an add is refused when GitHub answers with a blocked repo's name", async (
       t.action(api.githubOnly.previewGitHubSkill, {
         input: "glade2059/old-name/s",
       }),
-    ).rejects.toThrow(/reported for publishing malicious/);
+    ).rejects.toThrow(/publishes malicious or fake skills/);
   } finally {
     vi.unstubAllGlobals();
   }
@@ -228,6 +228,9 @@ test("purge: the dry run changes nothing, the real one takes down only blocked r
     expect(await live(t)).toEqual([GOOD]);
 
     const after = await t.run(async (ctx) => ({
+      needId: (await ctx.db.query("skillSummaries").collect())
+        .filter((s) => s.needsRepoResolution)
+        .map((s) => s.source),
       indexes: (await ctx.db.query("wellKnownIndexes").collect()).length,
       queued: (await ctx.db.query("pendingRevalidations").collect())
         .map((r) => r.tag)
@@ -237,6 +240,8 @@ test("purge: the dry run changes nothing, the real one takes down only blocked r
       ).map((f) => f.name),
     }));
     expect(after.indexes).toBe(0);
+    // Its id is how a new name for it is recognised. A site has none.
+    expect(after.needId).toEqual([REPO]);
     expect(after.queued).toEqual(
       [skillPageTag(REPO, "s"), skillPageTag(SITE, "s")].sort(),
     );

@@ -110,6 +110,22 @@ const EXPORT: Record<string, object[]> = {
       skillId: "a",
       installs: 900,
     },
+    {
+      source: "new/small",
+      status: "unchecked",
+      heldAt: 2,
+      skillId: "a",
+      installs: 90,
+    },
+    {
+      source: "new/batch",
+      status: "held",
+      heldAt: 3,
+      skillId: "a",
+      installs: 90,
+      accountCreated: "2026-03-11",
+      sameDayBatch: true,
+    },
   ],
 };
 

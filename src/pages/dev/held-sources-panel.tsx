@@ -25,6 +25,7 @@ export function HeldSourcesPanel({ admin }: { admin: boolean | undefined }) {
     enabled: !!admin,
   });
   const held = data?.sources;
+  const alreadyListed = data?.alreadyListed ?? [];
   const decide = useMutation(api.heldSources.decide);
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
 
@@ -102,7 +103,7 @@ export function HeldSourcesPanel({ admin }: { admin: boolean | undefined }) {
                     {timeAgo(h.heldAt)}
                     {h.sameDayBatch
                       ? `. Batch: accounts created ${h.accountCreated}`
-                      : h.accountCreated === "gone"
+                      : h.accountGone
                         ? ". GitHub account is gone"
                         : ""}
                   </p>
@@ -130,6 +131,28 @@ export function HeldSourcesPanel({ admin }: { admin: boolean | undefined }) {
               </li>
             ))}
           </ul>
+        )}
+        {alreadyListed.length > 0 && (
+          <div className="space-y-1 border-t border-border pt-3 text-sm">
+            <p>
+              Already in the catalog, from accounts created on the same day as a
+              batch. To take them down, add them to blockedSources.ts.
+            </p>
+            <ul>
+              {alreadyListed.map((s) => (
+                <li key={s.source}>
+                  <a
+                    href={externalSkillUrl(s.source, s.skillId)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium break-all underline-offset-2 hover:underline"
+                  >
+                    {s.source}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </CardContent>
     </Card>

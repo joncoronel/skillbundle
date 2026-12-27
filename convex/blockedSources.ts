@@ -17,6 +17,7 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { isBlockedSource } from "./lib/blockedSources";
 import { revalidateSiteTag } from "./lib/revalidate";
+import { isGitHubSource } from "./lib/source";
 
 // Summaries are ~1.3 KB, so a page is well inside a query's read limit.
 const SCAN_PAGE = 1000;
@@ -45,6 +46,7 @@ export const listLivePage = internalQuery({
   args: { cursor: v.union(v.string(), v.null()) },
   returns: v.object({
     entries: v.array(entry),
+    withoutId: v.array(v.id("skillSummaries")),
     cursor: v.string(),
     isDone: v.boolean(),
   }),
@@ -61,9 +63,32 @@ export const listLivePage = internalQuery({
           source: s.source,
           skillId: s.skillId,
         })),
+      // Delisted ones too: they are what a new name is compared with.
+      withoutId: page.page
+        .filter(
+          (s) =>
+            s.githubRepoId === undefined &&
+            isGitHubSource(s.source) &&
+            isBlockedSource(s.source),
+        )
+        .map((s) => s._id),
       cursor: page.continueCursor,
       isDone: page.isDone,
     };
+  },
+});
+
+/** Has the weekly duplicates:resolveRepoIdentities look up their GitHub id, which
+ *  is how a blocked repo is recognised under a new name (heldSources.ts).
+ *  Delisting takes rows out of that queue. */
+export const queueForRepoId = internalMutation({
+  args: { ids: v.array(v.id("skillSummaries")) },
+  returns: v.null(),
+  handler: async (ctx, { ids }) => {
+    for (const id of ids) {
+      await ctx.db.patch(id, { needsRepoResolution: true });
+    }
+    return null;
   },
 });
 
@@ -117,6 +142,7 @@ export const purge = internalAction({
           source: string;
           skillId: string;
         }>;
+        withoutId: Id<"skillSummaries">[];
         cursor: string;
         isDone: boolean;
       } = await ctx.runQuery(internal.blockedSources.listLivePage, { cursor });
@@ -127,6 +153,11 @@ export const purge = internalAction({
         for (let i = 0; i < page.entries.length; i += DELIST_BATCH) {
           await ctx.runMutation(internal.skills.delistSkillsBatch, {
             entries: page.entries.slice(i, i + DELIST_BATCH),
+          });
+        }
+        if (page.withoutId.length > 0) {
+          await ctx.runMutation(internal.blockedSources.queueForRepoId, {
+            ids: page.withoutId,
           });
         }
       }
