@@ -1,0 +1,168 @@
+import {
+  planDirPlacements,
+  planNamePlacements,
+  planProbePlacements,
+  type Placement,
+} from "../../convex/lib/discoveryPlacement";
+import {
+  fetchRawText,
+  fetchRepoTree,
+  indexSkillMds,
+  NOT_MODIFIED,
+  parseSkillMdName,
+  RATE_LIMITED,
+  rawGitHubUrl,
+  resolveDefaultBranch,
+} from "../../convex/lib/github";
+import { skillPageTag } from "../../src/lib/cache-tags";
+import type { Env } from "./env";
+
+const RATE_LIMIT_WAIT_SECONDS = 10 * 60;
+/** Repos a day. Only the first run after an import has more than a few hundred. */
+const MAX_SOURCES = 3000;
+
+export type FindResult = {
+  found: number;
+  notFound: number;
+  waitSeconds?: number;
+};
+
+export async function listSourcesToSearch(env: Env): Promise<string[]> {
+  const { results } = await env.DB.prepare(
+    `SELECT DISTINCT source FROM skills
+     WHERE needs_discovery = 1 AND is_delisted = 0 AND instr(source, '/') > 0
+     LIMIT ?1`,
+  )
+    .bind(MAX_SOURCES)
+    .all<{ source: string }>();
+  return results.map((r) => r.source);
+}
+
+/**
+ * Finds the SKILL.md of every waiting skill in one repo. The port of Convex's
+ * `discoverSkillMdUrls`. Which file belongs to which skill is decided in
+ * convex/lib/discoveryPlacement.ts, and docs/skill-lifecycle.md explains it.
+ *
+ * Unlike there, a GitHub rate limit leaves the skills waiting. Guessing at paths
+ * instead would record "no file" for skills that have one.
+ */
+export async function findFiles(env: Env, source: string): Promise<FindResult> {
+  const { results: rows } = await env.DB.prepare(
+    `SELECT id, skill_id, has_content_fetch_error FROM skills
+     WHERE source = ?1 AND needs_discovery = 1 AND is_delisted = 0`,
+  )
+    .bind(source)
+    .all<{ id: number; skill_id: string; has_content_fetch_error: number }>();
+  if (rows.length === 0) return { found: 0, notFound: 0 };
+  const skills = rows.map((r) => ({
+    docId: String(r.id),
+    skillId: r.skill_id,
+  }));
+
+  const [owner, repo] = source.split("/") as [string, string];
+  const defaultBranch = await resolveDefaultBranch(owner, repo);
+  const tree = await fetchRepoTree(owner, repo, [
+    ...new Set([defaultBranch, "main", "master"]),
+  ]);
+  if (tree === RATE_LIMITED) {
+    return { found: 0, notFound: 0, waitSeconds: RATE_LIMIT_WAIT_SECONDS };
+  }
+  const listing = tree === NOT_MODIFIED ? null : tree;
+  const urlOf = (path: string) =>
+    rawGitHubUrl(source, listing?.branch ?? defaultBranch, path);
+
+  const placements: Placement[] = [];
+  let shaByPath = new Map<string, string>();
+  if (!listing) {
+    // No file list: the repo is gone, or too big. Try the usual places.
+    placements.push(
+      ...(await planProbePlacements({
+        skills,
+        probe: async (path) => {
+          const res = await fetch(urlOf(path), {
+            method: "HEAD",
+            signal: AbortSignal.timeout(15_000),
+          }).catch(() => null);
+          return res?.ok ?? false;
+        },
+      })),
+    );
+  } else {
+    const index = indexSkillMds(listing.entries);
+    shaByPath = index.shaByPath;
+    placements.push(...planDirPlacements(skills, index.byDir));
+    const placed = new Set(placements.map((p) => p.skill.docId));
+    const usedPaths = new Set(placements.map((p) => p.path));
+    placements.push(
+      ...(await planNamePlacements({
+        remaining: skills.filter((s) => !placed.has(s.docId)),
+        candidates: index.candidates.filter((path) => !usedPaths.has(path)),
+        usedPaths,
+        readNames: async (paths) => {
+          const bodies = await Promise.all(
+            paths.map((path) => fetchRawText(urlOf(path))),
+          );
+          return paths.map((path, i) => {
+            const name = bodies[i] ? parseSkillMdName(bodies[i]) : null;
+            return name ? { path, name } : null;
+          });
+        },
+      })),
+    );
+  }
+
+  const placed = new Map(
+    placements.map((p) => [Number(p.skill.docId), p.path]),
+  );
+  const found = [...placed].map(([id, path]) => ({
+    id,
+    url: urlOf(path),
+    sha: shaByPath.get(path) ?? null,
+  }));
+  const notFound = rows.filter((r) => !placed.has(r.id));
+  // The page warns while no file is known.
+  const pages = rows.filter(
+    (r) => placed.has(r.id) === (r.has_content_fetch_error === 1),
+  );
+  const now = Date.now();
+  await env.DB.batch([
+    env.DB.prepare(
+      `UPDATE skills
+       SET skill_md_url = j.value ->> 'url',
+           github_blob_sha = coalesce(j.value ->> 'sha', github_blob_sha),
+           needs_discovery = 0, needs_content_fetch = 1,
+           discovery_fail_count = 0, has_content_fetch_error = 0
+       FROM json_each(?1) j
+       WHERE skills.id = j.value ->> 'id' AND is_delisted = 0`,
+    ).bind(JSON.stringify(found)),
+    env.DB.prepare(
+      `UPDATE skills
+       SET skill_md_url = '', needs_discovery = 0, needs_content_fetch = 0,
+           discovery_fail_count = discovery_fail_count + 1,
+           has_content_fetch_error = 1, content_fetched_at = ?2
+       WHERE id IN (SELECT value FROM json_each(?1)) AND is_delisted = 0`,
+    ).bind(JSON.stringify(notFound.map((r) => r.id)), now),
+    queuePages(
+      env,
+      pages.map((r) => ({ source, skill_id: r.skill_id })),
+      now,
+    ),
+  ]);
+  return { found: found.length, notFound: notFound.length };
+}
+
+/** Has the site rebuild these skill pages. */
+export function queuePages(
+  env: Env,
+  skills: { source: string; skill_id: string }[],
+  now: number,
+): D1PreparedStatement {
+  return env.DB.prepare(
+    `INSERT INTO pending_purges (tag, queued_at)
+     SELECT value, ?2 FROM json_each(?1) WHERE true
+     ON CONFLICT (tag) DO UPDATE SET queued_at = excluded.queued_at`,
+  ).bind(
+    JSON.stringify(skills.map((s) => skillPageTag(s.source, s.skill_id))),
+    now,
+  );
+}
