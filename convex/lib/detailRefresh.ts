@@ -1,7 +1,7 @@
 // Shared "refresh one skill from the v1 detail endpoint" operation, used by both
 // the reconcile job (stale healthy off-board rows, daily) and the curated
-// refresh (every healthy curated row, weekly). The two jobs own their
-// own scan + continuation strategies, but the per-skill body — fetch detail
+// refresh (healthy curated rows the leaderboard didn't count, weekly). The two
+// jobs own their own scan + continuation strategies, but the per-skill body — fetch detail
 // under retry, upsert with a pinned day, and classify the three failure modes —
 // is identical, so it lives here once. Returns a discriminated outcome; the
 // caller decides what to do with a rate-limit (each reschedules its own job).

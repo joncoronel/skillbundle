@@ -10,7 +10,7 @@ import {
 } from "./fetch-files";
 import { findFiles, listSourcesToSearch, type FindResult } from "./find-files";
 import { markStale } from "./mark-stale";
-import { addTo, inChunks, RETRY, type Part } from "./steps";
+import { addTo, inChunks, OutageError, RETRY, type Part } from "./steps";
 import {
   listRepos,
   REPOS_PER_STEP,
@@ -23,6 +23,9 @@ export type FilesResult = {
   sweep: Counts<SweepResult>;
   search: Counts<FindResult>;
   github: FetchResult;
+  /** The second pass over GitHub. It starts from what the first left, so what is
+   *  unanswered here is what waits for tomorrow. Null when GitHub was down. */
+  again: { search: Counts<FindResult>; github: FetchResult } | null;
   sites: FetchResult;
 };
 
@@ -36,13 +39,22 @@ export async function updateFiles(
   step: WorkflowStep,
   part: Part,
 ): Promise<FilesResult> {
-  const total: FilesResult = {
-    sweep: { swept: 0, skipped: 0, changed: 0 },
+  const gitHubCounts = () => ({
     search: { found: 0, notFound: 0, unanswered: 0 },
     github: { changed: 0, unchanged: 0, failed: 0, unanswered: 0 },
+  });
+  const total: FilesResult = {
+    sweep: { swept: 0, skipped: 0, changed: 0 },
+    ...gitHubCounts(),
+    again: null,
     sites: { changed: 0, unchanged: 0, failed: 0, unanswered: 0 },
   };
-  const findAll = async () => {
+  let gitHubDown = false;
+  const noteOutage = (e: unknown) => {
+    if (e instanceof OutageError) gitHubDown = true;
+    throw e;
+  };
+  const findAll = async (search: FilesResult["search"]) => {
     const sources = await step.do("list searches", RETRY, () =>
       listSourcesToSearch(env),
     );
@@ -52,10 +64,10 @@ export async function updateFiles(
       sources,
       1,
       ([source]) => findFiles(env, source!),
-      addTo(total.search),
+      addTo(search),
     );
   };
-  const fetchAll = async () => {
+  const fetchAll = async (github: FetchResult) => {
     const ids = await step.do("list GitHub files", RETRY, () =>
       listFilesToFetch(env, "github"),
     );
@@ -65,7 +77,7 @@ export async function updateFiles(
       ids,
       FILES_PER_STEP,
       (chunk) => fetchFromGitHub(env, chunk),
-      addTo(total.github),
+      addTo(github),
     );
   };
   await part("sweep repos", async () => {
@@ -87,12 +99,18 @@ export async function updateFiles(
     // from its start they would look fresh to the next one.
     step.do("mark stale", RETRY, () => markStale(env, Date.now())),
   );
-  await part("find files", findAll);
-  await part("fetch from GitHub", fetchAll);
+  await part("find files", () => findAll(total.search).catch(noteOutage));
+  await part("fetch from GitHub", () =>
+    fetchAll(total.github).catch(noteOutage),
+  );
   // A file that failed for the second time has to be looked for again, and one that
   // moved is then found the same night. Whatever else is left gets another try.
-  await part("find moved files", findAll);
-  await part("fetch moved files", fetchAll);
+  // Not after an outage, which would make the rest of the job wait for hours more.
+  if (!gitHubDown) {
+    const again = (total.again = gitHubCounts());
+    await part("find moved files", () => findAll(again.search));
+    await part("fetch moved files", () => fetchAll(again.github));
+  }
   await part("fetch from skills.sh", async () => {
     const ids = await step.do("list site files", RETRY, () =>
       listFilesToFetch(env, "sites"),

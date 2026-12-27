@@ -13,7 +13,7 @@
 // lastSeenInApi. Skips dead aliases (detail's count is unreliable for a renamed
 // repo's old name).
 //
-// It takes every curated skill the leaderboard walk didn't count the night before.
+// It takes every curated skill the leaderboard walk hasn't counted for three days.
 // Not by installRank, which outlives a place on the list: until Dec 2026 that left
 // 322 skills refreshed by nobody. And not the ones on the list: for a few of them the
 // detail count is far too low, and on Dec 27 2026 it replaced 111,055 with 34,878.
@@ -43,23 +43,26 @@ import { isDeadRenamedAlias } from "./lib/source";
 import { summaryRefreshHealthy } from "./lib/skillHealth";
 import { maxIterForRows, CATALOG_MAX_ROWS } from "./lib/pagination";
 
+/** A few nights and not one, because a walk can stop partway. Under a week, or this
+ *  job's own count from last Sunday would keep a skill out. */
+const COUNTED_WITHIN_DAYS = 3;
 const CURATED_REFRESH_PAGE = 100;
 // Drain backstop. ~7,000 curated skills are ~70 pages, far below this.
 const CURATED_MAX_ITER = maxIterForRows(CATALOG_MAX_ROWS, CURATED_REFRESH_PAGE);
 
 export const listCuratedToRefresh = internalQuery({
   // `day` is the run's, a Sunday. The walk a few hours earlier filed its counts
-  // under the day before (lib/appDay.ts).
+  // under the day before (lib/appDay.ts), so that is the first of the three days.
   args: { cursor: v.optional(v.string()), day: v.string() },
   handler: async (ctx, { cursor, day }) => {
-    const dayBefore = new Date(Date.parse(day) - 86_400_000)
+    const since = new Date(Date.parse(day) - COUNTED_WITHIN_DAYS * 86_400_000)
       .toISOString()
       .slice(0, 10);
     const isCounted = async (skillDocId: Id<"skills">) =>
       (await ctx.db
         .query("skillSnapshots")
         .withIndex("by_skill_day", (q) =>
-          q.eq("skillDocId", skillDocId).gte("day", dayBefore),
+          q.eq("skillDocId", skillDocId).gte("day", since),
         )
         .first()) !== null;
     const result = await ctx.db

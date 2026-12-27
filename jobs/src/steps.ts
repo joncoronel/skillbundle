@@ -17,6 +17,9 @@ export const OUTAGE_MIN = 10;
 /** This many chunks failing in a row means the service is down, not a few items. */
 const MAX_FAILED_CHUNKS = 3;
 
+/** The service is down or limiting us, so asking it for more is pointless. */
+export class OutageError extends Error {}
+
 /** Sleeps when a service says to, up to a total. */
 export function rateLimits(step: WorkflowStep, name: string) {
   let waits = 0;
@@ -61,7 +64,9 @@ export async function inChunks<T, R extends Record<string, number>>(
         () => work(items.slice(from, from + size)),
       )) as typeof result;
     } catch (e) {
-      if (++failedInARow >= MAX_FAILED_CHUNKS) throw e;
+      if (++failedInARow >= MAX_FAILED_CHUNKS) {
+        throw new OutageError(`"${name}" keeps failing`, { cause: e });
+      }
       failed++;
       console.error(`"${name}" passed over ${size} items from ${from}`, e);
       from += size;
@@ -72,7 +77,7 @@ export async function inChunks<T, R extends Record<string, number>>(
     if (result.waitSeconds === undefined) {
       from += size;
     } else if (!(await wait(result.waitSeconds))) {
-      throw new Error("Rate limited too long");
+      throw new OutageError("Rate limited too long");
     }
   }
   if (failed > 0) throw new Error(`${failed} chunks of "${name}" failed`);

@@ -459,9 +459,9 @@ To quantify on demand, run `devStats.countDeadButInstallable`.
 
 ## Install-count ownership (who writes `installs`)
 
-Who writes the install count, by skill state. The leaderboard and the detail endpoint
-report the same live number, so it does no harm that a curated skill on the
-leaderboard gets it from both:
+Who writes the install count, by skill state. The leaderboard's count wins. The detail
+endpoint is for skills the leaderboard doesn't count: it is right for nearly all, but
+far too low for a few, so it must never replace a leaderboard count:
 
 - **On the leaderboard** → `syncSkills` (the leaderboard count is authoritative;
   it also sets `installRank` + writes the daily snapshot).
@@ -469,7 +469,8 @@ leaderboard gets it from both:
   via the **detail endpoint** (reliable for live skills).
 - **Curated, off the leaderboard** → `refreshCuratedSkills` via the detail endpoint,
   **weekly**. Nothing else covers these, because `syncCurated` marks them seen every
-  day. It goes by whether last night's walk wrote a count, not by `installRank`, which
+  day. It goes by whether the walk wrote a count in the last three days (one
+  walk can stop partway), not by `installRank`, which
   outlives a place on the leaderboard: until Dec 2026 that left out 322 skills. It must
   not take the ones on the leaderboard. For a few the detail count is far too low, and
   on Dec 27 2026 it replaced `stripe-best-practices`' 111,055 with 34,878 for a day.
@@ -485,8 +486,9 @@ detail count, worst ~15% low for fast-growers like `nuxt/ui`). Two consequences:
 (1) writing them over `syncSkills`'s live leaderboard count would drag accurate
 counts backward and sawtooth the chart — hence `ownsInstalls:false`; (2) reading
 them _daily_ buys nothing, since the snapshot only changes ~monthly (you'd get the
-same frozen number for weeks, then a step). The **detail** endpoint is live and
-exact, so curated counts come from there, weekly, to bound per-skill cost.
+same frozen number for weeks, then a step). The **detail** endpoint is live
+(though too low for a few skills), so these curated counts come from there, weekly, to
+bound per-skill cost.
 Re-check `generatedAt` periodically: if skills.sh starts regenerating curated
 daily, using it directly could become viable.
 

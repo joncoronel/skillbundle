@@ -19,7 +19,7 @@ import { queuePages } from "./queue-pages";
 import { rawFileExists, readRawFile } from "./raw-files";
 import { GITHUB_WAIT_SECONDS } from "./steps";
 
-/** Repos a day. Only the first run after an import has more than a few hundred. */
+/** Repos a pass, and there are two a night. Only the first run after an import has more than a few hundred. */
 const MAX_SOURCES = 3000;
 
 export type FindResult = {
@@ -46,8 +46,8 @@ export async function listSourcesToSearch(env: Env): Promise<string[]> {
  * `discoverSkillMdUrls`. Which file belongs to which skill is decided in
  * convex/lib/discoveryPlacement.ts, and docs/skill-lifecycle.md explains it.
  *
- * Unlike there, no answer from GitHub leaves the skills waiting for tomorrow. It
- * would otherwise be recorded as "no file" for skills that have one.
+ * Unlike there, no answer from GitHub leaves the skills waiting for the next
+ * pass. It would otherwise be recorded as "no file" for skills that have one.
  */
 export async function findFiles(env: Env, source: string): Promise<FindResult> {
   const { results: rows } = await env.DB.prepare(
@@ -69,10 +69,14 @@ export async function findFiles(env: Env, source: string): Promise<FindResult> {
         waitSeconds: GITHUB_WAIT_SECONDS,
       };
     }
-    console.error(`Search of ${source} left for tomorrow`, e);
+    console.error(`Search of ${source} left for the next pass`, e);
     return { found: 0, notFound: 0, unanswered: rows.length };
   }
 }
+
+/** A string cut out of a file can keep the whole file in memory. This one doesn't. */
+const copyOf = (text: string | null) =>
+  text && new TextDecoder().decode(new TextEncoder().encode(text));
 
 type Row = { id: number; skill_id: string; has_content_fetch_error: number };
 
@@ -124,7 +128,7 @@ async function search(
     let name = names.get(key);
     if (!name) {
       name = readRawFile(urlOf(path)).then((raw) =>
-        raw ? parseSkillMdName(raw) : null,
+        raw ? copyOf(parseSkillMdName(raw)) : null,
       );
       names.set(key, name);
     }

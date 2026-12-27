@@ -37,9 +37,11 @@ test("an official skill is refreshed unless the leaderboard just counted it", as
     });
   await add("never-ranked", {});
   // It keeps its rank after it drops off the list. Until Dec 2026 that kept it out.
-  await add("ranked-once", { installRank: 5000 }, "2026-12-25");
+  await add("ranked-once", { installRank: 5000 }, "2026-12-23");
   // Its count is right, and the one this job would get can be far too low.
   await add("on-the-list", { installRank: 361 }, "2026-12-26");
+  // Last night's walk stopped before it.
+  await add("not-reached", { installRank: 9000 }, "2026-12-24");
   await add("broken", { hasContentFetchError: true });
   await add("not-official", { curatedOwner: undefined });
   const { items } = await t.query(

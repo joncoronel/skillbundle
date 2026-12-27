@@ -32,7 +32,7 @@ type Waiting = {
   since: number;
 };
 export type FetchResult = SaveResult & {
-  /** No answer. Left waiting for tomorrow. */
+  /** No answer. Left waiting for the next pass. */
   unanswered: number;
 };
 

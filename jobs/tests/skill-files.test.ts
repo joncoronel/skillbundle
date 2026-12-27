@@ -1,5 +1,5 @@
 import { introspectWorkflowInstance } from "cloudflare:test";
-import { env } from "cloudflare:workers";
+import { env, type WorkflowStep } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { skillPageTag } from "../../src/lib/cache-tags";
 import type { SyncResult } from "../src/daily-sync";
@@ -11,6 +11,7 @@ import {
 import { findFiles, listSourcesToSearch } from "../src/find-files";
 import { markStale } from "../src/mark-stale";
 import { saveFiles } from "../src/save-files";
+import { updateFiles } from "../src/skill-files";
 import { listRepos, sweepRepos } from "../src/sweep-repos";
 import { versionFileKey } from "../src/version-files";
 
@@ -897,8 +898,12 @@ test("the daily run finds, fetches and saves a new skill's file", async () => {
   expect((await instance.getOutput()) as SyncResult).toMatchObject({
     files: {
       sweep: { swept: 2 },
-      search: { found: 2, notFound: 0 },
-      github: { changed: 3, failed: 1 },
+      search: { found: 1, notFound: 0 },
+      github: { changed: 2, failed: 1 },
+      again: {
+        search: { found: 1, notFound: 0 },
+        github: { changed: 1, failed: 0 },
+      },
     },
     enriched: { audits: { checked: 3 }, vectors: { embedded: 2 } },
     delisted: 0,
@@ -910,4 +915,50 @@ test("the daily run finds, fetches and saves a new skill's file", async () => {
     description: "Does things",
   });
   expect(await skill(only)).toMatchObject({ is_delisted: 0 });
+});
+
+describe("the second pass over GitHub", () => {
+  /** Runs the steps in place, each tried once, and lists the parts that ran. */
+  const update = async () => {
+    const parts: string[] = [];
+    const gaveUp: string[] = [];
+    const step = {
+      do: (_name: string, _retry: unknown, work: () => unknown) => work(),
+      sleep: async () => {},
+    } as unknown as WorkflowStep;
+    const files = await updateFiles(env, step, async (name, work) => {
+      parts.push(name);
+      try {
+        return await work();
+      } catch {
+        gaveUp.push(name);
+        return null;
+      }
+    });
+    return { files, parts, gaveUp };
+  };
+  const waiting = (repo: string) =>
+    add(repo, "a", { needs_discovery: 1, last_seen_at: Date.now() });
+
+  test("is skipped when GitHub limited the first one for hours", async () => {
+    await waiting(REPO);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("", { status: 429 })),
+    );
+    const { files, parts, gaveUp } = await update();
+    expect(gaveUp).toContain("find files");
+    expect(parts).not.toContain("find moved files");
+    expect(parts).toContain("fetch from skills.sh");
+    expect(files.again).toBeNull();
+  });
+
+  test("runs when only one repo failed", async () => {
+    await waiting(REPO);
+    web({ [treeUrl()]: tree({ "skills/b/SKILL.md": "s" }) });
+    vi.spyOn(env.DB, "batch").mockRejectedValue(new Error("Broken repo"));
+    const { parts, gaveUp } = await update();
+    expect(gaveUp).toContain("find files");
+    expect(parts).toContain("find moved files");
+  });
 });
