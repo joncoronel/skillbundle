@@ -222,7 +222,9 @@ In this order, each with its tests moved first:
 - [x] Audits, vectors and categories (`jobs/src/enrich.ts`), also inside `DailySync`,
       after the delisting. Marking everything to be tagged again after a change to the
       category definitions (`tags:markAllForTagging`) moves with the admin pages.
-- [ ] Trending and hot lists, curated owners, and the Sunday jobs.
+- [x] Trending and hot lists, curated owners, and the Sunday jobs. The two lists are
+      an hourly Workflow of their own, `HourlyLists`. There are no weekly jobs left:
+      `DailySync` does a share of that work every day (`jobs/src/upkeep.ts`).
 - [ ] The Typesense sync and the page purge queue.
 
 27 test files run against Convex's test database. They describe years of fixed bugs,
@@ -257,6 +259,16 @@ skills under the install floor leave the queues first, so a paid service being d
 doesn't keep them there. Also fixed on Convex: a provider's "SAFE" hid higher risk
 levels, so about 91,000 skills have a wrong `worst_audit_risk_level`. No page shows it.
 It corrects itself within a week of the next Convex deploy, as each is audited again.
+
+**And in the fourth part:**
+
+- **Official skills off the leaderboard get new counts again.** They keep their old
+  rank, and on Convex that kept them out of the only job that would ask: 322 had no
+  new count after Oct 5 2026. Fixed there too.
+- **Renamed repos are noticed within two weeks instead of three,** and a new repo's id
+  is known the same day.
+- **An empty Trending or Hot answer is refused.** On Convex it would empty the tab.
+- **A website that didn't answer is asked again the next day,** not after a week.
 
 The next deploy of the jobs Worker needs the secrets `GITHUB_TOKEN`, `VOYAGE_API_KEY`
 and `TYPESAFE_API_KEY`, and staging's database needs migrations `0002` and `0003`.

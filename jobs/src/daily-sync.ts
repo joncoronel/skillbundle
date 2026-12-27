@@ -12,6 +12,7 @@ import {
   SkillsApiRateLimitError,
 } from "../../convex/lib/skillsApi";
 import { checkAccounts, type AccountCheck } from "./check-accounts";
+import { updateCurated, type CuratedResult } from "./curated";
 import { delistBlocked, delistUnseen, type Unsettled } from "./delist";
 import { enrich, type EnrichResult } from "./enrich";
 import type { Env } from "./env";
@@ -19,6 +20,7 @@ import { pruneHistory } from "./prune-history";
 import { listUnseen, refreshBatch, REFRESH_BATCH } from "./refresh-unseen";
 import { updateFiles, type FilesResult } from "./skill-files";
 import { rateLimits, RETRY, untilEmpty } from "./steps";
+import { upkeep, type UpkeepResult } from "./upkeep";
 import { upsertSkills } from "./upsert-skills";
 
 /** The most skills.sh returns in one page. */
@@ -33,6 +35,8 @@ type WalkResult = {
 };
 
 export type SyncResult = {
+  /** Null when it gave up. */
+  official: CuratedResult | null;
   walk: WalkResult;
   refresh: {
     refreshed: number;
@@ -46,6 +50,7 @@ export type SyncResult = {
   accounts: AccountCheck | null;
   files: FilesResult;
   enriched: EnrichResult;
+  upkeep: UpkeepResult;
   historyPruned: number;
   /** Parts that gave up. The rest still ran, and tomorrow's run tries again. */
   failed: string[];
@@ -89,6 +94,10 @@ export class DailySync extends WorkflowEntrypoint<Env> {
     const blocked = await untilEmpty(step, part, "delist blocked", () =>
       delistBlocked(this.env, now),
     );
+    // Before the walk: a skill the walk sees again after this is on the leaderboard.
+    const official = await part("official skills", () =>
+      step.do("official skills", RETRY, () => updateCurated(this.env)),
+    );
     const walk = await walkLeaderboard(this.env, step, day);
     if (!walk.complete) failed.push("walk");
 
@@ -107,6 +116,7 @@ export class DailySync extends WorkflowEntrypoint<Env> {
       this.env,
       step,
       day,
+      walk.complete ? (official?.seenAt ?? null) : null,
     );
     if (!refresh.complete) failed.push("refresh");
 
@@ -118,8 +128,10 @@ export class DailySync extends WorkflowEntrypoint<Env> {
         )
       : 0;
 
-    // Last of the long parts, so nothing is spent on a skill that just left.
+    // After the delisting, so nothing is spent on a skill that just left.
     const enriched = await enrich(this.env, step, part);
+
+    const upkept = await upkeep(this.env, step, part);
 
     let historyPruned = 0;
     await part("prune history", async () => {
@@ -135,6 +147,7 @@ export class DailySync extends WorkflowEntrypoint<Env> {
     });
 
     const result = {
+      official,
       walk,
       refresh,
       delisted,
@@ -142,6 +155,7 @@ export class DailySync extends WorkflowEntrypoint<Env> {
       accounts,
       files,
       enriched,
+      upkeep: upkept,
       historyPruned,
       failed,
     };
@@ -199,6 +213,7 @@ async function refreshUnseen(
   env: Env,
   step: WorkflowStep,
   day: string,
+  officialSeenAt: number | null,
 ): Promise<SyncResult["refresh"] & Unsettled> {
   const total = { refreshed: 0, gone: 0 };
   // A batch that waited for a rate limit can fail on the same skill twice.
@@ -215,7 +230,7 @@ async function refreshUnseen(
   try {
     const list = await step.do("list unseen", RETRY, async () => {
       const since = Date.now();
-      return { since, ...(await listUnseen(env, since)) };
+      return { since, ...(await listUnseen(env, since, officialSeenAt)) };
     });
     const { since, ids } = list;
     askedUpTo = list.askedUpTo;

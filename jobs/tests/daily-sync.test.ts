@@ -23,7 +23,19 @@ function skillsSh(
     vi.fn(async (input: string) => {
       const url = new URL(input);
       if (!url.searchParams.has("page")) {
+        if (url.host === "api.voyageai.com") {
+          return Response.json({ data: [{ index: 0, embedding: [1] }] });
+        }
         const answer = detail(url.pathname);
+        // One official skill, which is on the list too.
+        if (url.pathname.endsWith("/curated") && answer.status !== 401) {
+          const skill = { slug: "skill-0", source: "example.com" };
+          return Response.json({
+            data: [
+              { owner: "acme", skills: [{ ...skill, name: "S", installs: 1 }] },
+            ],
+          });
+        }
         return answer.ok && url.pathname.includes("/audit/")
           ? Response.json({ audits: [] })
           : answer;
@@ -180,7 +192,7 @@ test("nothing is delisted on a day skills.sh can't be asked", async () => {
     refresh: { complete: false },
     delisted: 0,
     // Every part that needs it says so.
-    failed: ["fetch from skills.sh", "refresh", "audits"],
+    failed: ["official skills", "fetch from skills.sh", "refresh", "audits"],
   });
   expect(await delistedIds()).toEqual([]);
 });

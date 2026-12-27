@@ -181,10 +181,9 @@ if (process.env.CRONS_ENABLED === "true") {
   );
 
   // Weekly Sunday 09:00 UTC (after repo-identity resolution at 08:00, so the
-  // dead-alias skip has fresh repoLiveName): refresh curated-only skills — the
-  // ones never on the leaderboard, whose install count + snapshots syncCurated
-  // can't supply. Detail-refreshes the healthy ones so their count stays current
-  // and their install chart fills in. Self-scheduling; tiny incremental load.
+  // dead-alias skip has fresh repoLiveName): refresh every healthy curated skill,
+  // since syncCurated can't supply install counts. ~7,000 detail calls, 12 minutes
+  // or more at 600 a minute. Self-scheduling.
   crons.weekly(
     "refresh curated skills",
     { dayOfWeek: "sunday", hourUTC: 9, minuteUTC: 0 },

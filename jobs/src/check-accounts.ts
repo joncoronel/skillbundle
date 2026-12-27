@@ -193,7 +193,7 @@ async function saveLookups(db: D1Database, now: number) {
 
 /**
  * Waiting repos that we already have under another name, by GitHub's id. Looked
- * for every day, because the old name gets its id from a weekly job and may not
+ * for every day, because the old name gets its id from a later part of the run and may not
  * have one yet.
  */
 async function findRenamed(db: D1Database, now: number) {

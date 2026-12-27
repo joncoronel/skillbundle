@@ -25,6 +25,7 @@ export default defineConfig({
         },
         workflows: {
           DAILY_SYNC: { name: "daily-sync", className: "DailySync" },
+          HOURLY_LISTS: { name: "hourly-lists", className: "HourlyLists" },
           IMPORT_DATA: { name: "import-data", className: "ImportData" },
           IMPORT_FILES: { name: "import-files", className: "ImportFiles" },
         },

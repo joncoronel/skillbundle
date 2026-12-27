@@ -37,6 +37,9 @@ export default defineConfig((ctx) => {
         DailySync: exports.workflow({
           name: production ? "daily-sync-production" : "daily-sync",
         }),
+        HourlyLists: exports.workflow({
+          name: production ? "hourly-lists-production" : "hourly-lists",
+        }),
         ImportData: exports.workflow({
           name: production ? "import-data-production" : "import-data",
         }),

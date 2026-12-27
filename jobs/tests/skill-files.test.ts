@@ -829,9 +829,17 @@ test("the daily run finds, fetches and saves a new skill's file", async () => {
     [treeUrl()]: tree({ "skills/new/SKILL.md": "s" }),
     [urlOf("skills/new/SKILL.md")]: () => new Response(md("New")),
     [treeUrl("solo/repo")]: tree({ "SKILL.md": "s" }),
-    // A GitHub-only skill gets a vector however few installs it has.
+    "https://www.skills.sh/api/v1/skills/curated": () =>
+      Response.json({
+        data: [
+          { owner: "o", skills: [{ slug: "new", source: REPO, name: "n" }] },
+        ],
+      }),
+    // GitHub-only and official skills get one however few installs they have.
     "https://api.voyageai.com/v1/embeddings": () =>
-      Response.json({ data: [{ index: 0, embedding: [1] }] }),
+      Response.json({
+        data: [0, 1].map((index) => ({ index, embedding: [1] })),
+      }),
     [urlOf("SKILL.md", "solo/repo")]: () => new Response(md("Only")),
   };
   vi.stubGlobal(
@@ -858,7 +866,7 @@ test("the daily run finds, fetches and saves a new skill's file", async () => {
       search: { found: 1, notFound: 0 },
       github: { changed: 2, failed: 0 },
     },
-    enriched: { audits: { checked: 2 }, vectors: { embedded: 1 } },
+    enriched: { audits: { checked: 2 }, vectors: { embedded: 2 } },
     delisted: 0,
     failed: [],
   });

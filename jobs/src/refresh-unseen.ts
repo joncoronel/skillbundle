@@ -12,6 +12,7 @@ import { eachOf, OUTAGE_MIN } from "./steps";
 import { upsertSkills, type FeedSkill } from "./upsert-skills";
 
 const HOUR_MS = 3_600_000;
+const DAY_MS = 24 * HOUR_MS;
 /** Off-list skills barely gain installs, so weekly is enough. The hour less
  *  absorbs jitter, or a skill refreshed at 07:00 would wait for the 8th day. */
 const REFRESH_AFTER_MS = (7 * 24 - 1) * HOUR_MS;
@@ -43,15 +44,23 @@ export type RefreshResult = {
  *   address, so for those only the failed fetch counts.
  * - A renamed repo's old name: its count is stale and too high.
  * - GitHub-only skills: fetching their file is what proves they are live.
+ *
+ * An official skill is marked seen every day by its own feed, which has no usable
+ * count. One that wasn't seen again after that isn't on the leaderboard, so its
+ * count is asked for here: daily when popular, else on one day of the week.
  */
 export async function listUnseen(
   env: Env,
   now: number,
+  /** When the official skills were marked seen, before the leaderboard was read. */
+  officialSeenAt: number | null = null,
 ): Promise<{ ids: number[]; askedUpTo: number | null }> {
   const { results } = await env.DB.prepare(
     `SELECT id, last_seen_at FROM skills
      WHERE is_delisted = 0 AND is_github_only = 0
-       AND last_seen_at < CASE WHEN installs >= ?1 THEN ?2 ELSE ?3 END
+       AND (last_seen_at < CASE WHEN installs >= ?1 THEN ?2 ELSE ?3 END
+         OR (curated_owner IS NOT NULL AND last_seen_at <= ?5
+             AND (installs >= ?1 OR id % 7 = ?6)))
        AND has_content_fetch_error = 0 AND discovery_fail_count < 3
        AND (skill_md_url <> '' OR instr(source, '/') = 0)
        AND (repo_live_name IS NULL OR lower(repo_live_name) = lower(source))
@@ -62,6 +71,8 @@ export async function listUnseen(
       now - POPULAR_REFRESH_AFTER_MS,
       now - REFRESH_AFTER_MS,
       MAX_REFRESH_PER_RUN,
+      officialSeenAt ?? 0,
+      Math.floor(now / DAY_MS) % 7,
     )
     .all<{ id: number; last_seen_at: number }>();
   return {
