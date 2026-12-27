@@ -187,8 +187,8 @@ Modules, grouped by concern:
 **Moving off Convex (in progress).** `jobs/` is a second Worker that will take over
 the scheduled work, on Cloudflare's D1. It isn't deployed and nothing uses it yet.
 Convex still runs everything, so a change to a rule in `convex/skills.ts`
-(`upsertSkillsBatch`, `delistSkillsBatch`), `convex/reconcile.ts`,
-`convex/heldSources.ts` or `convex/lib/sourceHold.ts` has to be made in `jobs/src/` too.
+(`upsertSkillsBatch`, `delistSkillsBatch`, `pruneSnapshots`), `convex/reconcile.ts`,
+`convex/heldSources.ts`, `convex/blockedSources.ts` or `convex/lib/sourceHold.ts` has to be made in `jobs/src/` too.
 Read [plans/012-move-off-convex.md](plans/012-move-off-convex.md) first.
 
 This list is "at a glance", not exhaustive — but every module and table it

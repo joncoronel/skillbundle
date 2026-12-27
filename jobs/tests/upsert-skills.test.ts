@@ -284,8 +284,7 @@ test("a blocked source is neither added nor brought back", async () => {
 });
 
 // Ported from tests/source-hold.test.ts. Its admin cases come over with the admin
-// pages, the rename ones are in offlist.test.ts and the account ones in
-// check-accounts.test.ts.
+// pages, and the account and rename ones are in check-accounts.test.ts.
 describe("the new-source hold", () => {
   const decide = (source: string, status: string) =>
     env.DB.prepare("UPDATE held_sources SET status = ? WHERE source = ?")

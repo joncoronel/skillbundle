@@ -12,16 +12,10 @@ import {
   SkillsApiRateLimitError,
 } from "../../convex/lib/skillsApi";
 import { checkAccounts, type AccountCheck } from "./check-accounts";
-import { delistBlocked, delistUnseen } from "./delist";
+import { delistBlocked, delistUnseen, type Unsettled } from "./delist";
 import type { Env } from "./env";
 import { pruneHistory } from "./prune-history";
-import {
-  listUnseen,
-  refreshBatch,
-  REFRESH_BATCH,
-  type RefreshResult,
-} from "./refresh-unseen";
-import { settleRenamed } from "./source-hold";
+import { listUnseen, refreshBatch, REFRESH_BATCH } from "./refresh-unseen";
 import { upsertSkills } from "./upsert-skills";
 
 /** The longest the walk, and then the refresh, waits on rate limits in total. */
@@ -47,12 +41,16 @@ type WalkResult = {
 
 export type SyncResult = {
   walk: WalkResult;
-  refresh: RefreshResult & { complete: boolean };
+  refresh: {
+    refreshed: number;
+    gone: number;
+    failed: number;
+    complete: boolean;
+  };
   delisted: number;
   blocked: number;
   /** Null when it gave up. */
   accounts: AccountCheck | null;
-  renamesSettled: number;
   historyPruned: number;
   /** Parts that gave up. The rest still ran, and tomorrow's run tries again. */
   failed: string[];
@@ -81,19 +79,26 @@ export class DailySync extends WorkflowEntrypoint<Env> {
     const now = event.timestamp.getTime();
     const day = appDay(now);
     const failed: string[] = [];
+    /** Runs one part, so that it giving up doesn't stop the ones after it. */
+    const part = async <T>(name: string, run: () => Promise<T>) => {
+      try {
+        return await run();
+      } catch (e) {
+        console.error(`Daily sync: "${name}" gave up`, e);
+        failed.push(name);
+        return null;
+      }
+    };
     /** Repeats `batch` until it finds nothing more, and adds up its counts. */
     const untilEmpty = async (name: string, batch: () => Promise<number>) => {
       let total = 0;
-      try {
+      await part(name, async () => {
         for (let i = 0; ; i++) {
           const n = await step.do(`${name} ${i}`, RETRY, batch);
           if (n === 0) break;
           total += n;
         }
-      } catch (e) {
-        console.error(`Daily sync: "${name}" gave up`, e);
-        failed.push(name);
-      }
+      });
       return total;
     };
 
@@ -104,52 +109,41 @@ export class DailySync extends WorkflowEntrypoint<Env> {
     const walk = await walkLeaderboard(this.env, step, day);
     if (!walk.complete) failed.push("walk");
 
-    let accounts: AccountCheck | null = null;
-    try {
-      accounts = await step.do("check accounts", RETRY, () =>
-        checkAccounts(this.env.DB, now),
-      );
-    } catch (e) {
-      console.error("Daily sync: the account check gave up", e);
-      failed.push("check accounts");
-    }
-
-    // After the batches are known, because it must not release one.
-    let renamesSettled = 0;
-    try {
-      renamesSettled = await step.do("settle renamed repos", RETRY, () =>
-        settleRenamed(this.env.DB, now),
-      );
-    } catch (e) {
-      console.error("Daily sync: settling renamed repos gave up", e);
-      failed.push("settle renamed repos");
-    }
+    // A walk that stopped early may have seen only some of a batch.
+    const accounts = await part("check accounts", () =>
+      step.do("check accounts", RETRY, () =>
+        checkAccounts(this.env.DB, now, { mayApprove: walk.complete }),
+      ),
+    );
 
     // After the walk, so it only asks about skills the walk didn't see.
-    const refresh = await refreshUnseen(this.env, step, day);
+    const { failedIds, askedUpTo, ...refresh } = await refreshUnseen(
+      this.env,
+      step,
+      day,
+    );
     if (!refresh.complete) failed.push("refresh");
 
     // Only once the refresh had its chance to find them alive. An incomplete walk
     // doesn't matter here: 30 days absorb it.
     const delisted = refresh.complete
-      ? await untilEmpty("delist unseen", () => delistUnseen(this.env, now))
+      ? await untilEmpty("delist unseen", () =>
+          delistUnseen(this.env, now, { failedIds, askedUpTo }),
+        )
       : 0;
 
     let historyPruned = 0;
-    try {
+    await part("prune history", async () => {
       let from: number | null = 0;
       while (from !== null) {
         const start: number = from;
-        const part = await step.do(`prune history from ${start}`, RETRY, () =>
+        const pruned = await step.do(`prune history from ${start}`, RETRY, () =>
           pruneHistory(this.env.DB, start, now),
         );
-        historyPruned += part.deleted;
-        from = part.next;
+        historyPruned += pruned.deleted;
+        from = pruned.next;
       }
-    } catch (e) {
-      console.error("Daily sync: pruning history gave up", e);
-      failed.push("prune history");
-    }
+    });
 
     const result = {
       walk,
@@ -157,7 +151,6 @@ export class DailySync extends WorkflowEntrypoint<Env> {
       delisted,
       blocked,
       accounts,
-      renamesSettled,
       historyPruned,
       failed,
     };
@@ -230,37 +223,49 @@ async function refreshUnseen(
   env: Env,
   step: WorkflowStep,
   day: string,
-): Promise<SyncResult["refresh"]> {
-  const total = { refreshed: 0, gone: 0, failed: 0 };
+): Promise<SyncResult["refresh"] & Unsettled> {
+  const total = { refreshed: 0, gone: 0 };
+  // A batch that waited for a rate limit can fail on the same skill twice.
+  const failed = new Set<number>();
+  let askedUpTo: number | null = null;
+  const result = (complete: boolean) => ({
+    ...total,
+    failed: failed.size,
+    complete,
+    failedIds: [...failed],
+    askedUpTo,
+  });
   const wait = rateLimits(step, "refresh");
   try {
-    const { since, ids } = await step.do("list unseen", RETRY, async () => {
+    const list = await step.do("list unseen", RETRY, async () => {
       const since = Date.now();
-      return { since, ids: await listUnseen(env, since) };
+      return { since, ...(await listUnseen(env, since)) };
     });
+    const { since, ids } = list;
+    askedUpTo = list.askedUpTo;
     for (let from = 0; from < ids.length;) {
-      const result = await step.do(`refresh ${from}`, RETRY, () =>
+      const batch = await step.do(`refresh ${from}`, RETRY, () =>
         refreshBatch(env, ids.slice(from, from + REFRESH_BATCH), {
           since,
           day,
         }),
       );
-      total.refreshed += result.refreshed;
-      total.failed += result.failed;
-      total.gone += result.gone;
-      if (result.waitSeconds === undefined) {
+      total.refreshed += batch.refreshed;
+      total.gone += batch.gone;
+      batch.failedIds.forEach((id) => failed.add(id));
+      if (batch.waitSeconds === undefined) {
         from += REFRESH_BATCH;
         continue;
       }
       // The same batch again. Skills that were gone are asked and counted twice.
-      if (!(await wait(result.waitSeconds))) {
+      if (!(await wait(batch.waitSeconds))) {
         throw new Error("Rate limited too long");
       }
     }
-    return { ...total, complete: true };
+    return result(true);
   } catch (e) {
     console.error("Daily sync: the refresh gave up", e);
-    return { ...total, complete: false };
+    return result(false);
   }
 }
 

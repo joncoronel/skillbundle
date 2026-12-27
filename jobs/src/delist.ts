@@ -6,18 +6,35 @@ const DAY_MS = 86_400_000;
 /** A skill leaves the catalog after this long without any feed listing it and
  *  without the refresh finding it on skills.sh. */
 const DELIST_AFTER_MS = 30 * DAY_MS;
-export const DELIST_BATCH = 500;
+const DELIST_BATCH = 500;
+/** Vectorize refuses more ids than this in one call (error 40007). Its docs don't
+ *  say so; tried on staging on Dec 26 2026. */
+const MAX_VECTOR_IDS = 100;
 
 type Row = { id: number; source: string; skill_id: string };
 
+/** What the refresh couldn't settle, so it isn't taken for gone. */
+export type Unsettled = {
+  /** The refresh reached its limit, and asked for nothing seen after this. */
+  askedUpTo: number | null;
+  /** Skills skills.sh gave no answer for. */
+  failedIds: number[];
+};
+
 /** Delists the skills unseen for longest. Call it until it returns 0. */
-export async function delistUnseen(env: Env, now: number): Promise<number> {
+export async function delistUnseen(
+  env: Env,
+  now: number,
+  { askedUpTo, failedIds }: Unsettled,
+): Promise<number> {
+  const cutoff = Math.min(now - DELIST_AFTER_MS, askedUpTo ?? Infinity);
   const { results } = await env.DB.prepare(
     `SELECT id, source, skill_id FROM skills
      WHERE is_delisted = 0 AND last_seen_at < ?1
+       AND id NOT IN (SELECT value FROM json_each(?3))
      ORDER BY last_seen_at, id LIMIT ?2`,
   )
-    .bind(now - DELIST_AFTER_MS, DELIST_BATCH)
+    .bind(cutoff, DELIST_BATCH, JSON.stringify(failedIds))
     .all<Row>();
   await delist(env, results, now);
   return results.length;
@@ -75,7 +92,10 @@ export async function delistBlocked(env: Env, now: number): Promise<number> {
  */
 async function delist(env: Env, rows: Row[], now: number): Promise<void> {
   if (rows.length === 0) return;
-  await env.VECTORS.deleteByIds(rows.map((r) => String(r.id)));
+  const ids = rows.map((r) => String(r.id));
+  for (let i = 0; i < ids.length; i += MAX_VECTOR_IDS) {
+    await env.VECTORS.deleteByIds(ids.slice(i, i + MAX_VECTOR_IDS));
+  }
   await env.DB.batch([
     env.DB.prepare(
       `UPDATE skills

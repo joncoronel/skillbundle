@@ -18,40 +18,38 @@ type Account = {
   source: string;
   /** Null when GitHub has no such account. */
   created: string | null;
-  repoId: number | null;
+  /** 0 when GitHub has no such repo. */
+  repoId: number;
 };
 export type AccountCheck = {
   checked: number;
   /** Accounts GitHub gave no answer for. The next run asks again. */
   unanswered: number;
+  /** New names for repos we already have: refused if blocked, else let in. */
+  renamedBlocked: number;
+  renamedListed: number;
   /** Sources held because their accounts were created on the same day. */
   batched: number;
   approved: number;
 };
 
 /**
- * Looks up the GitHub account and repo id behind each new source, then decides
- * them together. The port of Convex's `checkAccounts` and `settleAccounts`; why
- * the rule exists is in convex/lib/sourceHold.ts.
+ * Decides which waiting sources the next sync may list. The port of Convex's
+ * `checkAccounts` and `releaseRenamed`; the rules are in convex/lib/sourceHold.ts.
+ *
+ * GitHub is asked about each source once. The rest works from what was saved, in
+ * an order that matters: blocked repos under a new name go first, then same-day
+ * batches are held, and only then is anything let in.
  */
 export async function checkAccounts(
   db: D1Database,
   now: number,
+  /** False when today's list is incomplete, so a batch may look too small. */
+  { mayApprove }: { mayApprove: boolean },
 ): Promise<AccountCheck> {
-  // Popular holds too, so they count towards a batch.
-  const { results: rows } = await db
-    .prepare(
-      `SELECT source FROM held_sources
-       WHERE status IN ('unchecked', 'held') AND held_at > ?1
-         AND account_created IS NULL AND account_gone = 0
-       ORDER BY held_at LIMIT ?2`,
-    )
-    .bind(now - HOLD_MS, ACCOUNT_CHECKS)
-    .all<{ source: string }>();
-  const { accounts, unanswered } = await lookUp(
-    rows.map((r) => r.source).filter(isGitHubSource),
-  );
-  await saveAccounts(db, accounts, now);
+  const { checked, unanswered } = await saveLookups(db, now);
+  const renamed = await findRenamed(db, now);
+  const renamedBlocked = await decide(db, renamed.blocked, "rejected", now);
 
   // Every recent source with a date, so days from earlier runs settle too.
   const { results: dated } = await db
@@ -66,7 +64,7 @@ export async function checkAccounts(
     byDay.set(row.day, [...(byDay.get(row.day) ?? []), row]);
   }
   const batch: string[] = [];
-  const approve: string[] = [];
+  const small: string[] = [];
   for (const [day, sources] of byDay) {
     const owners = new Set(sources.map((r) => ownerOf(r.source)));
     if (owners.size >= SAME_DAY_ACCOUNTS) {
@@ -80,48 +78,82 @@ export async function checkAccounts(
     }
     // An account without an answer could still complete this day's batch.
     if (new Set([...owners, ...unanswered]).size >= SAME_DAY_ACCOUNTS) continue;
-    approve.push(...sources.map((r) => r.source));
+    small.push(
+      ...sources.filter((r) => r.status === "unchecked").map((r) => r.source),
+    );
   }
-  // The status is checked here, not above: an admin may have decided meanwhile.
-  const [held, approved] = await db.batch([
-    db
-      .prepare(
-        `UPDATE held_sources SET status = 'held', same_day_batch = 1
-         WHERE source IN (SELECT value FROM json_each(?1))
-           AND status IN ('unchecked', 'held') AND same_day_batch = 0`,
-      )
-      .bind(JSON.stringify(batch)),
-    db
-      .prepare(
-        `UPDATE held_sources SET status = 'approved', decided_at = ?2
-         WHERE source IN (SELECT value FROM json_each(?1))
-           AND status = 'unchecked'`,
-      )
-      .bind(JSON.stringify(approve), now),
-  ]);
+  const { meta: held } = await db
+    .prepare(
+      `UPDATE held_sources SET status = 'held', same_day_batch = 1
+       WHERE source IN (SELECT value FROM json_each(?1))
+         AND status IN ('unchecked', 'held') AND same_day_batch = 0`,
+    )
+    .bind(JSON.stringify(batch))
+    .run();
+
   return {
-    checked: accounts.length,
+    checked,
     unanswered: unanswered.size,
-    batched: held!.meta.changes,
-    approved: approved!.meta.changes,
+    renamedBlocked,
+    renamedListed: mayApprove
+      ? await decide(db, renamed.listed, "approved", now)
+      : 0,
+    batched: held.changes,
+    approved: mayApprove ? await decide(db, small, "approved", now) : 0,
   };
 }
 
 const ownerOf = (source: string) => source.split("/")[0]!;
 
-async function lookUp(sources: string[]) {
+/**
+ * Settles sources that still wait. The conditions are checked in the write: an
+ * admin may have decided meanwhile, and only an admin lets a batch in.
+ */
+async function decide(
+  db: D1Database,
+  sources: string[],
+  status: "approved" | "rejected",
+  now: number,
+): Promise<number> {
+  const { meta } = await db
+    .prepare(
+      `UPDATE held_sources SET status = ?2, decided_at = ?3
+       WHERE source IN (SELECT value FROM json_each(?1))
+         AND status IN ('unchecked', 'held')
+         AND (?2 = 'rejected' OR same_day_batch = 0)`,
+    )
+    .bind(JSON.stringify(sources), status, now)
+    .run();
+  return meta.changes;
+}
+
+/** Asks GitHub about each new source, popular holds too so they count towards a
+ *  batch, and saves the answers. */
+async function saveLookups(db: D1Database, now: number) {
+  const { results: rows } = await db
+    .prepare(
+      `SELECT source FROM held_sources
+       WHERE status IN ('unchecked', 'held') AND held_at > ?1
+         AND github_repo_id IS NULL AND account_gone = 0
+       ORDER BY held_at LIMIT ?2`,
+    )
+    .bind(now - HOLD_MS, ACCOUNT_CHECKS)
+    .all<{ source: string }>();
+
   const accounts: Account[] = [];
   const unanswered = new Set<string>();
-  const queue = sources.values();
+  const queue = rows
+    .map((r) => r.source)
+    .filter(isGitHubSource)
+    .values();
   const work = async () => {
     // Shared, so each source is taken once.
     for (const source of queue) {
       const account = await fetchAccountCreated(ownerOf(source));
       if (account.status === "gone") {
-        accounts.push({ source, created: null, repoId: null });
+        accounts.push({ source, created: null, repoId: 0 });
         continue;
       }
-      // The id is what gives away a blocked repo under a new name.
       const repo =
         account.status === "ok" ? await resolveRepoIdentity(source) : null;
       if (
@@ -135,56 +167,64 @@ async function lookUp(sources: string[]) {
       accounts.push({
         source,
         created: account.created,
-        repoId: repo?.status === "ok" ? repo.repoId : null,
+        repoId: repo?.status === "ok" ? repo.repoId : 0,
       });
     }
   };
   await Promise.all(Array.from({ length: CONCURRENCY }, work));
-  return { accounts, unanswered };
-}
 
-async function saveAccounts(
-  db: D1Database,
-  accounts: Account[],
-  now: number,
-): Promise<void> {
-  if (accounts.length === 0) return;
-  const { results: names } = await db
-    .prepare(
-      `SELECT DISTINCT github_repo_id AS repoId, source FROM skills
-       WHERE github_repo_id IN (SELECT value FROM json_each(?1))`,
-    )
-    .bind(JSON.stringify(accounts.flatMap((a) => a.repoId ?? [])))
-    .all<{ repoId: number; source: string }>();
-  const renamedBlock = (a: Account) =>
-    names.some(
-      (n) =>
-        n.repoId === a.repoId &&
-        !isSameSource(n.source, a.source) &&
-        isBlockedSource(n.source),
-    );
   await db.batch([
     db
       .prepare(
         `UPDATE held_sources
          SET account_created = j.value ->> 'created',
-             account_gone = (j.value ->> 'created') IS NULL
+             account_gone = (j.value ->> 'created') IS NULL,
+             github_repo_id = j.value ->> 'repoId'
          FROM json_each(?1) j WHERE held_sources.source = j.value ->> 'source'`,
       )
       .bind(JSON.stringify(accounts)),
     db.prepare(
       `UPDATE held_sources SET status = 'held'
-         WHERE status = 'unchecked' AND account_gone = 1`,
+       WHERE status = 'unchecked' AND account_gone = 1`,
     ),
-    db
-      .prepare(
-        `UPDATE held_sources SET status = 'rejected', decided_at = ?2
-         WHERE source IN (SELECT value FROM json_each(?1))
-           AND status IN ('unchecked', 'held')`,
-      )
-      .bind(
-        JSON.stringify(accounts.filter(renamedBlock).map((a) => a.source)),
-        now,
-      ),
   ]);
+  return { checked: accounts.length, unanswered };
+}
+
+/**
+ * Waiting repos that we already have under another name, by GitHub's id. Looked
+ * for every day, because the old name gets its id from a weekly job and may not
+ * have one yet.
+ */
+async function findRenamed(db: D1Database, now: number) {
+  const { results } = await db
+    .prepare(
+      `SELECT h.source, h.status, s.source AS name,
+              min(s.is_public_add) AS only_public
+       FROM held_sources h
+       CROSS JOIN skills s ON s.github_repo_id = h.github_repo_id
+       WHERE h.status IN ('unchecked', 'held') AND h.github_repo_id > 0
+         AND (h.held_at > ?1 OR h.same_day_batch = 1)
+       GROUP BY h.source, s.source`,
+    )
+    .bind(now - HOLD_MS)
+    .all<{
+      source: string;
+      status: string;
+      name: string;
+      only_public: number;
+    }>();
+  const others = results.filter((r) => !isSameSource(r.name, r.source));
+  const blocked = new Set(
+    others.filter((r) => isBlockedSource(r.name)).map((r) => r.source),
+  );
+  // Old public adds don't make a source known, same as in holdNewSources. Small
+  // sources go through the day check instead.
+  const listed = new Set(
+    others
+      .filter((r) => r.status === "held" && r.only_public === 0)
+      .map((r) => r.source)
+      .filter((source) => !blocked.has(source)),
+  );
+  return { blocked: [...blocked], listed: [...listed] };
 }

@@ -17,6 +17,7 @@ export class FakeVectors extends WorkerEntrypoint<Env> {
     return { vectorCount: (await this.#stored()).length };
   }
   async deleteByIds(ids: string[]) {
+    if (ids.length > 100) throw new Error("too many ids in payload");
     const left = (await this.#stored()).filter((r) => !ids.includes(r.id));
     await this.env.FILES.put(KEY, JSON.stringify(left));
   }

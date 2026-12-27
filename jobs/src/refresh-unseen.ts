@@ -17,9 +17,10 @@ const REFRESH_AFTER_MS = (7 * 24 - 1) * HOUR_MS;
 /** These gain installs every day, and a week-old count shows. */
 const POPULAR_INSTALLS = 500;
 const POPULAR_REFRESH_AFTER_MS = 23 * HOUR_MS;
-/** Calls a day, oldest first, so a long outage can't flood skills.sh. In Dec 2026
- *  its list shrank to about 11,000 skills, which left 86,000 to this job: some
- *  23,000 calls a day, 40 minutes at the limit of 600 a minute. */
+/** Calls a day, oldest first, so a long outage can't flood skills.sh. A normal day
+ *  needs about 18,000, half an hour at the limit of 600 a minute: on Dec 26 2026,
+ *  about 70,000 skills this job can ask for were off the list, 9,500 of them with
+ *  500+ installs. */
 export const MAX_REFRESH_PER_RUN = 25_000;
 export const REFRESH_BATCH = 100;
 const CONCURRENCY = 4;
@@ -30,7 +31,8 @@ export type RefreshResult = {
   refreshed: number;
   /** Not on skills.sh any more. Left unseen, so the 30-day limit takes them. */
   gone: number;
-  failed: number;
+  /** Skills without an answer. */
+  failedIds: number[];
 };
 
 /**
@@ -44,9 +46,12 @@ export type RefreshResult = {
  * - A renamed repo's old name: its count is stale and too high.
  * - GitHub-only skills: fetching their file is what proves they are live.
  */
-export async function listUnseen(env: Env, now: number): Promise<number[]> {
+export async function listUnseen(
+  env: Env,
+  now: number,
+): Promise<{ ids: number[]; askedUpTo: number | null }> {
   const { results } = await env.DB.prepare(
-    `SELECT id FROM skills
+    `SELECT id, last_seen_at FROM skills
      WHERE is_delisted = 0 AND is_github_only = 0
        AND last_seen_at < CASE WHEN installs >= ?1 THEN ?2 ELSE ?3 END
        AND has_content_fetch_error = 0 AND discovery_fail_count < 3
@@ -60,8 +65,14 @@ export async function listUnseen(env: Env, now: number): Promise<number[]> {
       now - REFRESH_AFTER_MS,
       MAX_REFRESH_PER_RUN,
     )
-    .all<{ id: number }>();
-  return results.map((r) => r.id);
+    .all<{ id: number; last_seen_at: number }>();
+  return {
+    ids: results.map((r) => r.id),
+    askedUpTo:
+      results.length === MAX_REFRESH_PER_RUN
+        ? results.at(-1)!.last_seen_at
+        : null,
+  };
 }
 
 /**
@@ -75,13 +86,14 @@ export async function refreshBatch(
   { since, day }: { since: number; day: string },
 ): Promise<RefreshResult & { waitSeconds?: number }> {
   const { results: rows } = await env.DB.prepare(
-    `SELECT s.source, s.skill_id, s.name, s.is_duplicate
+    `SELECT s.id, s.source, s.skill_id, s.name, s.is_duplicate
      FROM json_each(?1) j CROSS JOIN skills s ON s.id = j.value
      WHERE s.is_delisted = 0 AND s.last_seen_at < ?2
      ORDER BY j.key`,
   )
     .bind(JSON.stringify(ids), since)
     .all<{
+      id: number;
       source: string;
       skill_id: string;
       name: string;
@@ -91,7 +103,7 @@ export async function refreshBatch(
   const auth: SkillsAuth = { oidcToken: null, apiKey: env.SKILLS_SH_API_KEY };
   const found: FeedSkill[] = [];
   let gone = 0;
-  let failed = 0;
+  const failedIds: number[] = [];
   let waitSeconds: number | undefined;
   let refused: SkillsApiAuthError | undefined;
   const queue = rows.values();
@@ -117,7 +129,7 @@ export async function refreshBatch(
         } else if (e instanceof SkillsApiNotFoundError) {
           gone++;
         } else {
-          failed++;
+          failedIds.push(row.id);
           console.error(`Refresh failed: ${row.source}/${row.skill_id}`, e);
         }
       }
@@ -129,8 +141,10 @@ export async function refreshBatch(
   // Kept even when the batch then stops: those skills won't be asked for again.
   await upsertSkills(env.DB, found, { feed: "refresh", day });
   if (refused) throw new NonRetryableError(refused.message);
-  if (failed >= OUTAGE_MIN && found.length + gone === 0) {
-    throw new Error(`skills.sh answered for none of ${failed} skills`);
+  if (failedIds.length >= OUTAGE_MIN && found.length + gone === 0) {
+    throw new Error(
+      `skills.sh answered for none of ${failedIds.length} skills`,
+    );
   }
-  return { refreshed: found.length, gone, failed, waitSeconds };
+  return { refreshed: found.length, gone, failedIds, waitSeconds };
 }

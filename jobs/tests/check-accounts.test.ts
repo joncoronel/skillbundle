@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { LEADERBOARD_COUP_REPOS } from "../../convex/lib/blockedRepos";
 import { HOLD_DAYS, SAME_DAY_ACCOUNTS } from "../../convex/lib/sourceHold";
 import { checkAccounts } from "../src/check-accounts";
@@ -55,7 +55,7 @@ const decide = (source: string, status: string) =>
   env.DB.prepare("UPDATE held_sources SET status = ? WHERE source = ?")
     .bind(status, source)
     .run();
-const check = () => checkAccounts(env.DB, now);
+const check = (mayApprove = true) => checkAccounts(env.DB, now, { mayApprove });
 
 /** GitHub: when each account was created, "gone", or null for no answer. */
 function github(
@@ -85,6 +85,8 @@ test("a small new repo is listed by the sync after its account is checked", asyn
   expect(await check()).toEqual({
     checked: 1,
     unanswered: 0,
+    renamedBlocked: 0,
+    renamedListed: 0,
     batched: 0,
     approved: 1,
   });
@@ -194,29 +196,95 @@ test("a day that waited is let in once the missing account turns out unrelated",
   expect(await distinct()).toEqual(["approved"]);
 });
 
-test("a blocked repo is refused under a new name, and one taken down still gets an answer", async () => {
-  await env.DB.prepare(
-    `INSERT INTO skills (source, skill_id, name, origin, created_at,
-                         last_seen_at, is_delisted, github_repo_id)
-     VALUES (?1, 'a', 'a', 'all-time', 0, 0, 1, 7)`,
-  )
-    .bind(LEADERBOARD_COUP_REPOS[0]!)
-    .run();
-  github(
-    () => "2020-05-05",
-    (source) =>
-      source === "renamed/skills"
-        ? Response.json({ id: 7, full_name: "Renamed/Skills" })
-        : new Response(null, { status: 451 }),
-  );
-  await sync([
-    ["renamed/skills", 90],
-    ["dmca/skills", 90],
-  ]);
-  await check();
-  expect(await statuses()).toEqual({
-    "renamed/skills": "rejected",
-    "dmca/skills": "approved",
+test("nothing is let in on a day the list was cut short", async () => {
+  github(() => "2026-03-11");
+  const wave = strangers(SAME_DAY_ACCOUNTS);
+  await sync(wave.slice(0, 2));
+  expect(await check(false)).toMatchObject({ checked: 2, approved: 0 });
+  // The rest of the batch, once the whole list is read.
+  now += DAY;
+  await sync(wave);
+  expect(await check()).toMatchObject({ batched: SAME_DAY_ACCOUNTS });
+  expect(await distinct()).toEqual(["held"]);
+});
+
+describe("a repo GitHub knows under another name", () => {
+  const NEW = "stranger/skills";
+  const have = (source: string, isPublicAdd = 0) =>
+    env.DB.prepare(
+      `INSERT INTO skills (source, skill_id, name, origin, created_at,
+                           last_seen_at, is_public_add, github_repo_id)
+       VALUES (?1, 'a', 'a', 'all-time', 0, 0, ?2, 7)`,
+    )
+      .bind(source, isPublicAdd)
+      .run();
+  const repo7 = () => Response.json({ id: 7, full_name: "Stranger/Skills" });
+
+  test("is let in when we list the old name", async () => {
+    await have("old-name/skills");
+    const fetched = github(() => "2020-05-05", repo7);
+    await sync([[NEW, 9000]]);
+    expect(await check()).toMatchObject({ renamedListed: 1 });
+    expect(await statuses()).toEqual({ [NEW]: "approved" });
+    // Without the token GitHub allows 60 lookups an hour.
+    const init = (fetched.mock.calls[0] as unknown[])[1] as RequestInit;
+    expect(init.headers).toMatchObject({ Authorization: "Bearer test-token" });
+  });
+
+  test("is let in once the old name gets its id, without asking GitHub again", async () => {
+    github(() => "2020-05-05", repo7);
+    await sync([[NEW, 9000]]);
+    await check();
+    expect(await statuses()).toEqual({ [NEW]: "held" });
+    now += DAY;
+    await have("old-name/skills");
+    const fetched = github(() => null);
+    await check();
+    expect(await statuses()).toEqual({ [NEW]: "approved" });
+    expect(fetched).not.toHaveBeenCalled();
+  });
+
+  test("is refused when the old name is blocked, even next to a good one", async () => {
+    await have("old-name/skills");
+    await have(LEADERBOARD_COUP_REPOS[0]!);
+    github(() => "2020-05-05", repo7);
+    await sync([[NEW, 9000]]);
+    expect(await check()).toMatchObject({ renamedBlocked: 1 });
+    expect(await statuses()).toEqual({ [NEW]: "rejected" });
+  });
+
+  test("is refused with few installs too, while one GitHub took down is let in", async () => {
+    await have(LEADERBOARD_COUP_REPOS[0]!);
+    github(
+      () => "2020-05-05",
+      (source) =>
+        source === NEW ? repo7() : new Response(null, { status: 451 }),
+    );
+    await sync([
+      [NEW, 90],
+      ["dmca/skills", 90],
+    ]);
+    await check();
+    expect(await statuses()).toEqual({
+      [NEW]: "rejected",
+      "dmca/skills": "approved",
+    });
+  });
+
+  test("keeps waiting when only a public add listed it", async () => {
+    await have("old-name/skills", 1);
+    github(() => "2020-05-05", repo7);
+    await sync([[NEW, 9000]]);
+    await check();
+    expect(await statuses()).toEqual({ [NEW]: "held" });
+  });
+
+  test("is not let in as part of a same-day batch", async () => {
+    await have("old-name/skills");
+    github(() => "2026-03-11", repo7);
+    await sync(strangers(SAME_DAY_ACCOUNTS, 9000));
+    expect(await check()).toMatchObject({ renamedListed: 0 });
+    expect(await distinct()).toEqual(["held"]);
   });
 });
 

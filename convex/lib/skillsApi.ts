@@ -91,11 +91,15 @@ function isAuthStatus(status: number): boolean {
   return status === 401 || status === 403;
 }
 
+/** Covers the body too, and a skill's files can be megabytes. */
+const TIMEOUT_MS = 30_000;
+
 async function request<T>(path: string, auth: SkillsAuth): Promise<T> {
   const url = `${BASE_URL}${path}`;
 
   let res = await fetch(url, {
     headers: headersFor(auth.oidcToken ?? auth.apiKey),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   });
 
   // Body of a rejected first attempt, read once. Kept because when there is no
@@ -124,7 +128,10 @@ async function request<T>(path: string, auth: SkillsAuth): Promise<T> {
     auth.oidcToken = null;
     await auth.onOidcRejected?.(res.status);
     if (auth.apiKey) {
-      res = await fetch(url, { headers: headersFor(auth.apiKey) });
+      res = await fetch(url, {
+        headers: headersFor(auth.apiKey),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
       rejectedBody = null; // fresh response; its body is unread
     }
   }

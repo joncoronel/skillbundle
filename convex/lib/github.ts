@@ -92,6 +92,10 @@ export async function fetchRepoMetadata(
   }
 }
 
+/** For the lookups made for many repos in a row, where one that hangs holds up
+ *  the rest. */
+const LOOKUP_TIMEOUT_MS = 15_000;
+
 export type RepoIdentityResult =
   | { status: "ok"; repoId: number; liveName: string }
   | { status: "not_found" } // 404/451: deleted, private or taken down
@@ -116,6 +120,7 @@ export async function resolveRepoIdentity(
   try {
     const res = await fetch(`https://api.github.com/repos/${repo}`, {
       headers: githubHeaders(),
+      signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS),
     });
     // 451 is a repo GitHub took down over a legal claim. Neither ever changes to
     // an answer, so calling it an error would have callers ask forever.
@@ -148,6 +153,7 @@ export async function fetchAccountCreated(
   try {
     const res = await fetch(`https://api.github.com/users/${owner}`, {
       headers: githubHeaders(),
+      signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS),
     });
     if (res.status === 404) return { status: "gone" };
     if (!res.ok) return { status: "unknown" };

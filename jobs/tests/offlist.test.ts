@@ -9,7 +9,6 @@ import {
   MAX_REFRESH_PER_RUN,
   refreshBatch,
 } from "../src/refresh-unseen";
-import { settleRenamed } from "../src/source-hold";
 
 const DAY = 86_400_000;
 const now = Date.parse("2027-02-01T07:00:00Z");
@@ -79,7 +78,7 @@ describe("which skills are refreshed", () => {
     await add("due/day", { ...popular, last_seen_at: now - DAY });
     await add("seen/today", { ...popular, last_seen_at: now - DAY / 2 });
     await add("due/oldest", { last_seen_at: now - 20 * DAY });
-    const ids = await listUnseen(env, now);
+    const { ids } = await listUnseen(env, now);
     expect(await sourcesOf(ids)).toEqual(["due/oldest", "due/week", "due/day"]);
   });
 
@@ -87,7 +86,7 @@ describe("which skills are refreshed", () => {
     // The Convex job skipped them, so they would all have been delisted.
     await add("open.example.com");
     await add("broken.example.com", { has_content_fetch_error: 1 });
-    expect(await sourcesOf(await listUnseen(env, now))).toEqual([
+    expect(await sourcesOf((await listUnseen(env, now)).ids)).toEqual([
       "open.example.com",
     ]);
   });
@@ -103,7 +102,9 @@ describe("which skills are refreshed", () => {
     await add("fetch/error", { has_content_fetch_error: 1 });
     await add("gave/up", { discovery_fail_count: 3 });
     await add("already/gone", { is_delisted: 1 });
-    expect(await sourcesOf(await listUnseen(env, now))).toEqual(["cased/repo"]);
+    expect(await sourcesOf((await listUnseen(env, now)).ids)).toEqual([
+      "cased/repo",
+    ]);
   });
 
   test("a run has a limit, and keeps the oldest", async () => {
@@ -114,7 +115,8 @@ describe("which skills are refreshed", () => {
                            last_seen_at)
        SELECT 'example.com', i, i, 'all-time', 0, ${now - 9 * DAY} - i FROM n`,
     );
-    const ids = await listUnseen(env, now);
+    const { ids, askedUpTo } = await listUnseen(env, now);
+    expect(askedUpTo).toBe(now - 9 * DAY - 2);
     expect(ids).toHaveLength(MAX_REFRESH_PER_RUN);
     // The newest is the one left for tomorrow.
     expect(ids).not.toContain(1);
@@ -178,6 +180,33 @@ describe("refreshing a batch", () => {
   });
 });
 
+const settled = { askedUpTo: null, failedIds: [] };
+
+test("a skill the refresh got no answer for is not delisted", async () => {
+  const failed = await add("no/answer", { last_seen_at: now - 40 * DAY });
+  await add("asked/gone", { last_seen_at: now - 41 * DAY });
+  // The refresh reached its limit before these.
+  await add("not/asked", { last_seen_at: now - 39 * DAY });
+  await add("same/moment", { last_seen_at: now - 40 * DAY });
+  const unsettled = { askedUpTo: now - 40 * DAY, failedIds: [failed] };
+  expect(await delistUnseen(env, now, unsettled)).toBe(1);
+  expect(await live()).toEqual(["no/answer", "not/asked", "same/moment"]);
+  // Without a limit only the failed one stays.
+  await delistUnseen(env, now, { askedUpTo: null, failedIds: [failed] });
+  expect(await live()).toEqual(["no/answer"]);
+});
+
+test("a big batch is delisted in calls Vectorize accepts", async () => {
+  await run(
+    `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 501)
+     INSERT INTO skills (source, skill_id, name, origin, created_at, last_seen_at)
+     SELECT 'example.com', i, i, 'all-time', 0, 0 FROM n`,
+  );
+  expect(await delistUnseen(env, now, settled)).toBe(500);
+  expect(await delistUnseen(env, now, settled)).toBe(1);
+  expect(await delistUnseen(env, now, settled)).toBe(0);
+});
+
 test("delisting takes a skill off every list and queue, and keeps its history", async () => {
   const id = await add("dead/repo", {
     last_seen_at: now - 31 * DAY,
@@ -198,8 +227,8 @@ test("delisting takes a skill off every list and queue, and keeps its history", 
   ]);
   await run(`INSERT INTO install_history VALUES (${id}, '2027-01-01', 100)`);
 
-  expect(await delistUnseen(env, now)).toBe(1);
-  expect(await delistUnseen(env, now)).toBe(0);
+  expect(await delistUnseen(env, now, settled)).toBe(1);
+  expect(await delistUnseen(env, now, settled)).toBe(0);
   expect(await live()).toEqual(["quiet/repo"]);
   expect(await all("SELECT * FROM skills WHERE is_delisted = 1")).toMatchObject(
     [
@@ -249,71 +278,6 @@ test("a blocked source is taken down, index included, and nothing else is", asyn
       await all<{ tag: string }>("SELECT tag FROM pending_purges ORDER BY tag")
     ).map((r) => r.tag),
   ).toEqual([skillPageTag(REPO, "s"), skillPageTag(SITE, "s")].sort());
-});
-
-describe("a held repo that GitHub knows under another name", () => {
-  const NEW = "stranger/skills";
-  const hold = (source = NEW, heldAt = now - DAY) =>
-    run(`INSERT INTO held_sources (source, status, held_at, skill_id, installs)
-         VALUES ('${source}', 'held', ${heldAt}, 'a', 9000)`);
-  const github = (
-    response = () => Response.json({ id: 7, full_name: "Stranger/Skills" }),
-  ) => {
-    const fetched = vi.fn<typeof fetch>(async () => response());
-    vi.stubGlobal("fetch", fetched);
-    return fetched;
-  };
-  const status = async () =>
-    (await all<{ status: string }>("SELECT status FROM held_sources"))[0]
-      ?.status;
-
-  test("is let in when we list the old name", async () => {
-    await hold();
-    await add("old-name/skills", { github_repo_id: 7 });
-    const fetched = github();
-    expect(await settleRenamed(env.DB, now)).toBe(1);
-    expect(await status()).toBe("approved");
-    // Without the token GitHub allows 60 lookups an hour.
-    expect(fetched.mock.calls[0]![1]!.headers).toMatchObject({
-      Authorization: "Bearer test-token",
-    });
-  });
-
-  test("is refused when the old name is blocked, even next to a good one", async () => {
-    await hold();
-    await add("old-name/skills", { github_repo_id: 7 });
-    await add(LEADERBOARD_COUP_REPOS[0]!, { github_repo_id: 7 });
-    github();
-    await settleRenamed(env.DB, now);
-    expect(await status()).toBe("rejected");
-  });
-
-  test("keeps waiting when only a public add listed it, or nothing did", async () => {
-    await hold();
-    await add("old-name/skills", { github_repo_id: 7, is_public_add: 1 });
-    await add("other/repo", { github_repo_id: 8 });
-    github();
-    expect(await settleRenamed(env.DB, now)).toBe(0);
-    expect(await status()).toBe("held");
-  });
-
-  test("is not let in as part of a same-day batch", async () => {
-    await hold();
-    await run("UPDATE held_sources SET same_day_batch = 1");
-    await add("old-name/skills", { github_repo_id: 7 });
-    const fetched = github();
-    expect(await settleRenamed(env.DB, now)).toBe(0);
-    expect(await status()).toBe("held");
-    expect(fetched).not.toHaveBeenCalled();
-  });
-
-  test("a GitHub rate limit stops the checks until tomorrow", async () => {
-    await hold();
-    await hold("second/repo");
-    const fetched = github(() => new Response(null, { status: 403 }));
-    expect(await settleRenamed(env.DB, now)).toBe(0);
-    expect(fetched).toHaveBeenCalledTimes(1);
-  });
 });
 
 test("old history goes, except the count the first day shown still needs", async () => {
