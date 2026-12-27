@@ -16,6 +16,10 @@ export class FakeVectors extends WorkerEntrypoint<Env> {
   async describe() {
     return { vectorCount: (await this.#stored()).length };
   }
+  async deleteByIds(ids: string[]) {
+    const left = (await this.#stored()).filter((r) => !ids.includes(r.id));
+    await this.env.FILES.put(KEY, JSON.stringify(left));
+  }
   async upsert(rows: VectorRow[]) {
     const byId = new Map(
       [...(await this.#stored()), ...rows].map((r) => [r.id, r]),

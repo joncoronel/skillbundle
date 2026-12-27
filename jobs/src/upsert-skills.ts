@@ -24,6 +24,8 @@ const FEEDS = {
   /** Its counts are unreliable. */
   curated: { ownsInstalls: false, holdsNewSources: false },
   manual: { ownsInstalls: true, holdsNewSources: false },
+  /** One listed skill looked up by itself (refresh-unseen.ts). */
+  refresh: { ownsInstalls: true, holdsNewSources: false },
   /** Added from a repo that skills.sh doesn't list, so there is no count. Any
    *  other feed reporting the skill makes it an ordinary one. */
   github: { ownsInstalls: false, holdsNewSources: false },

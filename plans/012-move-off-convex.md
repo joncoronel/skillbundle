@@ -213,7 +213,9 @@ for production, use the ones in brackets.
 
 In this order, each with its tests moved first:
 
-- [ ] Daily sync, delisting, the new-source hold and the blocklist.
+- [x] Daily sync, delisting, the new-source hold and the blocklist. All one Workflow,
+      `DailySync`. The admin's hold review moves with the admin pages, and the manual
+      adds with their routes.
 - [ ] Finding, fetching and archiving SKILL.md files.
 - [ ] Audits, vectors and categories.
 - [ ] Trending and hot lists, curated owners, and the Sunday jobs.
@@ -221,6 +223,21 @@ In this order, each with its tests moved first:
 
 27 test files run against Convex's test database. They describe years of fixed bugs,
 so port the test before the code, and don't drop one without writing down why.
+
+**Changed on purpose in the first part** (`jobs/src/refresh-unseen.ts`, `delist.ts`):
+
+- **Site-hosted skills are refreshed too.** Convex skips them because they have no
+  SKILL.md address. The skills.sh list dropped them all on Dec 23 2026, so without
+  this about 1,800 live ones are delisted from Jan 21 2027. **If the switch won't
+  happen by about Jan 14, make this fix in `convex/reconcile.ts` too.**
+- **25,000 refreshes a day instead of 5,000.** That list shrank from about 93,000
+  skills to 11,000, which leaves 86,000 to the refresh, 21,000 of them with 500+
+  installs and so due daily.
+- **Delisting runs after the refresh, and not at all if the refresh gave up.** On
+  Convex it runs first, and a broken key for 30 days would empty the catalog.
+- **Blocked sources are taken down by the daily run.** No purge to run by hand.
+
+The next deploy of the jobs Worker needs a `GITHUB_TOKEN` secret.
 
 A setting, `LIVE_EFFECTS`, stays off until step 6. While it's off the jobs write only
 to D1, R2 and Vectorize. They don't touch Typesense or purge the live site.

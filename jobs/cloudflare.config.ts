@@ -29,6 +29,7 @@ export default defineConfig((ctx) => {
           name: production ? "skillbundle-production" : "skillbundle-staging",
         }),
         SKILLS_SH_API_KEY: bindings.secret(),
+        GITHUB_TOKEN: bindings.secret(),
       },
       exports: {
         DailySync: exports.workflow({

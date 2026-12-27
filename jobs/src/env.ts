@@ -5,4 +5,6 @@ export type Env = {
   /** One vector per embedded skill, under its id. */
   VECTORS: Vectorize;
   SKILLS_SH_API_KEY: string;
+  /** Read as `process.env.GITHUB_TOKEN` by convex/lib/github.ts. */
+  GITHUB_TOKEN: string;
 };
