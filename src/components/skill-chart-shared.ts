@@ -4,13 +4,7 @@
 // renders, so this shared layer must not drag `@tanstack/charts` into every
 // bundle.
 
-export type SkillInsights = {
-  snapshots: { day: string; installs: number }[];
-  /** null only for an orphaned skill row (no skillSummaries mirror) — render a
-   *  dash rather than a zero. See getInsights in convex/skills.ts. */
-  installs: number | null;
-  installRank: number | null;
-};
+import type { SkillInsights } from "@/lib/catalog-types";
 
 export type SparklineHoverState = { value: number; day: string } | null;
 

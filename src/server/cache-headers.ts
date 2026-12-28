@@ -55,6 +55,20 @@ export function staticPageCacheHeaders(): Record<string, string> {
 }
 
 /**
+ * Cache headers for what the browser loads after a page has opened: install counts,
+ * compare, the leaderboards (src/server/live.ts). They change once a day at most, or
+ * hourly for the leaderboards, so an hour is fresh enough and nothing purges them.
+ * Served stale only as long again: an older count than that is worth a wait.
+ */
+export function liveCacheHeaders(seconds = 3600): Record<string, string> {
+  return {
+    "Cloudflare-CDN-Cache-Control": `public, max-age=${seconds}, stale-while-revalidate=${seconds}`,
+    "Cache-Control": "public, max-age=0, must-revalidate",
+    "X-Cache-Policy": "live",
+  };
+}
+
+/**
  * Cache headers for a listing page (org, repo, well-known site) and its data
  * call.
  *

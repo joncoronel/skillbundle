@@ -1,14 +1,13 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { convexQuery } from "@convex-dev/react-query";
-import { api } from "@convex/_generated/api";
+import { fetchBlockedSources } from "@/server/live";
 
 const EMPTY: readonly string[] = [];
 
 /**
  * Which of these skills' sources are blocked as malicious
  * (convex/lib/blockedSources.ts). For skills held in this browser, whose saved
- * copy can predate the block; anything read from Convex carries `isBlocked`.
+ * copy can predate the block.
  *
  * Asked of the server rather than importing the list, which is hundreds of
  * names and would ship in every page's JavaScript.
@@ -24,13 +23,15 @@ export function useBlockedSources(skills: readonly { source: string }[]): {
     [skills],
   );
   const enabled = sources.length > 0;
-  const { data, isPending, isError } = useQuery({
-    ...convexQuery(api.blockedSources.whichBlocked, { sources }),
+  const { data, isPending, isLoadingError } = useQuery({
+    queryKey: ["blocked-sources", sources],
+    queryFn: () => fetchBlockedSources({ data: sources }),
+    staleTime: 5 * 60_000,
     enabled,
   });
   return {
     blocked: data ?? EMPTY,
     pending: enabled && isPending,
-    failed: isError,
+    failed: isLoadingError,
   };
 }

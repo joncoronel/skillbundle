@@ -36,10 +36,15 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 export function useInfiniteScrollSentinel({
   hasNextPage,
   isFetchingNextPage,
+  hasFailed,
   fetchNextPage,
 }: {
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
+  /** The last page didn't load (`isFetchNextPageError`). Nothing more is asked for
+   *  until the caller's "Try again" works, or a sentinel still in view would ask
+   *  forever. */
+  hasFailed: boolean;
   fetchNextPage: () => void;
 }): RefObject<HTMLDivElement | null> {
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -59,7 +64,12 @@ export function useInfiniteScrollSentinel({
     if (!el) return;
     const io = new IntersectionObserver(
       (entries) => {
-        if (entries[0]?.isIntersecting && hasNextPage && !isFetchingNextPage) {
+        if (
+          entries[0]?.isIntersecting &&
+          hasNextPage &&
+          !isFetchingNextPage &&
+          !hasFailed
+        ) {
           fetchNextPage();
         }
       },
@@ -67,7 +77,7 @@ export function useInfiniteScrollSentinel({
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage, scrolled]);
+  }, [hasNextPage, isFetchingNextPage, hasFailed, fetchNextPage, scrolled]);
 
   return sentinelRef;
 }

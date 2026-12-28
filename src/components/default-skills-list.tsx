@@ -1,8 +1,9 @@
 import { useMemo } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useConvex } from "convex/react";
-import type { FunctionReturnType } from "convex/server";
-import { api } from "@convex/_generated/api";
+import type { PopularPage } from "@/lib/catalog-types";
+import { fetchPopularPage } from "@/lib/live-queries";
+import { Button } from "@/components/ui/cubby-ui/button";
 import { useInfiniteScrollSentinel } from "@/hooks/use-infinite-scroll-sentinel";
 import {
   LIST_ROW_ON_RAISED,
@@ -14,8 +15,6 @@ import {
 import { useHydrated } from "@/hooks/use-hydrated";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
-
-type Page = FunctionReturnType<typeof api.skills.listPopularSkills>;
 
 // ---------------------------------------------------------------------------
 // Popular catalog list (paginated, infinite scroll)
@@ -31,7 +30,7 @@ type Page = FunctionReturnType<typeof api.skills.listPopularSkills>;
 // be baked into cached server HTML. Render the server-cached first page as
 // plain rows for SSR and first paint (real content in the cached HTML), then
 // activate infinite scroll once the client takes over.
-export function PopularList({ initialPage }: { initialPage: Page }) {
+export function PopularList({ initialPage }: { initialPage: PopularPage }) {
   // useHydrated: false during the server and hydration renders, then true —
   // so the Date.now()-reading observer below only mounts on the client.
   const isClient = useHydrated();
@@ -48,40 +47,40 @@ export function PopularList({ initialPage }: { initialPage: Page }) {
   return <PopularInfiniteList initialPage={initialPage} />;
 }
 
-function PopularInfiniteList({ initialPage }: { initialPage: Page }) {
+function PopularInfiniteList({ initialPage }: { initialPage: PopularPage }) {
   const convex = useConvex();
 
-  const { data, fetchNextPage, hasNextPage, isFetchingNextPage } =
-    useInfiniteQuery({
-      queryKey: ["skills", "popular"] as const,
-      queryFn: async ({ pageParam }) =>
-        convex.query(api.skills.listPopularSkills, {
-          paginationOpts: {
-            numItems: 30,
-            cursor: pageParam as string | null,
-          },
-        }),
-      initialPageParam: null as string | null,
-      initialData: {
-        pages: [initialPage],
-        pageParams: [null as string | null],
-      },
-      getNextPageParam: (last) =>
-        last.isDone ? undefined : last.continueCursor,
-      staleTime: Infinity,
-      // The list unmounts whenever the home page flips to its active state
-      // (search/filters); a nonzero gcTime keeps already-fetched pages so
-      // clearing the search restores the user's scroll depth instead of
-      // resetting to page one.
-      gcTime: 5 * 60_000,
-      refetchOnMount: false,
-      refetchOnWindowFocus: false,
-      refetchOnReconnect: false,
-    });
+  const {
+    data,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+  } = useInfiniteQuery({
+    queryKey: ["skills", "popular"] as const,
+    // Only ever asked for a later page: the first came with the home page.
+    queryFn: ({ pageParam }) => fetchPopularPage(convex, pageParam),
+    initialPageParam: null as string | null,
+    initialData: {
+      pages: [initialPage],
+      pageParams: [null as string | null],
+    },
+    getNextPageParam: (last) => (last.isDone ? undefined : last.continueCursor),
+    staleTime: Infinity,
+    // The list unmounts whenever the home page flips to its active state
+    // (search/filters); a nonzero gcTime keeps already-fetched pages so
+    // clearing the search restores the user's scroll depth instead of
+    // resetting to page one.
+    gcTime: 5 * 60_000,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
 
   const sentinelRef = useInfiniteScrollSentinel({
     hasNextPage,
     isFetchingNextPage,
+    hasFailed: isFetchNextPageError,
     fetchNextPage,
   });
 
@@ -102,6 +101,9 @@ function PopularInfiniteList({ initialPage }: { initialPage: Page }) {
         <SkillRowGrid skills={skills} />
         <div ref={sentinelRef} aria-hidden="true" className="h-px" />
         {isFetchingNextPage && <LoadingMoreFooter noun="skills" />}
+        {isFetchNextPageError && !isFetchingNextPage && (
+          <LoadMoreFailed noun="skills" onRetry={() => fetchNextPage()} />
+        )}
       </div>
     </>
   );
@@ -183,6 +185,27 @@ export function LoadingMoreFooter({ noun }: { noun: string }) {
   );
 }
 
+/** In place of the footer above when the next page didn't load. */
+export function LoadMoreFailed({
+  noun,
+  onRetry,
+}: {
+  noun: string;
+  onRetry: () => void;
+}) {
+  return (
+    <div
+      role="status"
+      className="mt-4 flex items-center justify-center gap-3 text-xs text-muted-foreground"
+    >
+      Couldn&apos;t load more {noun}.
+      <Button onClick={onRetry} size="xs" variant="outline">
+        Try again
+      </Button>
+    </div>
+  );
+}
+
 export function rowToSkill(r: {
   source: string;
   skillId: string;
@@ -194,8 +217,6 @@ export function rowToSkill(r: {
   isGitHubOnly?: boolean;
   curatedOwner?: string;
   worstAuditStatus?: string;
-  worstAuditRiskLevel?: string;
-  trendingRank?: number;
   trendingInstalls?: number;
   hotChange?: number;
   hotInstallsYesterday?: number;

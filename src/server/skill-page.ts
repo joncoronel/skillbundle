@@ -9,7 +9,8 @@ import { highlightMarkdownHtml } from "./highlight-html";
 import { loadStars } from "./github-stars";
 import { skillPageCacheHeaders } from "./cache-headers";
 
-/** Input for both skill page calls: a source and a skill id. */
+/** Looser than `skillRef` in ./input.ts on purpose: an address that is too long has to
+ *  come out as a missing skill, a 404, and not as an error. */
 function validateSkillRef(input: { source: string; skillId: string }) {
   if (typeof input?.source !== "string" || typeof input?.skillId !== "string")
     throw new Error("invalid input");

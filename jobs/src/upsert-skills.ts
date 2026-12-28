@@ -218,21 +218,23 @@ export async function upsertSkills(
     isGitHub: Number(isGitHubSource(s.source)),
   }));
 
+  const countedDay = ownsInstalls ? day : null;
   const statements = [
     ...holdWrites,
     ...write(
       `UPDATE skills
-       SET last_seen_at = ?2,
+       SET last_seen_at = ?2, counted_day = coalesce(?3, counted_day),
            install_rank = coalesce(j.value ->> 'rank', install_rank)
        FROM json_each(?1) j WHERE skills.id = j.value ->> 'id'`,
       unchanged,
       now,
+      countedDay,
     ),
     // New installs mean the repo is alive, so a skill whose file we gave up
     // looking for gets another try.
     ...write(
       `UPDATE skills
-       SET last_seen_at = ?2,
+       SET last_seen_at = ?2, counted_day = coalesce(?3, counted_day),
            install_rank = coalesce(j.value ->> 'rank', install_rank),
            name = j.value ->> 'name',
            installs = coalesce(j.value ->> 'installs', installs),
@@ -243,6 +245,7 @@ export async function upsertSkills(
        FROM json_each(?1) j WHERE skills.id = j.value ->> 'id'`,
       changed,
       now,
+      countedDay,
     ),
     // Back after an absence: fetch and check everything again, since the file
     // may have moved. A GitHub file is searched for first.
@@ -268,11 +271,11 @@ export async function upsertSkills(
          source, skill_id, name, installs, install_rank, is_duplicate,
          needs_discovery, needs_content_fetch, needs_repo_resolution,
          needs_embedding, needs_tagging, needs_audit,
-         origin, is_github_only, created_at, last_seen_at)
+         origin, is_github_only, created_at, last_seen_at, counted_day)
        SELECT value ->> 'source', value ->> 'skillId', value ->> 'name',
               value ->> 'installs', value ->> 'rank', value ->> 'isDuplicate',
               value ->> 'isGitHub', 1 - (value ->> 'isGitHub'),
-              value ->> 'isGitHub', 1, 1, 1, ?2, ?3, ?4, ?4
+              value ->> 'isGitHub', 1, 1, 1, ?2, ?3, ?4, ?4, ?6
        FROM json_each(?1)
        WHERE ?5 = 0 OR NOT EXISTS (
          SELECT 1 FROM held_sources h
@@ -282,6 +285,7 @@ export async function upsertSkills(
       Number(isGitHubOnly),
       now,
       Number(holdsNewSources),
+      countedDay,
     ),
     // `WHERE true` is SQLite's way to tell ON CONFLICT from a join.
     ...write(

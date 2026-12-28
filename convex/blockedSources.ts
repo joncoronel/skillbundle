@@ -11,7 +11,6 @@ import {
   internalAction,
   internalMutation,
   internalQuery,
-  query,
 } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
@@ -30,14 +29,6 @@ const entry = v.object({
   summaryId: v.id("skillSummaries"),
   source: v.string(),
   skillId: v.string(),
-});
-
-/** Which of these sources are blocked, for skills a browser saved before the
- *  block (src/hooks/use-blocked-sources.ts). Reads nothing from the database. */
-export const whichBlocked = query({
-  args: { sources: v.array(v.string()) },
-  returns: v.array(v.string()),
-  handler: async (_ctx, { sources }) => sources.filter(isBlockedSource),
 });
 
 /** Live rows from blocked sources. Walks an index that delisting doesn't

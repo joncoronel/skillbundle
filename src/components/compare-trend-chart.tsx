@@ -1,3 +1,4 @@
+import type { SkillInsights } from "@/lib/catalog-types";
 import { useEffect, useMemo, useState } from "react";
 import { useHeldFlag } from "@/hooks/use-held-flag";
 import { defineChart, lineY } from "@tanstack/charts";
@@ -48,7 +49,6 @@ import {
   MIN_POINTS,
   seriesSummary,
   toDate,
-  type SkillInsights,
 } from "@/components/skill-chart-shared";
 
 // One categorical color per compared skill, anchored on the brand accent. The
@@ -296,9 +296,12 @@ function CompareLegend({
 export function CompareTrendChart({
   series,
   loading = false,
+  failed = false,
 }: {
   series: CompareSeries[];
   loading?: boolean;
+  /** The data didn't load, which is not the same as having no history. */
+  failed?: boolean;
 }) {
   // The chart waits one commit for a container it can be laid out from; the
   // box below reserves the space meanwhile. See `useMeasuredHost`.
@@ -547,8 +550,9 @@ export function CompareTrendChart({
         <div className="flex aspect-5/2 w-full flex-col items-center justify-center gap-3">
           <CompareTrendGhost />
           <p className="max-w-sm text-center text-xs text-muted-foreground">
-            Not enough history yet. Installs are recorded daily, and the
-            comparison fills in as the trend builds.
+            {failed
+              ? "Couldn't load the install history. Reload the page to try again."
+              : "Not enough history yet. Installs are recorded daily, and the comparison fills in as the trend builds."}
           </p>
         </div>
       </div>

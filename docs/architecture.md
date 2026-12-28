@@ -107,7 +107,7 @@ which avoids the hold where it hurt most and keeps tab switches out of Back.
 
 ### Route inventory
 
-Policies are the three functions in `src/server/cache-headers.ts`, plus OG
+Policies are the four functions in `src/server/cache-headers.ts`, plus OG
 images (`src/server/og-response.ts`). "Week", "day" and so on are how long the
 edge treats an entry as fresh; each also serves stale while it refreshes.
 
@@ -148,7 +148,7 @@ must-revalidate`, so the browser always checks back and a purge shows on the
   invalid tag is dropped silently, so `skillPageCacheHeaders` leaves it off
   when it wouldn't survive and the page relies on its lifetime instead.
 
-Plus **`X-Cache-Policy`** (`week`, `hour`, `day`, `static`, `year`, `none`),
+Plus **`X-Cache-Policy`** (`week`, `hour`, `day`, `static`, `year`, `live`, `none`),
 which exists only because Cloudflare strips the edge header. It is cached with
 the page, so a HIT tells you which policy the entry was stored under.
 
@@ -501,8 +501,8 @@ selection bar.
 Ticking a skill's checkbox adds it to a selection kept in this browser
 (`src/lib/selection.ts`, localStorage key `skillbundle:selection`). The floating
 `SelectionBar` copies one install command for all of them, or opens two or three
-in `/compare`. Before copying it asks Convex whether a source is blocked and what
-base a well-known source installs from. Nothing is stored on a server.
+in `/compare`. Before copying it asks the site's own server whether a source is blocked, and the
+database what base a well-known source installs from. Nothing is stored on a server.
 
 ---
 
@@ -555,7 +555,8 @@ export const Route = createFileRoute("/_main/$org/")({
 ### Two databases while the site moves off Convex
 
 `VITE_BACKEND` picks what a build's page data comes from (`src/lib/backend.ts`):
-Convex, or Cloudflare's D1 through `src/server/d1/catalog.ts`. Each loader branches on it
+Convex, or Cloudflare's D1 through `src/server/d1/` (`catalog.ts` for
+pages, `live.ts` for what the browser loads later). Each loader branches on it
 and returns a type from `src/lib/catalog-types.ts`, so pages can't tell which answered.
 **Until the switch, a rule changed on one side has to be changed on the other.** The
 SQL is tested in `jobs/tests/site-reads.test.ts`, against a real local database.
@@ -570,9 +571,18 @@ public. That is deliberate (§1, rule 2),
 not a missing feature. There is no per-function cache either: the whole page
 is the unit of caching.
 
+### What the browser loads after the page
+
+Install counts, compare, the leaderboards, copies and the skill sheet have one
+definition each in `src/lib/live-queries.ts`: `useQuery(insightsQuery(ref))`. On a D1
+build it is a GET server function (`src/server/live.ts`) that Workers Cache keeps for an
+hour, or 10 minutes for the leaderboards (`liveCacheHeaders`). The popular list's later
+pages are cached a day and cleared with the home page. On a Convex build it is a live subscription, and the rest of
+this section applies.
+
 ### Client queries over the Convex websocket
 
-Live data: install counts, search pickers, compare columns, and the admin pages.
+Live data on a Convex build, and the admin pages on both.
 Use `useQuery(convexQuery(...))` through TanStack Query where its options help
 (`placeholderData: keepPreviousData` for search-as-you-type, `staleTime` /
 `gcTime` for compare columns, pickers and history diffs). It is the same
@@ -961,7 +971,7 @@ src/
     api/skill-file.$hash.ts # a raw SKILL.md from R2, for history diffs (D1 builds)
     api/op/$.ts             # OpenPanel beacon proxy
   server/
-    cache-headers.ts        # the three cache policies; read before changing any lifetime
+    cache-headers.ts        # the four cache policies; read before changing any lifetime
     skill-page.ts listings.ts catalog.ts   # GET server functions (page data)
     d1/                                      # page data from D1 (VITE_BACKEND=d1)
     repo-match.ts turnstile.ts               # POST server function and its bot check

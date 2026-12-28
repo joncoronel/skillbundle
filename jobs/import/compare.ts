@@ -11,6 +11,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { appDay } from "../../convex/lib/appDay.ts";
 import { readTable, type Doc } from "./read-export.ts";
 
 const [folder, database, howMany = "200"] = process.argv.slice(2);
@@ -98,8 +99,12 @@ const sha = (s: string | Buffer) =>
   createHash("sha256").update(s).digest("hex");
 
 /** What each column of `skills` should hold. JSON columns are parsed. */
-function expected({ skill, summary, embedded }: Picked): Doc {
+function expected({ skill, summary, embedded, days }: Picked): Doc {
   const shown = summary ?? skill;
+  const seen = shown.lastSeenInApi ?? skill._creationTime;
+  const last = [...days].sort((a, b) => (a.day < b.day ? -1 : 1)).at(-1);
+  // A count newer than the last snapshot belongs to the day it was seen.
+  const isNewer = last && last.installs !== shown.installs;
   return {
     source: shown.source,
     skill_id: shown.skillId,
@@ -108,13 +113,14 @@ function expected({ skill, summary, embedded }: Picked): Doc {
     created_at: ms(skill._creationTime),
     origin: skill.leaderboard,
     installs: shown.installs,
+    counted_day: isNewer && appDay(seen) > last.day ? appDay(seen) : last?.day,
     install_rank: summary?.installRank,
     trending_rank: summary?.trendingRank,
     trending_installs: summary?.trendingInstalls,
     hot_rank: summary?.hotRank,
     hot_change: summary?.hotChange,
     hot_installs_yesterday: summary?.hotInstallsYesterday,
-    last_seen_at: ms(shown.lastSeenInApi ?? skill._creationTime),
+    last_seen_at: ms(seen),
     is_delisted: bool(shown.isDelisted),
     is_duplicate: bool(shown.isDuplicate),
     is_github_only: bool(shown.isGitHubOnly),

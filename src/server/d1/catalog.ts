@@ -24,7 +24,8 @@ import type { Database } from "./database";
  * can run them against a real local one.
  */
 
-type Raw<T> = { [K in keyof T]-?: SqlValue<T[K]> };
+/** A row as D1 returns it: 0 and 1 for booleans, NULL for what is missing. */
+export type Raw<T> = { [K in keyof T]-?: SqlValue<T[K]> };
 type SqlValue<T> =
   | (undefined extends T ? null : never)
   | (NonNullable<T> extends boolean
@@ -34,17 +35,17 @@ type SqlValue<T> =
         : string);
 
 /** NULL becomes a missing field, as Convex leaves it out. */
-function present<T>(value: T | null): T | undefined {
+export function present<T>(value: T | null): T | undefined {
   return value ?? undefined;
 }
 
-const LIST_COLUMNS = `
+export const LIST_COLUMNS = `
   source, skill_id AS skillId, name, description, installs,
   has_content_fetch_error AS hasContentFetchError,
   is_github_only AS isGitHubOnly, curated_owner AS curatedOwner,
   worst_audit_status AS worstAuditStatus, copy_count AS copyCount`;
 
-function toListRow(row: Raw<SkillListRow>): SkillListRow {
+export function toListRow(row: Raw<SkillListRow>): SkillListRow {
   return {
     source: row.source,
     skillId: row.skillId,
@@ -72,7 +73,9 @@ export async function getSkill(
               created_at AS createdAt, content_updated_at AS contentUpdatedAt,
               has_content_fetch_error AS hasContentFetchError,
               is_delisted AS isDelisted, is_github_only AS isGitHubOnly,
-              curated_owner AS curatedOwner, skill_md_url AS skillMdUrl, tags,
+              curated_owner AS curatedOwner,
+              worst_audit_status AS worstAuditStatus,
+              skill_md_url AS skillMdUrl, tags,
               body AS content
        FROM skills LEFT JOIN skill_content ON skill = id
        WHERE source = ?1 AND skill_id = ?2`,
@@ -92,6 +95,7 @@ export async function getSkill(
     isDelisted: row.isDelisted === 1,
     isGitHubOnly: row.isGitHubOnly === 1,
     curatedOwner: present(row.curatedOwner),
+    worstAuditStatus: present(row.worstAuditStatus),
     skillMdUrl: present(row.skillMdUrl),
     tags: row.tags === null ? undefined : (JSON.parse(row.tags) as string[]),
     content: present(row.content),

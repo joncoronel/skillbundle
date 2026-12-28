@@ -9,6 +9,7 @@ import { useExplorerState } from "@/components/explorer-state";
 import {
   EmptyState,
   LoadingMoreFooter,
+  LoadMoreFailed,
   SkillRowGrid,
 } from "@/components/default-skills-list";
 import { Button } from "@/components/ui/cubby-ui/button";
@@ -60,20 +61,22 @@ export function ActiveCatalogResults({
     hiddenByFilters,
     isPending,
     isInitialLoading,
-    error,
+    failed,
     refetch,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
+    isFetchNextPageError,
   } = useCatalogSearch({ query, sort, filters, searchDescriptions });
 
   const sentinelRef = useInfiniteScrollSentinel({
     hasNextPage,
     isFetchingNextPage,
+    hasFailed: isFetchNextPageError,
     fetchNextPage,
   });
 
-  if (error) {
+  if (failed) {
     return (
       <EmptyState message="Search is unavailable right now.">
         <Button
@@ -147,6 +150,9 @@ export function ActiveCatalogResults({
             <SkillRowGrid skills={hits} />
             <div ref={sentinelRef} aria-hidden="true" className="h-px" />
             {isFetchingNextPage && <LoadingMoreFooter noun="results" />}
+            {isFetchNextPageError && !isFetchingNextPage && (
+              <LoadMoreFailed noun="results" onRetry={() => fetchNextPage()} />
+            )}
           </div>
         </>
       )}

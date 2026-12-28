@@ -75,9 +75,6 @@ function loadDiffModule(): Promise<DiffModule> {
     }));
 }
 
-// Re-exported from the query module, which owns it now: the type and the cache
-// key derived from it belong together.
-
 /**
  * How long a busy state stays up once it appears.
  *

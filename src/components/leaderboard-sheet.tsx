@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { convexQuery } from "@convex-dev/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { FireIcon } from "@hugeicons/core-free-icons";
 import {
@@ -21,7 +20,7 @@ import {
   EmptyState,
   rowToSkill,
 } from "@/components/default-skills-list";
-import { api } from "@convex/_generated/api";
+import { hotQuery, trendingQuery } from "@/lib/live-queries";
 import type { LeaderboardViewValue } from "@/lib/search-params";
 
 interface LeaderboardSheetProps {
@@ -29,10 +28,6 @@ interface LeaderboardSheetProps {
   view: LeaderboardViewValue | null;
   onViewChange: (view: LeaderboardViewValue | null) => void;
 }
-
-/** Rows per leaderboard. Matches what the server used to prefetch. */
-const HOT_LIMIT = 30;
-const TRENDING_LIMIT = 60;
 
 /**
  * Fetches one leaderboard, and only while its tab is the open one.
@@ -50,25 +45,20 @@ const TRENDING_LIMIT = 60;
  */
 function useLeaderboard(active: LeaderboardViewValue, open: boolean) {
   const hot = useQuery({
-    ...convexQuery(api.leaderboards.listHot, { limit: HOT_LIMIT }),
+    ...hotQuery(),
     // `open` gates both; `active` picks which one actually runs. Closing
     // disables them, but React Query keeps the cached rows, so the list
     // survives the slide-out rather than emptying under it.
     enabled: open && active === "hot",
-    staleTime: 5 * 60_000,
   });
   const trending = useQuery({
-    ...convexQuery(api.leaderboards.listTrending, {
-      paginationOpts: { numItems: TRENDING_LIMIT, cursor: null },
-    }),
+    ...trendingQuery(),
     enabled: open && active === "trending",
-    staleTime: 5 * 60_000,
   });
 
   const source = active === "hot" ? hot : trending;
-  const rows = active === "hot" ? hot.data : trending.data?.page;
   return {
-    skills: (rows ?? []).map(rowToSkill),
+    skills: (source.data ?? []).map(rowToSkill),
     // `isLoading` is false for a cached tab, so reopening does not flash.
     isLoading: source.isLoading,
     // A fetch that never produced rows must not read as "no rows". Two
@@ -77,7 +67,8 @@ function useLeaderboard(active: LeaderboardViewValue, open: boolean) {
     // query instead of failing it, so `isError` stays false, `isLoading` goes
     // false, and `data` is undefined. Measured offline, that rendered the empty
     // state, which is the one message that is definitely wrong.
-    failed: source.isError || source.isPaused,
+    // Rows we already have stay up when only a refresh failed.
+    failed: source.data === undefined && (source.isError || source.isPaused),
     retry: source.refetch,
   };
 }

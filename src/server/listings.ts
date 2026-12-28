@@ -4,6 +4,7 @@ import { loadOrgRepos, loadSourceSkills } from "@/lib/source-skills";
 import { loadWellKnownIndexes } from "@/lib/well-known-index";
 import { isGitHubSource } from "@/lib/skill-urls";
 import { listingCacheHeaders } from "./cache-headers";
+import { text } from "./input";
 
 /**
  * The listing pages' server data, one GET call each, cached like the page
@@ -14,12 +15,6 @@ import { listingCacheHeaders } from "./cache-headers";
  * still answers 200 (the error is in the body), so headers set before a
  * failed database read would cache that error for a day.
  */
-
-function text(input: unknown, max = 300): string {
-  if (typeof input !== "string" || input.length === 0 || input.length > max)
-    throw new Error("invalid input");
-  return input;
-}
 
 /** `/[org]`: the org's repos with skill and install totals. */
 export const getOrgListing = createServerFn({ method: "GET" })

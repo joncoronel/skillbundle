@@ -1,3 +1,4 @@
+import type { SkillInsights } from "@/lib/catalog-types";
 import { useCallback, useMemo, useRef } from "react";
 import { defineChart, lineY } from "@tanstack/charts";
 import { scalePoint } from "@tanstack/charts/scales/point";
@@ -12,7 +13,6 @@ import {
 import { CHART_CURVE, HOVER_DIM } from "@/components/charts/series-state";
 import {
   seriesSummary,
-  type SkillInsights,
   type SparklineHoverState,
 } from "@/components/skill-chart-shared";
 

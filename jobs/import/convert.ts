@@ -108,6 +108,22 @@ export async function convert(from: string, to: string, convexUrl: string) {
   }
   await vectors.flush();
 
+  // Read before the skills, which say when they were last counted.
+  // Days as numbers, or six million strings.
+  const days = new Map<number, { day: number; installs: number }[]>();
+  for await (const s of docs("skillSnapshots")) {
+    const skill = ids.get(s.skillDocId);
+    if (skill === undefined) {
+      note("install counts without a skill, skipped");
+      continue;
+    }
+    const list = days.get(skill);
+    const row = { day: dayNumber(s.day), installs: s.installs };
+    if (list) list.push(row);
+    else days.set(skill, [row]);
+  }
+  for (const list of days.values()) list.sort((a, b) => a.day - b.day);
+
   const skills = tableWriter("skills");
   const content = tableWriter("skill_content");
   const current = new Map<number, { installs: number; day: number }>();
@@ -124,7 +140,14 @@ export async function convert(from: string, to: string, convexUrl: string) {
         note(`${field} differs between skill and summary`);
       }
     }
-    current.set(id, { installs: s.installs, day: dayNumber(appDay(lastSeen)) });
+    const seenDay = dayNumber(appDay(lastSeen));
+    current.set(id, { installs: s.installs, day: seenDay });
+    // Where its chart ends, which below can be the day it was last seen.
+    const counted = days.get(id)?.at(-1);
+    const countedDay =
+      counted && counted.installs !== s.installs
+        ? Math.max(counted.day, seenDay)
+        : counted?.day;
     await skills.add({
       id,
       source: s.source,
@@ -134,6 +157,7 @@ export async function convert(from: string, to: string, convexUrl: string) {
       created_at: Math.floor(doc._creationTime),
       origin: doc.leaderboard,
       installs: s.installs,
+      counted_day: countedDay === undefined ? null : dayText(countedDay),
       install_rank: s.installRank ?? null,
       trending_rank: s.trendingRank ?? null,
       trending_installs: s.trendingInstalls ?? null,
@@ -185,22 +209,8 @@ export async function convert(from: string, to: string, convexUrl: string) {
   await skills.flush();
   await content.flush();
 
-  // Days as numbers, or six million strings.
-  const days = new Map<number, { day: number; installs: number }[]>();
-  for await (const s of docs("skillSnapshots")) {
-    const skill = ids.get(s.skillDocId);
-    if (skill === undefined) {
-      note("install counts without a skill, skipped");
-      continue;
-    }
-    const list = days.get(skill);
-    const row = { day: dayNumber(s.day), installs: s.installs };
-    if (list) list.push(row);
-    else days.set(skill, [row]);
-  }
   const history = tableWriter("install_history");
   for (const [skill, list] of days) {
-    list.sort((a, b) => a.day - b.day);
     // The sync only writes history when a count moves away from the one on the
     // skill, so a chart that ends on another number would stay there.
     const now = current.get(skill)!;
@@ -216,7 +226,7 @@ export async function convert(from: string, to: string, convexUrl: string) {
       last = installs;
       await history.add({
         skill,
-        day: new Date(day * 86_400_000).toISOString().slice(0, 10),
+        day: dayText(day),
         installs,
       });
     }
@@ -365,6 +375,8 @@ const MIRRORED = [
 ];
 
 const dayNumber = (day: string) => Date.parse(day) / 86_400_000;
+const dayText = (day: number) =>
+  new Date(day * 86_400_000).toISOString().slice(0, 10);
 const flag = (v: unknown) => (v ? 1 : 0);
 /** Convex times can carry fractions of a millisecond. */
 const time = (v: number | undefined) =>

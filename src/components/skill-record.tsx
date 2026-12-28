@@ -1,4 +1,4 @@
-import type { SkillAuditEntry } from "@/lib/catalog-types";
+import type { SkillAuditEntry, SkillInsights } from "@/lib/catalog-types";
 import { useId, useMemo, useState } from "react";
 import Link from "@/components/link";
 import NumberFlow from "@number-flow/react";
@@ -19,7 +19,6 @@ import {
   intFmt,
   weekGain,
   weekWindow,
-  type SkillInsights,
   type SparklineHoverState,
 } from "@/components/skill-chart-shared";
 import { cn, formatInstalls } from "@/lib/utils";

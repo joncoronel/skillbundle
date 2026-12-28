@@ -2,9 +2,8 @@ import { createContext, lazy, Suspense, use } from "react";
 import { ClientOnly } from "@tanstack/react-router";
 import Link from "@/components/link";
 import { useQuery } from "@tanstack/react-query";
-import { convexQuery } from "@convex-dev/react-query";
 import { LabeledSection } from "@/components/labeled-section";
-import { api } from "@convex/_generated/api";
+import { auditsQuery, skillTextQuery } from "@/lib/live-queries";
 import {
   Sheet,
   SheetContent,
@@ -174,26 +173,18 @@ function SkillDetailBody({ skill }: { skill: SkillData }) {
   // paint before the markdown lands causes the audit section to flash in
   // and then jump down when the longer documentation finally renders. Wait
   // for both before showing anything.
-  //
-  // Direct Convex queries by design — see the cost note in
-  // src/pages/compare/compare-content.tsx (CompareColumn) for the cached
-  // route-handler escape hatch and when it would be worth switching to it.
-  const { data: contentData, isPending: contentLoading } = useQuery(
-    convexQuery(api.skills.getContent, {
-      source: skill.source,
-      skillId: skill.skillId,
-    }),
-  );
+  const ref = { source: skill.source, skillId: skill.skillId };
+  const {
+    data: contentData,
+    isPending: contentLoading,
+    isLoadingError: contentFailed,
+    refetch: retryContent,
+  } = useQuery(skillTextQuery(ref));
   const {
     data: auditData,
     isPending: auditLoading,
-    isError: auditFailed,
-  } = useQuery(
-    convexQuery(api.audits.getBySourceAndSkillId, {
-      source: skill.source,
-      skillId: skill.skillId,
-    }),
-  );
+    isLoadingError: auditFailed,
+  } = useQuery(auditsQuery(ref));
 
   if (contentLoading || auditLoading) {
     return (
@@ -208,7 +199,7 @@ function SkillDetailBody({ skill }: { skill: SkillData }) {
 
   const content = contentData?.content ?? null;
   const baseUrl = contentData?.skillMdUrl ?? null;
-  const audits = auditData?.audits ?? null;
+  const audits = auditData ?? null;
 
   // Mirrors the full detail page (src/components/skill-detail-page.tsx): render
   // each section independently and show a fallback at the bottom only when
@@ -251,7 +242,17 @@ function SkillDetailBody({ skill }: { skill: SkillData }) {
           </ClientOnly>
         </LabeledSection>
       )}
-      {!content && !skill.description && (
+      {contentFailed && (
+        <LabeledSection label="Documentation" as="h3">
+          <p className="mb-3 text-sm text-muted-foreground">
+            Couldn&apos;t load the documentation.
+          </p>
+          <Button onClick={() => retryContent()} size="sm" variant="outline">
+            Try again
+          </Button>
+        </LabeledSection>
+      )}
+      {!content && !contentFailed && !skill.description && (
         <p className="text-sm text-muted-foreground">
           No detailed content available for this skill.
         </p>

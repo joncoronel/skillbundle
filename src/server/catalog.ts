@@ -3,7 +3,8 @@ import { setResponseHeaders } from "@tanstack/react-start/server";
 import { fetchQuery } from "@/lib/convex-server";
 import { api } from "@convex/_generated/api";
 import { USE_D1 } from "@/lib/backend";
-import type { CuratedOwner } from "@/lib/catalog-types";
+import { POPULAR_ROWS } from "@/lib/list-sizes";
+import type { CuratedOwner, PopularPage } from "@/lib/catalog-types";
 import { HOME_POPULAR_TAG, SKILL_SYNC_TAG } from "@/lib/cache-tags";
 import { loadCategoryCounts } from "@/lib/category-counts";
 import { loadCategorySkills } from "@/lib/category-skills";
@@ -12,6 +13,7 @@ import { categoryBlurb } from "@/lib/category-blurb";
 import { listingCacheHeaders } from "./cache-headers";
 import { database } from "./d1/bindings";
 import { listCuratedOwners } from "./d1/catalog";
+import { listPopular } from "./d1/live";
 
 /**
  * Server data for the catalog pages (home, /official, /skills and each
@@ -24,9 +26,11 @@ import { listCuratedOwners } from "./d1/catalog";
 /** Home: the 30 most popular skills the explorer opens on. */
 export const getHomePopular = createServerFn({ method: "GET" }).handler(
   async () => {
-    const popular = await fetchQuery(api.skills.listPopularSkills, {
-      paginationOpts: { numItems: 30, cursor: null },
-    });
+    const popular: PopularPage = USE_D1
+      ? await listPopular(database(), null)
+      : await fetchQuery(api.skills.listPopularSkills, {
+          paginationOpts: { numItems: POPULAR_ROWS, cursor: null },
+        });
     setResponseHeaders(new Headers(listingCacheHeaders(HOME_POPULAR_TAG)));
     return popular;
   },

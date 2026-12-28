@@ -17,6 +17,33 @@ export type SkillListRow = {
   copyCount?: number;
 };
 
+/** A row in Hot or Trending. */
+export type LeaderboardRow = SkillListRow & {
+  hotChange?: number;
+  hotInstallsYesterday?: number;
+  trendingInstalls?: number;
+};
+
+/** 30 of the most installed skills, and where the next 30 start. */
+export type PopularPage = {
+  page: SkillListRow[];
+  isDone: boolean;
+  continueCursor: string;
+};
+
+/** A skill's count, and what it was on each day we recorded. */
+export type SkillInsights = {
+  /** null for a skill we don't have: show a dash rather than a zero. */
+  installs: number | null;
+  installRank: number | null;
+  /** Oldest first. */
+  snapshots: { day: string; installs: number }[];
+};
+
+export type CompareInsights = {
+  skills: (SkillRef & SkillInsights & { name: string; installs: number })[];
+};
+
 /** One skill, for its own page. */
 export type SkillDetail = {
   source: string;
@@ -31,6 +58,7 @@ export type SkillDetail = {
   isDelisted?: boolean;
   isGitHubOnly?: boolean;
   curatedOwner?: string;
+  worstAuditStatus?: string;
   /** "" when it was looked for and not found. */
   skillMdUrl?: string;
   tags?: string[];

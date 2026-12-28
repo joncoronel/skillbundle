@@ -12,6 +12,7 @@ export const COLUMNS = {
     "created_at",
     "origin",
     "installs",
+    "counted_day",
     "install_rank",
     "trending_rank",
     "trending_installs",
