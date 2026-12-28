@@ -1,14 +1,11 @@
-import { isBlockedSource } from "../../convex/lib/blockedSources";
-import {
-  fetchAccountCreated,
-  resolveRepoIdentity,
-} from "../../convex/lib/github";
-import { isGitHubSource, isSameSource } from "../../convex/lib/source";
+import { isBlockedSource } from "../../shared/blockedSources";
+import { fetchAccountCreated, resolveRepoIdentity } from "../../shared/github";
+import { isGitHubSource, isSameSource } from "../../shared/source";
 import {
   HOLD_MS,
   SAME_DAY_ACCOUNTS,
   SAME_DAY_WINDOW_MS,
-} from "../../convex/lib/sourceHold";
+} from "../../shared/sourceHold";
 
 /** Sources looked up a run. A normal day has about 20. */
 const ACCOUNT_CHECKS = 2000;
@@ -34,8 +31,7 @@ export type AccountCheck = {
 };
 
 /**
- * Decides which waiting sources the next sync may list. The port of Convex's
- * `checkAccounts` and `releaseRenamed`; the rules are in convex/lib/sourceHold.ts.
+ * Decides which waiting sources the next sync may list. The rules are in shared/sourceHold.ts.
  *
  * GitHub is asked about each source once. The rest works from what was saved, in
  * an order that matters: blocked repos under a new name go first, then same-day

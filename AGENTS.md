@@ -18,7 +18,7 @@ ideas get lost in chat.
 
 - `pnpm dev` — Vite dev server in workerd, port 3200 (`.env.development.local`)
 - `pnpm build:staging` / `pnpm build:production` — build the staging
-  Worker (workers.dev, dev Convex) or the production Worker (skillbundle.dev)
+  Worker (workers.dev, staging database) or the production Worker (skillbundle.dev)
 - `pnpm preview` — serve the last build locally
 - `pnpm deploy:staging` / `pnpm deploy:production` — build and deploy by
   hand (`vite build`, then `cf deploy --prebuilt`). Production normally
@@ -28,20 +28,18 @@ ideas get lost in chat.
 - `pnpm deploy:jobs:staging` / `pnpm deploy:jobs:production` — build and deploy
   the jobs Worker (`jobs/`). By hand only: pushes to GitHub don't deploy it
 - `pnpm deploy:relay` — deploy `skills-token-relay/`, the one Vercel function
-  that mints the skills.sh OIDC token for Convex (its README.md). Not part of
+  that mints the skills.sh OIDC token for the jobs (its README.md). Not part of
   the site; it deploys only by hand
 - `pnpm lint` — ESLint
 - `pnpm typecheck` — TypeScript
-- `pnpm test` — Unit tests (vitest): `tests/**/*.test.ts` (Convex backend logic),
-  then `pnpm test:jobs` (`jobs/tests/`, in workerd against a local D1)
+- `pnpm test` — Unit tests (vitest): `tests/**/*.test.ts` (pure functions and
+  the site's handlers), then `pnpm test:jobs` (`jobs/tests/`, in workerd against a local D1)
 - `pnpm e2e` / `pnpm e2e:ui` — Playwright (`e2e/**/*.spec.ts`) against the
-  staging build: instant-navigation, landmark, share-metadata,
+  staging build on a local, made-up catalog (`e2e/seed.mjs`): instant-navigation, landmark, share-metadata,
   floating-bar-clearance, no-accounts (with the admin gate) and skill-page guards
-- `npx convex dev` — Start Convex dev server (runs alongside `pnpm dev`)
-- `npx convex deploy` — Deploy Convex functions to production (manual;
-  pushes to GitHub don't deploy Convex)
 
-Both `pnpm dev` and `npx convex dev` must be running during local development.
+`pnpm dev` reads the deployed **staging** database, which needs `cf auth login`.
+`pnpm dev:local` uses a local one with a made-up catalog instead (`e2e/seed.mjs`).
 
 **Each build reads its own env file.** `.env.development.local`,
 `.env.staging.local` or `.env.production.local`, and the build stops with a
@@ -55,8 +53,8 @@ skip a push when every changed file is `*.md`, or is under `tests/`, `e2e/`,
 `plans/`, `reviews/`, `.github/`, `jobs/` or `skills-token-relay/` (the last two
 deploy by hand). If the app ever reads a `.md` file or
 imports from one of those folders, narrow those paths first, or the change
-will never ship. `convex/` changes still build (but Convex itself deploys by
-hand).
+will never ship. A change in `shared/` deploys the site by itself, but the jobs
+Worker uses it too and still has to be deployed by hand.
 
 **Two test suites, deliberately non-overlapping.** `pnpm test` is vitest over
 `tests/**/*.test.ts`; `pnpm e2e` is Playwright over `e2e/**/*.spec.ts`,
@@ -98,8 +96,8 @@ check its line endings first.
   Cloudflare's `cf` CLI. The Workers are configured in `cloudflare.config.ts`;
   there is no Wrangler and no `wrangler.jsonc` (moved Dec 2026, Wrangler
   commands mapped in docs/architecture.md §17)
-- **Backend:** Cloudflare D1, R2, Vectorize and Workflows. Convex until it is
-  deleted (see "Moving off Convex")
+- **Backend:** Cloudflare D1 (database), R2 (raw SKILL.md files), Vectorize (repo
+  matching) and Workflows (the scheduled jobs)
 - **Auth:** none on the public site. Cloudflare Access guards `/dev`, and every admin
   action checks its token in `src/server/admin/api.ts` (docs/architecture.md §3)
 - **Styling:** Tailwind CSS v4 with OKLch color system
@@ -150,57 +148,48 @@ This is a high-level map. The detailed, authoritative guides are:
 ### Frontend → backend
 
 Pages are rendered on the Worker and cached whole for everyone in Workers Cache;
-route data comes from GET server functions (`src/server/`, through React Query),
-and live data (install counts, search pickers) arrives in the browser over the
-Convex websocket, or as cached requests on a D1 build (`src/lib/live-queries.ts`). There is no middleware and no public sign-in. The admin page
-calls `/dev/api/` (docs/architecture.md §3).
+route data comes from GET server functions (`src/server/`, through React Query), which
+read D1 (`src/server/d1/`). What a page loads later (install counts, the leaderboards)
+is a cached request to `src/server/live.ts` (`src/lib/live-queries.ts`), and search goes
+straight from the browser to Typesense. There is no middleware and no public sign-in.
+The admin page calls `/dev/api/` (docs/architecture.md §3).
 
-### Convex backend (`convex/`) at a glance
+### The jobs Worker (`jobs/`)
 
-Tables (`schema.ts`), grouped by concern:
+Everything scheduled, in a second Worker that shares the site's database. **It deploys by
+hand** (`pnpm deploy:jobs:production`), never while a daily sync is running. Its
+Workflows, in `jobs/cloudflare.config.ts`:
 
-- **Skills catalog:** `skills` (full ~10 KB rows), `skillSummaries` (slim ~1.3 KB denormalized rows that lists/search/cards read), `skillEmbeddings` (vector search), `skillAudits` + `skillSnapshots` (security verdicts + install-count history), `syncStats`.
-- **Sync / dedup support:** `curatedOwnerSummaries`, `githubTreeCache`, `githubRepoResolution`, `repoFingerprintCache`, `wellKnownIndexes` (per-domain skills-index probe results; what decides whether a site page can show an install command).
-- **Version archive:** `skillVersions` (one row per detected SKILL.md change, raw file in `_storage`; `isBaseline` marks a starting point rather than an edit).
+- **`DailySync`** (06:00 UTC, one to three hours; also "Run sync now" on `/dev`): the
+  skills.sh leaderboard, new-source checks, SKILL.md files and their history, install
+  counts of skills off the leaderboard, delisting, audits, vectors, categories, repo
+  renames and copies, well-known sites, the search index. `jobs/src/daily-sync.ts` is the
+  order; each part is its own file, and one giving up doesn't stop the rest.
+- **`HourlyLists`** (hourly): Trending and Hot, and deleting old repo-match data, which the
+  privacy page promises.
+- **`ClearPages`** (every 10 minutes): clears changed skill pages from the site's cache.
+- **`RebuildSearch`** (by hand): empties and refills the search index, for a change to its
+  fields.
 
-Modules, grouped by concern:
+Only production has schedules and may touch search and cached pages (`LIVE_EFFECTS`).
+Staging's jobs run when started by hand. The tables are `jobs/migrations/`: add a new
+file, and apply it to a database before deploying code that needs it.
 
-- **Skill sync & lifecycle:** `skills.ts` (sync pipeline + catalog queries), `reconcile.ts`, `curated.ts` / `curatedRefresh.ts`, `duplicates.ts`, `audits.ts`, `crons.ts`, plus `lib/*` helpers (`detailRefresh`, `skillHealth`, `source`, `appDay`, `pagination`, `github`, `skillsApi`, `embeddings`, `aiFloor` — the 500-install floor for embedding and Jev tagging). Documented in docs/skill-lifecycle.md.
-- **Leaderboards & discovery:** `leaderboards.ts` (trending/hot), `recommendations.ts` (repo matching on Convex: `analyzeRepoAnonymous`, called by the site's server function; the matching itself is `lib/repoMatch.ts` and `lib/repoRanking.ts`, which the site also runs on D1), `rateLimits.ts` (the per-visitor repo-match limits, with the numbers in `lib/matchLimits.ts`; read its header before changing a number or adding an app-wide limit), `tags.ts` (category tagging with TypeSafe's Jev model; the category list is `lib/categories.ts`, what each category means to the model is `lib/categoryDefinitions.ts`).
-- **Well-known sources:** `wellKnown.ts` (weekly probe of each well-known domain's skills index, at the root and under a fixed set of base paths). Read its header before touching any `npx skills add` string — the command for a well-known source is not derivable from the source, and the obvious form is one the CLI resolves to a GitHub repo.
-- **Blocklist:** `lib/blockedSources.ts` (sources refused as malicious or fake, checked
-  at every way in) and `blockedSources.ts` (the hand-run purge). Steps to block a
-  source are in the lib file's header.
-- **New-source hold:** `lib/sourceHold.ts` (keeps never-seen sources that arrive
-  already popular, or in a group of accounts created on one day, out of the
-  catalog) and `heldSources.ts` (the account check and the /dev review).
-- **Version archive & monitoring:** `skillVersions.ts` (read + write API over the change archive; `freshness.ts` decides which SKILL.mds to re-check).
-- **Admin auth:** `auth.config.ts` and `assertAdmin` in `devStats.ts`. Nothing calls the admin functions since `/dev` moved off Convex. `convex.config.ts` registers the `@convex-dev/rate-limiter` component.
-- **Admin / dev:** `devStats.ts` (the `/dev` dashboard stats), `devSeed.ts`,
-  `githubOnly.ts` (admin add of skills that exist only on GitHub, not on
-  skills.sh — see docs/skill-lifecycle.md "GitHub-only skills"),
-  `githubOnlyAudit.ts` (read-only diagnostic: GitHub-only rows whose stored
-  slug disagrees with their SKILL.md's frontmatter name), `bindAudit.ts`
-  (read-only diagnostic: is the RIGHT SKILL.md bound to each skill — a
-  different question from `githubOnlyAudit.ts`).
+### Shared rules (`shared/`)
 
-**Moving off Convex (in progress).** The public site and its scheduled work run on
-Cloudflare: pages read D1 through `src/server/d1/`, and `jobs/` is a second Worker with
-the scheduled jobs, deployed by hand. `convex/` is kept for a
-short time as the way back, with its catalog jobs paused (`SYNC_PAUSED`). Staging builds
-without `VITE_BACKEND=d1`, CI's included, still read the dev Convex. **Change a rule in
-`jobs/src/` or `src/server/d1/`, not in `convex/`,** except for `convex/lib/`, which both
-use. Read [plans/012-move-off-convex.md](plans/012-move-off-convex.md) first.
+What the site and the jobs Worker both use, or could: clients for skills.sh, GitHub,
+Voyage, Jev and Typesense, and the rules for matching files, sources and categories.
+A change here needs both deploys. Read these headers before changing what they cover:
 
-This list is "at a glance", not exhaustive — but every module and table it
-NAMES should exist. It has twice pointed at files that had been deleted.
-
-### Crons (`crons.ts`)
-
-**Convex's, and paused in production** (`SYNC_PAUSED`). Production's schedules are in
-`jobs/cloudflare.config.ts`.
-
-Daily sync chain (`syncSkills` 06:00 UTC, a ~1h self-rescheduling walk → `reconcileUnseenSkills` chained off its end → Typesense sync; curated 06:30 and snapshot prune 06:45 run alongside, with the discovery/content/audit/embedding pipeline chained off the sync), hourly + 30-min leaderboard refreshes (trending / hot), daily cache cleanups, and a weekly Sunday chain (resolve repo identities 08:00 → curated refresh 09:00 → re-resolve stale identities 10:00 → well-known index probe 11:00). Production-only (gated by `CRONS_ENABLED`).
+- `blockedSources.ts`: sources refused as malicious or fake, and the steps to block one.
+- `sourceHold.ts`: keeps never-seen sources that arrive already popular, or in a group of
+  accounts created on one day, out of the catalog until reviewed on `/dev`.
+- `matchLimits.ts`: the per-visitor repo-match limits, and why there is no app-wide one.
+- `wellKnownProbe.ts`: read before touching any `npx skills add` string. The command for a
+  well-known source is not derivable from the source, and the obvious form is one the CLI
+  resolves to a GitHub repo.
+- `aiFloor.ts`: the 500-install floor for vectors and categories.
+- `relayToken.ts`: how the jobs sign in to skills.sh.
 
 ### Charts
 
@@ -224,14 +213,15 @@ that moves.
 
 **Categories are implemented.** Every skill gets tags from a fixed list of 28
 categories (Frontend, UI & Design, Testing & QA, …), assigned by TypeSafe's Jev model
-in `convex/tags.ts` and documented in docs/skill-lifecycle.md "Category
+in `jobs/src/tag-skills.ts` and documented in docs/skill-lifecycle.md "Category
 tagging". They drive the home page's Category filter and the Categories block
 in the skill page sidebar. They are deliberately **not** shown on catalog rows.
 
-To change what a category means, edit `convex/lib/categoryDefinitions.ts`. Most
+To change what a category means, edit `shared/categoryDefinitions.ts`. Most
 fixes are a sharper "doesNotCount" line, because the model reads literally.
-Try the change on a sample on the dev Convex (`tags:markAllForTagging
-'{"limit": 200}'`) before deploying the jobs Worker, bumping `CATEGORIES_VERSION` and re-tagging everything. Category keys are
+Then bump `CATEGORIES_VERSION` and deploy the
+jobs Worker. Old rows keep their tags until their file changes: to redo them, set
+`needs_tagging = 1` on them in D1, a sample first. Category keys are
 stored on rows and in the search index; labels are display-only.
 
 **Technology tags (Next.js, Supabase, …) are not implemented.**
@@ -242,10 +232,9 @@ names in the SKILL.md, and Jev judges which ones the skill is actually about.
 ## Conventions
 
 - **Path aliases:** `@/*` maps to `src/`, where all app code lives
-  (`@/components/...`, `@/lib/...`, `@/hooks/...`). `@convex/*` maps to
-  `convex/`, the one folder outside `src/` that app code imports from
-  (`@convex/_generated/api`). Convex and `tests/` import from `src/lib` by
-  relative path. This is the standard shadcn layout for a `src/` project, and
+  (`@/components/...`, `@/lib/...`, `@/hooks/...`). `@shared/*` maps to
+  `shared/`, the one folder outside `src/` that app code imports from. `jobs/`,
+  `shared/` and `tests/` import by relative path. This is the standard shadcn layout for a `src/` project, and
   the shadcn CLI depends on it. It installs registry items under `src/` in any
   project that has a `src/` folder, whatever `components.json` says, and it
   only maps a registry file's internal imports (`@/registry/default/...`)
@@ -256,20 +245,8 @@ names in the SKILL.md, and Jev judges which ones the skill is actually about.
 - **Class names:** Use `cn()` from `src/lib/utils.ts` (clsx + tailwind-merge)
 - **Component variants:** Use `class-variance-authority` (cva)
 - **UI components config:** See `components.json` for shadcn/ui style ("new-york"), icon library, and path aliases
-- **Convex functions:** Use `v` validator from `convex/values` for all argument/return validation
-- **One-shot repairs and backfills** (hand-run once via `npx convex run`, then
-  dead) go in their own `convex/<name>Repair.ts`, with a DELETE-ON-COMPLETION
-  header naming the commands and the exit condition, and a `TODO.md` entry that
-  owns the deletion. Not inline in the module they repair. Reason, from Aug
-  2026: a one-shot documented only in its own header was cloned into a
-  near-duplicate the next day (`6e12f16` → `dcb61f5`) because nothing outside
-  the file recorded that it existed. `skills.ts` still carries several that
-  pre-date this rule (`backfillIsDelistedFalse`, `backfillLastSeenInApi`,
-  `backfillNeedsRepoResolution`, `backfillArchiveBaselines`) — don't add
-  another. Their presence is the argument for the rule, not an exception to it:
-  none is called by anything, and what records that each is finished is
-  scattered — a schema comment for two (`schema.ts`), a migration note for the
-  same two (`docs/skill-lifecycle.md`), a `TODO.md` entry plus `freshness.ts`
-  prose for `backfillArchiveBaselines`, and nothing at all outside its own file
-  for `backfillNeedsRepoResolution`. No single place says which are retirable,
-  which is exactly what the rule above fixes.
+- **One-shot repairs and backfills** go in their own file with a DELETE-ON-COMPLETION
+  header naming the command and the exit condition, and a `TODO.md` entry that owns the
+  deletion. Not inline in the module they repair: in Aug 2026 a one-shot documented only
+  in its own header was cloned into a near-duplicate the next day, because nothing else
+  recorded that it existed.

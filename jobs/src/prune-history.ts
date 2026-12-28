@@ -1,4 +1,4 @@
-import { appDay } from "../../convex/lib/appDay";
+import { appDay } from "../../shared/appDay";
 
 const DAY_MS = 86_400_000;
 /** The charts show 90 days. The rest is kept for a longer view later. */

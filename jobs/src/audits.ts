@@ -7,8 +7,8 @@ import {
   SkillsApiRateLimitError,
   withTransientRetry,
   type V1AuditEntry,
-} from "../../convex/lib/skillsApi";
-import { worstVerdict } from "../../convex/lib/auditVerdict";
+} from "../../shared/skillsApi";
+import { worstVerdict } from "../../shared/auditVerdict";
 import type { Env } from "./env";
 import { skillsAuth } from "./skills-auth";
 import { queuePages } from "./queue-pages";
@@ -51,7 +51,7 @@ type Row = {
   audits: string | null;
 };
 
-/** Fetches the security verdicts of these skills. The port of convex/audits.ts.
+/** Fetches the security verdicts of these skills.
  *  `since` is when the list was made: one checked after that is skipped. */
 export async function fetchAudits(
   env: Env,

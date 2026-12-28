@@ -1,11 +1,11 @@
 import type { WorkflowStep } from "cloudflare:workers";
 import { NonRetryableError } from "cloudflare:workflows";
 import {
-  assertSchemaMirror,
   deleteByFilter,
+  ensureCollection,
   importDocuments,
   type TypesenseSkillDoc,
-} from "../../convex/lib/typesense";
+} from "../../shared/typesense";
 import type { Env } from "./env";
 import { isLive } from "./live";
 import { RETRY, type Part } from "./steps";
@@ -19,44 +19,49 @@ const RUN_KEY = "search_run";
 
 export type SearchResult = { indexed: number; removed: number };
 
-/**
- * Makes the search index (Typesense) match the catalog. The port of Convex's
- * `syncCatalog`.
- *
- * Every live skill is sent with this run's start time. After that, whatever still
- * has an older time has left the catalog and is removed. A skill Typesense refused
- * has an older time too, and is left out of the removal.
- *
- * Null when it gave up, or isn't live yet.
- */
+/** The daily sync's search part. Null when it gave up, or isn't live yet. */
 export async function updateSearch(
   env: Env,
   step: WorkflowStep,
   part: Part,
 ): Promise<SearchResult | null> {
   if (!isLive(env)) return null;
-  return part("search", async () => {
-    const run = await step.do("start search", RETRY, () => startRun(env));
-    let indexed = 0;
-    const refused: string[] = [];
-    for (let after = 0; ;) {
-      const batch = await step.do(`index after ${after}`, RETRY, () =>
-        indexBatch(env, after, run),
-      );
-      indexed += batch.indexed;
-      refused.push(...batch.refused);
-      if (batch.last === null) break;
-      after = batch.last;
-    }
-    // Only the removal is unsafe then. The rest of the catalog is up to date.
-    if (refused.length > MAX_REFUSED) {
-      throw new Error(`Typesense refused ${refused.length} skills`);
-    }
-    const removed = await step.do("remove old skills", RETRY, () =>
-      removeOld(env, run, refused),
+  return part("search", () => fillIndex(env, step));
+}
+
+/**
+ * Makes the search index (Typesense) match the catalog.
+ *
+ * Every live skill is sent with this run's start time. After that, whatever still
+ * has an older time has left the catalog and is removed. A skill Typesense refused
+ * has an older time too, and is left out of the removal.
+ */
+export async function fillIndex(
+  env: Env,
+  step: WorkflowStep,
+): Promise<SearchResult> {
+  // For a new environment, and to repair a rebuild that stopped after its drop.
+  await step.do("make collection", RETRY, () => ensureCollection());
+  const run = await step.do("start search", RETRY, () => startRun(env));
+  let indexed = 0;
+  const refused: string[] = [];
+  for (let after = 0; ;) {
+    const batch = await step.do(`index after ${after}`, RETRY, () =>
+      indexBatch(env, after, run),
     );
-    return { indexed, removed };
-  });
+    indexed += batch.indexed;
+    refused.push(...batch.refused);
+    if (batch.last === null) break;
+    after = batch.last;
+  }
+  // Only the removal is unsafe then. The rest of the catalog is up to date.
+  if (refused.length > MAX_REFUSED) {
+    throw new Error(`Typesense refused ${refused.length} skills`);
+  }
+  const removed = await step.do("remove old skills", RETRY, () =>
+    removeOld(env, run, refused),
+  );
+  return { indexed, removed };
 }
 
 /**
@@ -65,7 +70,6 @@ export async function updateSearch(
  * stops.
  */
 export async function startRun(env: Env): Promise<number> {
-  assertSchemaMirror();
   const now = Date.now();
   await env.DB.prepare(
     `INSERT INTO app_state (key, value, updated_at) VALUES (?1, ?2, ?2)
@@ -106,7 +110,6 @@ type Row = {
   tags: string | null;
 };
 
-/** The same document as Convex's `buildSkillDoc`. */
 function documentOf(s: Row, syncedAt: number): TypesenseSkillDoc {
   const tags = s.tags ? (JSON.parse(s.tags) as string[]) : [];
   return {

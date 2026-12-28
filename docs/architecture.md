@@ -1,35 +1,36 @@
-# TanStack Start + Cloudflare Workers + Convex Architecture Guide
+# TanStack Start + Cloudflare Workers Architecture Guide
 
-How the app is built: TanStack Start on Cloudflare Workers, with Convex as the
-backend and database. The site is public and has no accounts; Cloudflare
+How the app is built: TanStack Start on Cloudflare Workers, with Cloudflare's D1 as
+the database. The site is public and has no accounts; Cloudflare
 Access guards the one admin page, `/dev`.
 
 > This guide describes the app as it runs now. Until Dec 9 2026 SkillBundle
 > was a Next.js app on Vercel; why it moved, what was measured and how the
 > port went are in docs/tanstack-start-migration.md. History appears here
 > only where it explains a decision. Accounts, billing and bundles were removed
-> Dec 2026 (plans/011-remove-accounts.md).
+> Dec 2026 (plans/011-remove-accounts.md), and so was Convex, the backend until then
+> (plans/012-move-off-convex.md).
 
 ## Stack
 
-| Layer        | Tech                                               | Role                                                                |
-| ------------ | -------------------------------------------------- | ------------------------------------------------------------------- |
-| Frontend     | TanStack Start 1.170 + TanStack Router, React 19   | Server-rendered routes, loaders, server functions, hover preloading |
-| Build        | Vite 8.4 + `@cloudflare/vite-plugin`               | Builds the Worker and the browser bundle; `pnpm dev` runs workerd   |
-| Hosting      | Cloudflare Workers (Paid) with Workers Cache       | One Worker serves every page; a tiered cache sits in front of it    |
-| Backend + DB | Convex                                             | Real-time queries, mutations, actions, storage, crons               |
-| Admin auth   | Cloudflare Access, checked with `jose`             | Sign-in for `/dev` before the Worker runs (§3)                      |
-| Data layer   | TanStack Query + `@convex-dev/react-query`         | One cache for route loaders and live Convex queries                 |
-| URL state    | nuqs (our own TanStack adapter)                    | Search box, filters, compare list and repo URL in the address bar   |
-| Bot check    | Cloudflare Turnstile (`@marsidev/react-turnstile`) | Repo matching only                                                  |
-| Analytics    | OpenPanel (`@openpanel/web`)                       | Screen views and a few events, through our own proxy                |
+| Layer      | Tech                                               | Role                                                                |
+| ---------- | -------------------------------------------------- | ------------------------------------------------------------------- |
+| Frontend   | TanStack Start 1.170 + TanStack Router, React 19   | Server-rendered routes, loaders, server functions, hover preloading |
+| Build      | Vite 8.4 + `@cloudflare/vite-plugin`               | Builds the Worker and the browser bundle; `pnpm dev` runs workerd   |
+| Hosting    | Cloudflare Workers (Paid) with Workers Cache       | One Worker serves every page; a tiered cache sits in front of it    |
+| Database   | Cloudflare D1, R2 and Vectorize                    | The catalog, raw SKILL.md files, and the vectors for repo matching  |
+| Jobs       | A second Worker, `jobs/`, on Cloudflare Workflows  | Everything scheduled (docs/skill-lifecycle.md)                      |
+| Admin auth | Cloudflare Access, checked with `jose`             | Sign-in for `/dev` before the Worker runs (§3)                      |
+| Data layer | TanStack Query                                     | One cache for route loaders and what the browser loads later        |
+| URL state  | nuqs (our own TanStack adapter)                    | Search box, filters, compare list and repo URL in the address bar   |
+| Bot check  | Cloudflare Turnstile (`@marsidev/react-turnstile`) | Repo matching only                                                  |
+| Analytics  | OpenPanel (`@openpanel/web`)                       | Screen views and a few events, through our own proxy                |
 
 ### Key dependencies
 
 ```text
 @tanstack/react-start   @tanstack/react-router   @tanstack/react-router-ssr-query
 @cloudflare/vite-plugin   cf
-convex   @convex-dev/react-query   @convex-dev/rate-limiter
 jose                                   # checks the admin's Access token (§3)
 @tanstack/react-query
 nuqs
@@ -66,7 +67,7 @@ before relying on memory. Both Start and Workers Cache move quickly.
    its own entry with the same lifetime and tag as the page. One purge clears
    both.
 4. **Misses are cheap, so we don't fight them.** A cache hit costs one
-   Workers request. A miss costs Worker CPU and the Convex reads the page
+   Workers request. A miss costs Worker CPU and the database reads the page
    needs. There is no per-write fee, so crawler traffic costs close to
    nothing, which was the main reason for the move.
 
@@ -76,8 +77,8 @@ before relying on memory. Both Start and Workers Cache move quickly.
 Hard load (first visit, a link, a crawler)
   Workers Cache HIT  -> cached HTML, Worker never runs
   MISS               -> Worker: route loaders run (server functions in-process,
-                        Convex over HTTP) -> HTML streams -> stored per the
-                        route's headers()
+                        reading D1) -> HTML streams -> stored per the route's
+                        headers()
 
 Client navigation (a click inside the app)
   hover/intent       -> router loads the route's code and runs its loader in
@@ -123,7 +124,7 @@ edge treats an entry as fresh; each also serves stale while it refreshes.
 | `/sitemap-0.xml` ... `/sitemap-6.xml`                                                             | day                       | none                       | `src/lib/sitemap-files.ts`                                                                                           |
 | OG images (`.../opengraph-image`)                                                                 | year, day or week         | none                       | `src/lib/og/` (see "OG images")                                                                                      |
 | `/api/revalidate`                                                                                 | POST, not cached          |                            | the purge endpoint (§1, "Purging")                                                                                   |
-| `/api/skill-file/$hash`                                                                           | year                      | none                       | a raw SKILL.md from R2, for history diffs (D1 builds)                                                                |
+| `/api/skill-file/$hash`                                                                           | year                      | none                       | a raw SKILL.md from R2, for history diffs                                                                            |
 | `/api/op/$`                                                                                       | not cached                |                            | OpenPanel beacon proxy                                                                                               |
 
 "Static" pages carry no tag because they only change on a deploy, and every
@@ -164,7 +165,7 @@ Three rules that are easy to get wrong:
   time.
 - **A server function sets its headers only after its data is in.** One that
   throws still answers **200**, with the error in the body. Headers set
-  before a failed Convex read would cache that error for as long as the
+  before a failed read would cache that error for as long as the
   page. `src/server/listings.ts`, `catalog.ts` and `skill-page.ts` all await
   first and call `setResponseHeaders` last.
 
@@ -179,8 +180,7 @@ cache it).
 ### Purging
 
 `POST /api/revalidate` (`src/routes/api/revalidate.ts`) is what the jobs Worker calls
-to purge in production, and Convex elsewhere (below, "Convex" means either). It kept the request contract of the Next app's route, so Convex
-needed no change at the move:
+to purge:
 
 - Shared secret in `x-revalidate-secret`, compared in constant time
   (`src/lib/shared-secret.ts`). 401 without it, and fail-closed when the Worker
@@ -190,27 +190,26 @@ needed no change at the move:
   `{"all": true}` purges everything (`pnpm purge:staging` / `pnpm purge:production`, emergencies only).
 - Workers Cache purges always run at the Free-tier rate limit, on every plan:
   5 requests a minute (burst 25), 100 tags each. A failed batch returns 503,
-  and the Convex drain keeps it queued and retries.
+  and the jobs Worker keeps it queued and retries.
 
 Who calls it:
 
-- **Skill pages** carry only their own tag. Convex queues a skill whenever
-  something its page shows changes (`convex/lib/pageRevalidation.ts`) and a
-  10-minute cron sends the queue (`convex/lib/revalidate.ts`). Install counts,
+- **Skill pages** carry only their own tag. The jobs Worker queues a skill
+  whenever something its page shows changes (`jobs/src/queue-pages.ts`) and sends the
+  queue every 10 minutes (`jobs/src/live.ts`). Install counts,
   rank and the sparkline are **not** in the cached page; they load live in the
   browser (`src/hooks/use-live-insights.ts`), so the daily sync doesn't need to
   clear every skill page. Never put a daily-changing field in `getSkillPage`. The one
   exception is the "more popular skill with this name" line: it carries no
   number, a week-old answer is harmless, and loading it live would push the
   install command down.
-- **Listings and `/official`** carry `skill-sync`, pinged after the daily
-  sync, the curated refresh and reconcile.
-- **Home** carries `home-popular`, pinged after leaderboard ranks are written.
+- **Listings and `/official`** carry `skill-sync`, and **home** carries
+  `home-popular`. The daily sync purges both once the leaderboard is in, and again at
+  its end.
 
-Who points where: dev Convex's `SITE_REVALIDATE_URL` points at the workers.dev Worker;
-the production jobs Worker's points at `https://skillbundle.dev/api/revalidate`, and so
-does production Convex's until it is deleted. Each site Worker's `REVALIDATE_SECRET`
-has to match its callers'. The URL must be the
+The production jobs Worker's `SITE_REVALIDATE_URL` is
+`https://skillbundle.dev/api/revalidate`, and its `REVALIDATE_SECRET` has to match the
+site Worker's. The staging one sends nothing (`LIVE_EFFECTS` off). The URL must be the
 canonical host: the client refuses redirects so the secret can't follow one.
 
 ### When part of a page fails: shorten the whole page
@@ -245,8 +244,7 @@ A cached page is shown to everyone until it is purged or expires. So:
 ### Expensive on the client usually means move it to the server
 
 The History tab's version list is part of `getSkillPage`,
-cached with the page, rather than a Convex subscription opened in the browser
-for a section most readers never scroll to. Deferring keeps the cost and adds
+cached with the page, rather than a request from the browser for a section most readers never scroll to. Deferring keeps the cost and adds
 a loading phase. Work that is genuinely per-interaction stays lazy: the diff
 viewer in `src/components/skill-history-row.tsx` only loads when a row is
 expanded.
@@ -272,15 +270,12 @@ navigation.
 One POST server function runs per request, never cached:
 
 - **Repo matching** (`src/server/repo-match.ts`). Visitors get a small daily
-  per-IP allowance, and Convex can't see the IP, so the run goes through the
-  Worker. It checks a Turnstile token with
+  per-IP allowance, counted in D1. It checks a Turnstile token with
   siteverify (`src/server/turnstile.ts`, action `repo_match`), reads the IP
   from `CF-Connecting-IP` only (on Workers, `x-forwarded-for` is whatever the
   visitor sends) and HMACs it into an opaque visitor key (`src/lib/visitor-key.ts`).
-  On a Convex build it then calls `recommendations.analyzeRepoAnonymous` with
-  `REPO_MATCH_SECRET`. On a D1 build it matches here, with the skills' vectors in
-  Vectorize and the limits in D1 (`src/server/d1/repo-match.ts`, `match-limits.ts`).
-  Both run the same steps, `convex/lib/repoMatch.ts`.
+  Then it matches (`shared/repoMatch.ts`), with the skills' vectors in Vectorize and the
+  limits in D1 (`src/server/d1/repo-match.ts`, `match-limits.ts`).
   The browser side is `getTurnstileToken()` in `src/lib/turnstile.tsx`: a
   fresh invisible widget per match, mounted by `<TurnstileHost>`, which shows
   a small card only when Turnstile wants a click. The demo repo skips the check
@@ -305,7 +300,7 @@ Routes under `src/routes/(og)/` serve each card at its page's path plus
 `src/server/og-response.ts` renders the whole PNG before answering (so a failed
 render can't be cached as a 200 with a broken body) and maps lifetimes onto
 Workers Cache: a year for the skill card (it reads nothing but the URL), a day
-for cards that read Convex, a week for section cards. Pages emit their
+for cards that read the database, a week for section cards. Pages emit their
 `og:image` tags through `src/lib/og-meta.ts`.
 
 ### Deploys and version skew
@@ -420,8 +415,8 @@ to each request.
   application. They aren't secret. Without them, as on staging, nobody is an admin.
 - Actions that change something also need the request to come from the site's own
   origin, because the sign-in is a cookie.
-- `pnpm dev` skips the check, since there is no Access on localhost. The page needs
-  `VITE_BACKEND=d1` there, and then it changes the staging database.
+- `pnpm dev` skips the check, since there is no Access on localhost. What the
+  page does there changes the staging database (`pnpm dev:local`: the local one).
 - Tests: `tests/admin-gate.test.ts` (who is refused), `jobs/tests/admin.test.ts` (what
   the actions do), `e2e/no-accounts.spec.ts` (the built Worker refuses strangers).
 
@@ -439,9 +434,8 @@ GitHub org of that name. Their names stay in `RESERVED_ROOT_SEGMENTS`
 
 ## 5. Router and providers
 
-`src/router.tsx` creates, per router (so a server render never shares a cache
-with another request): a `ConvexReactClient`, a `ConvexQueryClient` and a
-`QueryClient` whose default `queryFn` and `queryKeyHashFn` come from Convex.
+`src/router.tsx` creates one `QueryClient` per router, so a server render never shares
+a cache with another request.
 `setupRouterSsrQueryIntegration` connects React Query to the router, so data a
 loader fetched on the server is in the browser's cache after hydration with no
 refetch, and it supplies the `QueryClientProvider`.
@@ -450,11 +444,10 @@ refetch, and it supplies the `QueryClientProvider`.
 src/routes/__root.tsx   (shellComponent: <html>, <head> with HeadContent, fonts, icons)
   └─ <Providers>        (src/providers.tsx)
        └─ NuqsAdapter               (src/shims/nuqs-adapter.tsx, §10)
-            └─ ConvexProvider
-                 └─ ThemeProvider   (next-themes, disableTransitionOnChange)
-                      └─ ToastProvider / AnchoredToastProvider / TooltipProvider
-                           ├─ {routes}
-                           └─ <TurnstileHost />   (§1, repo match)
+            └─ ThemeProvider        (next-themes, disableTransitionOnChange)
+                 └─ ToastProvider / AnchoredToastProvider / TooltipProvider
+                      ├─ {routes}
+                      └─ <TurnstileHost />   (§1, repo match)
 
 src/routes/_main.tsx  └─ src/pages/main-layout.tsx (header, <main>, footer, GlobalSelectionBar)
 ```
@@ -555,49 +548,29 @@ export const Route = createFileRoute("/_main/$org/")({
   there), and the route's `head()` converts it with `pageHead`
   (`src/lib/page-head.ts`, beside `listingHead`, which builds the same tags).
 
-### Two databases while the site moves off Convex
+### Reading the database
 
-`VITE_BACKEND` picks what a build's page data comes from (`src/lib/backend.ts`):
-Convex, or Cloudflare's D1 through `src/server/d1/` (`catalog.ts` for
-pages, `live.ts` for what the browser loads later). Each loader branches on it
-and returns a type from `src/lib/catalog-types.ts`, so pages can't tell which answered.
-Production reads D1. CI and any build without `VITE_BACKEND=d1` outside production read
-Convex. The
-SQL is tested in `jobs/tests/site-reads.test.ts`, against a real local database.
+The queries are in `src/server/d1/`: `catalog.ts` for pages, `live.ts` for what the
+browser loads later. Loaders return types from `src/lib/catalog-types.ts`. Every read is
+public (§1, rule 2), and there is no per-function cache: the whole page is the unit of
+caching. The SQL is tested in `jobs/tests/site-reads.test.ts`, against a real local
+database.
 
-### Server-side Convex reads are never authenticated
-
-Server code (server functions, and shared loaders in `lib/` such as
-`src/lib/skill-cache.ts` and `src/lib/source-skills.ts`) reads Convex through
-`src/lib/convex-server.ts`: `fetchQuery` and `fetchAction` over one
-`ConvexHttpClient`, which **ignores any `{ token }` option**. Every server read is
-public. That is deliberate (§1, rule 2),
-not a missing feature. There is no per-function cache either: the whole page
-is the unit of caching.
+`pnpm dev` and `pnpm preview` read the deployed staging database, because a local one
+would be empty. That needs `cf auth login`.
 
 ### What the browser loads after the page
 
 Install counts, compare, the leaderboards, copies and the skill sheet have one
-definition each in `src/lib/live-queries.ts`: `useQuery(insightsQuery(ref))`. On a D1
-build it is a GET server function (`src/server/live.ts`) that Workers Cache keeps for an
-hour, or 10 minutes for the leaderboards (`liveCacheHeaders`). The popular list's later
-pages are cached a day and cleared with the home page. On a Convex build it is a live subscription, and the rest of
-this section applies.
-
-### Client queries over the Convex websocket
-
-Live data on a Convex build, and the admin pages on both.
-Use `useQuery(convexQuery(...))` through TanStack Query where its options help
-(`placeholderData: keepPreviousData` for search-as-you-type, `staleTime` /
-`gcTime` for compare columns, pickers and history diffs). It is the same
-`QueryClient` the route loaders use. Plain `useQuery` from `convex/react` is fine
-elsewhere.
+definition each in `src/lib/live-queries.ts`: `useQuery(insightsQuery(ref))`. Each is a
+GET server function (`src/server/live.ts`) that Workers Cache keeps for an hour, or 10
+minutes for the leaderboards (`liveCacheHeaders`). The popular list's later pages are
+cached a day and cleared with the home page.
 
 ### Search
 
-The home page's search box and Category filter use Typesense
-(`docs/search-overhaul.md`); Convex full-text search reads go against the slim
-`skillSummaries` table (~1.3 KB a row) rather than `skills` (~10 KB).
+The home page's search box, the Category filter and the category pages use Typesense
+(`docs/search-overhaul.md`).
 
 ---
 
@@ -671,10 +644,9 @@ Removed Dec 2026. The site is free.
 ```text
 1. Workers Cache HIT: HTML served from the edge. Worker doesn't run.
    MISS: Worker runs the route's loaders (server functions in-process,
-   Convex over HTTP), streams HTML, Workers Cache stores it per headers().
+   reading D1), streams HTML, Workers Cache stores it per headers().
 2. JS loads, React hydrates. React Query already holds the loader data.
 3. Live parts resolve: install counts, and the selection from localStorage.
-   Subscriptions stay open.
 4. Later navigations: hovering a link preloads the route's code and data
    (the GET server function, usually a Workers Cache hit); a click renders
    at once or shows the pendingComponent.
@@ -747,20 +719,20 @@ pnpm e2e:ui       # the same, in Playwright's UI
 ```
 
 `playwright.config.ts` is the only config. Its web server is
-`pnpm build:staging && pnpm preview --host 127.0.0.1 --port 3100
---strictPort`: the staging build never
-production. `--host 127.0.0.1`
+`node e2e/seed.mjs && pnpm build:staging && pnpm preview --host 127.0.0.1 --port 3100
+--strictPort`: the staging build, never production. It runs on a local database that
+`e2e/seed.mjs` fills with a small made-up catalog (`LOCAL_CATALOG=1` in
+`cloudflare.config.ts`), so it needs no account and no live data. A spec that needs a
+skill in a certain state gets one there. Vectorize has no local version, so repo
+matching doesn't work in this build. `--host 127.0.0.1`
 because on Windows `vite preview` otherwise listens on `::1` only. Set
 `E2E_BASE_URL` to run against a server that is already up instead.
 
 CI (`.github/workflows/test.yml`) runs the suite on Node 24 after lint,
 typecheck and unit tests. It is the only job that builds the app, so it is
-also what catches a broken build. The job sets the staging build's `VITE_`
-values in its environment from repository secrets (`E2E_CONVEX_URL`,
-the `E2E_TYPESENSE_*` values) plus one public test
-value (Turnstile's always-pass site key). Without `E2E_CONVEX_URL` it skips with a
-notice; without Typesense the
-category specs skip and the run summary warns.
+also what catches a broken build. Search is the one thing that isn't
+local: the `E2E_TYPESENSE_*` repository secrets point at it. Without them, as on a pull
+request from a fork, the category spec skips and the run summary warns.
 
 ### What the specs guard
 
@@ -785,12 +757,6 @@ click, that is the route's `pendingComponent`; on a full load, the
 server-rendered HTML. It keeps the contract of `@next/playwright`'s
 `instant()`, which the suite used on Next.
 
-### Optional variables
-
-`E2E_HISTORY_PATH`, for data dev may lack. Without it the matching tests skip.
-On Windows set `E2E_HISTORY_PATH` from PowerShell: Git Bash rewrites a value
-starting with `/` into a file path.
-
 Things that bite:
 
 - **Stale preview servers.** `vite preview` processes left on 3100 or 4173
@@ -806,8 +772,8 @@ Things that bite:
 
 ## 16. How the code is organised
 
-Two path aliases: `@/` is `src/`, `@convex/` is `convex/` (AGENTS.md
-"Path aliases" says why `@/` must stay `src/`).
+Two path aliases: `@/` is `src/`, `@shared/` is `shared/`, the rules the site
+and the jobs Worker both use (AGENTS.md "Path aliases" says why `@/` must stay `src/`).
 
 - **`src/routes/`** holds TanStack Router's file routes: loaders, `head()`,
   `headers()`, `pendingComponent`.
@@ -826,17 +792,16 @@ Two path aliases: `@/` is `src/`, `@convex/` is `convex/` (AGENTS.md
 
 What replaced the Next APIs the shared code was written against:
 
-| Need                   | Use                                                                                                            |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Links                  | `src/components/link.tsx`: TanStack Router's `Link` for `href` strings built at runtime, with `onNavigate`     |
-| Navigation and params  | TanStack Router's hooks directly (`useNavigate`, `useLocation`, ...), and `throw notFound()` in loaders        |
-| Data error boundary    | `src/components/data-error-boundary.tsx`, retry via `router.invalidate()` (§14)                                |
-| Share images           | `src/lib/og/image-response.ts`: `ImageResponse` on Satori + resvg wasm (§1, "OG images")                       |
-| Convex from the server | `src/lib/convex-server.ts`: unauthenticated `fetchQuery` / `fetchAction` (§8)                                  |
-| Server actions         | a server function the component imports directly: `src/server/repo-match.ts`                                   |
-| "Is this a deploy?"    | `IS_PRODUCTION_DEPLOYMENT` in `src/lib/deployment-env.ts`, which is `import.meta.env.PROD`: any build, not dev |
-| Analytics events       | `track()` in `src/lib/analytics.ts`, through the OpenPanel instance in `src/lib/openpanel.ts`                  |
-| Server-only files      | `import "@tanstack/react-start/server-only"`: a production build fails if browser code imports one (§17)       |
+| Need                  | Use                                                                                                            |
+| --------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Links                 | `src/components/link.tsx`: TanStack Router's `Link` for `href` strings built at runtime, with `onNavigate`     |
+| Navigation and params | TanStack Router's hooks directly (`useNavigate`, `useLocation`, ...), and `throw notFound()` in loaders        |
+| Data error boundary   | `src/components/data-error-boundary.tsx`, retry via `router.invalidate()` (§14)                                |
+| Share images          | `src/lib/og/image-response.ts`: `ImageResponse` on Satori + resvg wasm (§1, "OG images")                       |
+| Server actions        | a server function the component imports directly: `src/server/repo-match.ts`                                   |
+| "Is this a deploy?"   | `IS_PRODUCTION_DEPLOYMENT` in `src/lib/deployment-env.ts`, which is `import.meta.env.PROD`: any build, not dev |
+| Analytics events      | `track()` in `src/lib/analytics.ts`, through the OpenPanel instance in `src/lib/openpanel.ts`                  |
+| Server-only files     | `import "@tanstack/react-start/server-only"`: a production build fails if browser code imports one (§17)       |
 
 Two small shims remain in `src/shims/`, wired in `vite.config.mts` or
 imported directly:
@@ -855,10 +820,10 @@ imported directly:
 There are two Workers, built from the same code (`cloudflare.config.ts`,
 which returns one or the other by Vite mode):
 
-| Worker                   | Data and sign-in             | Address                                                                   |
-| ------------------------ | ---------------------------- | ------------------------------------------------------------------------- |
-| `skillbundle` (staging)  | its `VITE_BACKEND`, no admin | skillbundle.joncorone.workers.dev (and start.skillbundle.dev)             |
-| `skillbundle-production` | production database, Access  | skillbundle.dev (since Dec 9 2026), and preview.skillbundle.dev (noindex) |
+| Worker                   | Data and sign-in            | Address                                                                   |
+| ------------------------ | --------------------------- | ------------------------------------------------------------------------- |
+| `skillbundle` (staging)  | staging database, no admin  | skillbundle.joncorone.workers.dev (and start.skillbundle.dev)             |
+| `skillbundle-production` | production database, Access | skillbundle.dev (since Dec 9 2026), and preview.skillbundle.dev (noindex) |
 
 | Command                                        | Does                                                                        |
 | ---------------------------------------------- | --------------------------------------------------------------------------- |
@@ -870,7 +835,7 @@ which returns one or the other by Vite mode):
 | `pnpm deploy:production`                       | The same for the production Worker                                          |
 | `pnpm purge:staging` / `pnpm purge:production` | Purge that Worker's whole cache (emergencies)                               |
 | `pnpm deploy:relay`                            | Deploy `skills-token-relay/` (the skills.sh OIDC relay) to Vercel           |
-| `npx convex dev` / `npx convex deploy`         | Convex runs and deploys separately; production deploys are by hand          |
+| `pnpm deploy:jobs:staging` / `:production`     | Deploy the jobs Worker (`jobs/`), by hand only                              |
 
 **Environment variables** follow TanStack Start's and Cloudflare's docs. The
 full notes are at the top of `vite.config.mts`.
@@ -948,7 +913,7 @@ src/
   router.tsx                # clients per router, defaults (preload, pending 0), plain search, 404
   server.ts                 # Worker entry: redirects (§4), X-Worker-Version, uncached 404 for missing /assets/,
                             #   no-store on 5xx and on anything without an edge cache header
-  providers.tsx             # Nuqs → Convex → Theme → Toast/Tooltip, TurnstileHost
+  providers.tsx             # Nuqs → Theme → Toast/Tooltip, TurnstileHost
   fonts.css                 # Allo @font-face (fontaine adds "Allo fallback")
   routes/
     __root.tsx              # document, head (fonts, icons, site OG card)
@@ -960,13 +925,13 @@ src/
       compare.tsx privacy.tsx terms.tsx      # bodies in src/pages/, static week cache
     (og)/                   # OG image server routes
     (meta)/                 # robots, sitemaps, manifest, icons
-    api/revalidate.ts       # Workers Cache purge by tag (Convex calls it)
-    api/skill-file.$hash.ts # a raw SKILL.md from R2, for history diffs (D1 builds)
+    api/revalidate.ts       # Workers Cache purge by tag (the jobs Worker calls it)
+    api/skill-file.$hash.ts # a raw SKILL.md from R2, for history diffs
     api/op/$.ts             # OpenPanel beacon proxy
   server/
     cache-headers.ts        # the four cache policies; read before changing any lifetime
     skill-page.ts listings.ts catalog.ts   # GET server functions (page data)
-    d1/                                      # page data from D1 (VITE_BACKEND=d1)
+    d1/                                      # the queries behind all page data
     repo-match.ts turnstile.ts               # POST server function and its bot check
     og-response.ts highlight-html.ts openpanel-proxy.ts sitemap-file.ts sitemap-index.ts
     static-file.ts robots-txt.ts robots.ts manifest.ts
@@ -982,8 +947,10 @@ src/
   assets/                   # favicon, icon, apple-icon (served from (meta)/ routes)
 
 components/ lib/ hooks/     # shared code
-convex/                     # backend; see docs/skill-lifecycle.md
+shared/                     # rules the site and the jobs Worker both use
+jobs/                       # the jobs Worker; see docs/skill-lifecycle.md
 e2e/
+  seed.mjs                  # the made-up catalog the suite runs on (§15)
   instant.ts                # instant(): holds /_serverFn/ requests (§15)
   instant-navigation.spec.ts landmarks.spec.ts skill-history.spec.ts ...
 playwright.config.ts        # e2e against the staging build on 127.0.0.1:3100

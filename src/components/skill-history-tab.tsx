@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
 import { SkillSection } from "@/components/skill-section";
 import { SkillHistory } from "@/components/skill-history";
 import { SkillTabEmpty } from "@/components/skill-tab-empty";
-import type { loadSkillRelations } from "@/lib/skill-cache";
+import type { SkillVersion } from "@/lib/catalog-types";
 
 /**
  * The History tab's body, given its data (src/lib/skill-routes.tsx loads it).
@@ -16,7 +16,7 @@ import type { loadSkillRelations } from "@/lib/skill-cache";
 export function SkillHistoryTabView({
   versions,
 }: {
-  versions: Awaited<ReturnType<typeof loadSkillRelations>>["versions"];
+  versions: SkillVersion[];
 }) {
   return (
     <SkillHistory

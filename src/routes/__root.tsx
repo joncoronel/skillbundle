@@ -7,7 +7,6 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import type { QueryClient } from "@tanstack/react-query";
-import type { ConvexReactClient } from "convex/react";
 import { Providers } from "../providers";
 import { RootRouteError } from "../lib/route-errors";
 import { ogImageMeta } from "../lib/og-meta";
@@ -19,7 +18,6 @@ import { RouteAnnouncer } from "../lib/route-announcer";
 
 export const Route = createRootRouteWithContext<{
   queryClient: QueryClient;
-  convexClient: ConvexReactClient;
 }>()({
   head: () => ({
     meta: [
@@ -67,9 +65,8 @@ export const Route = createRootRouteWithContext<{
 });
 
 function RootComponent() {
-  const { convexClient } = Route.useRouteContext();
   return (
-    <Providers convexClient={convexClient}>
+    <Providers>
       <Outlet />
     </Providers>
   );

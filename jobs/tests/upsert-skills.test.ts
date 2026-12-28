@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, test } from "vitest";
-import { LEADERBOARD_COUP_REPOS } from "../../convex/lib/blockedRepos";
-import { HOLD_DAYS, HOLD_MIN_INSTALLS } from "../../convex/lib/sourceHold";
+import { LEADERBOARD_COUP_REPOS } from "../../shared/blockedRepos";
+import { HOLD_DAYS, HOLD_MIN_INSTALLS } from "../../shared/sourceHold";
 import { skillPageTag } from "../../src/lib/cache-tags";
 import { upsertSkills, type UpsertOptions } from "../src/upsert-skills";
 
@@ -283,8 +283,7 @@ test("a blocked source is neither added nor brought back", async () => {
   expect(await skill("new")).toBeNull();
 });
 
-// Ported from tests/source-hold.test.ts. Its admin cases come over with the admin
-// pages, and the account and rename ones are in check-accounts.test.ts.
+// The account and rename cases are in check-accounts.test.ts.
 describe("the new-source hold", () => {
   const decide = (source: string, status: string) =>
     env.DB.prepare("UPDATE held_sources SET status = ? WHERE source = ?")

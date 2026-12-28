@@ -9,8 +9,8 @@ function focusOnMount(node: HTMLElement | null) {
 }
 
 /**
- * The shared body for the route error pages — `src/pages/main-error.tsx`,
- * `src/pages/auth/error.tsx`, and the root route's last resort
+ * The shared body for the route error pages — `src/pages/main-error.tsx`
+ * and the root route's last resort
  * (`RootRouteError` in src/lib/route-errors.tsx, which explains which one
  * shows when).
  *
@@ -19,9 +19,8 @@ function focusOnMount(node: HTMLElement | null) {
  *
  * A `<div>`, not a `<main>`: the main layout (src/pages/main-layout.tsx) owns
  * the landmark for its whole group, so rendering one here would nest two
- * visible `<main>`s on every error in that group. The auth group has no
- * layout landmark, so src/pages/auth/error.tsx supplies one around this
- * instead, and `RootRouteError` does the same — see the notes there.
+ * visible `<main>`s on every error in that group. `RootRouteError`
+ * has no layout, so it supplies one around this instead.
  *
  * It keeps the focus target either way, and owns its own box for both callers —
  * neither boundary should re-wrap it, or the two render at different widths.

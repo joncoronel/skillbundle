@@ -1,5 +1,5 @@
-import { resolveRepoIdentity } from "../../convex/lib/github";
-import { isGitHubSource } from "../../convex/lib/source";
+import { resolveRepoIdentity } from "../../shared/github";
+import { isGitHubSource } from "../../shared/source";
 import type { Env } from "./env";
 import { eachOf, GITHUB_WAIT_SECONDS, OUTAGE_MIN } from "./steps";
 
@@ -16,8 +16,8 @@ const MAX_COPIES = 100;
 
 /**
  * GitHub's stable id and current name for each repo. A rename keeps the id, so it
- * finds old names of a repo we list, and blocked repos under a new one. The port of
- * the two weekly jobs in convex/duplicates.ts, spread over the days here.
+ * finds old names of a repo we list, and blocked repos under a new one. Each
+ * repo is asked every two weeks, a share of them a day.
  */
 export async function listReposToIdentify(
   env: Env,

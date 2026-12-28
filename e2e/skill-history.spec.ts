@@ -40,10 +40,9 @@ import { HISTORY_SKILL_PATH } from "./fixtures";
  * it.
  */
 
-/** Requests that mean real work: the diff chunk, or version content from Convex storage or R2. */
+/** Requests that mean real work: the diff chunk, or version content from R2. */
 // Vite names the diff chunk assets/skill-history-diff-<hash>.js.
-const WORK_REQUEST =
-  /convex\.(cloud|site)|\/api\/skill-file\/|\/assets\/skill-history-diff-/;
+const WORK_REQUEST = /\/api\/skill-file\/|\/assets\/skill-history-diff-/;
 
 /** Matches `MIN_BUSY_MS` in src/components/skill-history-row.tsx, minus scheduling slack. */
 const BUSY_FLOOR_MS = 200;
@@ -58,10 +57,6 @@ test.describe("skill history diff panel", () => {
     await page.goto(HISTORY_SKILL_PATH, { waitUntil: "networkidle" });
 
     const trigger = page.locator("#history button[aria-expanded]").first();
-    test.skip(
-      (await trigger.count()) === 0,
-      "no expandable history row on this deployment",
-    );
 
     // 1. Hovering must be inert. The row used to warm the renderer chunk and
     //    both file versions on pointer-enter, which meant sweeping down a long
@@ -115,10 +110,6 @@ test.describe("skill history diff panel", () => {
     await page.goto(HISTORY_SKILL_PATH, { waitUntil: "networkidle" });
 
     const trigger = page.locator("#history button[aria-expanded]").first();
-    test.skip(
-      (await trigger.count()) === 0,
-      "no expandable history row on this deployment",
-    );
 
     await trigger.click();
     await expect(trigger).toHaveAttribute("aria-expanded", "true", {
@@ -177,10 +168,6 @@ test.describe("skill history diff panel", () => {
     await page.goto(HISTORY_SKILL_PATH, { waitUntil: "networkidle" });
 
     const trigger = page.locator("#history button[aria-expanded]").first();
-    test.skip(
-      (await trigger.count()) === 0,
-      "no expandable history row on this deployment",
-    );
 
     await trigger.click();
     await expect(trigger).toHaveAttribute("aria-expanded", "true", {
@@ -190,10 +177,6 @@ test.describe("skill history diff panel", () => {
     // The range selector only exists on the newest row, and only when there is
     // more than one older version to look back to.
     const range = page.locator("#history [role='combobox']").first();
-    test.skip(
-      (await range.count()) === 0,
-      "this skill has too little history for a lookback range",
-    );
 
     const before = (await range.textContent())?.trim();
     await range.click();

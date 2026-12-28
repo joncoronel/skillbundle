@@ -1,11 +1,9 @@
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { LEADERBOARD_COUP_REPOS } from "../../convex/lib/blockedRepos";
-import { HOLD_DAYS, SAME_DAY_ACCOUNTS } from "../../convex/lib/sourceHold";
+import { LEADERBOARD_COUP_REPOS } from "../../shared/blockedRepos";
+import { HOLD_DAYS, SAME_DAY_ACCOUNTS } from "../../shared/sourceHold";
 import { checkAccounts } from "../src/check-accounts";
 import { upsertSkills } from "../src/upsert-skills";
-
-// Ported from tests/source-hold.test.ts.
 
 const DAY = 86_400_000;
 type Row = [source: string, installs: number];

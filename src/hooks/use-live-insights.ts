@@ -14,15 +14,13 @@ import type { SkillInsights } from "@/lib/catalog-types";
  * and measured too, on Vercel. It showed the number sooner on a first visit,
  * but ran a function on every request, crawlers included, and some bots got a
  * full page render; estimated at $4-13 a month more. Here, a crawler that
- * doesn't run JavaScript costs nothing, and a visitor costs one small Convex
- * query, or on a D1 build one request that is usually cached.
+ * doesn't run JavaScript costs nothing, and a visitor costs one request that is
+ * usually cached.
  *
  * Going back to a skill within `gcTime` of leaving it shows the numbers at once. 30
- * minutes rather than the default 5, because a count changes once a day.
- * - Convex: the subscription stays open for that long, so the data is never stale and
- *   nothing is fetched again.
- * - D1: after 5 minutes, coming back or focusing the window also asks again in the
- *   background (`fromServer` in src/lib/live-queries.ts).
+ * minutes rather than the default 5, because a count changes once a day. After 5
+ * minutes, coming back or focusing the window also asks again in the background
+ * (src/lib/live-queries.ts).
  *
  * `limit` caps the snapshots. The record card passes
  * RECORD_CARD_SNAPSHOTS; the Stats tab omits it for the full 90 days.
@@ -42,8 +40,7 @@ export function useLiveInsights(
 /**
  * What the live hooks return. `failed` means there is nothing to show: the first load
  * failed. If only a later refresh did, `data` is still there and `failed` stays false.
- * On Convex that is a function error (it reconnects on its own), and on D1 a request
- * that failed all its retries. Callers
+ * Callers
  * show a short line instead of the skeleton, which would otherwise pulse
  * forever, and keep it local rather than throwing to the page's error
  * boundary, so one missing number doesn't blank the whole skill page.

@@ -43,23 +43,6 @@ export default defineConfig(({ command, mode }) => {
   } else {
     checkBuildEnv(mode);
   }
-  // Which database the pages read (src/lib/backend.ts). Written back to
-  // process.env so cloudflare.config.ts connects the Worker to the same one.
-  // Vite restarts in this same process when an env file changes, and a value in
-  // process.env beats the file, so the one from last time goes first.
-  if (process.env.BACKEND_FROM_FILE) delete process.env.VITE_BACKEND;
-  const isFromFile = !process.env.VITE_BACKEND;
-  // Production is on D1 (Dec 2026). Reverting this line puts it back on Convex, for as
-  // long as that is kept.
-  const backend =
-    loadEnv(mode, root, "VITE_").VITE_BACKEND ||
-    (mode === "production" ? "d1" : "convex");
-  if (backend !== "convex" && backend !== "d1") {
-    throw new Error(`VITE_BACKEND is "convex" or "d1" (got "${backend}").`);
-  }
-  process.env.VITE_BACKEND = backend;
-  if (isFromFile) process.env.BACKEND_FROM_FILE = "1";
-
   return {
     resolve: {
       alias: [
@@ -67,7 +50,7 @@ export default defineConfig(({ command, mode }) => {
         // Workers resolve with the browser condition; see the shim.
         { find: /^esm-env\/browser$/, replacement: shim("esm-env-browser.ts") },
       ],
-      // `@/` (src/) and `@convex/` come from tsconfig.json's `paths`, the one
+      // `@/` (src/) and `@shared/` come from tsconfig.json's `paths`, the one
       // copy. AGENTS.md "Path aliases" says why `@/` must stay src/.
       tsconfigPaths: true,
     },
@@ -90,7 +73,7 @@ export default defineConfig(({ command, mode }) => {
         viteEnvironment: { name: "ssr" },
         // The plugin would write .cloudflare/types/index.d.ts on every build:
         // 650 KB of workerd globals that would retype the browser code,
-        // Convex and tests too. src/cloudflare-workers.d.ts declares the few
+        // the tests too. src/cloudflare-workers.d.ts declares the few
         // runtime APIs the app uses instead.
         types: { generate: false },
       }),

@@ -2,7 +2,7 @@ import {
   EmbeddingInputTooLongError,
   embedTexts,
   MAX_INPUT_CHARS,
-} from "../../convex/lib/embeddings";
+} from "../../shared/embeddings";
 import type { Env } from "./env";
 import { deleteVectors } from "./vectors";
 
@@ -29,8 +29,7 @@ const textOf = (row: Row, mode: Mode) =>
     .filter(Boolean)
     .join("\n\n");
 
-/** Makes the vectors that repo matching searches. The port of Convex's
- *  `embedSkillsBatch`. */
+/** Makes the vectors that repo matching searches. */
 export async function embedSkills(
   env: Env,
   ids: number[],

@@ -8,23 +8,12 @@ import { HistoryRow } from "@/components/skill-history-row";
 /**
  * The History section — rendered on the server into the cached page.
  *
- * Previously this deferred itself behind an IntersectionObserver and then
- * opened a Convex websocket subscription to fetch its own data. That existed to
- * avoid mounting an unconditional live subscription on the app's
- * highest-traffic route for a region most readers never scroll to — a real
- * problem, but deferring only moved it.
- *
- * The data is now loaded by `loadSkillRelations` in src/lib/skill-cache.ts, in the
+ * The data is loaded by `loadSkillRelations` in src/lib/skill-cache.ts, in the
  * same `Promise.all` as the rest of the page (`getSkillPage`,
  * src/server/skill-page.ts), and cached with it under the skill's own tag,
- * which is cleared when a new version is archived. That solves the original
- * concern more completely — there is no subscription at all now, deferred or
- * otherwise — and removes the two consequences of the old approach: a second
- * spinner after the page had already loaded, and the layout shift as this
- * section went from an empty placeholder, to a spinner, to a full list.
- *
- * It also stops costing a Convex call per reader; the list is cached with the
- * page and served from Workers Cache.
+ * which is cleared when a new version is archived. It used to load in the browser once
+ * scrolled into view, which gave a second spinner after the page had loaded and a
+ * layout shift as the section filled.
  *
  * `versions` is a prop rather than fetched here so the awaits stay in one place
  * and this section can't accidentally serialise behind the rest of the body.

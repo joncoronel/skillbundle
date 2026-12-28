@@ -8,10 +8,10 @@
       "port": 3200
     },
     {
-      "name": "convex",
-      "runtimeExecutable": "npx",
-      "runtimeArgs": ["convex", "dev"],
-      "port": 3210
+      "name": "dev-local",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["dev:local"],
+      "port": 3200
     },
     {
       "name": "preview",

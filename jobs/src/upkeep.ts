@@ -21,8 +21,8 @@ export type UpkeepResult = {
   sites: ProbeCounts & { forgotten: number };
 };
 
-/** What Convex does once a week: which repos were renamed, how many copies a skill
- *  has, and what each website lists. A share of it every day here. */
+/** A daily share of the weekly checks: which repos were renamed, how many copies a skill
+ *  has, and what each website lists. */
 export async function upkeep(
   env: Env,
   step: WorkflowStep,

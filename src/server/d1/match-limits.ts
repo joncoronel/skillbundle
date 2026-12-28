@@ -1,15 +1,16 @@
-import { MATCH_LIMITS, type MatchLimit } from "@convex/lib/matchLimits";
+import { MATCH_LIMITS, type MatchLimit } from "@shared/matchLimits";
+import type { MatchCode } from "@/lib/repo-match";
 import type { Database } from "./database";
 
 /**
  * Repo matching's per-visitor limits, in D1. What they are is in
- * convex/lib/matchLimits.ts. jobs/src/match-cleanup.ts deletes the rows, hashed visitor
+ * shared/matchLimits.ts. jobs/src/match-cleanup.ts deletes the rows, hashed visitor
  * IPs included.
  */
 
 /** A limit said no. `code` and `message` are for the visitor. */
 export class MatchRefusal extends Error {
-  readonly code: string;
+  readonly code: MatchCode;
   constructor(limit: MatchLimit) {
     super(MATCH_LIMITS[limit].message);
     this.name = "MatchRefusal";

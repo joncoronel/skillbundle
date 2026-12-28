@@ -1,5 +1,5 @@
 // Repo-match policy: the demo repo, the daily allowance, and the error codes a
-// refusal carries. Shared by the Convex backend and the client so the two can't
+// refusal carries. Shared by the server and the client so the two can't
 // drift.
 
 /** The repo shown in the repo-mode empty state's "Try it" button. */
@@ -8,11 +8,11 @@ export const EXAMPLE_REPO_URL = `https://github.com/${EXAMPLE_REPO_SLUG}`;
 
 /**
  * Successful fresh matches a visitor gets per IP, refilling over a rolling day
- * (convex/lib/matchLimits.ts). Errors, cached results and the demo repo don't count.
+ * (shared/matchLimits.ts). Errors, cached results and the demo repo don't count.
  */
 export const ANON_DAILY_ANALYSES = 5;
 
-// Codes on the ConvexErrors the repo-match gates throw. Here so the client can
+// Codes a refused repo match comes back with. Here so the client can
 // match on them without importing server code.
 
 /** The visitor has used their ANON_DAILY_ANALYSES. */
@@ -35,16 +35,14 @@ export function repoMatchQueryKey(repoUrl: string) {
 }
 
 /** Every code the server function returns. */
-export const MATCH_CODES = [
-  ANON_LIMIT,
-  BOT_REFUSED,
-  MATCH_UNAVAILABLE,
-  CHECK_CANCELLED,
-  "rate_limited",
-  "invalid_url",
-  "failed",
-] as const;
-export type MatchCode = (typeof MATCH_CODES)[number];
+export type MatchCode =
+  | typeof ANON_LIMIT
+  | typeof BOT_REFUSED
+  | typeof MATCH_UNAVAILABLE
+  | typeof CHECK_CANCELLED
+  | "rate_limited"
+  | "invalid_url"
+  | "failed";
 
 // Lowercased `owner/repo` slugs anyone can analyze for free.
 const DEMO_REPO_SLUGS: ReadonlySet<string> = new Set([EXAMPLE_REPO_SLUG]);
@@ -55,7 +53,7 @@ export function matchesDemoRepo(owner: string, repo: string): boolean {
 }
 
 // GitHub owner/repo names are [A-Za-z0-9._-] — the same charset the server's
-// isSafeRepoPath (convex/lib/github.ts REPO_SEGMENT) enforces, so "repo-shaped"
+// isSafeRepoPath (shared/github.ts REPO_SEGMENT) enforces, so "repo-shaped"
 // here can't be looser than what the server accepts. Both patterns are anchored
 // at the start (host match stays case-insensitive): an anchored, charset-bound
 // pattern rejects a repo link buried in prose, a look-alike host like
@@ -78,7 +76,7 @@ function toRepo(
 
 /**
  * Extract `{ owner, repo }` from a GitHub URL or a bare `owner/repo` slug.
- * This is THE canonical parser: `convex/lib/repoMatch.ts` and the composer's
+ * This is THE canonical parser: `shared/repoMatch.ts` and the composer's
  * repo-shape check both call it, so the server, the demo allowlist, and input
  * validation can never disagree. Returns null when the input isn't repo-shaped.
  */

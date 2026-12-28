@@ -1,12 +1,12 @@
 /**
- * Guards isSafeRepoPath (convex/lib/github.ts): a source-derived "owner/repo"
+ * Guards isSafeRepoPath (shared/github.ts): a source-derived "owner/repo"
  * must be two clean GitHub path segments before it's interpolated into an
  * api.github.com URL. The important cases are the path-traversal vectors that
  * isGitHubSource lets through (a "." / ".." repo segment) and out-of-charset
  * characters that could alter the request path.
  */
 import { test, expect } from "vitest";
-import { isSafeRepoPath } from "../convex/lib/github";
+import { isSafeRepoPath } from "../shared/github";
 
 test("accepts normal owner/repo names", () => {
   for (const ok of [

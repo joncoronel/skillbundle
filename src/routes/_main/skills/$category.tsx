@@ -7,7 +7,7 @@ import {
   CategoryListView,
 } from "@/components/catalog-pages";
 import { DataErrorBoundary } from "@/components/data-error-boundary";
-import { CATEGORY_LABELS } from "@convex/lib/categories";
+import { CATEGORY_LABELS } from "@shared/categories";
 import { categoryHref } from "@/lib/skill-urls";
 import { truncateWords } from "@/lib/seo";
 import { categorySkillsQuery } from "@/lib/catalog-queries";

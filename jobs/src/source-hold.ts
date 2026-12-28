@@ -1,5 +1,5 @@
-import { isGitHubSource } from "../../convex/lib/source";
-import { HOLD_MIN_INSTALLS, HOLD_MS } from "../../convex/lib/sourceHold";
+import { isGitHubSource } from "../../shared/source";
+import { HOLD_MIN_INSTALLS, HOLD_MS } from "../../shared/sourceHold";
 import type { FeedSkill } from "./upsert-skills";
 
 const DAY_MS = 86_400_000;
@@ -13,7 +13,7 @@ type Hold = {
 
 /**
  * Splits skills we have never listed into those that may come in and those that
- * wait. Why sources are held, and what the rule misses: convex/lib/sourceHold.ts.
+ * wait. Why sources are held, and what the rule misses: shared/sourceHold.ts.
  *
  * Returns the writes instead of running them, so they commit with the page.
  */

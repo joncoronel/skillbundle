@@ -1,5 +1,5 @@
 /**
- * Unit tests for convex/lib/discoveryPlacement.ts — which SKILL.md each row gets.
+ * Unit tests for shared/discoveryPlacement.ts — which SKILL.md each row gets.
  *
  * These exist because the logic they cover was, until recently, reachable only by
  * making GitHub's Tree API answer in a particular shape mid-action. Nothing could
@@ -23,7 +23,7 @@ import {
   type NamedCandidate,
   type Placement,
   type SkillRef,
-} from "../convex/lib/discoveryPlacement";
+} from "../shared/discoveryPlacement";
 
 const ref = (skillId: string): SkillRef => ({
   docId: `doc_${skillId}`,
@@ -55,9 +55,7 @@ describe("probePathsFor — the tree-unavailable fallback", () => {
   test("guesses the two conventional locations, then the repo root", () => {
     // Order is priority: a repo-root SKILL.md is the last resort, because in a
     // repo that also has skills/ it is usually the plugin's own front matter
-    // rather than the skill being looked for. Shared with the GitHub-only
-    // resolver (convex/githubOnly.ts), which is why the order is pinned and not
-    // just the membership.
+    // rather than the skill being looked for.
     expect(probePathsFor("my-skill")).toEqual([
       "skills/my-skill/SKILL.md",
       ".claude/skills/my-skill/SKILL.md",
@@ -201,9 +199,7 @@ describe("planDirPlacements — pass 1, folder name equals slug", () => {
     expect(planDirPlacements([ref("my-skill")], underscored)).toEqual([]);
     const dashed = new Map([["my-skill", "skills/my-skill/SKILL.md"]]);
     expect(planDirPlacements([ref("my_skill")], dashed)).toEqual([]);
-    // Pass 1 must stay literal because `aliasBindsSameFile`
-    // (convex/githubOnly.ts) predicts its result with a plain `Map.get`; folding
-    // here makes the add card vouch for a file the pipeline never binds.
+    // Pass 1 stays literal: a near match is for pass 2, which reads the file's name.
   });
 
   test("an empty path is not a bind", () => {
@@ -529,7 +525,7 @@ describe("planNamePlacements — no candidate is offered twice", () => {
 describe("shared types stay assignable", () => {
   test("a NamedCandidate is what the reader returns", () => {
     // Cheap guard that `NameReader`'s element type and `NamedCandidate` have not
-    // drifted apart, since the caller in convex/skills.ts builds these by hand.
+    // drifted apart, since jobs/src/find-files.ts builds these by hand.
     const c: NamedCandidate = { path: "a/SKILL.md", name: "a" };
     const r: Awaited<ReturnType<NameReader>> = [c, null];
     expect(r).toHaveLength(2);

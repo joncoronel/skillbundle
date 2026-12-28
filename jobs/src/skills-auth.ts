@@ -2,8 +2,8 @@ import {
   fetchRelayToken,
   isTokenUsable,
   type RelayToken,
-} from "../../convex/lib/relayToken";
-import type { SkillsAuth } from "../../convex/lib/skillsApi";
+} from "../../shared/relayToken";
+import type { SkillsAuth } from "../../shared/skillsApi";
 import type { Env } from "./env";
 
 /** How long before it expires a token is replaced. The old one is still good for a while
@@ -19,8 +19,7 @@ let token: RelayToken | null = null;
 let nextTry = 0;
 
 /**
- * How to sign in to skills.sh. The port of `loadSkillsAuth` (convex/lib/skillsAuth.ts,
- * which has the why): a token from our relay on Vercel, and the old API key when that
+ * How to sign in to skills.sh. shared/relayToken.ts has the why: a token from our relay on Vercel, and the old API key when that
  * fails. Call it once a step, and pass the result to every request.
  */
 export async function skillsAuth(env: Env): Promise<SkillsAuth> {

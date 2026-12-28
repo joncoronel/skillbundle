@@ -3,8 +3,8 @@ import {
   indexSkillMds,
   NOT_MODIFIED,
   RATE_LIMITED,
-} from "../../convex/lib/github";
-import { pathFromRawUrl } from "../../convex/lib/skillMd";
+} from "../../shared/github";
+import { pathFromRawUrl } from "../../shared/skillMd";
 import type { Env } from "./env";
 import { eachOf, GITHUB_WAIT_SECONDS } from "./steps";
 
@@ -45,10 +45,12 @@ type SkillRow = {
 /**
  * Finds changed SKILL.md files without downloading them. One request lists a
  * repo's files with a hash for each, and costs nothing when the repo hasn't
- * changed. The port of convex/freshness.ts, whose header has the reasons.
+ * changed.
  *
  * What it can't see is left to `markStale`: sites have no file list, some repos
- * are too big for one, and a file that moved has to be found again.
+ * are too big for one, and a file that moved has to be found again. A
+ * failed download isn't flagged twice either, because the new hash is already stored.
+ * So the timer closes real gaps, and removing it to save work would leave them open.
  */
 export async function sweepRepos(
   env: Env,

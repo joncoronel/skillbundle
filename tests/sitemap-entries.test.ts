@@ -1,7 +1,7 @@
 /**
  * Unit tests for src/lib/sitemap-entries.ts.
  *
- * Pure function — no Convex runtime needed. The route (src/lib/sitemap-files.ts) is a
+ * Pure function. The route (src/lib/sitemap-files.ts) is a
  * thin wrapper around it, so this covers the parts a broken sitemap fails
  * silently on: URL shape per source type, the `lastmod` rollup onto directory
  * pages, and agreement with src/server/robots.ts about what may be listed.
@@ -15,7 +15,7 @@ import {
   type SitemapSkillRow,
 } from "../src/lib/sitemap-entries";
 import robots from "../src/server/robots";
-import { CATEGORY_KEYS } from "../convex/lib/categories";
+import { CATEGORY_KEYS } from "../shared/categories";
 import { categoryHref } from "../src/lib/skill-urls";
 import { SKILL_TAB_IDS } from "../src/lib/skill-urls";
 

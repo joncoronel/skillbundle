@@ -3,7 +3,7 @@ import { ClientOnly } from "@tanstack/react-router";
 import Link from "@/components/link";
 import { useQuery } from "@tanstack/react-query";
 import { LabeledSection } from "@/components/labeled-section";
-import { auditsQuery, skillTextQuery } from "@/lib/live-queries";
+import { auditsQuery, skillQuery } from "@/lib/live-queries";
 import {
   Sheet,
   SheetContent,
@@ -179,7 +179,7 @@ function SkillDetailBody({ skill }: { skill: SkillData }) {
     isPending: contentLoading,
     isLoadingError: contentFailed,
     refetch: retryContent,
-  } = useQuery(skillTextQuery(ref));
+  } = useQuery(skillQuery(ref));
   const {
     data: auditData,
     isPending: auditLoading,

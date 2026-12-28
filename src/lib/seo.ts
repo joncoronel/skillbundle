@@ -122,7 +122,7 @@ export function skillTabTitle(
  * The lead sentence is per-page by construction (owner and install count), so
  * two pages sharing a SKILL.md still differ here. `installs` is omitted rather
  * than printed as 0 when it is missing or zero: a GitHub-only skill has no
- * upstream count at all (see `isGitHubOnly` in convex/schema.ts) and "0
+ * upstream count at all (`is_github_only` in jobs/migrations/0001_init.sql) and "0
  * installs" reads as a dead skill rather than an unmeasured one.
  */
 export function skillPageDescription(

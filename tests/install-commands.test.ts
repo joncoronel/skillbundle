@@ -1,7 +1,7 @@
 /**
  * Unit tests for src/lib/install-commands.ts.
  *
- * Pure functions — no Convex runtime needed. Covers command grouping,
+ * Pure functions. Covers command grouping,
  * the identifier allowlist that guards copyable shell commands, and the
  * single-skill builder used by the detail pages / OG images.
  */

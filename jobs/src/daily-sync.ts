@@ -4,13 +4,13 @@ import {
   type WorkflowStep,
 } from "cloudflare:workers";
 import { NonRetryableError } from "cloudflare:workflows";
-import { appDay } from "../../convex/lib/appDay";
+import { appDay } from "../../shared/appDay";
 import {
   listSkills,
   SkillsApiAuthError,
   SkillsApiNotFoundError,
   SkillsApiRateLimitError,
-} from "../../convex/lib/skillsApi";
+} from "../../shared/skillsApi";
 import { checkAccounts, type AccountCheck } from "./check-accounts";
 import { updateCurated, type CuratedResult } from "./curated";
 import { delistBlocked, delistUnseen, type Unsettled } from "./delist";

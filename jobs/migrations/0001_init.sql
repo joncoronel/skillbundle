@@ -116,7 +116,7 @@ CREATE TABLE skill_content (
 -- no row had the count of the last day that has one.
 CREATE TABLE install_history (
   skill INTEGER NOT NULL REFERENCES skills (id) ON DELETE CASCADE,
-  -- "YYYY-MM-DD" in Los Angeles time (convex/lib/appDay.ts).
+  -- "YYYY-MM-DD" in Los Angeles time (shared/appDay.ts).
   day TEXT NOT NULL,
   installs INTEGER NOT NULL,
   PRIMARY KEY (skill, day)

@@ -149,9 +149,8 @@ function useDiffOptions() {
  * Fetches both versions' raw SKILL.md straight from storage and hands the two
  * strings to the renderer, which computes the diff client-side.
  *
- * Nothing routes content through a Convex function: queries return storage URLs
- * only, so a 15 KB file never crosses a serverless boundary and repeat views hit
- * the same cacheable URL.
+ * Each file has its own address by hash (src/routes/api/skill-file.$hash.ts), so repeat
+ * views come from the cache.
  *
  * `from` is always the OLDER side. See the `pair` comment in HistoryRow.
  */
@@ -175,8 +174,8 @@ export function VersionDiff({
   // Memoised, and above the early returns. `data` is frozen (staleTime and
   // gcTime are both Infinity), so the diff is a pure function of two immutable
   // strings — but computed in the render body it re-ran on every parent render:
-  // opening or closing a row, changing the comparison range, any re-emit of the
-  // history subscription, and every theme flip. Each run is a word-level diff
+  // opening or closing a row, changing the comparison range, and every theme
+  // flip. Each run is a word-level diff
   // over two SKILL.md files, tens of KB, synchronously on the main thread — and
   // because both this and the `items` array below were new identities each
   // time, CodeView re-entered its highlight pipeline too, also on the main

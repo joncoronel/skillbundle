@@ -11,7 +11,7 @@
  * here so the rest of the app stays engine-agnostic.
  */
 
-import type { TypesenseSkillDoc } from "@convex/lib/typesense";
+import type { TypesenseSkillDoc } from "@shared/typesense";
 
 // ---------------------------------------------------------------------------
 // Config
@@ -25,8 +25,8 @@ const SEARCH_KEY = import.meta.env.VITE_TYPESENSE_SEARCH_KEY;
 // Every `vite build` (staging included) runs NODE_ENV=production and so
 // inherits the prod default unless its env file sets one — deliberate: a
 // deployed non-production build should search the real (public, read-only)
-// catalog rather than an empty index. Only local dev, where writes to a dev
-// collection happen, needs the isolation.
+// catalog rather than an empty index. `skills_dev` is a
+// leftover copy that nothing updates any more.
 const COLLECTION =
   import.meta.env.VITE_TYPESENSE_COLLECTION ??
   (process.env.NODE_ENV === "production" ? "skills" : undefined);
@@ -64,9 +64,8 @@ function requireConfig(): {
 // ---------------------------------------------------------------------------
 
 /**
- * A search hit: the synced document (type derived from the sync pipeline's own
- * validator, so this can't drift from what's actually indexed) minus the
- * mark-and-sweep bookkeeping stamp, plus the search-time highlight.
+ * A search hit: the document the jobs Worker sends (the same type, so this can't
+ * drift from what's indexed) minus its time stamp, plus the search-time highlight.
  */
 export interface SkillHit extends Omit<TypesenseSkillDoc, "syncedAt"> {
   /**
@@ -195,7 +194,7 @@ export interface SkillSearchArgs {
 // note in explorer-state.tsx), so its counts carry no information.
 // Field-name accessor tied to the indexed doc shape: a doc-field rename becomes
 // a compile error at every filter/facet site instead of a silently-broken query
-// string — the client-side counterpart to the server's assertSchemaMirror.
+// string — the client-side counterpart to the type check in shared/typesense.ts.
 const field = (name: keyof TypesenseSkillDoc): string => name;
 
 const FACET_FIELDS = [
@@ -214,7 +213,7 @@ function buildFilterBy(filters: SkillFilters = {}): string | undefined {
   // Typesense SKIPS docs missing a filtered field, so this clause only
   // behaves once the collection schema carries isGitHubOnly and docs are
   // synced (see the deploy note on skillsCollectionSchema in
-  // convex/lib/typesense.ts). Default off adds no clause, so the baseline
+  // shared/typesense.ts). Default off adds no clause, so the baseline
   // view never depends on it.
   if (filters.hideGitHubOnly) clauses.push(`${field("isGitHubOnly")}:false`);
   if (filters.excludeBroken)

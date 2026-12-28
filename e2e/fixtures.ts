@@ -1,17 +1,6 @@
 /**
- * Shared route params for the signed-out e2e suites (instant-navigation,
- * landmarks, share-metadata, skill-history, skill-copies).
- *
- * Two strategies, deliberately:
- *
- * - **Pinned** values for direct page loads. These are long-lived catalog
- *   entries (they were the Next app's fallback build params), but the catalog
- *   can still reshuffle, so a test here must assert what the route's *shell*
- *   contains, never content specific to one skill — otherwise it goes red the
- *   day the catalog changes, against a route that is working fine.
- * - **Discovered** values for client navigations — the specs read a real link
- *   off a listing page and click it, which mirrors the actual user path and
- *   can't rot when the catalog changes.
+ * Skills the specs open. All of them are in the made-up catalog that e2e/seed.mjs
+ * puts in a local database; change the two together.
  */
 
 /** GitHub-sourced skill. */
@@ -32,51 +21,10 @@ const WELL_KNOWN = {
 
 export const WELL_KNOWN_SOURCE_PATH = `/site/${WELL_KNOWN.source}`;
 
-/**
- * A skill's HISTORY TAB (`/{source}/{skillId}/history` — the timeline moved
- * off the overview and onto its own route) with enough recorded history to
- * expand a diff AND pick a comparison range: three versions covers both (two
- * diffable rows, and a range selector that only appears with more than one
- * older version).
- *
- * Overridable, because which skills have history depends on what the sync has
- * actually seen in the target deployment. `skill-history.spec.ts` skips itself
- * when the page has no expandable row rather than failing, so pointing this at
- * a thin deployment degrades instead of going red.
- *
- * That graceful skip is also how this pin went stale without anyone noticing.
- * It pointed at `makieali/claude-code-engineer/architect`, which carries a
- * single baseline row in production: the page loads, there is nothing to
- * expand, and all three tests skip. A green run said the app's most
- * interactive surface was covered when it was not being exercised at all.
- * When changing this, check the target has at least THREE versions, and
- * confirm the suite reports 3 passed rather than 3 skipped.
- */
-export const HISTORY_SKILL_PATH =
-  process.env.E2E_HISTORY_PATH ?? "/pbakaus/impeccable/impeccable/history";
+/** A skill's History tab with three versions: enough to open a diff and to pick a
+ *  comparison range, which only shows with more than one older version. */
+export const HISTORY_SKILL_PATH = "/pbakaus/impeccable/impeccable/history";
 
-/**
- * A skill with copies — aliases (the same repo under another name) or forks (a
- * different repo publishing identical content) — for the Copies tab.
- *
- * Env-only, with no pinned default, unlike every other fixture here. Copies are
- * not a property of a skill, they are a property of the CATALOG: they exist
- * only after the weekly duplicate chain has resolved repo identities, and most
- * deployments have none at all. A pinned slug would go red on a fresh or
- * dev-seeded deployment for a tab that is working correctly, and the tab itself
- * only renders for skills that have copies — so `skill-copies.spec.ts` skips
- * rather than fails when this is unset.
- *
- * Point it at the skill PAGE (no `/copies` suffix); the spec navigates.
- *
- * The leading slash is optional. Git Bash rewrites a leading `/` in an env
- * value into a Windows path (`E2E_COPIES_PATH=/org/repo/skill` arrives as
- * `C:/Program Files/Git/org/repo/skill`), so on Windows the natural way to
- * write this is without one.
- */
-const copiesPath = process.env.E2E_COPIES_PATH?.trim();
-export const COPIES_SKILL_PATH = copiesPath
-  ? copiesPath.startsWith("/")
-    ? copiesPath
-    : `/${copiesPath}`
-  : undefined;
+/** A skill with copies, for the Copies tab: its repo was renamed, and another repo has
+ *  the same file. */
+export const COPIES_SKILL_PATH = "/acme/new-name/copied";

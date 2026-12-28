@@ -9,7 +9,7 @@ import {
   AuditReportList,
   worstAuditStatus,
 } from "@/components/skill-audit-section";
-import type { loadAudits } from "@/lib/skill-cache";
+import type { SkillAudits } from "@/lib/catalog-types";
 import { formatDate } from "@/lib/utils";
 import { externalSkillUrl } from "@/lib/skill-urls";
 
@@ -37,7 +37,7 @@ export function SkillSecurityTabView({
   source: string;
   skillId: string;
   isGitHubOnly: boolean;
-  audits: Awaited<ReturnType<typeof loadAudits>>;
+  audits: SkillAudits | null;
 }) {
   const skill = { isGitHubOnly };
   const hasAudits = audits !== null && audits.length > 0;

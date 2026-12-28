@@ -1,11 +1,11 @@
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { CATEGORIES_VERSION, CATEGORY_KEYS } from "../../convex/lib/categories";
+import { CATEGORIES_VERSION, CATEGORY_KEYS } from "../../shared/categories";
 import {
   type categorizeSkill,
   TaggingInputRejectedError,
-} from "../../convex/lib/jev";
-import type { V1AuditEntry } from "../../convex/lib/skillsApi";
+} from "../../shared/jev";
+import type { V1AuditEntry } from "../../shared/skillsApi";
 import { skillPageTag } from "../../src/lib/cache-tags";
 import { dropBelowFloor, listWaiting } from "../src/ai-floor";
 import { fetchAudits, listAuditsDue } from "../src/audits";
@@ -71,7 +71,6 @@ async function add(
   return id;
 }
 
-// Ported from tests/audit-chain.test.ts.
 describe("audits", () => {
   const verdict = (
     status: V1AuditEntry["status"],
@@ -277,7 +276,6 @@ describe("the floor for paid work", () => {
   });
 });
 
-// Ported from tests/embed-chain.test.ts.
 describe("vectors", () => {
   const waiting = { needs_embedding: 1 };
   type Sent = { input: string[] };
@@ -370,7 +368,6 @@ describe("vectors", () => {
   });
 });
 
-// Ported from tests/tag-chain.test.ts.
 describe("categories", () => {
   const waiting = { needs_tagging: 1 };
   const answer = (high: Record<string, number>, primary?: string) =>

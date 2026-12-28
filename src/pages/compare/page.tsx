@@ -3,7 +3,7 @@ import { CompareContent } from "./compare-content";
 
 // The page is the same for everyone: the compared skills live in the `skills`
 // search param, read client-side via nuqs, and each column fetches its skill
-// from Convex on the client. Comparison combos are high-cardinality and rarely
+// in the browser. Comparison combos are high-cardinality and rarely
 // revisited, so a cached page per combo would not pay off; adding/removing
 // columns is a shallow URL update with no navigation. See "Compare stays a
 // query parameter" in docs/architecture.md.

@@ -3,7 +3,7 @@ import {
   type WorkflowEvent,
   type WorkflowStep,
 } from "cloudflare:workers";
-import { listSkills, type V1Skill } from "../../convex/lib/skillsApi";
+import { listSkills, type V1Skill } from "../../shared/skillsApi";
 import type { Env } from "./env";
 import { cleanUpMatches } from "./match-cleanup";
 import { skillsAuth } from "./skills-auth";
@@ -12,7 +12,7 @@ import { RETRY } from "./steps";
 const TRENDING_LIMIT = 200;
 const HOT_LIMIT = 50;
 
-/** Once an hour: the Trending and Hot lists. The port of convex/leaderboards.ts. */
+/** Once an hour: the Trending and Hot lists. */
 export class HourlyLists extends WorkflowEntrypoint<Env> {
   async run(_event: WorkflowEvent<unknown>, step: WorkflowStep) {
     // Apart, so that one failing doesn't cost the others.

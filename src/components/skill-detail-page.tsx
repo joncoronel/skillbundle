@@ -23,17 +23,17 @@ import {
 import { SkillDocument, SkillDocumentMeta } from "@/components/skill-document";
 import { SelectionToggleButton } from "@/components/selection-toggle-button";
 import { skillHref } from "@/lib/skill-urls";
-import { isCategoryKey } from "@convex/lib/categories";
+import { isCategoryKey } from "@shared/categories";
 import type { UncoveredReason } from "@/lib/install-commands";
 import { JsonLd } from "@/components/json-ld";
 import { skillBreadcrumbLd, skillLd } from "@/lib/structured-data";
 import { RecordInstallsSkeleton } from "@/components/skill-record";
 import { copyCount } from "@/lib/skill-copies";
 import type {
-  loadAudits,
-  loadSkill,
-  loadSkillRelations,
-} from "@/lib/skill-cache";
+  SkillAudits,
+  SkillCopiesData,
+  SkillDetail,
+} from "@/lib/catalog-types";
 
 /**
  * The two-column geometry, as variables because the masthead's right padding
@@ -58,9 +58,9 @@ export const LAYOUT_VARS = {
 } as CSSProperties;
 
 export type SkillDetailData = {
-  skill: NonNullable<Awaited<ReturnType<typeof loadSkill>>>;
-  audits: Awaited<ReturnType<typeof loadAudits>>;
-  copies: Awaited<ReturnType<typeof loadSkillRelations>>["copies"];
+  skill: SkillDetail;
+  audits: SkillAudits | null;
+  copies: SkillCopiesData;
   stars: number | null;
   preHighlighted: PreHighlightedCode | undefined;
 };
@@ -211,10 +211,10 @@ export function SkillDetailBodyView({
               301s an old repo name and the CLI clones through the redirect, so
               the command below works exactly as printed, and the content sweep
               follows the same redirect, so change alerts keep firing
-              (convex/freshness.ts, convex/lib/github.ts).
+              (jobs/src/sweep-repos.ts, shared/github.ts).
 
-              What a rename does cost is the numbers: `reconcile.ts` skips dead
-              renamed aliases when refreshing install counts, because the v1
+              What a rename does cost is the numbers: the daily refresh skips
+              old names (src/server/d1/refreshable.ts), because the v1
               detail endpoint serves a stale, inflated count for an old name.
               So this line says where the current name is and sends the reader
               to the ranked split, rather than implying breakage in a blue box
@@ -237,7 +237,7 @@ export function SkillDetailBodyView({
           )}
 
           {/* A plain line, not a warning: plenty of honest skills share a name
-              (convex/duplicates.ts findPopularNamesake). */}
+              (findPopularNamesake in src/server/d1/catalog.ts). */}
           {copies.popularNamesake && !copies.renamedTo && (
             <p className="text-sm text-muted-foreground">
               A more popular skill has the same name:{" "}
@@ -264,7 +264,7 @@ export function SkillDetailBodyView({
 
             A well-known skill with no reachable index, or whose index does
             not name it, gets the note instead. There is no command the CLI would accept for it
-            (convex/wellKnown.ts), and an empty slot reads as a missing feature
+            (shared/wellKnownProbe.ts), and an empty slot reads as a missing feature
             rather than an unavailable one. Never reached by a GitHub skill:
             those always have a command, and a malformed ref 404s upstream. */}
         {installCommand ? (

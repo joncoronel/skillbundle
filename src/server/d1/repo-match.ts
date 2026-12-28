@@ -3,19 +3,19 @@ import {
   type CachedMatch,
   type CachedTree,
   type MatchBackend,
-} from "@convex/lib/repoMatch";
-import type { MatchCandidate } from "@convex/lib/repoRanking";
+} from "@shared/repoMatch";
+import type { MatchCandidate } from "@shared/repoRanking";
 import { present, type Raw } from "./catalog";
 import type { Database, VectorIndex } from "./database";
 import { charge, check } from "./match-limits";
 
-/** The most Vectorize returns. Convex looks at 250, which hardly changes the ranking:
- *  on 30 repos (Dec 27 2026), 9.9 of the first 10 rows were the same. */
+/** The most Vectorize returns. 250 would hardly change the ranking: on 30 repos (Dec
+ *  27 2026), 9.9 of the first 10 rows were the same. */
 const SEARCH_LIMIT = 100;
 /** The most `getByIds` takes. Its docs don't say so; 100 at once was refused. */
 const IDS_LIMIT = 20;
 
-/** What repo matching (convex/lib/repoMatch.ts) stores and searches, on Cloudflare. */
+/** What repo matching (shared/repoMatch.ts) stores and searches, on Cloudflare. */
 export function d1MatchBackend(
   db: Database,
   vectors: VectorIndex,

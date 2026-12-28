@@ -499,9 +499,9 @@ function CompareColumn({
   onRemove?: () => void;
 }) {
   // One query per column — the skills row carries everything including the
-  // SKILL.md content. React Query caches it for the session, so re-adding a
-  // column or revisiting the page in-session doesn't refetch. (Rank + the trend
-  // come from the parent's single batched `getCompareInsights`, not per-column.)
+  // SKILL.md content. React Query keeps it, so re-adding a column within 5
+  // minutes doesn't refetch (src/lib/live-queries.ts). (Rank + the trend
+  // come from the parent's single batched `compareInsightsQuery`, not per-column.)
   const {
     data: skill,
     isPending,

@@ -115,7 +115,7 @@ export function BrandHero() {
  * describes, and it has to be read as a correctness bound rather than a cost
  * knob.
  *
- * `DAY` is therefore the ceiling for any card built from Convex data. `YEAR` is
+ * `DAY` is therefore the ceiling for any card built from the database. `YEAR` is
  * only sound for a card whose every input comes from the URL, where a data
  * change arrives as a DIFFERENT url with its own cache entry. It does not cover
  * a change to the card itself (the template, the fonts, the install-command
@@ -132,7 +132,7 @@ export async function renderOg(
   // whole decision — see OG_CACHE above. It is written as `s-maxage`, which
   // src/server/og-response.ts reads and moves to the header Workers Cache
   // obeys (render once, serve, refresh in the background). The
-  // org/repo/source cards read Convex and take DAY; the skill card reads
+  // org/repo/source cards read the database and take DAY; the skill card reads
   // nothing and takes YEAR. The section cards (`/compare`, etc.) omit it and
   // get og-response.ts's one-week default, since only a deploy changes them.
   opts?: { cache?: number },

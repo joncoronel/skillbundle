@@ -1,7 +1,7 @@
 # 012: Move off Convex to Cloudflare
 
-Status: IN PROGRESS. Written Dec 26 2026 against `bc5650f`. The switch (step 6) is
-written. The admin pages and the clean-up are left.
+Status: the code is DONE (Dec 28 2026). Written Dec 26 2026 against `bc5650f`. Left: cancel
+the Convex plan, delete its deployments, and the manual account clean-up (step 7).
 
 ## Goal
 
@@ -373,42 +373,29 @@ can go back to Convex until that is deleted.
 
 ### Step 7: Clean up (M)
 
-Wait two weeks first, so going back stays possible.
-
-- [ ] First move what `jobs/` and the site import from `convex/lib/` out of it, and
-      replace the `convex/values` import in `typesense.ts`.
-- [ ] Port the commands in `convex/typesense.ts` that create and reset the search
-      collection and make its browser key. Without them a change to its fields can't be
-      applied. Nothing has created `skills_staging` yet, so staging needs them first if
-      its `LIVE_EFFECTS` is ever turned on.
-- [ ] Delete `convex/`, `src/lib/parse-skill-input.ts`, the Convex packages, their env values and
-      `VITE_BACKEND`.
-- [ ] Delete the import: `jobs/import/`, `jobs/src/import-data.ts` and its export in
-      `jobs/src/index.ts`, the `ImportData` and `ImportFiles` Workflows and the raised `limits` in
-      `jobs/cloudflare.config.ts`, `jobs/tests/import-*.ts` and `jobs/tests/worker.ts`, their lines in
-      `jobs/vitest.config.mts`, `jobs/tests/setup.ts` and `jobs/tsconfig.json`, and the
-      `import` row in `app_state`. Keep `convex/lib/versionFiles.ts`, moved like the rest.
-- [ ] Update AGENTS.md, docs/architecture.md, docs/skill-lifecycle.md,
-      docs/environment.md, the README and the privacy page (it names Convex as a
-      provider).
-- [ ] CI uses a local, seeded D1 instead of the dev Convex deployment.
-- [ ] Keep one last export, then cancel the Convex plan and delete both deployments.
+- [x] Move what `jobs/` and the site used from `convex/lib/` to `shared/`.
+- [x] `RebuildSearch` (`jobs/src/rebuild-search.ts`) replaces the commands that create and
+      reset the search collection. Making a browser key is one request, in
+      docs/search-overhaul.md. Nothing has created `skills_staging` yet: run it there first
+      if staging's `LIVE_EFFECTS` is ever turned on.
+- [x] Delete `convex/`, the Convex packages, `VITE_BACKEND` and the import code. The raised
+      `limits` in `jobs/cloudflare.config.ts` stay: the daily sync needs them too.
+- [x] The e2e suite runs on a local database that `e2e/seed.mjs` fills, in CI too.
+- [x] Update the docs.
+- [ ] Deploy the jobs Worker, which also removes the two import Workflows from it. Then
+      delete the `import/` folder in both R2 buckets and the `import` row in `app_state`.
+- [ ] Cancel the Convex plan, then delete both Convex deployments. Until then the old
+      production one still runs its two privacy clean-ups by itself.
+- [ ] When they are deleted: take the Convex row out of `src/lib/legal.ts`, and delete the
+      unused `VITE_CONVEX_URL` (the env files and the production Worker's build variables)
+      and the `E2E_CONVEX_URL` repository secret.
 - [ ] Delete the Clerk app. That also finishes the Clerk part of the list left over
       from plan 011.
 
 ## Going back
 
-1. In `jobs/cloudflare.config.ts`, make `every` return `false` and `LIVE_EFFECTS` "off",
-   then `pnpm deploy:jobs:production`. Reverting the switch PR doesn't stop the
-   schedules, and both backends would sync.
-2. Set `SYNC_PAUSED` to `false` and deploy Convex. It is out of date only by the days
-   since the switch, and its next sync catches up. File changes made in between would be
-   missing from its history.
-3. Set `VITE_BACKEND=convex` for production builds, and deploy. Don't revert the switch PR:
-   later changes build on it, and it would take these steps out with it. `/dev` stops
-   working, because a Convex build has no D1. The held sources are then Convex's again.
-4. Empty `repo_match_cache` and `rate_limits` in D1, or the last visitors' summaries and
-   hashed IPs stay there: only the hourly job deletes them.
+Since step 7 there is no switch back to Convex. The code before it is at commit `1658883`,
+but its data stops at Dec 28 2026.
 
 - **D1 itself** can be restored to any minute of the last 30 days, at no cost.
 

@@ -2,22 +2,16 @@ import "@tanstack/react-start/server-only";
 import { searchSkills } from "@/lib/search/typesense";
 import type { SkillHit } from "@/lib/search/typesense";
 import type { SkillData } from "@/components/skill-card";
-import type { CategoryKey } from "@convex/lib/categories";
+import type { CategoryKey } from "@shared/categories";
 import { TYPESENSE_AVAILABLE } from "@/lib/typesense-required";
 
 /**
  * The skills on one category page.
  *
- * ── Why Typesense and not Convex ──────────────────────────────────────────
+ * ── Why Typesense and not the database ───────────────────────────────────
  *
- * `skillSummaries.tags` is a string ARRAY and Convex has no array-containment
- * index, so "every skill tagged `frontend`, install-sorted" has no cheap query
- * on that side. The alternatives were a new denormalized `primaryCategory`
- * column plus an index and a backfill (which also narrows the page to the
- * PRIMARY tag, when the catalog's own filter is any-of), or a precomputed
- * per-category leaderboard table on a cron. Both are real options if this page
- * ever needs to be cheaper; neither is worth building before the page has
- * proven it earns traffic.
+ * `skills.tags` is a JSON list, so "every skill tagged `frontend`, install-sorted" has
+ * no cheap query there without another table to keep in step.
  *
  * Typesense already indexes `tags` as a faceted `string[]`, which makes this a
  * single query — and, more importantly, makes the page agree with the home
@@ -27,10 +21,8 @@ import { TYPESENSE_AVAILABLE } from "@/lib/typesense-required";
  *
  * ── What this adds to the page's dependencies, which is not nothing ───────
  *
- * The category pages now depend on Typesense as well as Convex: with
- * Typesense down, `getCategorySkills` (src/server/catalog.ts) throws and the
- * route shows its error page. That is the accepted cost of not adding a third
- * denormalization tier. A failed call is not cached (the server function sets
+ * The category pages now depend on Typesense: with it down, `getCategorySkills` (src/server/catalog.ts) throws and the
+ * route shows its error page. A failed call is not cached (the server function sets
  * its cache headers only after the data is in).
  *
  * ── Untagged, like src/lib/sitemap-files.ts ─────────────────────────────────────────
@@ -47,8 +39,7 @@ import { TYPESENSE_AVAILABLE } from "@/lib/typesense-required";
 /**
  * ── Running without Typesense ─────────────────────────────────────────────
  *
- * CI's e2e job has a Convex address but no Typesense ones, and a
- * fresh clone has none either. So the loaders return empty when the engine is
+ * CI's e2e job may have no Typesense address, and a fresh clone has none. So the loaders return empty when the engine is
  * absent, rather than failing the page. A production build without Typesense
  * fails at build time (`src/lib/typesense-required.ts` says where). An empty category
  * page in CI is correct: the render path still gets exercised, and

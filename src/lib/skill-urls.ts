@@ -1,4 +1,5 @@
-import type { CategoryKey } from "@convex/lib/categories";
+import type { CategoryKey } from "@shared/categories";
+import { isGitHubSource } from "@shared/source";
 
 /**
  * URL helpers for skill detail / source pages.
@@ -16,12 +17,7 @@ import type { CategoryKey } from "@convex/lib/categories";
  * source — never hard-code the path shape at call sites.
  */
 
-/** "owner/repo" (GitHub) vs "domain.com" (well-known). Dots in the org
- *  segment indicate well-known. Mirrors the same check on the Convex side. */
-export function isGitHubSource(source: string): boolean {
-  const parts = source.split("/");
-  return parts.length === 2 && !parts[0].includes(".");
-}
+export { isGitHubSource };
 
 /**
  * The category directory, and one category's page.

@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { LEADERBOARD_COUP_REPOS } from "../../convex/lib/blockedRepos";
+import { LEADERBOARD_COUP_REPOS } from "../../shared/blockedRepos";
 import { skillPageTag } from "../../src/lib/cache-tags";
 import { delistBlocked, delistUnseen } from "../src/delist";
 import { KEEP_DAYS, PRUNE_IDS, pruneHistory } from "../src/prune-history";
@@ -83,7 +83,7 @@ describe("which skills are refreshed", () => {
   });
 
   test("a site's skills count, though they never have a SKILL.md address", async () => {
-    // The Convex job skipped them, so they would all have been delisted.
+    // The old job skipped them, so they would all have been delisted.
     await add("open.example.com");
     await add("broken.example.com", { has_content_fetch_error: 1 });
     expect(await sourcesOf((await listUnseen(env, now)).ids)).toEqual([

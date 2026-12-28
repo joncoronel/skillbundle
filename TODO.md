@@ -16,13 +16,13 @@ accounts "have been deleted", and that isn't true until the first two are done.
   and any sign-in method you don't use.
 - **Convex:** in the dashboard, on dev and production, delete the unmounted
   `polar` component. Its `customers`, `products` and `subscriptions` tables are
-  still there (checked Dec 26 2026).
+  still there (checked Dec 26 2026). Deleting both deployments does this too
+  (plans/012-move-off-convex.md, step 7).
 - **Polar:** remove the webhook. Keep the organisation: it holds the payment
   records.
 - **Unused secrets:** in Convex, remove `CLERK_SECRET_KEY`,
-  `CLERK_WEBHOOK_SECRET` and every `POLAR_*`. On the Workers, remove
-  `CLERK_SECRET_KEY`. Keep `CLERK_JWT_ISSUER_DOMAIN` until
-  `convex/` is deleted: deploying Convex needs it (`convex/auth.config.ts`).
+  `CLERK_WEBHOOK_SECRET`, `CLERK_JWT_ISSUER_DOMAIN` and every `POLAR_*`, unless the
+  deployments are deleted first. On the Workers, remove `CLERK_SECRET_KEY`.
 
 ## Category tagging is paused: out of TypeSafe credits (Dec 2026)
 
@@ -31,12 +31,12 @@ for a cheaper service. On Dec 26, 1,220 skills over the install floor were waiti
 of them with no categories at all. Nothing is lost: they stay queued, and tagging
 carries on by itself once a key works.
 
-- **Topping up:** about $0.0003 a skill (`convex/lib/jev.ts`), so the queue is under
+- **Topping up:** about $0.0003 a skill (`shared/jev.ts`), so the queue is under
   $1. The bulk re-tag on Dec 18 to 22 was about 12,900 skills, or $4.
-- **Switching service:** `categorizeSkill` in `convex/lib/jev.ts` is the only code that
-  talks to TypeSafe, and Convex and the jobs Worker both use it. A new one has to give
+- **Switching service:** `categorizeSkill` in `shared/jev.ts` is the only code that
+  talks to TypeSafe, and only the jobs Worker uses it (`jobs/src/tag-skills.ts`). A new one has to give
   a score from 0 to 1 for each category and one main category. Compare it with the
-  tags stored now, since the cut-offs in `convex/lib/categories.ts` were tuned for Jev,
+  tags stored now, since the cut-offs in `shared/categories.ts` were tuned for Jev,
   and re-tag everything after switching so all skills are judged alike.
 
 ## Embedding model: voyage-4-lite (Oct 2026)
@@ -44,15 +44,11 @@ carries on by itself once a key works.
 Prod was moved to voyage-code-4 on Oct 21 (code-3's free tokens had run out),
 and it made repo matching much worse. A bake-off on 1,600 prod skills chose
 voyage-4-lite instead; the numbers are in the header of
-`convex/lib/embeddings.ts`.
+`shared/embeddings.ts`.
 
-The prod re-embed is done (Dec 2026: 27,926 skills with vectors). The one-shot
-that ran it, `convex/embeddingModelRepair.ts`, was deleted after commit
-`f0a73cf`; restore it from there to re-embed again.
-
-Dev was skipped (no crons; it still holds code-3 vectors from July), so local
-repo matching returns nonsense. To fix it, restore the repair from `f0a73cf`
-and run `npx convex run embeddingModelRepair:run` against dev.
+The prod re-embed is done (Dec 2026). To embed everything again, set
+`needs_embedding = 1` on every listed skill in D1. The next daily sync does the
+ones over the install floor (`jobs/src/embed-skills.ts`).
 
 **Watch voyage-4-lite's free tokens.** 130M of 200M were used by Dec 6, well
 past the ~50M the re-embed was estimated at. Check how fast the daily embedding
@@ -62,22 +58,13 @@ chain is spending the rest before it starts costing money.
 
 - **Spot-check real repo matches after the re-embed.** The bake-off used three
   hand-written fingerprints. Real ones also carry topics and a README excerpt.
-  Run a few real repos through the matcher once the re-embed is done.
-- **Watch the catalog grow to the full leaderboard.** `syncSkills` was quietly
-  stopping partway most days (see docs/skill-lifecycle.md "The sync walk"),
-  which is why prod held ~60k of the leaderboard's ~93k rows. Now that the walk
-  finishes, the ~33k missing long-tail skills (47–78 installs) will be inserted.
-  The AI floor keeps them out of Voyage and Jev, but they add sync writes,
-  snapshots, content fetches and Typesense documents. If that cost matters,
-  decide whether the sync should stop at an installs floor (that needs
-  `reconcileUnseenSkills` to skip below-floor rows, or it keeps them alive).
-  The catalog also outgrows the listing itself: skills.sh serves at most 100,000
-  rows, a few hundred skills a day fall off the end, and the weekly refresh now
-  keeps them. Bump `CATALOG_MAX_ROWS` (150,000) before the live count nears it.
-- **Cheaper daily writes.** Every sync inserts an install snapshot and rewrites
-  the summary (`lastSeenInApi`) for every skill, changed or not. Snapshot only on
-  an installs change (the charts would carry values forward), and stamp
-  `lastSeenInApi` only when the stored one is a day or more old.
+  The re-embed is done, so run a few real repos through the matcher.
+- **Watch the daily refresh keep up with the catalog.** skills.sh lists at most
+  100,000 skills, and a few hundred a day fall off the end. The daily sync asks for
+  those one by one (`jobs/src/refresh-unseen.ts`). A normal day needs about 18,000
+  calls and the limit is 25,000 (`MAX_REFRESH_PER_RUN`), measured with about 70,000
+  skills off the list on Dec 26 2026. Raise it before the need reaches it, or some
+  skills wait longer than a week for a new count.
 
 ## Launch checklist — Sep 2026
 
@@ -86,17 +73,6 @@ not ticked, so what remains here is what remains to do.
 
 ### Should do before announcing
 
-- ~~Verify the analytics events fire in production.~~ **Done** — `screen_view`
-  and a real `repo_match_run` both returned 200 from `/api/op/track` on the live
-  site.
-  One trap found doing it, worth keeping: the SDK script was blocked by an
-  ordinary ad-blocker at `/api/op/op1.js`, because blocklists match the FILENAME
-  and `op1.js` is OpenPanel's well-known one. Proxying through our own domain
-  defeats the host rule, not the path rule. A blocked script means `window.op`
-  never exists, so every later `track()` is a silent no-op and NOTHING is
-  recorded, not even screen views. It now serves from `/api/op/s`. Do not put
-  `op1.js` back in a URL, and test analytics in a browser that has a blocker,
-  because a clean browser cannot see this class of bug.
 - **Search Console: done. Bing: still to do.** The property is verified and
   `sitemap.xml` submitted, reporting ~18.6k discovered pages (Sep 2026). Bing is
   a one-step "Import from Google Search Console" at bing.com/webmasters, which
@@ -109,107 +85,31 @@ not ticked, so what remains here is what remains to do.
   sitemap is advertising URLs that no longer resolve.
 
 - **Moderation.** The site takes no submissions since accounts were removed (Dec
-  2026). What the sync brings in is guarded by `convex/lib/blockedSources.ts` plus
-  `blockedSources:purge`, and by the new-source hold
-  (`convex/lib/sourceHold.ts`). skills.sh's own audits are not evidence of
+  2026). What the sync brings in is guarded by `shared/blockedSources.ts`, which the
+  daily sync also uses to take down what is already listed, and by the new-source
+  hold (`shared/sourceHold.ts`). skills.sh's own audits are not evidence of
   safety: it rated 3,841 skills of one malicious campaign "pass".
-- **Backups: turn on WEEKLY, not daily.** Settled against the docs, Sep 2026:
-  "Backups uses database bandwidth to read all documents." So a backup costs
-  one full read of the database — 4.85 GB today — against the same Database I/O
-  line the app already spends. Measured that month: 15.84 GB used of 50 GB
-  included, 15 days into a 31-day cycle, projecting ~33 GB. On top of that:
-  daily backups add ~145 GB/cycle (3.5x over the plan), weekly add ~21 GB
-  (~54 GB total, just over), a one-off adds ~4.85 GB (fits).
-  Retention is not the constraint — backups bill like file storage and that
-  line is at 240 MB of 100 GB. Including file storage in the backup adds only
-  ~240 MB per run. The database read is the entire cost and cannot be avoided.
-  Revisit the frequency when the database grows, since the per-backup cost is
-  simply its size.
+- **Backups.** D1 can be restored to any minute of the last 30 days, for free.
+  Nothing older is kept, and the raw SKILL.md files in R2 have no backup. Decide
+  whether that is enough or a regular export is worth having.
 
-- **Cron database bandwidth is the real budget risk, not backups.** With ZERO
-  users the deployment projects ~65% of its 50 GB Database I/O allowance, and
-  the breakdown is almost entirely scheduled work. Investigated Sep 2026; two
-  concrete causes found, neither fixed yet.
+- **Uptime monitoring: replace the Convex monitor.** Better Stack has two monitors:
+  a keyword check on skillbundle.dev, and one on the production Convex deployment.
+  Remove the second before that deployment is deleted, or it will page. Something has
+  to take its place: our pages are cached for a day or a week and then served stale,
+  so they keep answering 200 while D1 is down. Watch an address that reads D1 on
+  every request. There is none yet.
+  The keyword is the home page's headline (`Find the right skills`), so rewording
+  that means changing the monitor too.
 
-  **(a) The hourly leaderboard jobs patched the wrong table — FIXED.**
-  `applyTrending` and `applyHot` (both hourly) mirrored every stamp and clear
-  onto the ~10 KB `skills` row as well as the ~1.3 KB `skillSummaries` row.
-  Convex bills a patch against the whole document, so two small numbers cost
-  ~8x the bytes of the write that mattered, 24 times a day. Five mirror-writes
-  removed across the two jobs plus `clearStaleHotFieldsBatch`; the header in
-  `convex/leaderboards.ts` carries the argument. Confirmed first that no read
-  of those five fields from a `skills` row exists anywhere in `convex/`,
-  `lib/`, `app/` or `components/` — both leaderboard indices are on
-  `skillSummaries`.
-  Still open, and NOT done: the frequency question. Hourly may simply be more
-  often than trending moves; every 3-6h would cut it further. That is a
-  freshness call, not a correctness one.
+### PageSpeed Insights findings (Sep 2026)
 
-  **(b) `devStats.recalculateStats` ran on every sync, for an admin-only page — FIXED.**
-  It full-scans `skillSummaries` (~16k rows, paginated 500 at a time) to compute
-  eight counters and writes one `syncStats` row. `syncStats` is read by exactly
-  ONE consumer: `app/(main)/dev/dev-dashboard-content.tsx`. So the daily sync
-  spends bandwidth keeping an admin dashboard warm.
-  It is NOT scheduled from `crons.ts` — it is chained off the sync in
-  `skills.ts:2490` (detail fetch) and `skills.ts:1656` (content backfill), which
-  is why grepping `crons.ts` for it finds nothing. An earlier note here claimed
-  it was admin-triggered only; that was wrong.
-  Both automatic `runAfter(..., recalculateStats)` calls are gone; it now runs
-  only from `devStats.triggerRecalculateStats` on `/dev`. Because the numbers
-  can now age, `/dev` shows "Counts as of X ago" and flags them stale after 48h
-  (`StatsFreshness` in `dev-dashboard-content.tsx`).
+Run against the live home page when the site was on Next. The findings about Next's
+own flags and polyfills went away with it. Two are left, and neither is planned:
 
-- ~~Uptime monitoring.~~ **Done** — Better Stack, two monitors: skillbundle.dev
-  on a keyword check (`Find the right skills`, so a 200 serving a broken page still
-  alerts), and the production Convex deployment on plain availability.
-  The second one exists because of a trap worth remembering: monitoring one of
-  OUR pages does NOT detect a Convex outage. Catalog routes are `cacheLife
-("days")` and `("weeks")`, so they keep serving cached HTML with real content
-  and return 200 for days into a backend outage. Only hitting Convex directly
-  fails when Convex does.
-  The keyword is current hero copy. Reword the homepage headline and the monitor
-  starts paging about an outage that is not one. It was `Pick skills` until the
-  Sep 2026 headline change (PR #97): switch it to `Find the right skills` in
-  Better Stack when that deploys.
-
-### PageSpeed Insights findings: measured, three rejected — Sep 2026
-
-Run against the live home page. Each was tested, not reasoned about.
-
-- **Render-blocking CSS (~390 ms, 7 files).** `experimental.inlineCss` was built
-  and measured: home page HTML went from **34.7 KB compressed / 310 KB raw** to
-  **201.9 KB / 1.5 MB**, a 5.8x increase compressed, because the stylesheet is
-  embedded per streamed boundary rather than once. Trading 390 ms of CSS
-  requests for 167 KB of extra HTML on every load is the wrong direction, and it
-  would hurt LCP rather than help it. Rejected.
-  `experimental.cssChunking` is already at its default `true`, which merges; the
-  Turbopack alternative `graph` trades FEWER bytes for MORE requests, which is
-  backwards here.
-  The real number underneath is the main stylesheet: **381 KB raw, 52.6 KB
-  compressed**, from Tailwind plus the design system. Shrinking that is a real
-  project (auditing generated utilities), not a config flag.
-
-- **Legacy JavaScript (~15 KB polyfills).** Not fixable from userland. The chunk
-  is Next's own polyfill bundle (`String.prototype.trimStart`, `Object.hasOwn`,
-  `Symbol.description`, ...), emitted by Turbopack and loaded `async` with NO
-  `noModule`, so every modern browser downloads it. Adding a `browserslist` to
-  `package.json` changed the total build output by **0 bytes** — measured twice,
-  with and without. Reverted rather than left as config that does nothing.
-  Worth noting the app's real floor is set by CSS, not JS: the shipped
-  stylesheet uses `@property` (127x), `color-mix()` (367x) and `:has()` (162x),
-  so Chrome 111+ / Firefox 128+ / Safari 16.4+ already. Those polyfills serve
-  browsers that cannot render the site anyway.
-
-- **Cache lifetime on `/api/op/s` (1 day).** Deliberate, keep it. OpenPanel
-  version-stamps a script URL only when it ends in `.js`
-  (`dist/index.js`: ``endsWith(".js")?`${t}?v=1.5.1`:t``), and ours does not, by
-  design, because `op1.js` is the string ad-blockers match. With no version in
-  the URL, a long `max-age` pins every visitor to whatever SDK build they first
-  received. The audit values the change at 2 KB; a stale analytics SDK forever
-  is not worth 2 KB.
-
-- **Unused JavaScript (~206 KB).** 58.7 KB of it was Clerk, which is gone (Dec
-  2026). The rest is spread across app chunks. Not actioned; revisit only if a real user
+- **The main stylesheet: 381 KB raw, 52.6 KB compressed**, from Tailwind plus the
+  design system. Shrinking it means auditing the generated utilities.
+- **Unused JavaScript**, spread across the app's chunks. Revisit only if a real user
   complains about load time.
 
 ### Server-only protection: done, after a Vite upgrade (Dec 2026)
@@ -219,7 +119,7 @@ Start's `import "@tanstack/react-start/server-only"` (Next's
 `import "server-only"` had been a no-op shim on Start), so a production
 build fails if browser code ever imports one:
 `category-blurb`, `category-counts`, `category-skills`, `og/fonts`,
-`og/images`, `og/templates`, `shared-secret`, `signed-out-repo-match`,
+`og/images`, `og/templates`, `run-repo-match`, `shared-secret`,
 `sitemap-files`, `skill-cache`, `source-skills`, `typesense-required`,
 `visitor-key`, `well-known-index`.
 
@@ -258,10 +158,11 @@ Cost is small either way: Workers Paid includes 30M CPU-ms a month and an
 extra million is $0.02, so 1M uncached loads at 400 ms is about $8. The gain
 from more work is a faster uncached page, not money. Open options:
 
-1. Load rarely visited pages' components on demand on the server (dashboard,
-   settings, auth, `/dev`, compare, pricing), e.g. `lazyRouteComponent`.
+1. Load rarely visited pages' components on demand on the server (`/dev`,
+   compare), e.g. `lazyRouteComponent`.
    TanStack's auto code splitting applies to the browser build only, so every
-   page's code is in the one server chunk. Guess: another 10 to 20%.
+   page's code is in the one server chunk. The gain is smaller since the account
+   pages went.
 2. Skill pages cost about 170 ms more than the floor when cold. Likely shiki:
    each language's grammar is its own large chunk (`cpp` 838 KB,
    `emacs-lisp` 793 KB). Profile one cold skill page before changing anything.
@@ -283,216 +184,36 @@ highlighted the SKILL.md on every tab, now Overview only (`getSkillDocument`
 in `src/server/skill-page.ts`). Still open: a Cloudflare rate-limit or
 challenge rule for that crawler.
 
-### Branch testing and previews; dev Convex has a stale catalog (Dec 2026)
+### Branch testing and previews (Dec 2026)
 
 **Decided Dec 9 2026: no automatic branch previews for now.** Branches are
-tested locally (`pnpm start:dev`, dev Convex, `npx convex dev` pushing
-function changes); only the production Worker builds from GitHub, and only
-its production branch. For an occasional look at new code on live data:
-`cf workers versions create --mode production` (was `wrangler versions
-upload`), open its version URL, then deploy it with
-`cf workers deployments create` (or don't). Its limits: no `/dev` (Cloudflare Access
-doesn't guard the version URL), no new
-Convex functions (production has them only after `npx convex deploy`), and
-anything it writes is real.
+tested locally: `pnpm dev` runs on the staging database. Only the production
+Worker builds from GitHub, and only its production branch. For an occasional
+look at new code on live data: `cf workers versions create --mode production`,
+open its version URL, then deploy it with `cf workers deployments create` (or
+don't). Its limits: no `/dev` (Cloudflare Access doesn't guard the version URL),
+no migration that production's database hasn't had, and anything it writes is
+real.
 
 If a per-branch link becomes useful (phone, sharing, a link on each PR):
 connect the **staging** Worker (`skillbundle`) to Workers Builds with
-preview builds on, `pnpm start:build:staging`, the dev `VITE_` values as
+preview builds on, `pnpm build:staging`, the staging `VITE_` values as
 its build variables, and Turnstile's always-pass test key (preview
 hostnames aren't on the real widget's list). Never previews from the
-production Worker: they would write real data, run branch code against
-production's older Convex functions, and fail sign-in off skillbundle.dev.
-For fully separate backends per branch, Convex has preview deployments.
+production Worker: they would write real data and run branch code against
+production's database.
 
-The catch: the sync crons run only in production (`CRONS_ENABLED`), so dev
-Convex's catalog is a snapshot. Measured Dec 9 2026: newest dev skill added
-Jul 27 2026, latest dev install snapshot Aug 23 2026; production has both
-from that day. Fine for layout, components, search behaviour, bundles and
-sign-in; wrong for anything about current data (new skills, trending,
-install charts, a specific recent skill).
-
-**Decided Dec 9 2026: no refresh, the dev catalog stays as it is.** Considered
-and dropped: a script copying the catalog tables (never `users`, `bundles`
-or subscriptions) from production into dev with Convex's export and import,
-then resyncing dev's Typesense collection. Too much data for what it buys:
-`skills` alone is about 1 GB (about 100k rows at about 10 KB), plus the
-version archive's files, and Convex's export can't filter, so even a slim
-copy downloads everything first. Turning the sync crons on in dev was
-rejected too (it doubles the sync's Convex, GitHub, skills.sh and Jev
-costs). Local testing on the stale catalog is good enough for most branch
-work; for current data, the version upload above covers the signed-out
-case.
-
-### Paused again Dec 7 2026: one headless scraper on skill tabs
-
-Vercel paused the project at 23:18 UTC Dec 7, ~12h after PR #107 deployed.
-In the last 15 minutes of logs (10,000 requests; `vercel logs requests` keeps a
-few hours), one client sending the exact UA `Mozilla/5.0 (Windows NT 10.0;
-Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0
-Safari/537.36` caused 336 of 420 page builds. It came from US data centers
-(edge regions iad1/cle1), loaded CSS (a headless browser), ignored robots.txt
-on the History/Stats/Security tabs, and passed Bot Protection. The deploy had
-emptied the page cache, so every page it opened was a first build. Per-skill
-caching can't help against a crawler that opens each URL once; only blocking
-does.
-
-Added Dec 8 2026 (firewall custom rules, live):
-
-- **Block Chrome 145 skill scraper**: deny on that exact UA.
-- **Rate limit skill tabs**: 60 requests / 60s per IP on
-  `^/[^/]+/[^/]+/[^/]+/(history|stats|security|copies)$`.
-
-Rejected: challenging every tab request. It breaks tab preloading for real
-visitors and a headless browser can likely pass a JavaScript challenge.
-
-### Vercel spend cap hit, project paused — Dec 2026
-
-Vercel paused the project (`live: false`) on **Dec 6 04:52 UTC** after the
-team hit its spend limit. Team usage for the cycle from Nov 12 was $62.42 ($42.42
-due), and skillbundle was $40.71 of it. ISR Writes were $22.29, then Fast Origin
-Transfer $6.93 and Fluid Active CPU $6.91. The other 21 projects come to about
-$4 between them.
-
-ISR Writes per day, from `vercel usage --breakdown daily`:
-
-| Period       | ISR Writes/day | Total/day |
-| ------------ | -------------- | --------- |
-| Oct 15–27    | ~$0.20         | ~$1.15    |
-| Nov 2–26     | ~$0.45–1.00    | ~$1.4–2.5 |
-| Nov 27–Dec 5 | ~$1.1–2.8      | ~$2.2–5.4 |
-
-**Not deploys.** No production deploy of skillbundle happened between Oct 20
-and the pause, so a cache reset on deploy can't explain the growth. Next 16.3.4
-still drops `'use cache'` entries on every deploy (`use-cache.md`, "Cache keys").
-
-**Likely cause, not measured.** The daily sync was fixed on Oct 22 (see "The sync
-walk" in docs/skill-lifecycle.md), and the live catalog grew from ~59k to
-~103k skills. Each one is a page, and `skill-sync` invalidates all of them every
-morning. So each crawler hit on a skill page is an ISR write, and the count
-grows with the number of pages crawlers can reach. `listSitemapEntries` has no
-installs floor, so the sitemap probably lists over 100k URLs now, which is past
-the 50,000 per-file limit.
-
-Request logs only go back a day and the project was already paused, so no log
-sample was possible. The first thing to do after unpausing is to sample a day
-of logs (bot / path / `cache` mix), as in the Oct measurement below.
-
-**Plan written:** `plans/010-skill-page-cache.md` (live install counts in the
-browser, per-skill tags, a publish queue, and a sitemap split). Measured Dec 7
-2026: the sitemap lists 103,498 skills, past the 50k per-file limit.
-
-Options, roughly by impact:
-
-1. ~~**Sitemap floor.**~~ **Done Dec 7 2026, not yet deployed.** The sitemap is
-   split into files, with an index at `/sitemap.xml`. It listed only 500+ install
-   and curated skills at first. Since Dec 26 2026 it lists only 5,000+ install
-   skills, curated or not (`SITEMAP_MIN_INSTALLS`). Nothing is noindexed. See
-   plan 010 Part D.
-2. ~~**Per-skill cache tags.**~~ **Built Dec 7 2026, not yet deployed** (plan
-   010 Parts A and B). Install counts load live in the browser, so the daily
-   sync no longer rebuilds skill pages at all.
-3. **Firewall / robots** for whichever bots the log sample shows.
-4. Raise the spend limit, or accept the cost, if the traffic turns out to be
-   real search crawl worth paying for.
-
-### Vercel cost spike: measured, mostly crawl — Sep 2026
-
-The bill went from ~$0.60/day to **$6.01 on Sep 10** and $3.61 on Sep 11. Not a
-regression: `sitemap.xml` was submitted to Search Console on **Sep 10 02:15 UTC**
-(~18.6k URLs) and crawlers started walking the catalog. Every request-driven line
-item rose 10-30x on that one day, and it is already decaying.
-
-Billed split for Sep 1-12 from `vercel usage`. These sum to the amount due; the
-Pro seat ($7.10) and Build CPU ($0.27) bill at $0.
-
-| Line                     | Billed | Share |
-| ------------------------ | ------ | ----- |
-| ISR Writes               | $4.44  | 59%   |
-| Drains Volume            | $1.30  | 17%   |
-| Fluid Active CPU         | $0.54  | 7%    |
-| Fast Origin Transfer     | $0.45  | 6%    |
-| Fluid Provisioned Memory | $0.34  | 4%    |
-| Function Invocations     | $0.24  | 3%    |
-| ISR Reads                | $0.23  | 3%    |
-
-Drains Volume is already fixed (the log drain was removed). What the code
-contributed everywhere else was MULTIPLIERS, not traffic: `<Link>` prefetch fans
-one page view out across every link in the DOM, and the Clerk proxy ran before
-the CDN so even a `cache=HIT` paid a JWT verification. Shipped on `optimize`: the
-matcher is now an allowlist (574k middleware invocations/day, a projected ~102k after; replace with the measured figure), footer
-links stopped prefetching, and skill OG cards derive from the URL so the PNG
-caches for a year instead of a day. Merge order: deploy this branch to Vercel BEFORE running `npx convex deploy`, because the production site it replaces still calls the `getInstallCount` query this branch deletes.
-
-**Sep 18 re-measure, and two fixes shipped.** The billing cycle runs from the
-12th to the 12th, so pass `--from` to `vercel usage` (its default is the
-calendar month). The cycle starting Sep 12 had used ~$15 of the $20 credit by
-Sep 18, with ISR Writes ($6.51) still the largest line. On the no-deploy days
-after the crawl (Sep 14-17) usage ran ~$1.23/day at list price, a pace that runs
-through the credit early in the cycle. A sample of 1,150 unique production requests (hourly 10-minute windows;
-`vercel logs --json` repeats rows past ~100, so dedupe by `id`) showed about half
-of page requests writing (`PRERENDER` / `REVALIDATED` / `STALE`), and ~60% of
-those writes were skill tabs. Shipped:
-
-1. `app/robots.ts` disallows the four skill tabs (`/*/*/*/<tab>$`,
-   depth-anchored because some skills are named `security`). Tabs were never in
-   the sitemap; crawlers reached them through the tab strip.
-2. `vercel.json` + `scripts/vercel-ignore-build.mjs`: Ignored Build Step skips a
-   deploy when only `*.md` changed since the last successful deploy.
-
-Measure with a week of `vercel usage --breakdown daily` before the next change.
-Google can take days to re-read robots.txt, so do not judge fix 1 on day one.
-Observability Plus is off, so per-route writes are not queryable; sample logs.
-
-Remaining:
-
-- **Skill tab prefetch — the 59% line, and the one real decision here.** Each
-  skill page renders its four tab routes as `<Link>`s, so a single crawler hit on
-  a skill writes four ISR entries instead of one, across ~16k skills. One prop
-  fixes it. The cost is real and is why it is not already done: in App Router
-  `prefetch={false}` disables hover prefetch TOO, so tab switches stop being
-  instant, which cuts against what `e2e/instant-navigation.spec.ts` exists to
-  protect. Deliberately parked rather than forgotten — three changes shipped with
-  none of their effect measured yet, and the crawl baseline is still falling, so
-  the branch needs a clean read before a fourth change muddies attribution.
-  Decide on a week of post-merge `vercel usage --breakdown daily`.
-  Worth doing regardless of how the deploy question below comes out. Writes are
-  billed per write, not per lifetime, so a cache that resets on deploy makes the
-  prefetched tabs get rebuilt and re-saved after EVERY deploy, whereas without
-  prefetch a tab is only built when someone opens it. Frequent resets make this
-  fix worth more, not less. Sep 18: the robots.txt rule now keeps well-behaved
-  crawlers from fetching the tab URLs directly. What is left for this prop is the
-  prefetch traffic from real browsers (and any JS-rendering crawler). Check how
-  far tab writes fell before deciding it.
-
-- **Crawler shaping — the tab half is done (Sep 18, above); the OG half is
-  blocked on a fresh measurement, not on a decision.**
-  `app/robots.ts` already blocks Amazonbot and SemrushBot on exactly this
-  reasoning, but its numbers are from 2026-08-12, BEFORE the sitemap went in, so
-  they no longer describe the traffic. Its closing note already prescribes the
-  fix: per-user-agent throttling on the OG routes rather than a blanket disallow,
-  which would break link previews. Re-measure per-agent volume first. Note that
-  Vercel log retention is 24h, so this has to be taken live.
-
-- **Does a deploy invalidate the route cache?** Unresolved, and it bounds what
-  the OG change above is worth: a year-long `s-maxage` buys little if every
-  deploy hands crawlers a cold catalog, and we deploy several times a day. Cheap
-  to answer — after the next deploy, curl an OG URL that was cached beforehand
-  and check whether it comes back `MISS`.
-  If it does, stop deploying commits that change nothing a visitor sees. Of the
-  11 production deploys on Sep 9-11, three were `TODO.md` or comment-only
-  (`c4ada18`, `b524395`, `63ed877`), and each one would have thrown away every
-  saved page for no visible change. The Markdown-only half of that is now
-  handled by the Ignored Build Step (Sep 18, above); comment-only code commits
-  still deploy, by design, since telling them apart safely is not worth it. The
-  OG `MISS` question itself is still open.
+The staging catalog is a copy of production from Dec 26 2026. Staging has no
+schedules, so it gets newer only when `daily-sync` is started there by hand,
+which costs skills.sh, GitHub, Voyage and TypeSafe calls. Fine for layout,
+components and search behaviour; wrong for anything about current data (new
+skills, trending, install charts).
 
 ### Search: the indexing gap, measured — Sep 2026
 
 First read of Search Console with real data in it (19 Sep 2026, covering the
-period since the sitemap was submitted on 10 Sep). The headline is not the one
-the crawl-cost section above would lead you to expect, so record the numbers
-before anyone re-derives them:
+period since the sitemap was submitted on 10 Sep). The numbers are recorded so that nobody has to
+re-derive them:
 
 | Metric                                        | Value                       |
 | --------------------------------------------- | --------------------------- |
@@ -516,13 +237,8 @@ as `?_rsc=<hash>` by `<Link>` when Googlebot renders a page with JS. A single
 Lighthouse run of the HOME page fires five. So roughly a million requests went
 to payloads that can never be a search result, while 13,556 real URLs sat at
 "Discovered - currently not indexed" — a state that means Google knows the URL
-and has never fetched it. `app/robots.ts` now disallows `/*_rsc=`; that comment
+and has never fetched it. `src/server/robots.ts` now disallows `/*_rsc=`; that comment
 carries the full argument for why it is safe.
-
-This is the same mechanism the "Skill tab prefetch" item above is about, seen
-from the crawler's side rather than the bill's, and it is evidence FOR that
-change: a JS-rendering crawler was the hypothetical that item hedged on, and it
-turns out to be 89% of Googlebot's traffic here.
 
 **Do not judge any of this before mid-October.** Google re-reads robots.txt on
 its own schedule and "Discovered - not indexed" drains slowly. The number to
@@ -541,7 +257,7 @@ Two things that are NOT the problem, so nobody spends a week on them:
   JS across 46 scripts. But CrUX has no field data for this origin at 11 clicks
   a quarter, so Core Web Vitals contributes NOTHING to ranking today. Perf work
   here is a user-experience argument, not a search one. See also the PageSpeed
-  section above and the Google Sans Code entry.
+  section above.
 
 **What the impressions say about relevance, which is the real ceiling.** 557
 queries, and not one is about agent skills. The top ones are "snippet feature"
@@ -563,10 +279,9 @@ solves would actually type. Ranked by expected value:
    into links to 28 keyword-targeted pages. The hub is in the footer, so every
    page on the site links into the tier.
    Three things worth knowing before extending it: the data comes from
-   **Typesense, not Convex** (`skillSummaries.tags` is an array and Convex has
-   no array-containment index — see `src/lib/category-skills.ts`, which also notes
-   that this makes Typesense a second build-time dependency); the page copy is
-   reused from `convex/lib/categoryDefinitions.ts` so it cannot drift from the
+   **Typesense, not D1** (`skills.tags` is a JSON list, which has no cheap
+   query there; see `src/lib/category-skills.ts`); the page copy is
+   reused from `shared/categoryDefinitions.ts` so it cannot drift from the
    rule the tagger applies; and URL slugs are kebab-cased derivations of the
    camelCase keys (`gameDev` -> `game-dev`), round-trip tested in
    `tests/category-urls.test.ts`.
@@ -595,7 +310,7 @@ and 1 click, second only to its own directory page, and
 disallowed in robots.txt for ISR-write cost. That was the right call on the
 evidence at the time, and robots.txt does not remove already-indexed pages, so
 they will sit in the index without snippets rather than vanish. But "the tabs
-add little to search that the Overview doesn't already carry" (`app/robots.ts`)
+add little to search that the Overview doesn't already carry" (`src/server/robots.ts`)
 is now contradicted by data. If audit verdicts are what earns impressions, the
 move is to put the verdict on the Overview, not to re-open the tab.
 
@@ -607,8 +322,8 @@ move is to put the verdict on the Overview, not to re-open the tab.
   sync, and cheaper than waiting to be crawled.
 - The home `<title>` deliberately omits an install count where every competitor
   leads with one ("8,021+", "23,600+"). Doing it properly means threading a
-  true, cache-consistent number into a prerendered title; see the comment in
-  `app/(main)/page.tsx`.
+  true, cache-consistent number into a cached title; see the comment in
+  `src/pages/home/metadata.ts`.
 - `skillbundle.app` is a different product with a similar name. Worth knowing
   before reading a branded-query report.
 
@@ -616,59 +331,34 @@ move is to put the verdict on the Overview, not to re-open the tab.
 
 - **Sentry (or equivalent) error monitoring.** Deferred deliberately, Sep 2026.
   What exists is `error_boundary_shown` (`src/lib/analytics.ts`), which reports a
-  COUNT and a `digest` and nothing else: no stack trace, no grouping, no
-  alerting, and `app/global-error.tsx` cannot report at all because it replaces
-  the document and takes the OpenPanel script with it. So today a production
-  error tells you THAT something broke, and you find out WHAT from the Vercel
-  logs by grepping the digest. That is workable at launch traffic and stops
-  being workable quickly. Cost when picked up: a dependency, env vars, and
-  source-map upload wiring.
-- **Analytics proxy costs function invocations, and that is the deliberate
-  trade (Sep 2026).** `/api/op/*` (`app/api/op/[...path]/route.ts`) is
-  OpenPanel's `createRouteHandler`. It replaced two `rewrites()` entries, which
-  Vercel served from the routing layer at no invocation cost. Every analytics
-  beacon is now a function call, which scales with traffic and runs against the
-  general rule of pushing load to the CDN. The script half is hard-cached (ETag
-  plus a day of revalidate) so the CDN absorbs most of it; the per-event beacon
-  is the part that costs.
-  It was not optional. A rewrite forwards the incoming request headers as-is,
-  verified against an echo server, so the same-origin path was shipping Clerk's
-  `__session` JWT to the vendor on every event. A rewrite cannot strip a header.
-  Three-way trade, and the third option is live if the invocation count ever
-  bothers you: point the SDK straight at `api.openpanel.dev`. That is zero
-  functions and zero leak, because a cross-origin request carries no cookies.
-  What it gives up is the ad-blocker resistance the proxy exists for. Two-line
-  change in `app/layout.tsx`.
-  Worth a look at Vercel's function usage about a week after launch.
-- **CSP.** `next.config.ts` sets HSTS, `X-Content-Type-Options`,
-  `Referrer-Policy` and `Permissions-Policy`; the header block there argues why
-  a Content-Security-Policy is deliberately NOT among them. Doing it properly
-  means nonces and a report-only rollout, which is its own change.
-- **Separate GitHub token for user-triggered requests (Sep 2026).** Today one
-  `GITHUB_TOKEN` (5,000 REST calls an hour) serves both the daily sync and
-  user requests: GitHub-only add previews and confirms (`githubOnly.ts`) and
-  uncached repo analyses (`recommendations.ts`). So heavy user traffic can use
-  up the sync's budget, and a big sync can make user requests fail with "could
-  not fetch". A second token used only for user requests isolates the two.
-  An app-wide rate limit was tried for this instead (`sharedGitHub` in
-  `convex/rateLimits.ts`) and removed before launch: a limit everyone shares
-  lets one account at its per-user ceiling lock every paying user out, which is
-  worse than the problem it guards against. See that file's header. Pick this
-  up if the Convex logs show the sync or user requests hitting GitHub's limit
-  (search for "GitHub rate limit hit", logged by `fetchRepoTree` in
-  `convex/lib/github.ts`).
-- **Leaving Vercel (Oct 2026, re-checked Dec 7 2026).** TanStack Start, OpenNext, vinext and Railway compared. Leaning towards TanStack Start on Workers (spike first); Railway plus Cloudflare for static files is the quick fallback. Originally researched the day
-  after Start 1.0 and parked: saves ~$200-300 a year for several weeks of work,
-  and caching SSR pages on Cloudflare was the unsettled part. Findings, the
-  porting inventory and how to start a spike are in
-  [docs/tanstack-start-migration.md](docs/tanstack-start-migration.md).
-
-### Google Sans Code was preloaded on every route: resolved (Dec 2026)
-
-On Next, `next/font` preloaded the mono on every route, used or not (34 KB on
-`/official`, which sets no mono). Since Dec 9 2026 the font is self-hosted from
-`src/fonts/` with a plain `@font-face` in `src/fonts.css` and no preload, so
-a browser fetches it only on pages that set mono text.
+  count and the boundary's name and nothing else: no stack trace, no grouping, no
+  alerting. A server error is also in the Worker's logs
+  (`cf observability tail`), a browser one is nowhere. That is workable at launch
+  traffic and stops being workable quickly. Cost when picked up: a dependency, env
+  vars, and source-map upload wiring.
+- **The analytics proxy costs a Worker request per event, on purpose.** `/api/op/*`
+  (`src/server/openpanel-proxy.ts`) sends events through our own address, so ad
+  blockers don't eat them, and forwards only the headers it names, so no cookie
+  reaches the vendor. If the request count ever matters, point the SDK straight at
+  `api.openpanel.dev` (`apiUrl` in `src/lib/openpanel.ts`). A cross-origin request
+  carries no cookies either. What it gives up is the ad-blocker resistance.
+- **Security headers, then a CSP.** The Next app set HSTS, `X-Content-Type-Options`,
+  `Referrer-Policy` and `Permissions-Policy`. They were lost in the move: the live
+  home page sends none of them (checked Dec 28 2026). `src/server.ts` can add them to
+  every page. A Content-Security-Policy is separate and still parked: doing it
+  properly means nonces, which a page cached for everyone can't have, and a
+  report-only rollout.
+- **Separate GitHub token for user-triggered requests (Sep 2026).** The jobs Worker
+  and the site's Worker each have a `GITHUB_TOKEN` secret (5,000 REST calls an
+  hour). The daily sync uses the first; repo matching and star counts use the
+  second. GitHub counts per account, so two tokens from one account still share the
+  limit: heavy user traffic can then use up the sync's budget, and a big sync can
+  make user requests fail. A token from another account, or a GitHub App, set on the
+  site's Worker only, isolates the two. No code has to change.
+  An app-wide rate limit was tried for this instead and removed before launch: a
+  limit everyone shares lets one visitor lock everyone else out, which is worse than
+  the problem it guards against (`shared/matchLimits.ts`). Pick this up if either
+  Worker's logs show it hitting GitHub's limit.
 
 ### Server-render the version diffs (`@pierre/diffs/ssr`) — Aug 2026
 
@@ -690,10 +380,10 @@ about making the _interaction_ free, not fixing a regression.
    `CodeView` ("the library's own advice" — `FileDiff` conflicted over the
    rendering surface and logged a console error), so this needs that decision
    revisited first.
-2. **Content lives in Convex storage blobs.** `versionEntry.contentUrl` is a
-   storage URL fetched at view time; SSR means fetching both sides on the
-   server. That's fine inside the page's `'use cache'` scope (paid once per
-   cache period, not per reader) but it is new server work.
+2. **Content lives in R2.** `contentUrl` is `/api/skill-file/<hash>`, fetched at
+   view time; SSR means reading both sides from the bucket on the server. That's
+   fine for a cached page (paid once per rebuild, not per reader) but it is new
+   server work.
 3. **The range selector is combinatorial.** The newest row can compare against
    any older version, up to the 50-version query limit. Prerendering every pair
    is O(N²) for content behind a collapsed disclosure. Realistically only the
@@ -752,212 +442,39 @@ shadow root still held zero rows at open. There is also no post-render hook:
    in the shared `cubby-ui/collapsible.tsx` — the collapsible is not at fault.
 3. Leave `duration-0`.
 
-**To reproduce locally** you need real content, since seeded fixtures are too
-small. Read a skill's versions off production (public query, read-only):
+**To reproduce locally** you need real content, since the e2e suite's seeded files are
+too small. `pnpm dev` runs on the staging database, a copy of production, so open the
+History tab of a skill with a long SKILL.md (`/pbakaus/impeccable/impeccable`).
 
-```bash
-npx convex run --prod skillVersions:listForSkill '{"source":"pbakaus/impeccable","skillId":"impeccable"}'
-```
+### TypeScript 7: wait for 7.1 (Aug 2026)
 
-then seed those `contentUrl`s into dev. `devSeed.ts` has no importer for that
-today — it was written and removed once. `seedVersions`' shape is the model:
-an `internalAction` that fetches each URL, `ctx.storage.store`s the blob, and
-calls `insertSeededVersion` oldest→newest to keep the `previousSyncHash` chain
-intact. Note it overwrites the target skill's history, so seed onto a throwaway
-skill rather than one you rely on for the History UI.
-
-### Parked from the 16.3 adoption pass (Aug 2026)
-
-**TypeScript 7 — wait for 7.1.** `pnpm add -D typescript@^7` installs cleanly and
-`tsc --noEmit` passes on this codebase (326 unit tests green too), but
-`pnpm lint` dies with
+`pnpm add -D typescript@^7` installs cleanly and `tsc --noEmit` passes on this
+codebase, but `pnpm lint` dies with
 `TypeError: Cannot read properties of undefined (reading 'Cjs')` from
-`@typescript-eslint/typescript-estree`. Not a version-pin problem: even the
-latest `typescript-eslint@8.66.0` declares `typescript: ">=4.8.4 <6.1.0"` and
-there is no v9 line. Reverted to `^5`.
+`@typescript-eslint/typescript-estree`. Not a version-pin problem: even
+`typescript-eslint@8.66.0`, the latest then, declares
+`typescript: ">=4.8.4 <6.1.0"` and there was no v9 line. Reverted to `^5`.
 
-This is a known, reported issue and the fix is expected in **TypeScript 7.1** —
-migrate once that ships. The bump is one line, and
-`experimental.useTypeScriptCli` already defaults to `true`, so `next build` picks
-up the native `tsc` automatically. Do **not** work around it with
-`useTypeScriptCli: false` — with TS7 installed that makes `next build` exit.
+This is a known, reported issue and the fix is expected in **TypeScript 7.1**.
+Migrate once that ships. The bump is one line.
 
-**Instant Insights: works — beware stale dev servers.** An earlier note here
-claimed the validator was broken upstream. That was wrong, and the correction is
-worth keeping: a `next dev` process that has been running a long time across many
-HMR cycles starts throwing
-`InvariantError: Cannot access "moduleLoading" without a work store`
-from `app-render/instant-validation/` on nearly every route, static and dynamic
-alike. It looks exactly like a framework bug. It isn't — restart `next dev` and
-every route validates clean, including non-prerendered dynamic params.
+### Version archive (Aug 2026)
 
-If Instant Insights reports that invariant, restart the dev server before
-believing it or filing anything.
+The archive behind each skill's History tab: one `skill_versions` row in D1 per
+SKILL.md change, and the raw file in R2.
 
-`experimental.instantInsights.validationLevel` is still pinned to `'warning'` in
-`next.config.ts`, because the docs warn the framework default may change to a
-build-gating level without that counting as breaking.
-
-**Not adopted, with reasons** (so they don't get re-proposed): `supportsImmutableAssets`
-(an opt-_out_ for adapters that already enabled it; the docs warn setting it
-against an unsupporting adapter breaks deployments — it's Vercel's call, not
-ours), `'use cache: private'` for the bundle auth read (owner-vs-viewer state
-going up to 5 minutes stale on a page with a visibility toggle is a correctness
-hazard), `next/root-params` (N/A — every dynamic segment lives under `(main)`, a
-route _group_; nothing exists above the root layout), and the Rust React
-Compiler (declined for now). `typedRoutes` would type-check the hand-built
-`skillHref`/`ownerHref`/`compareHref` strings and is worth a look later.
-
-**Runtime prefetching — declined, not missed.** The params-into-Suspense split
-on the catalog routes is the prerequisite the guide names, not the finish line:
-a default link warms only the shared App Shell, so every client navigation into
-`/[org]`, `/[org]/[repo]` and `/site/[source]` commits a real breadcrumb whose
-URL-dependent crumbs are Skeletons, plus a skeleton `h1`, and resolves the org
-name a beat later — even though it was in the href that was clicked. Resolving it ahead of the click means
-`<Link prefetch={true}>` plus caching behind the URL-data read
-(`node_modules/next/dist/docs/01-app/02-guides/runtime-prefetching.md`).
-
-Declined because each per-link runtime prefetch is a **server invocation per
-prefetchable link**. A listing page renders ~100 rows, so viewport prefetching
-would turn one shell fetch into a hundred function calls — precisely the load
-this app pushes onto the CDN and Convex instead (see the Vercel-plan note in
-docs/architecture.md). If it's revisited, hover-triggered prefetch on the
-highest-intent links is the version worth measuring, not the viewport default.
-
-### Version archive and freshness sweep: state (Aug 2026)
-
-The watchlist half of this (bundles, the dashboard feed, unread state) was
-removed with accounts in Dec 2026. What stays is the archive behind each skill's
-History tab and the daily sweep that feeds it.
-
-`skillAudits` also keeps the verdict before the current one
-(`previousWorstStatus`, `previousWorstRiskLevel`, `worstStatusChangedAt`).
-Nothing reads those yet. They are still written because a lost verdict can't be
-recovered, and "this used to pass" belongs on the skill page's Security tab.
-
-**Closed Aug 9 2026: the sweep verified clean.** The initial production run hit
-two bugs (an infinite chain loop, and over-flagging every first-seen skill),
-both fixed in `6b1aea3`. A clean reading was taken on Aug 9:
-
-    reposSweptInLast25h  1623 / 1624 tracked
-    skillsFlagged        0        (skillsFlaggedCapped false)
-    skillsWithNoVersions 0        (of a 300-row tail sample)
-    versionsBaseline     12,625   (versionsCapped false)
-
-Re-check with `npx convex run freshness:sweepHealth --prod`. `skillsFlagged` in
-the thousands means over-flagging has returned and the sweep has become a daily
-full-catalog re-download — that is the number to look at first. A
-`reposSweptInLast25h` far below `reposTracked` means the chain did not finish;
-see the silent-chain note below before assuming a code fault.
-
-Note `versionsBaseline` is 12,625 rather than ≈ 0. An earlier draft of this
-section expected ≈ 0 "now that bootstrapping is done"; that was written before
-the one-time baseline backfill, which deliberately wrote a row for every skill.
-It falls back toward 0 once those age past the 24h window.
-
-Why a dedicated check rather than reading a row count: "the counter stopped
-going up" is what a stalled chain looks like AND what a finished one looks like.
-That ambiguity is exactly how the loop bug survived being watched.
-
-**Remaining work:**
-
-- **Nothing prunes the version archive.** `skillSnapshots` has a retention
-  cron (06:45 UTC, 180 days, `pruneSnapshots`). `skillVersions` has no
-  equivalent — the only code that deletes a version row is `devSeed`'s
-  teardown, which is gated against production. The two `ctx.storage.delete`
-  calls in `recordSkillVersion` release the INCOMING blob on a no-op write
-  (dead skill row, or a duplicate hash from a retry); they never touch stored
-  rows. `MAX_VERSION_LIMIT = 200` is a read cap, not retention.
-
-  Rows are cheap; the blobs are not. Every version stores the full raw
-  SKILL.md in file storage, and the 2026-08-09 backfill wrote ~12,600 of them
-  in one pass — already the bulk of what is there. Growth from here is one
-  blob per real change, which is the same number
-  `skillVersions:changeRateHealth` reports, so read
-  that first; there is no point designing retention against a guess.
-
-  One asymmetry worth knowing when you do: `markDelistedSkills` explicitly
-  deletes a delisted skill's `skillEmbeddings` row to save storage, but leaves
-  its version rows and blobs. A skill can leave the catalog for good and keep
-  its full archive.
-
-  NOT scheduled, because the shape is a product decision and not a cleanup. A
-  monitoring product deleting its own history is a feature change. The
-  plausible options — cap versions per skill, drop the blob but keep the row
-  and its description diff, or age out on a window — differ in what a user
-  loses, so pick deliberately rather than reaching for the snapshot cron's
-  pattern because it exists.
-
-**Loose ends worth knowing about:**
-
-- **The daily sweep stopped after 146 of 1,624 repos on 2026-08-09, and we do
-  not know why.** Re-running it by hand completed the full walk (1,623/1,624),
-  so the code is not simply broken. Two candidates, neither confirmed:
-
-  1. A Convex deploy landed mid-chain. An interrupted action just stops — no
-     error, no log, no retry — which matches a partial run with no abort line.
-  2. It was the first production run after the sweep changes in this branch,
-     notably `touchSweepState`, which fires a mutation on every 304 where the
-     old code wrote nothing. That turns a near-write-free walk into ~1,600
-     round-trips, and one throw anywhere kills the chain. Weakened by the
-     manual re-run succeeding, but "intermittent under load at 04:00 UTC" and
-     "fine by hand at midday" are compatible.
-
-  The evidence is gone: Convex evicted the logs (the baseline backfill flooded
-  them), and the manual re-run overwrote the per-repo `sweptAt` timestamps that
-  would have shown which 146. Suggesting that re-run before dumping the table
-  was a mistake.
-
-  **Instrumented rather than guessed at.** The `sweepRuns` table now records one
-  row per walk, with progress written on every chain link and `finishedAt` set
-  only on a real ending. `sweepHealth` surfaces `lastRunFinished`,
-  `lastRunOutcome` and `lastRunReposSwept`, so a chain that dies is stated
-  outright instead of inferred from a low repo count. Verified on dev: a run
-  reads `finished: false` with a climbing count while in flight, then closes
-  `complete`.
-
-  **The open question resolves itself on the next few 04:00 UTC runs** (9pm
-  Pacific). Completing means 2026-08-09 was a one-off. Dying again means
-  candidate 2, and the row will say where it stopped.
-
-- ~~`skillVersions.suppressed` is declared and nothing sets it.~~ Dropped
-  Aug 2026. At write time you cannot know you are the 3rd of 3,000, so the per-row flag
-  never had a writer.
-  Worth noting for the two-deploy rule below: this one came out in a _single_
-  deploy, because no row ever carried it. The dance is only needed when the
-  field has been written.
-- ~~The dashboard feed hides a change whose only archived version is a
-  baseline... do not read an empty feed as proof that nothing changed until
-  roughly Sep 2026.~~ **Closed 2026-08-09 by backfilling every baseline.**
-
-  The reasoning behind that caveat was wrong, not just its date. It assumed the
-  archive was slowly filling itself in. It was not: the archive only writes on a
-  CHANGE (`archiveSkillVersion` is gated on `outcome.changed`), so a skill that
-  never changed would never get a first row — not in a month, not ever. Coverage
-  would have crept up only as skills happened to change, and each skill's FIRST
-  change would still be swallowed as its baseline, leaving the user told nothing
-  until the second.
-
-  `skills:backfillArchiveBaselines` closed it in one pass: 12,625 baselines, all
-  300 of the tail sample covered, verified with `sweepHealth`. Every skill now
-  has a comparison point, so the NEXT change to any skill is reportable. An
-  empty feed can be read as an empty feed.
-
-- **Dropping a Convex field takes two deploys.** Worth remembering next time:
-  the schema is validated against existing documents, so a field cannot leave
-  `schema.ts` while any row still carries it. Declare it deprecated-optional,
-  ship a migration that strips it, run that everywhere, THEN remove it and
-  deploy again. Done for `shareToken` / `featuredAt` in Aug 2026; the migration
-  was deleted afterwards because it could not outlive the fields it referenced.
-- Virtualising the register was listed here and was never a real problem:
-  bundles cap at 100 skills (`MAX_BUNDLE_SKILLS`) and 100 table rows render
-  instantly. Removed rather than carried.
-- Resolved Dec 2026: `next.config.ts` carried a Turbopack alias for
-  `@shikijs/themes/horizon-bright`, which `@pierre/theming` imports. The note
-  here said no published `@shikijs/themes` had that theme. Wrong: 4.0.0 onward
-  export it. The app pinned Shiki 3.22, which predates it. Moving to Shiki 4.6
-  removed the alias (and the matching one in `vite.config.mts`), and collapsed
-  the two Shiki cores the diff viewer had pulled in into one.
+- **Nothing prunes it.** Install history is cut to 180 days
+  (`jobs/src/prune-history.ts`). Versions are kept forever, and a delisted skill keeps
+  its whole archive. Rows are cheap; the files are the bulk, though files with the same
+  content are stored once. Not scheduled, because the shape is a product decision and
+  not a cleanup: a product that shows history deleting its own is a feature change. The
+  options (cap versions per skill, drop the file but keep the row and its description
+  diff, or age out on a window) differ in what a user loses. Count how many rows with
+  `is_baseline = 0` are added a month before designing it.
+- **The previous audit verdict is saved and not shown.** `skill_audits` keeps
+  `previous_worst_status`, `previous_worst_risk_level` and
+  `worst_status_changed_at`, because a lost verdict can't be recovered. "This used
+  to pass" belongs on the skill page's Security tab.
 - The diff renderer wraps long lines rather than scrolling them. That is forced,
   not preferred — CodeView's horizontal scroller lives in its shadow root while
   the vertical one has to live outside, and no placement of the height cap
@@ -965,141 +482,15 @@ That ambiguity is exactly how the loop bug survived being watched.
   CodeView). If this ever hosts code-dominant files, add a wrap toggle rather
   than flipping the default.
 
-### skills.sh API auth: migrated to Vercel OIDC, key kept as fallback (Aug 2026)
+### skills.sh is a competitor's API (Aug 2026)
 
-Built. What is left is deployment config, listed at the bottom.
+The sign-in itself is done: a Vercel OIDC token from `skills-token-relay/`, with the
+old API key as fallback (`shared/relayToken.ts`, `jobs/src/skills-auth.ts`). Keep
+`SKILLS_SH_API_KEY` set, or a relay outage becomes a sync outage.
 
-**What the API does now**, measured Aug 11 2026:
-
-    GET /api/v1/skills             401 authentication_required   (no credential)
-    GET /api/v1/skills             200                           (sk_live_ key)
-    GET /api/v1/skills             200                           (relayed OIDC token)
-    GET /api/v1/skills/audit/...   200                           (no credential)
-
-The audit endpoint answering unauthenticated is an enforcement gap, not a
-promise. Don't plan around it.
-
-**The awkward part:** the OIDC token is minted per-request inside a Vercel
-runtime, and our whole sync runs on Convex crons, which have no Vercel request
-context. So "use the documented credential" is not a header swap, it is a relay.
-
-**What was built:**
-
-1. `app/api/skills-token/route.ts` mints a token via `getVercelOidcToken()`,
-   gated by `SKILLS_TOKEN_SECRET` (same arrangement as `/api/revalidate`).
-2. `convex/skillsAuth.ts` caches it in the single-row `skillsAuthToken` table,
-   refreshed hourly by cron. **Hourly because the runtime token lives 2h, not
-   the ~12h the Vercel docs claim** — see the measurement below.
-3. `loadSkillsAuth(ctx)` in `convex/lib/skillsAuth.ts` is called once per action
-   and threaded through, so a sync that fans out thousands of upstream calls
-   still costs one query. It never refreshes, deliberately: refresh is a
-   scheduled job so parallel actions can't stampede our own relay.
-4. `convex/lib/skillsApi.ts` sends the OIDC token, and retries once with
-   `SKILLS_SH_API_KEY` on 401/403 only. Not on 429 (the limit is per team and
-   project, so a second credential just spends both) and not on 5xx (that is
-   `withTransientRetry`'s job).
-
-**OIDC is primary and the key is the fallback, not the reverse.** An earlier
-draft of this entry had it backwards, on the reasoning that preferring the key
-changes nothing day to day. That is exactly the problem: a fallback that never
-executes is a fallback that is broken on the day it is needed. Running OIDC on
-every sync means a breakage shows up as a bad day, and the day the key is
-retired is a non-event.
-
-**The fallback is silent by design** (the catalog keeps syncing either way),
-which is why `/dev` had a "skills.sh API auth" panel until Dec 2026 (the daily sync now
-reports `walk.pagesOnKey` in its result and its log). Without it, a broken relay
-would go unnoticed until the key itself died, which defeats the point of
-migrating. `getSkillsAuthStatus` mirrors `loadSkillsAuth`'s expiry margin
-exactly, so what /dev shows is what the next sync will do.
-
-**Verification that made this safe to build** (Aug 11 2026, from a non-Vercel
-machine, which is the case that matters):
-
-- A relayed token authenticates on all five endpoints: listing, search, curated,
-  detail, audit. skills.sh verifies the JWT (`iss` `https://oidc.vercel.com/jon-dev`,
-  `aud` `https://vercel.com/jon-dev`, subject
-  `owner:jon-dev:project:skillbundle:environment:development`) and does NOT
-  require the request to originate from Vercel infrastructure.
-- OIDC Federation is available on our plan (we are on Vercel Pro now).
-- A token minted by a real deployment (preview, PR #64) authenticates against
-  skills.sh too, so environment scoping is not a gate: subject
-  `owner:jon-dev:project:skillbundle:environment:preview` works the same.
-
-**Three documented things that turned out not to be true**, all worth knowing
-before building on them:
-
-- **The runtime OIDC token lives 2h, not ~12h.** Measured Aug 12 2026 against a
-  real deployment: `exp - iat` is exactly 7200s, and the token is minted fresh
-  per request. The docs' "rotated roughly every 12 hours" does describe the
-  token `vercel env pull` writes for local dev, which is almost certainly where
-  the number comes from. Do not size a refresh interval off a locally pulled
-  token: this was built as a 6h cron on the 12h figure and would have spent two
-  hours in every six on the fallback key while looking migrated. Caught only
-  because the preview deployment was tested before merge.
-
-- **No `X-RateLimit-*` headers on any response**, on either credential, despite
-  the docs promising them on every authenticated request. So there is no free
-  signal for which credential served a request, and no way to see how close to
-  600/min we are. Our own bookkeeping is the only source.
-- **The key is not an orphaned legacy path.** A garbage bearer token returns
-  `Expected a Vercel OIDC token (JWT) or an sk_live_... API key`, so their auth
-  layer still names it. It is undocumented, not abandoned. That is why this was
-  worth doing deliberately rather than urgently.
-
-Rejected alternative, still rejected: proxying every skills.sh call through a
-Vercel route. The sync is thousands of staggered per-skill actions carrying
-multi-MB `files[]` payloads, so that converts one cron chain into thousands of
-function invocations. The relay costs ~24 invocations a day and keeps all sync
-bandwidth on Convex.
-
-**Left to do (deployment only).** Until these are set, every call runs on the
-key exactly as before, and /dev says so:
-
-    # Vercel (production), same value on both sides
-    SKILLS_TOKEN_SECRET=<secret>
-
-    npx convex env set SKILLS_TOKEN_URL https://skillbundle.dev/api/skills-token --prod
-    npx convex env set SKILLS_TOKEN_SECRET <secret> --prod
-    npx convex run skillsAuth:refreshToken --prod   # don't wait up to an hour for the first cron
-
-Keep `SKILLS_SH_API_KEY` set. It is the fallback now, and removing it would turn
-a relay outage into a sync outage.
-
-Strategic note, not just an ops note: skills.sh is Vercel, and OIDC auth scopes
-every consumer to a Vercel team and project with `owner_id` / `project_id` /
-`environment` logged per request. Our entire catalog is downstream of an API
-that a competitor controls, meters, and can identify us on. Migrating to their
-documented credential does not change that, it just stops us depending on an
-undocumented path as well. That is the backdrop for any decision about what this
-app should be.
-
-**If we ever host somewhere other than Vercel (Railway, Fly, a VPS).** Nothing
-here has to be reverted. The whole chain degrades to the pre-migration behavior
-on its own: `getVercelOidcToken()` throws with no Vercel request context, the
-route returns 503 `oidc_unavailable`, `refreshToken` records that and stores no
-token, `loadSkillsAuth` finds nothing usable, and every call goes out on
-`SKILLS_SH_API_KEY`. That is not a prediction: it is exactly what happened
-testing the route on localhost, which hits the same root cause a non-Vercel host
-would. `/dev` reads "Legacy API key" with the relay error underneath, so it is
-visible rather than mysterious.
-
-One cleanup if that day comes: the hourly cron would keep logging a failed
-refresh forever. Unsetting `SKILLS_TOKEN_URL` does not silence it (the message
-just becomes "not configured"), so drop the cron entry in `crons.ts` instead.
-
-The real constraint is not this code, it is that skills.sh's only documented
-credential is a Vercel OIDC token. Hosting elsewhere means depending entirely on
-the undocumented `sk_live_` key with no supported path when they retire it,
-which was equally true before this migration.
-
-But the relay shape gives us an out a direct integration would not. Because what
-MINTS the token is decoupled from what USES it, the app could live on Railway
-while one minimal Vercel project keeps serving `/api/skills-token` alone. Convex
-calls it hourly, so 24 invocations a day, trivially inside a free plan. Worth
-recording because it inverts the obvious read: this migration lowers the cost of
-leaving Vercel rather than raising it. Without it, "authenticate the documented
-way" and "host on Vercel" would be the same decision.
+What stays true for any decision about what this app should be: skills.sh is Vercel,
+and OIDC auth ties every consumer to a Vercel team and project. Our entire catalog is
+downstream of an API that a competitor controls, meters, and can identify us on.
 
 ### Embedding-powered catalog features (parked while monitoring is the focus)
 
@@ -1108,12 +499,11 @@ semantic search on multi-word queries, so "we have embeddings and they don't" is
 false. What is still true is that **their embeddings only answer query → skill.
 Nobody uses embeddings for structure**: skill ↔ skill relationships, clustering,
 overlap, mapping. Every idea below lives in that gap, and all of them run over
-the 512-dim `voyage-4-lite` vectors already sitting in `skillEmbeddings` (500+
-install skills only since Oct 2026; see `convex/lib/aiFloor.ts`).
+the 512-dim `voyage-4-lite` vectors already sitting in Vectorize (500+
+install skills only since Oct 2026; see `shared/aiFloor.ts`).
 
-The pairwise math is already written: `cosineSimilarity` and the
-`cosineSimilarityBetween` internalQuery in `convex/skills.ts`, with a threshold
-table in the comment above them, measured for voyage-4-lite in Oct 2026: ~1.00
+The pairwise math is already written: `cosine` in `src/server/d1/repo-match.ts`.
+What a score means, measured for voyage-4-lite in Oct 2026: ~1.00
 verbatim copies, ~0.90 sibling skills from one publisher, ~0.80 same task area,
 ~0.70 loosely related, under 0.55 unrelated. Those thresholds are the tuning
 input for everything here, and they are model-specific.
@@ -1126,9 +516,10 @@ installed set, which the dropped lockfile-checkup idea was going to supply.
 **1. Similar skills / alternatives on catalog pages.** Every skill detail page
 gets a "related" block of its nearest neighbors. Do NOT run an O(N²) sweep over
 ~16k skills; instead query each skill's own vector against the existing
-`by_embedding` vector index with a small limit — one cheap call per skill, reusing
-machinery that's already tuned. Store the neighbor list on `skillSummaries` so it
-renders from the slim row. Smallest item here, and it doubles as the SEO play:
+Vectorize index with a small limit — one cheap call per skill, in the jobs Worker.
+Vectorize orders by rounded scores, so score the results again with the real
+vectors, as `nearest` in `src/server/d1/repo-match.ts` does. Store the neighbor
+list in D1 so the page reads it with the skill. Smallest item here, and it doubles as the SEO play:
 real internal linking across catalog pages, which is the only search angle we have
 against skills.sh (they own the canonical page for every skill and will always win
 the head terms). Also makes `/compare` self-suggesting instead of requiring the
@@ -1180,32 +571,12 @@ million tokens, so tagging the whole ~16k catalog is a few dollars and the
 ~4,400 SKILL.md changes a month are about $1. The limits that matter: it can't
 invent options, it is weak on counting, dates and long irrelevant context, and
 text written to steer it can move its answers. The JS SDK is `fetch`-based, so
-it runs in a Convex action with the key server-side.
+it runs in the jobs Worker with the key server-side.
 
-**Category tags are built** (`convex/tags.ts`, branch `category-tags`, Sep
+**Category tags are built** (`shared/jev.ts`, `jobs/src/tag-skills.ts`, Sep
 2026): 28 categories, a Category filter on the home page, and a Categories
-block in the skill page sidebar. Tuned on a 150-skill sample over three runs;
-the tuning lessons are in `convex/lib/categoryDefinitions.ts`. Prod rollout,
-once, in this order. Steps 1 to 3 happen **before merging**: merging ships the
-Category picker, and until the prod search index has the `tags` field, the
-picker's count request and any `?cat=` search fail outright.
-
-1. From the `category-tags` branch: `npx convex env set TYPESAFE_API_KEY
-<key> --prod`, then `npx convex deploy`. The live site keeps working
-   against it; the new fields are all optional.
-2. `npx convex run typesense:resetCollection --prod`, then immediately
-   `npx convex run typesense:syncCatalog --prod`. This adds the `tags`
-   field; the index is briefly empty in between.
-3. `npx convex run tags:markAllForTagging --prod` (~16k skills, ~30 minutes,
-   ~$3.60). If the logs show "Tagging failed for N/N skills" (every skill in
-   a batch failed), the chain has stopped: re-run
-   `npx convex run tags:tagSkillsBatch --prod`. A partial count like 1/25 is
-   normal; those skills are retried on later runs.
-4. Merge the PR.
-5. Once tagging finishes: `npx convex run typesense:syncCatalog --prod` so
-   search has every skill's tags (otherwise the 07:00 daily sync catches up),
-   then `npx convex run skills:publishSkillUpdate --prod` so cached skill
-   pages show their categories.
+block in the skill page sidebar. The tuning lessons are in
+`shared/categoryDefinitions.ts`.
 
 Follow-up worth doing: **technology tags** (Next.js, Supabase, Playwright…).
 Code finds technology names mentioned in the SKILL.md from a hand-kept list
@@ -1227,17 +598,17 @@ from code-split candidates, so the tab shows "what changed" without generating
 text.
 
 **2. "Describe what you need" search.** A submitted-sentence mode, separate
-from the search-as-you-type box: embed the query, take the top ~50 from the
-`by_embedding` vector index, then one Jev request reranks them and answers
+from the search-as-you-type box: embed the query, take the top ~50 from
+Vectorize, then one Jev request reranks them and answers
 whether any of them fits at all. Saying "nothing in the catalog does this" is
 the part vector search can't do. Needs a server path (Typesense is
-browser-direct today) and a `rateLimits.ts` entry. Closest reference is
+browser-direct today) and a limit in `shared/matchLimits.ts`. Closest reference is
 TypeSafe's skill-suggestion cookbook, which ranks a 182-skill roster this way.
 Related but separate: Typesense hybrid (keyword + vector) search in the main
 box, which needs no Jev but does need query embeddings, and our stored vectors
 are Voyage, so either a server hop per query or a switch of embedding model.
 
-**3. Rerank repo matches.** `lib/repoRanking.ts` scores the top 250 (100 on D1) by
+**3. Rerank repo matches.** `shared/repoRanking.ts` scores the top 100 by
 `vectorScore x packageMultiplier x popMultiplier`, where the package bonus is a
 plain substring hit. Replace or supplement that with a Jev Noul per candidate
 ("would this skill be useful in this repo?", state = the fingerprint), and a
@@ -1360,199 +731,41 @@ looked. Deferred because raising the selected plate repaints every attached
 ToggleGroup in the app, which is the same visual-identity call as the two entries
 above, not a side effect of one composer branch.
 
-### Parked from the skill-page-redesign review (Aug 2026)
-
-One call made deliberately during that branch's review rounds, declined for a
-reason about scope rather than merit. Recorded here because the review file
-itself is under `reviews/`, which is git-ignored — the reasoning would disappear
-at merge otherwise. (The other two shipped: `format:check` is wired into
-`pnpm check` as of #73, and the skip link landed after it.)
-
 ### Parked from the skip-link / landmark review (Aug 2026)
 
-Three findings from that branch's panel review, deferred with reasons. The rest
-were fixed in the branch.
+What is left from that branch's panel review.
 
 - **Eighteen near-identical page width wrappers.** `mx-auto max-w-{2,4,6,7}xl px-4
 pt-{12,16,20,24} pb-{20,24}`, copy-pasted across every route, with drift
   already in it — the padding varies by no stated rule. Now that
-  `(main)/layout.tsx` owns the landmark, the only per-page concern left is
+  `src/pages/main-layout.tsx` owns the landmark, the only per-page concern left is
   essentially the width, so a `PageContainer` taking a width token would express
   it. Deferred because it touches every route in the app for zero user-visible
   change, and the branch that surfaced it was about landmarks; the two shouldn't
   ride together. The genuine exceptions to preserve: home has no vertical
   padding, `not-found` uses `pt-24`.
 
-- **`(auth)` still uses the per-page landmark arrangement that `(main)` just
-  abandoned.** `AuthFrame` supplies `<main>` for the pages and
-  `(auth)/error.tsx` supplies its own when the boundary replaces it — exactly
-  the "a route can be missed" shape the `(main)` consolidation was argued
-  against. A new `(auth)` route that doesn't use `AuthFrame` reproduces the
-  `/[org]` bug. The fix is hoisting the landmark into `(auth)/layout.tsx`, but
-  it has to absorb `AuthFrame`'s `min-h-screen flex-col` column too, since its
-  `<main className="flex flex-1 …">` depends on being a flex child of it. That
-  is a restructure of the sign-in surface, which wants its own change and real
-  browser testing of a flow CI doesn't cover. `e2e/landmarks.spec.ts` asserts
-  one visible `<main>` on `/sign-in` in the meantime, so a regression is caught
-  even though the arrangement is unchanged.
-
-- **Deeply unmatched URLs get no app chrome at all.** Measured: `/a/b/c/d`
-  returns 404 with Next's built-in page — no header, no `<main>`, no skip link,
-  no route back into the app. `app/(main)/not-found.tsx` only covers URLs that
-  match a `(main)` route and then call `notFound()` (e.g. `/nope-not-an-org`,
-  which renders correctly inside the layout). Per
-  `node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/not-found.md`,
-  a **root** `app/not-found.tsx` or `app/global-not-found.tsx` is what handles
-  unmatched URLs app-wide. Pre-existing, not caused by the landmark work — but
-  that work is what makes "exactly one `<main>`, everywhere" a stated invariant,
-  so the exception is newly worth naming. Fixing it means deciding what a global
-  404 should look like and how much of the header to duplicate outside
-  `(main)/layout.tsx`, which is a product call.
+- **Deeply unmatched URLs draw the page frame twice.** `/a/b/c/d/e` answers 404 with
+  two headers, two footers and one `<main>` inside another (checked on the live site,
+  Dec 28 2026). `/nope-not-an-org` is right. `defaultNotFoundComponent` in
+  `src/router.tsx` wraps the 404 in `MainLayout`, and so does the layout around it.
+  `e2e/landmarks.spec.ts` checks only the one-segment case.
 
 ### Tighten SKILL.md slug matching to whole-word prefixes
 
-`convex/lib/skillMatch.ts` (`matchesSkillId`) is now the single home of the
-frontmatter-name-to-slug rule used by both discovery (`skills.ts`) and the
-GitHub-only resolver (`githubOnly.ts`). The rule is deliberately loose: bare
-`kebab.startsWith(skillId)` has no word boundary, so slug `test` matches a file
-named "Testing Library Helper" (`testing-library-helper`). The tightening is
-`kebab === skillId || kebab.startsWith(skillId + "-")` — whole-word prefix only.
+`matchesSkillId` in `shared/skillMatch.ts` is the loose rule for which SKILL.md
+belongs to a skill. Bare `kebab.startsWith(slug)` has no word boundary, so slug
+`test` matches a file named "Testing Library Helper" (`testing-library-helper`).
+The tightening is `kebab === slug || kebab.startsWith(slug + "-")`: whole-word
+prefix only, a one-line edit.
 
-Deferred from the GitHub-only PR (Jul 2026) because it changes matching
-behavior for the entire existing catalog's discovery pipeline, not just the new
-feature — it needs its own change with a look at whether any currently-matched
-skill would unbind. When done, it's a one-line edit in `matchesSkillId`.
+It only gets what the exact rule left over (`shared/discoveryPlacement.ts`), so it
+matters less than it did. But a wrong guess still binds the wrong file
+(`jobs/src/find-files.ts`), and the skill's page then shows that file. Repairable
+(tighten, search again, the skill rebinds) but a live, visible bug.
 
-Scope note (Jul 2026): this is now **discovery-only**. The GitHub-only add moved
-off this function to `matchesSkillIdExactly`, because it invents a permanent slug
-rather than finding the file behind one skills.sh already assigned. The old
-warning about never tightening one caller without the others no longer applies to
-that caller. What still holds is the direction rule: the preview may be stricter
-than discovery, never looser.
-
-What that does and does not change about the value here. It no longer guards a
-row's **identity**, which is what made this urgent: a bad match can no longer
-write a permanent, unrepairable slug. It still guards a row's **content** —
-discovery calls `updateSkillMdUrls` on a match (`skills.ts`), so a wrong guess
-binds the wrong file and the content pipeline serves that body. Repairable
-(tighten, re-run discovery, the row rebinds) but a live, visible bug. So: still
-worth doing, no longer urgent-shaped. Don't read the demotion as "harmless".
-
-### Per-skill cache tags, then gate the content-chain ping
-
-**Built Dec 7 2026, not yet deployed** (plans/010-skill-page-cache.md Parts A
-and B). Install counts now load live in the browser, each skill page has its
-own tag, and a Convex queue clears only changed pages. That resolves the
-"install counts up to a week stale" objection below, and replaces the
-"publish owed" retry. Kept as history.
-
-**Sequence, decided Aug 2026 — read this before the argument below.**
-
-1. **Per-skill tags** (`cacheTag("skill:" + source + "/" + skillId)`), plus
-   batch-tag support in `/api/revalidate`.
-2. **A "publish owed" retry** for a ping that fails, or the confidence that a
-   per-skill ping is cheap enough to just retry. See "A second dependent".
-3. **The gate** — ping only when content actually changed.
-
-The gate is last because it banks nothing before step 1, for the reason set out
-under "Why the obvious gate isn't worth building": a catalog-wide gate only
-suppresses the ping on a day when NOT ONE skill in ~16k changed.
-
-This ordering is recorded here because the entry used to state it twice and
-disagree with itself — "per-skill tags are the prerequisite … which is why they
-lead this entry now" against "sequence it after the gate, not before", both
-written in the same commit (`8faa192`, PR #65), so neither superseded the other.
-The prerequisite argument is the one the entry actually supports, so it wins and
-the title now matches it. If you come to disagree, change this block rather than
-adding a third opinion further down.
-
-Updated Aug 2026, after the cadence split (PR #65). The tags are now
-`skill-sync` (install counts, ranks, snapshots, versions, copies) and
-`skill-content` (the skill row) — see `src/lib/skill-cache.ts`. Both are still
-all-or-nothing across the catalog: every skill's entry carries the same two
-strings, so one ping invalidates all ~16k. There is no way to refresh a single
-skill.
-
-**The concrete problem left.** `markStaleContent` chains into
-`backfillDiscoverUrls` unconditionally, and both content terminals
-(`backfillFetchContent`, `fetchSkillDetailBatch`) schedule
-`internal.skills.publishSkillUpdate` with no "did we actually write content"
-gate. So `skill-content` is pinged ~4 times every morning even on a day when no
-SKILL.md changed, which is exactly what the split was supposed to stop. Until
-this is gated, `loadSkill`'s `cacheLife("weeks")` is doing the real work and the
-content tag is contributing little on the daily path.
-
-**Why the obvious gate isn't worth building.** Detecting the change is not the
-problem: `updateDescription` already returns a transactional `changed` flag,
-`skillVersions` carries a `by_changedAt` index (schema.ts:507), and
-`skillSummaries.contentUpdatedAt` mirrors "last time the file actually moved".
-Any of those answers "did content change since X" in one indexed lookup.
-
-The problem is that the tag is catalog-wide. A global gate suppresses the ping
-only on a day when NOT ONE skill in ~16k changed its SKILL.md — and this app's
-headline feature is a change feed of exactly those events, so such days are
-close to nonexistent. Building it would be ~20 lines that fire anyway. Per-skill
-tags are the prerequisite that makes any freshness check meaningful — which is
-the whole reason for the sequence at the top.
-
-Note the sync path already does the gated thing where it can: `upsertSkillsBatch`
-returns a `contentFieldChanges` count and `syncSkills` pings `skill-content` only when
-it's non-zero. The content chain is harder only because of the scheduling shape.
-
-**A second dependent, added Aug 2026.** The add path now publishes a user-added
-row's first content from inside the write's own transaction
-(`skills.publishFirstUserAddedContent`), so a dropped publish can no longer come
-from the action dying between the commit and the schedule. What it can still
-come from is the ping itself failing — `revalidateSiteTag` swallows errors and
-never retries. Today the ungated daily ping quietly covers that within 24h. Gate
-it and the recovery window becomes `loadSkill`'s `cacheLife("weeks")`, i.e. a
-freshly added skill can show an install count over an empty body for up to 7
-days with nothing recording that a publish was owed. So this entry now needs a
-per-row "publish owed" retry (or a per-skill tag to ping cheaply) BEFORE the
-gate, not merely alongside it.
-
-**Already tried and reverted (Aug 2026): a third `skill-audit` tag.** The idea
-was to move `loadAudits` off its 24h timer onto a weekly life plus a tag pinged
-by the audit chain. It banks nothing, for the reason above applied one level
-down: the chain's publish gate is a single OR over the whole day's drain
-(~1.3k skills), and `auditsChanged` counts a provider re-stamping `auditedAt`
-under an identical verdict — so the gate fires most days and the entry gets
-expired daily anyway, exactly as the timer did. It also traded a guaranteed 24h
-self-heal for a best-effort ping whose only signal lived in scheduler args, and
-moved `expire` from 7 to 30 days on a security surface. The full reasoning is at
-the loader in src/components/skill-detail-page.tsx. Do not retry it before per-skill
-tags exist — the same global-gate arithmetic sinks any per-tag variant.
-
-Per-skill tags (`cacheTag("skill:" + source + "/" + skillId)`) are the fuller fix
-and would let the content step ping only what it touched. One caveat that does NOT
-change the sequence at the top, but does bound what step 1 buys: they do not help
-the daily `skill-sync` ping, because `syncSkills` walks the entire leaderboard and
-legitimately moves nearly every install count, so "only the skills that changed"
-is "all of them". (Batch-tag support in `/api/revalidate` is step 1's own scope,
-not a bound on it — see the sequence above.)
-
-**Measured Oct 2026, and why it stays parked.** About 665 skills a day get a
-real SKILL.md change (~4% of the catalog), so per-skill content tags would be
-cheap. But crawlers revisit a given skill page only every ~3-5 days (10-25%
-day-to-day overlap; ~22k distinct pages in 3 days), and skill entries use
-`cacheLife("days")`, so the entry has usually expired before the next visit
-anyway. Per-skill tags only save writes when paired with a much longer
-lifetime for count-only changes (~a week), estimated at 40-50% fewer writes
-on deploy-free days, about $8-10/mo. **Install counts going up to a week stale
-was rejected as a deal breaker.** The only way to get both is loading counts
-live on the client, which touches the header, Stats chart, sparkline and
-every catalog row, and makes the page change after load. Not worth it for
-$8-10/mo. Note that deploys reset the cache too: on deploy days, first
-renders after the deploy, not tag clears, were ~85% of writes.
-
-Fine meanwhile: invalidation only _marks_ entries stale, so a page rebuilds when
-someone visits it. Cost is bounded by traffic, not by the catalog.
-
-Context: this came out of fixing the content-publish ordering (Jul 2026). The content
-pipeline previously never pinged the tag itself; publishing relied on `reconcile`'s
-07:00 ping, which is gated on `refreshed > 0` and fires at a fixed hour rather than
-when content is ready. `backfillFetchContent` and `fetchSkillDetailBatch` now ping
-`internal.skills.publishSkillUpdate` at their terminals.
+Deferred (Jul 2026) because it changes matching for the entire existing catalog.
+First look at whether any skill matched today would lose its file.
 
 ### Match repo: deferred features (recents, match counts)
 
@@ -1733,35 +946,6 @@ back.
 
 ## Parked decisions (context lives elsewhere)
 
-- **Baseline archive repairs — run and retired, Aug 2026.** The `isBaseline`
-  write path produced two kinds of wrong row, both fixed at the source
-  (`5f4d427` for baseline labels, `dcb61f5` for description claims), and both
-  repaired by hand — the label half by an earlier inline one-shot (`6e12f16`),
-  the description half by `convex/skillVersionsRepair.ts`, since deleted.
-  Recorded here because the tooling that could re-answer these questions is
-  gone:
-
-  - `auditBaselineLabels`: 0 mislabeled of 13,247 baseline rows, `complete:
-true` — that half had already been repaired by the earlier one-shot, so
-    `repairBaselineLabels` patched nothing.
-  - `auditBaselineDescriptionClaims`: 794 found of the same 13,247,
-    `scanComplete: true`, newest offending row 2026-08-12 21:52 UTC.
-    The fix reached master with `b8ddb90` at 2026-08-13 03:32 UTC and was
-    deployed shortly after, so that row predates the fix by ~5h40m and the
-    pre-flight's "is this still happening" check passed. Note the margin is
-    thin and the window was quiet — the 06:00 UTC sync did not run inside it —
-    so read it as "nothing wrote one after the fix landed", not as a long clean
-    run. `repairBaselineDescriptionClaims` cleared them.
-  - Verified against production AFTER the deletion, by an inline read-only
-    query over the same predicates: 13,247 baseline rows, 0 description claims,
-    0 mislabeled. That is the number to trust; the two above are what the
-    tooling reported at the time.
-
-  If either count is ever non-zero again, the write path has regressed —
-  `convex/skillVersions.ts` derives all three fields from one `isBaseline`
-  expression precisely so it cannot. Rebuild the audit from that expression
-  before assuming the data is at fault.
-
 - **Two refactors from PR #62's panel review (findings 32 and 14)** — both
   considered and declined, Aug 2026. Recorded so a re-run of the review does not
   re-propose them.
@@ -1795,15 +979,9 @@ true` — that half had already been repaired by the earlier one-shot, so
   fallback fidelity was the property being fixed. Revisit only if a fourth listing
   page appears.
 
-- **Re-slugging a mis-slugged GitHub-only row** — no repair tool, deliberately. Full
-  context in `convex/githubOnlyAudit.ts`'s header (why there is a find button and no fix
-  button) and `docs/skill-lifecycle.md`. Both paths that could write such a row are closed
-  (`alias_unverifiable`, and `matchesSkillIdExactly` for partial names), and production
-  audited clean Jul 2026 at zero. Only revisit if the audit card ever reports a mismatch.
-
 - **Fast-delete for dead-but-installable skills ("Fix 2")** — deferred. Full context in
   `docs/skill-lifecycle.md` ("Dead-but-installable skills & the Fix 2 decision") and the
-  `/dev` "Dead but installable" stat card. Only revisit if that count climbs.
+  `/dev` "Dropped by skills.sh" count. Only revisit if that climbs past 500.
 
 - **Wheel zoom on the install chart (`zoomX`)** — built, measured, removed. TanStack
   Charts' `zoomX` works correctly on the chart's time scale (verified: 31 bars → 9 → 72,
@@ -1824,30 +1002,16 @@ true` — that half had already been repaired by the earlier one-shot, so
   listener to the plot.
 
 - **Widen the charts' history window past 90 days** — discussed Aug 2026, not done.
-  `INSIGHTS_HISTORY_DAYS` (`convex/skills.ts`) is 90; both the install chart and the
-  compare chart read that window. Raising it to 180 needs TWO coordinated changes, not
-  a constant bump:
+  `HISTORY_DAYS` (`src/server/d1/live.ts`) is 90; both the install chart and the
+  compare chart read that window. The data is there: history is kept for 180 days
+  (`KEEP_DAYS` in `jobs/src/prune-history.ts`), and each skill also keeps its last count
+  from before that, so a 180-day window loses nothing at its edge.
 
-  1. `SNAPSHOT_RETENTION_DAYS` is also 180, and the wider retention exists so the daily
-     prune never races the query at the window's edge. Setting the query window to 180
-     removes that margin — the prune deletes day `today - 180` while the query asks for
-     `>= today - 180`, so the oldest column winks in and out between loads. Raise
-     retention above the window (270 restores a 90-day buffer) at roughly +50% snapshot
-     rows.
-  2. The install chart's bars stop being readable. Bar width is 80% of the smallest gap
-     between points, and the plot spans 596 units: measured 6.81 at today's 71 points,
-     5.36 at the 90 cap, and 2.66 with 0.67px gaps at 180 — the bars merge into a solid
-     block, and `radius: 4` clamps to half-width so each becomes a lozenge. Full range
-     would need a different bar treatment (or an area mark) at that density.
+  What stops it is the install chart, whose bars stop being readable. Bar width is 80%
+  of the smallest gap between points, and the plot spans 596 units: measured 6.81 at 71
+  points, 5.36 at the 90 cap, and 2.66 with 0.67px gaps at 180 — the bars merge into a
+  solid block, and `radius: 4` clamps to half-width so each becomes a lozenge. Full range
+  would need a different bar treatment (or an area mark) at that density.
 
-  The compare chart is lines only and needs neither change. The range control already
+  The compare chart is lines only and needs no change. The range control already
   makes a longer window cheap to look at, which is most of what raising it would buy.
-
-- **OG cards on the app's own faces. Done, Dec 2026.** The cards went from Geist Sans
-  to Open Runde in Sep 2026, then were left on Open Runde and Geist Mono when the app
-  moved to Allo (Dec 8 2026), because Satori can't read the app's variable woff2
-  files. `scripts/build-og-fonts.py` now cuts static TTF instances of Allo (pinned
-  optical size per weight) and Google Sans Code into `src/assets/og/`, so the cards
-  share both faces with the site. Manual tracking came off the cards at the same time,
-  as it had on the site: Allo's optical size tightens large text itself. The Open
-  Runde files and `scripts/build-open-runde.py` are deleted.

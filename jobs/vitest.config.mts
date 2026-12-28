@@ -8,7 +8,7 @@ const path = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 // Bindings are written out here rather than read from cloudflare.config.ts, so
 // no local secret is needed.
 export default defineConfig({
-  // `@/` and `@convex/`, for the site's reads (tests/site-reads.test.ts).
+  // `@/` and `@shared/`, for the site's reads (tests/site-reads.test.ts).
   resolve: { tsconfigPaths: true },
   plugins: [
     cloudflareTest(async () => ({
@@ -29,8 +29,10 @@ export default defineConfig({
           DAILY_SYNC: { name: "daily-sync", className: "DailySync" },
           CLEAR_PAGES: { name: "clear-pages", className: "ClearPages" },
           HOURLY_LISTS: { name: "hourly-lists", className: "HourlyLists" },
-          IMPORT_DATA: { name: "import-data", className: "ImportData" },
-          IMPORT_FILES: { name: "import-files", className: "ImportFiles" },
+          REBUILD_SEARCH: {
+            name: "rebuild-search",
+            className: "RebuildSearch",
+          },
         },
         bindings: {
           SKILLS_SH_API_KEY: "test-key",
@@ -51,7 +53,6 @@ export default defineConfig({
   test: {
     root: path("."),
     include: ["tests/**/*.test.ts"],
-    globalSetup: ["./tests/import-fixture.ts"],
     setupFiles: ["./tests/setup.ts"],
   },
 });

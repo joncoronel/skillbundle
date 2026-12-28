@@ -10,10 +10,7 @@ Thanks for taking an interest in SkillBundle.
 
 ## Running it locally
 
-The full app depends on several hosted services, so expect to create a few free accounts:
-
-- **Required:** Convex and Typesense.
-- **Only for the features that use them:** Voyage AI (repo matching), and a skills.sh API key (syncing the catalog).
+The app runs on a small made-up catalog, with no accounts. Search needs a [Typesense](https://typesense.org) server and stays off without one, and repo matching only works deployed.
 
 You need [pnpm](https://pnpm.io). Then:
 
@@ -21,17 +18,16 @@ You need [pnpm](https://pnpm.io). Then:
 pnpm install
 # .env.example lists every value: copy its VITE_ block into
 # .env.development.local and its last block into .env.local
-npx convex dev               # Convex dev server; set backend values with `npx convex env set`
-pnpm dev                     # the app (Vite, in workerd), in a second terminal
+pnpm dev:local               # the app, on a made-up catalog in a local database
 ```
 
-Both dev servers have to be running. Open [http://localhost:3200](http://localhost:3200). Every variable, frontend and Convex, is listed in [docs/environment.md](./docs/environment.md).
+Open [http://localhost:3200](http://localhost:3200). Plain `pnpm dev` reads our staging database, which needs access to our Cloudflare account. Every variable is listed in [docs/environment.md](./docs/environment.md).
 
-Development deployments don't run the scheduled sync. Populate one with `npx convex run skills:syncSkills` once your skills.sh key is set.
+The scheduled jobs are a second Worker in `jobs/`. `pnpm test:jobs` runs them against a local database.
 
 ## Checks
 
-Run `pnpm format` before you commit, then `pnpm check`, which runs the format check, lint, typecheck, and unit tests. CI runs lint, typecheck, and unit tests on every pull request. The Playwright e2e suite, which is also the only job that runs a production build, runs only for branches in this repository, because GitHub doesn't give repository secrets to pull requests from forks. If you're working from a fork and your change touches rendering or navigation, run `pnpm build:staging` and, if you can, `pnpm e2e` before opening the pull request.
+Run `pnpm format` before you commit, then `pnpm check`, which runs the format check, lint, typecheck, and unit tests. CI runs them on every pull request. So does the Playwright e2e suite, which also builds the app. On a fork's pull request the one test that needs search skips itself.
 
 ## Conventions
 

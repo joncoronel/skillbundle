@@ -5,7 +5,7 @@ import {
   deriveTags,
   EXTRA_TAG_MIN,
   PRIMARY_CONFIDENCE_MIN,
-} from "../convex/lib/categories";
+} from "../shared/categories";
 
 const low = Object.fromEntries(CATEGORY_KEYS.map((k) => [k, 0.1]));
 

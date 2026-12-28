@@ -3,7 +3,7 @@ import { isGitHubSource } from "./skill-urls";
 /**
  * What each well-known source can be installed from, keyed by source: the base
  * `npx skills add` takes, and the skill names its index advertises. Comes from
- * `wellKnown.wellKnownSkillNames` (convex/wellKnown.ts). A source absent from
+ * `getWellKnownIndexes` (src/server/d1/catalog.ts). A source absent from
  * the map has no usable index, and an id absent from `skills` is not
  * installable through it.
  *
@@ -69,7 +69,7 @@ export function isSafeSkillRef(source: string, skillId: string): boolean {
  * The one place the GitHub / well-known split is decided. A GitHub source is
  * its own `owner/repo` shorthand. A well-known source is only reachable through
  * an absolute URL, and only when its domain serves a skills index the prober
- * could reach, which is what the map records. Why, and what it costs: convex/wellKnown.ts.
+ * could reach, which is what the map records. Why, and what it costs: shared/wellKnownProbe.ts.
  *
  * `skillId` narrows the well-known case further: the CLI matches `--skill`
  * against the names in that index, so a skill the index does not name has no

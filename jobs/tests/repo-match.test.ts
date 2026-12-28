@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { matchRepo } from "../../convex/lib/repoMatch";
+import { matchRepo } from "../../shared/repoMatch";
 import {
   ANON_DAILY_ANALYSES,
   ANON_LIMIT,
@@ -10,9 +10,6 @@ import type { VectorIndex } from "../../src/server/d1/database";
 import { charge, check, MatchRefusal } from "../../src/server/d1/match-limits";
 import { d1MatchBackend } from "../../src/server/d1/repo-match";
 import { cleanUpMatches } from "../src/match-cleanup";
-
-// Repo matching on D1. The steps it shares with Convex are in
-// tests/recommendations-gate.test.ts, and the same cases are here against the real SQL.
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -186,6 +183,30 @@ describe("a match", () => {
   });
 });
 
+describe("a repo that may not be read", () => {
+  test.each([
+    [
+      "private, though the server's token can see it",
+      () => Response.json({ default_branch: "main", private: true }),
+    ],
+    [
+      "one GitHub won't describe",
+      () => new Response("server error", { status: 502 }),
+    ],
+  ])("%s: refused, and nothing else is read", async (_name, describeRepo) => {
+    const fetched: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string) => {
+        fetched.push(String(input));
+        return describeRepo();
+      }),
+    );
+    expect((await run("o/r0")).error).toBe(REPO_UNREADABLE);
+    expect(fetched).toEqual(["https://api.github.com/repos/o/r0"]);
+  });
+});
+
 describe("the limits", () => {
   test("allow so many matches a day, and refill", async () => {
     await addSkill(1, "near", [1, 0]);
@@ -198,6 +219,7 @@ describe("the limits", () => {
     expect(calls).toEqual([]);
     // The demo repo and other visitors aren't affected.
     expect((await run("shadcn-ui/ui")).error).toBeNull();
+    expect((await run("ShAdCn-Ui/Ui")).error).toBeNull();
     expect((await run("o/more", "b".repeat(64))).error).toBeNull();
     later(DAY / ANON_DAILY_ANALYSES);
     expect((await run("o/again")).error).toBeNull();

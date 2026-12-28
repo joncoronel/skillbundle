@@ -13,8 +13,7 @@ const EMPTY: WellKnownIndexes = {};
  * `buildSkillInstallCommand` and friends. Server pages use
  * `src/lib/well-known-index.ts` instead; this is the browser half.
  *
- * Through TanStack Query rather than `convex/react`'s `useQuery`, which throws
- * on a failed query. One of the callers is the floating selection bar, which lives
+ * One of the callers is the floating selection bar, which lives
  * in the `(main)` layout: a throw there would take every route to the error
  * screen over a missing install command. Here a failure is a value, and the
  * empty map it falls back to means "no command", which is the safe reading.

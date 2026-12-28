@@ -1,10 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest, setResponseHeaders } from "@tanstack/react-start/server";
-import { loadAudits, loadSkill, loadSkillRelations } from "@/lib/skill-cache";
+import { loadSkillRelations } from "@/lib/skill-cache";
 import { skillPageTag } from "@/lib/cache-tags";
 import { SERVER_FN_PATH } from "@/lib/server-fn-path";
 import { isSafeSkillRef } from "@/lib/install-commands";
 import { loadWellKnownIndexes } from "@/lib/well-known-index";
+import { database } from "./d1/bindings";
+import { getAudits, getSkill } from "./d1/catalog";
 import { highlightMarkdownHtml } from "./highlight-html";
 import { loadStars } from "./github-stars";
 import { skillPageCacheHeaders } from "./cache-headers";
@@ -30,7 +32,7 @@ function validateSkillRef(input: { source: string; skillId: string }) {
  * SKILL.md, which only the Overview shows: `getSkillDocument` below.
  *
  * `wellKnown` is the site's skills-index probe result, which decides whether a
- * well-known skill's Overview can show an install command (convex/wellKnown.ts
+ * well-known skill's Overview can show an install command (shared/wellKnownProbe.ts
  * explains why it can't be derived). Empty for GitHub sources. It lives as
  * long as the page (a week); the probe runs weekly, so that is fresh enough.
  *
@@ -44,10 +46,13 @@ export const getSkillPage = createServerFn({ method: "GET" })
   .handler(async ({ data: { source, skillId } }) => {
     if (!isSafeSkillRef(source, skillId)) return null;
 
+    const db = database();
     const [skill, audits, relations, starsResult, wellKnown] =
       await Promise.all([
-        loadSkill(source, skillId),
-        loadAudits(source, skillId),
+        // Its `installs` is what the HTML and the meta description show before the live
+        // count loads.
+        getSkill(db, source, skillId),
+        getAudits(db, source, skillId),
         loadSkillRelations(source, skillId),
         loadStars(source),
         loadWellKnownIndexes(source),
@@ -91,7 +96,7 @@ export type SkillPageData = NonNullable<
  * this restores that.
  *
  * It reads the skill row itself, so an uncached Overview render reads it
- * twice (here and in `getSkillPage`): one extra Convex read, only for the
+ * twice (here and in `getSkillPage`): one extra read, only for the
  * Overview, against highlighting on every tab before.
  *
  * Cached like the page (same headers, same tag, so a purge clears it too),
@@ -104,7 +109,7 @@ export const getSkillDocument = createServerFn({ method: "GET" })
   .validator(validateSkillRef)
   .handler(async ({ data: { source, skillId } }) => {
     if (!isSafeSkillRef(source, skillId)) return null;
-    const skill = await loadSkill(source, skillId);
+    const skill = await getSkill(database(), source, skillId);
     const preHighlighted = skill?.content
       ? await highlightMarkdownHtml(skill.content)
       : null;

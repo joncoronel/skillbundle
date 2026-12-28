@@ -5,14 +5,13 @@ environment running, start with [CONTRIBUTING.md](../CONTRIBUTING.md). The
 reasoning behind the layout is in the notes at the top of `vite.config.mts`
 and in docs/architecture.md §17.
 
-Values live in four places:
+Values live in three places:
 
-| Where                  | What                                    | Set with                                             |
-| ---------------------- | --------------------------------------- | ---------------------------------------------------- |
-| One env file per mode  | Public `VITE_*` values, built into code | editing the file                                     |
-| `.env.local`           | Local secrets only                      | editing the file                                     |
-| Each Worker            | Server secrets                          | `cf workers secrets update <NAME> --worker <worker>` |
-| Each Convex deployment | Backend values                          | `npx convex env set <NAME> <value>`                  |
+| Where                 | What                                    | Set with                                             |
+| --------------------- | --------------------------------------- | ---------------------------------------------------- |
+| One env file per mode | Public `VITE_*` values, built into code | editing the file                                     |
+| `.env.local`          | Local secrets only                      | editing the file                                     |
+| Each Worker           | Server secrets                          | `cf workers secrets update <NAME> --worker <worker>` |
 
 `.env.example` is a template for the files.
 
@@ -27,7 +26,7 @@ Each Vite mode is one Worker and has its own gitignored file:
 | File                     | Used by                                       | Worker                                     |
 | ------------------------ | --------------------------------------------- | ------------------------------------------ |
 | `.env.development.local` | `pnpm dev`                                    | none (local dev server, port 3200)         |
-| `.env.staging.local`     | `pnpm build:staging`, `deploy:staging`, `e2e` | `skillbundle` (workers.dev, dev Convex)    |
+| `.env.staging.local`     | `pnpm build:staging`, `deploy:staging`, `e2e` | `skillbundle` (workers.dev)                |
 | `.env.production.local`  | `pnpm build:production`, `deploy:production`  | `skillbundle-production` (skillbundle.dev) |
 
 Each file takes:
@@ -35,11 +34,6 @@ Each file takes:
 - `VITE_SITE_URL`: the site's own https origin, used for canonical URLs,
   `og:image`, robots.txt and the sitemaps. Not needed for dev: the dev server
   uses its own address.
-- `VITE_CONVEX_URL`: that mode's Convex deployment (dev Convex for dev and
-  staging, production Convex for production).
-- `VITE_BACKEND`: which database the pages read, `convex` or `d1`, Cloudflare's. Unset
-  means `d1` in production and `convex` elsewhere (plans/012-move-off-convex.md). With `d1`, a build for staging or the
-  dev server reads the deployed staging database, so it needs `cf auth login`.
 - `VITE_TYPESENSE_HOST`, `VITE_TYPESENSE_SEARCH_KEY`,
   `VITE_TYPESENSE_COLLECTION`: search is browser-direct to Typesense.
   Optional outside production, where search reports itself unconfigured
@@ -74,22 +68,10 @@ Rules the build enforces (`checkBuildEnv` and the required-value check in
   `.env.production` that set `CLOUDFLARE_ENV=production` for Wrangler is
   gone, because Vite plugin v2 and cf ignore `CLOUDFLARE_ENV`.
 
-**Keep a `CONVEX_URL=` line in `.env.local`.** `npx convex dev` saves the dev
-deployment's URL into `.env.local`. If the file already has a line under one
-of the names it knows (`CONVEX_URL`, `NEXT_PUBLIC_CONVEX_URL`,
-`VITE_CONVEX_URL`, ...), it updates that line and keeps its name; if it has
-none, it adds one named for the framework it detects, which for this Vite
-app is `VITE_CONVEX_URL`, and every build then stops (a `VITE_` value in
-`.env.local`). Checked against the Convex CLI's `loadEnvFileUrlConfig` (Dec
-2026). Plain `CONVEX_URL` is read by nothing in the app (Vite ignores names
-without the prefix); it is only there for the CLI to update. The app's own
-dev URL is `VITE_CONVEX_URL` in `.env.development.local` and
-`.env.staging.local`.
-
-**Keep a `CONVEX_SITE_URL=` line too, for the same reason.** Convex 1.45 also
-saves the deployment's HTTP actions URL, and with no line to update it added
-`VITE_CONVEX_SITE_URL` (Dec 10 2026). Renamed to `CONVEX_SITE_URL`, the CLI
-kept that name on its next start. Nothing in the app reads it either.
+The database isn't one of these: `cloudflare.config.ts` connects each Worker to its own.
+`pnpm dev`, `pnpm preview` and `pnpm build:staging` use the staging one, which needs
+`cf auth login`. `pnpm dev:local` uses a local one instead (`LOCAL_CATALOG=1`),
+filled by `e2e/seed.mjs`.
 
 ## Local secrets (`.env.local`)
 
@@ -115,14 +97,11 @@ on the Worker (cf uploads with `keepSecrets`), so none is declared in
 `cloudflare.config.ts`.
 
 - `REVALIDATE_SECRET`: checked by `/api/revalidate`. Must match the
-  `REVALIDATE_SECRET` of what calls it: production's jobs Worker
-  (`skillbundle-jobs-production`), and the Convex deployment.
+  `REVALIDATE_SECRET` of the jobs Worker that calls it.
 - `REPO_MATCH_SECRET`: what visitors' IPs are hashed with for repo matching's limits.
-  On a Convex build it is also sent to Convex, and must match Convex's.
-- `VOYAGE_API_KEY`: turns a repo into a vector for repo matching. Only a D1 build
-  needs it; otherwise Convex's own copy does this.
+- `VOYAGE_API_KEY`: turns a repo into a vector for repo matching.
 - `TURNSTILE_SECRET_KEY`: Turnstile siteverify for repo matching.
-- `GITHUB_TOKEN`: the star count on skill pages, and repo matching on a D1 build. It lifts GitHub's limit
+- `GITHUB_TOKEN`: the star count on skill pages, and repo matching. It lifts GitHub's limit
   from 60 requests an hour to 5000; a failed fetch caches the page for an
   hour instead of a week.
 
@@ -137,40 +116,24 @@ fails the build and names itself. The deploy command is
 doesn't need them. Details: "Deploying from GitHub" in
 docs/tanstack-start-migration.md.
 
-## Convex (`npx convex env set …`)
+## The jobs Worker
 
-Set on each Convex deployment; add `--prod` for production.
+`skillbundle-jobs-production`, and `skillbundle-jobs` for staging. Its plain values are in
+`jobs/cloudflare.config.ts`. These are its secrets, set the same way as above:
 
-- `CLERK_JWT_ISSUER_DOMAIN`: nothing signs in with it since `/dev` moved to Cloudflare,
-  but `convex/auth.config.ts` still reads it and a Convex deploy needs it set.
-- `SKILLS_SH_API_KEY`, `VOYAGE_API_KEY`
-- `TYPESAFE_API_KEY`: category tagging with TypeSafe's Jev model
-  (`convex/tags.ts`). Optional: without it the tagging step logs and skips, and
-  flagged skills wait until a key is set.
-- `GITHUB_TOKEN` (optional)
-- `TYPESENSE_HOST`, `TYPESENSE_ADMIN_API_KEY`, `TYPESENSE_COLLECTION` (required outside production, see `docs/search-overhaul.md`)
-- `REPO_MATCH_SECRET`: must match the Worker's (see above).
-- `REVALIDATE_SECRET`, `SITE_REVALIDATE_URL`: where Convex sends cache
-  purges. Dev Convex points at the staging Worker
-  (`https://skillbundle.joncorone.workers.dev/api/revalidate`), production
-  Convex at `https://skillbundle.dev/api/revalidate`. The secret must match
-  that Worker's. **The URL must be the canonical host** (the apex, since
-  `www` redirects to it). Convex sends the secret in a custom header and
-  refuses to follow redirects, since a hop would forward the secret to
-  wherever it points, so a non-canonical URL fails every call rather than
-  silently working.
-- `SKILLS_TOKEN_URL`, `SKILLS_TOKEN_SECRET` (in Convex, production only): the Vercel
-  OIDC relay, `https://skillbundle-jon-dev.vercel.app/api/skills-token`
-  (`skills-token-relay/`), and the secret it checks, which must match
-  `SKILLS_TOKEN_SECRET` on that Vercel project. If the relay fails, calls fall
-  back to `SKILLS_SH_API_KEY`, so keep that set too. See
-  `convex/lib/skillsAuth.ts`. The jobs Worker (`jobs/`) uses the same relay: its
-  URL is in `jobs/cloudflare.config.ts`, and `SKILLS_TOKEN_SECRET` is a secret there.
-- `CRONS_ENABLED`: set to `true` on production only. Cron jobs (skill sync,
-  leaderboards) are skipped unless this is `true`, so dev deployments don't run
-  the sync. Populate a dev deployment on demand with
-  `npx convex run skills:syncSkills`.
-- `SYNC_PAUSED`: `true` stops the sync and leaderboard jobs in production, for the move
-  to Cloudflare, and refuses admin changes and search updates. Page clearing and the
-  privacy cleanups keep running. The refusals follow the setting right away. The jobs, and
-  `CRONS_ENABLED`, are read when Convex is deployed, so deploy after changing one.
+- `SKILLS_TOKEN_SECRET`: what the Vercel relay checks (`skills-token-relay/`). It must
+  match `SKILLS_TOKEN_SECRET` on that Vercel project. Why there is a relay is in
+  `shared/relayToken.ts`.
+- `SKILLS_SH_API_KEY`: used when the relay fails, so keep it set.
+- `GITHUB_TOKEN`: finding and checking SKILL.md files.
+- `VOYAGE_API_KEY`: the vectors repo matching searches.
+- `TYPESAFE_API_KEY`: category tagging with TypeSafe's Jev model. While it gets no
+  answers, skills wait and the daily sync reports "categories" as failed.
+- `TYPESENSE_HOST`, `TYPESENSE_ADMIN_API_KEY`: the search index. The admin key can delete
+  everything, so it is never on the site's Worker.
+- `SITE_REVALIDATE_URL`, `REVALIDATE_SECRET`: where it sends cache purges,
+  `https://skillbundle.dev/api/revalidate`, and that Worker's secret. **The URL must be the
+  canonical host** (the apex, since `www` redirects to it): the secret goes in a header,
+  and redirects are refused so it can't follow one.
+
+The last four are placeholders on staging, where `LIVE_EFFECTS` is off.

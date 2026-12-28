@@ -105,9 +105,8 @@ const CONCEAL_MS = 180;
  * 400ms is about a third of a band crossing (1200ms), enough to register as a
  * state. Shorten it and the sweep has to speed up to stay legible.
  *
- * A floor on the FETCH would be tidier and is not available: Convex queries
- * resolve through a `queryFn` installed globally on the query client, so
- * flooring one floors every query in the app.
+ * A floor on the FETCH would be tidier and would hold back an answer other
+ * parts of the page are waiting for too.
  *
  * Never paid on a cached query, which reports `isPending: false` on the first
  * render — `phase` starts at `ready` and nothing here runs.

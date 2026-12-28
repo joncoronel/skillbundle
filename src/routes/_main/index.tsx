@@ -12,8 +12,8 @@ import { listingCacheHeaders } from "@/server/cache-headers";
 /**
  * The home page: the skill explorer, opened on the 30 most popular skills.
  * Search, filters and further pages load in the browser (Typesense and
- * Convex). Cached a day under
- * `home-popular`, which Convex pings after the daily sync.
+ * our own server). Cached a day under
+ * `home-popular`, which the daily sync clears.
  */
 export const Route = createFileRoute("/_main/")({
   loader: ({ context }) =>

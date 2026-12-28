@@ -5,7 +5,7 @@ import { useErrorReport } from "@/hooks/use-error-report";
 import { useRetry } from "@/lib/route-errors";
 
 /**
- * Region-level error boundary for the Convex-backed data sections.
+ * Region-level error boundary for sections that show data.
  *
  * Why this exists alongside `src/pages/main-error.tsx`: that boundary replaces the
  * whole page. These regions are the parts of a page that can fail on their own
@@ -15,7 +15,7 @@ import { useRetry } from "@/lib/route-errors";
  *
  * "Try again" re-runs the route loaders (`useRetry`, the same retry the route
  * error pages use) and then clears the boundary, since the failure mode is a
- * Convex read failing. Clearing alone would re-render the same failed data.
+ * database read failing. Clearing alone would re-render the same failed data.
  *
  * The boundary also clears when the pathname changes. TanStack keeps a route's
  * component mounted when only its params change, so without this, one failed

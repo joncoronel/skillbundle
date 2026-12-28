@@ -1,5 +1,5 @@
 -- Groups of new sources whose GitHub accounts were created on one day
--- (convex/lib/sourceHold.ts). SQLite can't change a CHECK, so the table is rebuilt.
+-- (shared/sourceHold.ts). SQLite can't change a CHECK, so the table is rebuilt.
 CREATE TABLE held_sources_new (
   -- Lowercase: GitHub names ignore case, so one decision covers every spelling.
   source TEXT PRIMARY KEY,

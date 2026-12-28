@@ -1,7 +1,7 @@
 import {
   revalidateSiteTag,
   revalidateSkillPages,
-} from "../../convex/lib/revalidate";
+} from "../../shared/revalidate";
 import { SITE_TAGS } from "../../src/lib/cache-tags";
 import type { Env } from "./env";
 
@@ -26,7 +26,7 @@ export const MAX_REQUESTS = 8;
 /**
  * Sends the skill pages that changed (queue-pages.ts) to the site. A page leaves
  * the queue only when the site accepted it, and only if it didn't change again
- * meanwhile. The port of convex/pageRevalidation.ts.
+ * meanwhile.
  */
 export async function clearQueuedPages(env: Env): Promise<number> {
   if (!isLive(env)) {
