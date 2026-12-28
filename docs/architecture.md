@@ -56,7 +56,7 @@ before relying on memory. Both Start and Workers Cache move quickly.
    whole or not at all. That works because nothing on a cached page differs
    between visitors.
 2. **The server never reads a session.** The one signed-in area is `/dev`, and
-   its data loads in the browser over Convex. This is what keeps rule 1
+   its data loads in the browser from `/dev/api/` (§3). This is what keeps rule 1
    true, and it is the single most important constraint in the app: a server
    function or loader that reads a cookie or token makes its page per-visitor,
    and then it can't be cached.
@@ -855,10 +855,10 @@ imported directly:
 There are two Workers, built from the same code (`cloudflare.config.ts`,
 which returns one or the other by Vite mode):
 
-| Worker                   | Data and sign-in            | Address                                                                   |
-| ------------------------ | --------------------------- | ------------------------------------------------------------------------- |
-| `skillbundle` (staging)  | staging database, no admin  | skillbundle.joncorone.workers.dev (and start.skillbundle.dev)             |
-| `skillbundle-production` | production database, Access | skillbundle.dev (since Dec 9 2026), and preview.skillbundle.dev (noindex) |
+| Worker                   | Data and sign-in             | Address                                                                   |
+| ------------------------ | ---------------------------- | ------------------------------------------------------------------------- |
+| `skillbundle` (staging)  | its `VITE_BACKEND`, no admin | skillbundle.joncorone.workers.dev (and start.skillbundle.dev)             |
+| `skillbundle-production` | production database, Access  | skillbundle.dev (since Dec 9 2026), and preview.skillbundle.dev (noindex) |
 
 | Command                                        | Does                                                                        |
 | ---------------------------------------------- | --------------------------------------------------------------------------- |

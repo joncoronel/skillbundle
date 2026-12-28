@@ -21,8 +21,8 @@ accounts "have been deleted", and that isn't true until the first two are done.
   records.
 - **Unused secrets:** in Convex, remove `CLERK_SECRET_KEY`,
   `CLERK_WEBHOOK_SECRET` and every `POLAR_*`. On the Workers, remove
-  `CLERK_SECRET_KEY`. `CLERK_JWT_ISSUER_DOMAIN` and `ADMIN_EMAILS` go
-  too, now that `/dev` uses Cloudflare Access.
+  `CLERK_SECRET_KEY`. Keep `CLERK_JWT_ISSUER_DOMAIN` until
+  `convex/` is deleted: deploying Convex needs it (`convex/auth.config.ts`).
 
 ## Category tagging is paused: out of TypeSafe credits (Dec 2026)
 
@@ -208,9 +208,8 @@ Run against the live home page. Each was tested, not reasoned about.
   received. The audit values the change at 2 KB; a stale analytics SDK forever
   is not worth 2 KB.
 
-- **Unused JavaScript (~206 KB).** The largest single item is Clerk at 78 KB
-  transferred, 58.7 KB unused, which is a vendor bundle we do not control. The
-  rest is spread across app chunks. Not actioned; revisit only if a real user
+- **Unused JavaScript (~206 KB).** 58.7 KB of it was Clerk, which is gone (Dec
+  2026). The rest is spread across app chunks. Not actioned; revisit only if a real user
   complains about load time.
 
 ### Server-only protection: done, after a Vite upgrade (Dec 2026)
@@ -292,8 +291,8 @@ function changes); only the production Worker builds from GitHub, and only
 its production branch. For an occasional look at new code on live data:
 `cf workers versions create --mode production` (was `wrangler versions
 upload`), open its version URL, then deploy it with
-`cf workers deployments create` (or don't). Its limits: signed out only (the
-version URL is on workers.dev, where production Clerk doesn't work), no new
+`cf workers deployments create` (or don't). Its limits: no `/dev` (Cloudflare Access
+doesn't guard the version URL), no new
 Convex functions (production has them only after `npx convex deploy`), and
 anything it writes is real.
 

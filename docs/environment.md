@@ -141,6 +141,8 @@ docs/tanstack-start-migration.md.
 
 Set on each Convex deployment; add `--prod` for production.
 
+- `CLERK_JWT_ISSUER_DOMAIN`: nothing signs in with it since `/dev` moved to Cloudflare,
+  but `convex/auth.config.ts` still reads it and a Convex deploy needs it set.
 - `SKILLS_SH_API_KEY`, `VOYAGE_API_KEY`
 - `TYPESAFE_API_KEY`: category tagging with TypeSafe's Jev model
   (`convex/tags.ts`). Optional: without it the tagging step logs and skips, and

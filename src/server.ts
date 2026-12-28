@@ -1,5 +1,6 @@
 import handler from "@tanstack/react-start/server-entry";
-import { ADMIN_API, handleAdmin, type SyncStarter } from "./server/admin/api";
+import { ADMIN_API, handleAdmin } from "./server/admin/api";
+import type { SyncRuns } from "./server/d1/admin";
 import type { Database } from "./server/d1/database";
 
 // The Worker's entry: TanStack Start's handler, plus seven things.
@@ -48,7 +49,7 @@ import type { Database } from "./server/d1/database";
 type Env = {
   CF_VERSION_METADATA?: { id: string };
   DB?: Database;
-  DAILY_SYNC?: SyncStarter;
+  DAILY_SYNC?: SyncRuns;
   ACCESS_TEAM?: string;
   ACCESS_AUDIENCE?: string;
 };

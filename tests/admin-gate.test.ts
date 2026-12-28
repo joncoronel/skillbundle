@@ -18,7 +18,7 @@ const ACTIONS = [
 let ours: CryptoKey;
 let theirs: CryptoKey;
 const db = { prepare: vi.fn() };
-const sync = { create: vi.fn() };
+const sync = { create: vi.fn(), get: vi.fn() };
 
 beforeAll(async () => {
   const pair = await generateKeyPair("RS256");

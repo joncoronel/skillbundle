@@ -1,16 +1,17 @@
-import { decideHeldSource, getAdminOverview, isDecision } from "../d1/admin";
+import {
+  decideHeldSource,
+  getAdminOverview,
+  getLastSync,
+  isDecision,
+  type SyncRuns,
+} from "../d1/admin";
 import type { Database } from "../d1/database";
 import { isAdmin, type AccessConfig } from "./access";
-
-/** Starting a Workflow of the jobs Worker. */
-export interface SyncStarter {
-  create(options: { id: string }): Promise<unknown>;
-}
 
 export type AdminDeps = {
   access: AccessConfig;
   db: Database | undefined;
-  sync: SyncStarter | undefined;
+  sync: SyncRuns | undefined;
   /** Only `pnpm dev`: there is no Access on localhost. */
   isLocal?: boolean;
 };
@@ -48,20 +49,25 @@ export async function handleAdmin(
 
   switch (`${request.method} ${url.pathname.slice(ADMIN_API.length)}`) {
     case "GET overview":
-      return json(await getAdminOverview(db));
+      return json(await getAdminOverview(db, sync));
     case "POST decide": {
       const body = (await request.json().catch(() => null)) as {
         source?: unknown;
         decision?: unknown;
+        undo?: unknown;
       } | null;
       if (typeof body?.source !== "string" || !isDecision(body.decision)) {
         return json({ error: "Invalid input" }, 400);
       }
-      const found = await decideHeldSource(db, body.source, body.decision);
-      return found ? json({ ok: true }) : json({ error: "Not held" }, 404);
+      const isSaved = await decideHeldSource(db, body.source, body.decision, {
+        undo: body.undo === true,
+      });
+      return isSaved
+        ? json({ ok: true })
+        : json({ error: "It changed since this page loaded" }, 409);
     }
     case "POST sync": {
-      const { lastSync } = await getAdminOverview(db);
+      const lastSync = await getLastSync(db, sync);
       if (lastSync?.state === "running") {
         return json({ error: "A sync is already running" }, 409);
       }

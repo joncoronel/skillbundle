@@ -53,9 +53,14 @@ async function call<T>(action: string, body?: unknown): Promise<T> {
   });
   if (response.type === "opaqueredirect")
     throw new AdminError(401, "Signed out");
-  const answer = (await response.json()) as T & { error?: string };
-  if (!response.ok) {
-    throw new AdminError(response.status, answer.error ?? "It didn't work");
+  // An error page of Cloudflare's own isn't JSON.
+  const answer = (await response.json().catch(() => null)) as
+    (T & { error?: string }) | null;
+  if (!response.ok || !answer) {
+    throw new AdminError(
+      response.status,
+      answer?.error ?? "The server didn't answer properly",
+    );
   }
   return answer;
 }
@@ -70,36 +75,40 @@ const overviewQuery = queryOptions({
 
 export function AdminPage() {
   const { data, error, refetch } = useQuery(overviewQuery);
-  if (error instanceof AdminError && error.status === 403) return <NotFound />;
+  const status = error instanceof AdminError ? error.status : undefined;
+  if (status === 403) return <NotFound />;
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 pt-12 pb-20">
       <h1 className="text-3xl font-semibold tracking-tight">Admin</h1>
-      {data ? (
+      {error && (
+        <div role="alert" className="space-y-3 text-sm">
+          <p>
+            {status === 401
+              ? "Your sign-in has run out."
+              : data
+                ? "Couldn't refresh this page. What it shows may be old."
+                : "Couldn't load this page."}
+          </p>
+          {status === 401 ? (
+            <Button size="sm" onClick={() => window.location.reload()}>
+              Sign in again
+            </Button>
+          ) : (
+            <Button size="sm" variant="outline" onClick={() => refetch()}>
+              Try again
+            </Button>
+          )}
+        </div>
+      )}
+      {data && status !== 401 && (
         <>
           <SyncCard lastSync={data.lastSync} />
           <HeldSources overview={data} />
           <HealthNumbers health={data.health} />
         </>
-      ) : error ? (
-        <div role="alert" className="space-y-3 text-sm">
-          {error instanceof AdminError && error.status === 401 ? (
-            <>
-              <p>Your sign-in has run out.</p>
-              <Button size="sm" onClick={() => window.location.reload()}>
-                Sign in again
-              </Button>
-            </>
-          ) : (
-            <>
-              <p>Couldn&apos;t load this page.</p>
-              <Button size="sm" variant="outline" onClick={() => refetch()}>
-                Try again
-              </Button>
-            </>
-          )}
-        </div>
-      ) : (
+      )}
+      {!data && !error && (
         <div aria-busy="true" className="space-y-8">
           <Skeleton className="h-28 w-full rounded-lg" />
           <Skeleton className="h-40 w-full rounded-lg" />
@@ -112,16 +121,24 @@ export function AdminPage() {
 
 function SyncCard({ lastSync }: { lastSync: LastSync | null }) {
   const queryClient = useQueryClient();
-  const start = useMutation({
+  const startedAt = lastSync?.startedAt ?? null;
+  const start = useMutation<unknown, Error, number | null>({
     mutationFn: () => call("sync", {}),
-    onSuccess: () => {
-      toast.success({ title: "Sync started. It takes a few hours." });
-      // It says so itself a moment after it starts.
-      setTimeout(() => queryClient.invalidateQueries(overviewQuery), 5000);
+    onSuccess: () =>
+      toast.success({ title: "Sync started. It takes a few hours." }),
+    onError: (e) => {
+      toast.error({ title: e.message });
+      void queryClient.invalidateQueries(overviewQuery);
     },
-    onError: (e) => toast.error({ title: e.message }),
   });
-  const isRunning = lastSync?.state === "running";
+  const isStarting = start.isSuccess && start.variables === startedAt;
+  useQuery({
+    ...overviewQuery,
+    // Not for longer than a minute: each time counts the whole catalog.
+    refetchInterval: () =>
+      isStarting && Date.now() - start.submittedAt < 60_000 && 5000,
+  });
+  const failed = lastSync?.end?.failed ?? [];
   return (
     <Card>
       <CardHeader>
@@ -129,19 +146,23 @@ function SyncCard({ lastSync }: { lastSync: LastSync | null }) {
       </CardHeader>
       <CardContent className="flex flex-wrap items-center justify-between gap-4 text-sm">
         <div className="space-y-1">
-          <p>{describeSync(lastSync)}</p>
-          {lastSync && lastSync.failed.length > 0 && (
+          <p>{isStarting ? "Starting." : describeSync(lastSync)}</p>
+          {failed.length > 0 && !isStarting && (
             <p className="text-danger-foreground">
-              Gave up on: {lastSync.failed.join(", ")}. The next run tries
-              again.
+              These parts gave up:{" "}
+              {failed.map((part) => PART_NAMES[part] ?? part).join(", ")}. The
+              next run tries again.
             </p>
           )}
         </div>
         <Button
           size="sm"
           variant="outline"
-          disabled={isRunning || start.isPending || start.isSuccess}
-          onClick={() => start.mutate()}
+          disabled={
+            lastSync?.state === "running" || start.isPending || isStarting
+          }
+          // The run on screen, to tell when the new one has taken its place.
+          onClick={() => start.mutate(startedAt)}
         >
           Run sync now
         </Button>
@@ -150,17 +171,23 @@ function SyncCard({ lastSync }: { lastSync: LastSync | null }) {
   );
 }
 
+/** The ones whose own name doesn't say enough. */
+const PART_NAMES: Record<string, string> = {
+  walk: "reading the leaderboard (so its count is partial)",
+  refresh: "looking up skills one by one",
+};
+
 function describeSync(sync: LastSync | null): string {
   if (!sync)
     return "No run has been recorded yet. One runs daily at 06:00 UTC.";
-  if (sync.state === "running") {
-    return `Running since ${timeAgo(sync.startedAt)}.`;
+  if (!sync.end) {
+    return sync.state === "running"
+      ? `Started ${timeAgo(sync.startedAt)}, still running.`
+      : `The run from ${timeAgo(sync.startedAt)} was cut off.`;
   }
-  if (sync.state === "stopped") {
-    return `The run from ${timeAgo(sync.startedAt)} was cut off.`;
-  }
-  const count = (n = 0) => n.toLocaleString("en-US");
-  return `Finished ${timeAgo(sync.finishedAt!)}: ${count(sync.synced)} skills from the leaderboard, ${count(sync.refreshed)} looked up one by one.`;
+  const { at, synced, refreshed } = sync.end;
+  const count = (n: number) => n.toLocaleString("en-US");
+  return `Finished ${timeAgo(at)}: ${count(synced)} skills from the leaderboard, ${count(refreshed)} looked up one by one.`;
 }
 
 function HealthNumbers({ health }: { health: Health }) {
@@ -261,11 +288,11 @@ function HeldRow({ held }: { held: HeldSource }) {
   const queryClient = useQueryClient();
   const [isBusy, setIsBusy] = useState(false);
 
-  async function decide(decision: Decision) {
+  async function decide(decision: Decision, undo = false) {
     setIsBusy(true);
     try {
-      await call("decide", { source: held.source, decision });
-      if (decision !== "held") {
+      await call("decide", { source: held.source, decision, undo });
+      if (!undo) {
         const id = toast.success({
           title:
             decision === "approved"
@@ -274,18 +301,21 @@ function HeldRow({ held }: { held: HeldSource }) {
           action: {
             label: "Undo",
             onClick: () => {
-              void decide("held");
+              void decide(decision, true);
               if (id) toast.dismiss(id);
             },
           },
         });
       }
-    } catch {
-      toast.error({ title: `Couldn't save the decision for ${held.source}` });
-    } finally {
-      setIsBusy(false);
-      await queryClient.invalidateQueries(overviewQuery);
+    } catch (e) {
+      toast.error({
+        title: `Couldn't save the decision for ${held.source}`,
+        description: e instanceof AdminError ? e.message : undefined,
+      });
     }
+    // The row goes with the new list, so its buttons stay off until then.
+    await queryClient.invalidateQueries(overviewQuery);
+    setIsBusy(false);
   }
 
   const note = held.sameDayBatch

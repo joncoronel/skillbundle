@@ -1,14 +1,30 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, expect, test, vi } from "vitest";
 import { handleAdmin } from "../../src/server/admin/api";
-import { decideHeldSource, getAdminOverview } from "../../src/server/d1/admin";
+import {
+  decideHeldSource,
+  getAdminOverview,
+  type SyncRuns,
+} from "../../src/server/d1/admin";
 import { upsertSkills } from "../src/upsert-skills";
 
 // The admin page's reads and actions. Who may use them: tests/admin-gate.test.ts.
 
+let status: string;
+const sync = {
+  create: vi.fn(),
+  get: vi.fn<SyncRuns["get"]>(async () => ({
+    status: async () => ({ status }),
+  })),
+};
+beforeEach(() => {
+  sync.create.mockReset();
+  status = "running";
+});
+
 const DAY = 86_400_000;
 const now = Date.parse("2027-01-20T12:00:00Z");
-const overview = () => getAdminOverview(env.DB, now);
+const overview = () => getAdminOverview(env.DB, sync, now);
 const sources = (rows: { source: string }[]) => rows.map((r) => r.source);
 
 async function hold(
@@ -67,21 +83,36 @@ test("lists what waits for a decision, and who got in before a batch was noticed
   // Hiding the batch must not hide who got in. Approving it does.
   await decideHeldSource(env.DB, "batch/one", "rejected");
   expect(sources((await overview()).alreadyListed)).toEqual(["early/one"]);
+  await decideHeldSource(env.DB, "batch/one", "rejected", { undo: true });
   await decideHeldSource(env.DB, "batch/one", "approved");
   expect((await overview()).alreadyListed).toEqual([]);
 });
 
-test("a decision can be undone, and an unknown source is reported", async () => {
+test("a decision can be undone", async () => {
   await hold("some/repo");
   const row = () =>
     env.DB.prepare("SELECT status, decided_at FROM held_sources").first();
-  expect(await decideHeldSource(env.DB, "Some/Repo", "approved", now)).toBe(
+  expect(await decideHeldSource(env.DB, "Some/Repo", "approved", { now })).toBe(
     true,
   );
   expect(await row()).toEqual({ status: "approved", decided_at: now });
-  await decideHeldSource(env.DB, "some/repo", "held", now);
+  await decideHeldSource(env.DB, "some/repo", "approved", { undo: true });
   expect(await row()).toEqual({ status: "held", decided_at: null });
-  expect(await decideHeldSource(env.DB, "no/one", "approved")).toBe(false);
+});
+
+test("a page left open can't overrule what happened since", async () => {
+  await hold("let/in", { status: "approved" });
+  await hold("blocked/one", { status: "rejected" });
+  const decide = (...args: [string, "approved" | "rejected", object?]) =>
+    decideHeldSource(env.DB, ...args);
+  expect(await decide("let/in", "rejected")).toBe(false);
+  expect(await decide("blocked/one", "approved")).toBe(false);
+  expect(await decide("blocked/one", "approved", { undo: true })).toBe(false);
+  expect(await decide("no/one", "approved")).toBe(false);
+  const { results } = await env.DB.prepare(
+    "SELECT status FROM held_sources ORDER BY source",
+  ).all();
+  expect(results).toEqual([{ status: "rejected" }, { status: "approved" }]);
 });
 
 test("counts the catalog", async () => {
@@ -135,30 +166,27 @@ const saveRun = (run: object) =>
     .run();
 
 test("says how the last sync went", async () => {
-  expect((await overview()).lastSync).toBeNull();
-  await saveRun({ startedAt: now - DAY / 24 });
-  expect((await overview()).lastSync).toMatchObject({
-    state: "running",
-    failed: [],
-  });
-  await saveRun({ startedAt: now - DAY });
-  expect((await overview()).lastSync?.state).toBe("stopped");
-  await saveRun({
-    startedAt: now - DAY,
-    finishedAt: now,
-    failed: ["walk"],
-    synced: 9,
-    refreshed: 2,
-  });
-  expect((await overview()).lastSync).toMatchObject({
-    state: "done",
-    failed: ["walk"],
-    synced: 9,
-  });
+  const lastSync = async () => (await overview()).lastSync;
+  expect(await lastSync()).toBeNull();
+  await saveRun({ id: "a", startedAt: now - DAY / 24 });
+  expect(await lastSync()).toMatchObject({ state: "running" });
+  expect(sync.get).toHaveBeenCalledWith("a");
+  status = "errored";
+  expect(await lastSync()).toMatchObject({ state: "stopped" });
+
+  // No answer from the Workflow: by its age.
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  sync.get.mockRejectedValueOnce(new Error("no answer"));
+  expect(await lastSync()).toMatchObject({ state: "running" });
+  await saveRun({ id: "a", startedAt: now - DAY });
+  sync.get.mockRejectedValueOnce(new Error("no answer"));
+  expect(await lastSync()).toMatchObject({ state: "stopped" });
+
+  const end = { at: now, failed: ["walk"], synced: 9, refreshed: 2 };
+  await saveRun({ id: "a", startedAt: now - DAY, end });
+  expect(await lastSync()).toMatchObject({ state: "done", end });
 });
 
-const sync = { create: vi.fn() };
-beforeEach(() => sync.create.mockReset());
 const post = (action: string, body: unknown) =>
   handleAdmin(
     new Request(`http://localhost/dev/api/${action}`, {
@@ -174,9 +202,13 @@ test("the actions check what they are given", async () => {
   const decide = async (body: unknown) => (await post("decide", body)).status;
   expect(await decide({ source: "some/repo", decision: "rejected" })).toBe(200);
   expect(await decide({ source: "some/repo", decision: "deleted" })).toBe(400);
+  const undo = { source: "some/repo", decision: "rejected", undo: true };
+  expect(await decide(undo)).toBe(200);
+  expect(await decide(undo)).toBe(409);
+  expect(await decide({ source: "some/repo", decision: "held" })).toBe(400);
   expect(await decide({ decision: "approved" })).toBe(400);
   expect(await decide(null)).toBe(400);
-  expect(await decide({ source: "no/one", decision: "approved" })).toBe(404);
+  expect(await decide({ source: "no/one", decision: "approved" })).toBe(409);
   expect((await post("nothing", {})).status).toBe(404);
 });
 
@@ -185,12 +217,12 @@ test("starts a sync, unless one is running", async () => {
   expect(sync.create).toHaveBeenCalledWith({
     id: expect.stringMatching(/^manual-\d{12}$/),
   });
-  await saveRun({ startedAt: Date.now() - 1000 });
+  await saveRun({ id: "a", startedAt: Date.now() - 1000 });
   expect((await post("sync", {})).status).toBe(409);
   expect(sync.create).toHaveBeenCalledTimes(1);
 
   vi.spyOn(console, "error").mockImplementation(() => {});
-  await saveRun({ startedAt: 1, finishedAt: 2 });
+  status = "terminated";
   sync.create.mockRejectedValueOnce(new Error("already exists"));
   expect((await post("sync", {})).status).toBe(502);
 });

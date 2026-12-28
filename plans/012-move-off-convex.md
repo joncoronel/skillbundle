@@ -405,8 +405,8 @@ Wait two weeks first, so going back stays possible.
    since the switch, and its next sync catches up. File changes made in between would be
    missing from its history.
 3. Set `VITE_BACKEND=convex` for production builds, and deploy. Don't revert the switch PR:
-   later changes build on it, and it would take these steps out with it. `/dev` stays on
-   D1.
+   later changes build on it, and it would take these steps out with it. `/dev` stops
+   working, because a Convex build has no D1. The held sources are then Convex's again.
 4. Empty `repo_match_cache` and `rate_limits` in D1, or the last visitors' summaries and
    hashed IPs stay there: only the hourly job deletes them.
 

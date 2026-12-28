@@ -1,6 +1,7 @@
 import { isBlockedSource } from "@convex/lib/blockedSources";
 import { HOLD_MS, SAME_DAY_WINDOW_MS } from "@convex/lib/sourceHold";
 import type { Database } from "./database";
+import { REFRESHABLE } from "./refreshable";
 
 /** What /dev shows and does, on D1. Only src/server/admin/api.ts may call this: it
  *  checks for the admin. */
@@ -26,16 +27,28 @@ export type Health = {
   dropped: number;
 };
 
-export type LastSync = {
-  state: "running" | "done" | "stopped";
+/** What DailySync saves about its latest run (jobs/src/daily-sync.ts): when it starts,
+ *  and again when it ends. */
+export type SavedRun = {
+  /** The Workflow instance. */
+  id: string;
   startedAt: number;
-  finishedAt?: number;
-  /** Parts that gave up. */
-  failed: string[];
-  /** Skills seen on the leaderboard, and refreshed off it. */
-  synced?: number;
-  refreshed?: number;
+  end?: {
+    at: number;
+    /** Parts that gave up. */
+    failed: string[];
+    /** Skills seen on the leaderboard, and looked up one by one. */
+    synced: number;
+    refreshed: number;
+  };
 };
+export type LastSync = SavedRun & { state: "running" | "done" | "stopped" };
+
+/** The jobs Worker's DailySync Workflow, as far as it is used here. */
+export interface SyncRuns {
+  create(options: { id: string }): Promise<unknown>;
+  get(id: string): Promise<{ status(): Promise<{ status: string }> }>;
+}
 
 export type HeldSource = {
   source: string;
@@ -59,11 +72,12 @@ export type AdminOverview = {
 
 export async function getAdminOverview(
   db: Database,
+  runs: SyncRuns,
   now = Date.now(),
 ): Promise<AdminOverview> {
   const [health, lastSync, held] = await Promise.all([
     getHealth(db, now),
-    getLastSync(db, now),
+    getLastSync(db, runs, now),
     listHeld(db, now),
   ]);
   return { health, lastSync, ...held };
@@ -84,12 +98,7 @@ async function getHealth(db: Database, now: number): Promise<Health> {
               sum(is_delisted = 0 AND needs_audit) AS waitingForAudit,
               sum(is_delisted = 0 AND needs_tagging) AS waitingForCategories,
               sum(is_delisted = 0 AND needs_embedding) AS waitingForVector,
-              sum(is_delisted = 0 AND is_github_only = 0
-                AND last_seen_at < ?1 AND has_content_fetch_error = 0
-                AND discovery_fail_count < 3
-                AND (skill_md_url <> '' OR instr(source, '/') = 0)
-                AND (repo_live_name IS NULL
-                  OR lower(repo_live_name) = lower(source))) AS dropped
+              sum(last_seen_at < ?1 AND ${REFRESHABLE}) AS dropped
        FROM skills`,
     )
     .bind(now - 14 * DAY_MS)
@@ -99,22 +108,32 @@ async function getHealth(db: Database, now: number): Promise<Health> {
   ) as Health;
 }
 
-/** What DailySync saved about its latest run (jobs/src/daily-sync.ts). */
-async function getLastSync(
+export async function getLastSync(
   db: Database,
-  now: number,
+  runs: SyncRuns,
+  now = Date.now(),
 ): Promise<LastSync | null> {
   const row = await db
     .prepare("SELECT value FROM app_state WHERE key = 'daily-sync'")
     .first<{ value: string }>();
   if (!row) return null;
-  const run = JSON.parse(row.value) as Omit<LastSync, "state">;
-  const state = run.finishedAt
-    ? "done"
-    : now - run.startedAt < RUN_LIMIT_MS
-      ? "running"
-      : "stopped";
-  return { ...run, failed: run.failed ?? [], state };
+  const run = JSON.parse(row.value) as SavedRun;
+  if (run.end) return { ...run, state: "done" };
+  return {
+    ...run,
+    state: (await isOver(run, runs, now)) ? "stopped" : "running",
+  };
+}
+
+/** A run that crashed or was stopped by hand never saved its end. */
+async function isOver(run: SavedRun, runs: SyncRuns, now: number) {
+  try {
+    const { status } = await (await runs.get(run.id)).status();
+    return ["errored", "terminated", "complete"].includes(status);
+  } catch (e) {
+    console.warn("admin: could not ask how the sync is doing", String(e));
+    return now - run.startedAt > RUN_LIMIT_MS;
+  }
 }
 
 /**
@@ -171,24 +190,28 @@ async function listHeld(db: Database, now: number) {
   };
 }
 
-/** "held" is the panel's undo. */
-export type Decision = "approved" | "rejected" | "held";
+export type Decision = "approved" | "rejected";
 export const isDecision = (v: unknown): v is Decision =>
-  v === "approved" || v === "rejected" || v === "held";
+  v === "approved" || v === "rejected";
 
-/** The next daily sync lists an approved source. False when there is no such source. */
+/**
+ * The next daily sync lists an approved source. Only a source that is still waiting can
+ * be decided, and only the decision being undone can be undone: a sync or another tab may
+ * have changed it since the page loaded. False when nothing was changed.
+ */
 export async function decideHeldSource(
   db: Database,
   source: string,
   decision: Decision,
-  now = Date.now(),
+  { undo = false, now = Date.now() } = {},
 ): Promise<boolean> {
+  const [from, to] = undo ? [decision, "held"] : ["held", decision];
   const { results } = await db
     .prepare(
-      `UPDATE held_sources SET status = ?2, decided_at = ?3
-       WHERE source = lower(?1) RETURNING source`,
+      `UPDATE held_sources SET status = ?3, decided_at = ?4
+       WHERE source = lower(?1) AND status = ?2 RETURNING source`,
     )
-    .bind(source, decision, decision === "held" ? null : now)
+    .bind(source, from, to, undo ? null : now)
     .all();
   return results.length > 0;
 }

@@ -15,7 +15,7 @@ import { checkAccounts, type AccountCheck } from "./check-accounts";
 import { updateCurated, type CuratedResult } from "./curated";
 import { delistBlocked, delistUnseen, type Unsettled } from "./delist";
 import { enrich, type EnrichResult } from "./enrich";
-import type { LastSync } from "../../src/server/d1/admin";
+import type { SavedRun } from "../../src/server/d1/admin";
 import type { Env } from "./env";
 import { pruneHistory } from "./prune-history";
 import { listUnseen, refreshBatch, REFRESH_BATCH } from "./refresh-unseen";
@@ -99,7 +99,9 @@ export class DailySync extends WorkflowEntrypoint<Env> {
     };
 
     await part("note start", () =>
-      step.do("note start", RETRY, () => saveRun(this.env, { startedAt: now })),
+      step.do("note start", RETRY, () =>
+        saveRun(this.env, { id: event.instanceId, startedAt: now }),
+      ),
     );
     // First, so a source blocked today is gone before the hour-long parts.
     const blocked = await untilEmpty(step, part, "delist blocked", () =>
@@ -113,7 +115,9 @@ export class DailySync extends WorkflowEntrypoint<Env> {
     if (!walk.complete) failed.push("walk");
 
     // They show install counts, which have just changed.
-    await step.do("clear listings", () => clearListings(this.env));
+    await part("clear listings", () =>
+      step.do("clear listings", () => clearListings(this.env)),
+    );
 
     // A walk that stopped early may have seen only some of a batch.
     const accounts = await part("check accounts", () =>
@@ -149,7 +153,9 @@ export class DailySync extends WorkflowEntrypoint<Env> {
 
     // Last of what visitors see, so they find the day's changes in one go.
     const search = await updateSearch(this.env, step, part);
-    await step.do("clear listings again", () => clearListings(this.env));
+    await part("clear listings again", () =>
+      step.do("clear listings again", () => clearListings(this.env)),
+    );
 
     let historyPruned = 0;
     await part("prune history", async () => {
@@ -182,11 +188,14 @@ export class DailySync extends WorkflowEntrypoint<Env> {
     await part("note end", () =>
       step.do("note end", RETRY, () =>
         saveRun(this.env, {
+          id: event.instanceId,
           startedAt: now,
-          finishedAt: Date.now(),
-          failed,
-          synced: walk.synced,
-          refreshed: refresh.refreshed,
+          end: {
+            at: Date.now(),
+            failed,
+            synced: walk.synced,
+            refreshed: refresh.refreshed,
+          },
         }),
       ),
     );
@@ -194,15 +203,14 @@ export class DailySync extends WorkflowEntrypoint<Env> {
   }
 }
 
-/** For the admin page, which reads it (src/server/d1/admin.ts, `LastSync`). */
-async function saveRun(
-  env: Env,
-  run: Omit<LastSync, "state" | "failed"> & { failed?: string[] },
-) {
+/** For the admin page (src/server/d1/admin.ts). A run that ends after a newer one has
+ *  started leaves the newer one's row alone. */
+async function saveRun(env: Env, run: SavedRun) {
   await env.DB.prepare(
     `INSERT INTO app_state (key, value, updated_at) VALUES ('daily-sync', ?1, ?2)
      ON CONFLICT (key) DO UPDATE SET
-       value = excluded.value, updated_at = excluded.updated_at`,
+       value = excluded.value, updated_at = excluded.updated_at
+     WHERE value ->> 'startedAt' <= excluded.value ->> 'startedAt'`,
   )
     .bind(JSON.stringify(run), Date.now())
     .run();
