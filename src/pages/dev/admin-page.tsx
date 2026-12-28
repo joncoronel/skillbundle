@@ -134,6 +134,8 @@ function SyncCard({ lastSync }: { lastSync: LastSync | null }) {
   const isStarting = start.isSuccess && start.variables === startedAt;
   useQuery({
     ...overviewQuery,
+    // The page has just loaded it.
+    refetchOnMount: false,
     // Not for longer than a minute: each time counts the whole catalog.
     refetchInterval: () =>
       isStarting && Date.now() - start.submittedAt < 60_000 && 5000,
