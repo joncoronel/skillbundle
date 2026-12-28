@@ -327,12 +327,18 @@ In three PRs: what the server reads, what the browser reads, then repo matching.
       staging deploy of either Worker needs that first, which it has.
       The blocked-source check and the compare picker's popular list no longer ask
       Convex in any build.
-- [ ] Repo matching runs in the site's Worker. Its limits live in a D1 table: 5 new
-      matches a day, 20 tries a day, 10 a minute.
-- [ ] `DailySync` empties old rows from that table and from `repo_match_cache`, as two
-      daily Convex jobs do now. **The privacy page promises the hashed visitor IPs are
-      deleted within a week**, so this ships together with the limits.
-- [ ] Compare repo matches from both backends on 30 public repos.
+- [x] Repo matching runs in the site's Worker (`src/server/d1/repo-match.ts`). The steps
+      and the ranking are shared with Convex (`convex/lib/repoMatch.ts`). Its limits live
+      in a D1 table: 5 new matches a day, 20 tries a day, 10 a minute. A D1 build needs
+      the `VOYAGE_API_KEY` secret and migration `0006`.
+- [x] `HourlyLists` empties old rows from that table and from `repo_match_cache`
+      (`jobs/src/match-cleanup.ts`). Hourly and not daily, because the privacy page
+      promises repo summaries are kept up to 24 hours and hashed visitor IPs a week, and
+      a daily job can miss the first by almost a day.
+- [x] Compare repo matches on 30 public repos (Dec 27 2026). Vectorize's 100, against the
+      true nearest 250, both ranked by our code. As it came, 8.4 of the first 10 rows were
+      the same, because Vectorize orders by rounded scores. Scored again with the real
+      vectors: 9.9 of the first 10 and 19.3 of the first 20.
 
 **Stop if** the matches are clearly worse. The fallback is to load the vectors into the
 Worker and compare them directly, which has no 100 limit.
@@ -356,8 +362,11 @@ two syncs running at different times.
 3. Deploy production with `VITE_BACKEND` set to D1. A tab left open from before asks
    Convex for the next page of the popular list with a D1 cursor, and gets "Couldn't
    load more" until it is reloaded.
-4. Check a skill page, history, search, compare, a repo match, `/dev` and the sitemap.
-5. Watch the next daily sync finish.
+4. In the same deploy, say on the privacy page that deleted repo summaries and hashed
+   visitor IPs stay in Cloudflare's restore history for up to 30 days. D1 keeps one of
+   the whole database ("Time Travel"), and it can't be turned off.
+5. Check a skill page, history, search, compare, a repo match, `/dev` and the sitemap.
+6. Watch the next daily sync finish.
 
 ### Step 7: Clean up (M)
 

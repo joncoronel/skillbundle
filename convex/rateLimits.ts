@@ -28,7 +28,7 @@
  * request that passes one check and fails the next rolls back both.
  */
 
-import { DAY, MINUTE, RateLimiter } from "@convex-dev/rate-limiter";
+import { DAY, RateLimiter } from "@convex-dev/rate-limiter";
 import { ConvexError, v, type Infer } from "convex/values";
 import { components } from "./_generated/api";
 import {
@@ -36,31 +36,17 @@ import {
   internalQuery,
   type MutationCtx,
 } from "./_generated/server";
-import { ANON_DAILY_ANALYSES, ANON_LIMIT } from "../src/lib/repo-match";
+import { MATCH_LIMITS, type MatchLimit } from "./lib/matchLimits";
+
+const bucket = (name: MatchLimit) => {
+  const { rate, period } = MATCH_LIMITS[name];
+  return { kind: "token bucket" as const, rate, period, capacity: rate };
+};
 
 export const rateLimiter = new RateLimiter(components.rateLimiter, {
-  // Uncached repo analyses, per visitor.
-  repoAnalysis: {
-    kind: "token bucket",
-    rate: 10,
-    period: MINUTE,
-    capacity: 10,
-  },
-  // The daily allowance.
-  repoAnalysisAnonymous: {
-    kind: "token bucket",
-    rate: ANON_DAILY_ANALYSES,
-    period: DAY,
-    capacity: ANON_DAILY_ANALYSES,
-  },
-  // Every fresh attempt, success or not. The allowance skips errors, so this
-  // is what bounds misses on the shared GitHub token.
-  repoAnalysisDaily: {
-    kind: "token bucket",
-    rate: 20,
-    period: DAY,
-    capacity: 20,
-  },
+  repoAnalysis: bucket("repoAnalysis"),
+  repoAnalysisAnonymous: bucket("repoAnalysisAnonymous"),
+  repoAnalysisDaily: bucket("repoAnalysisDaily"),
 });
 
 const rateLimitName = v.union(
@@ -69,47 +55,30 @@ const rateLimitName = v.union(
   v.literal("repoAnalysisDaily"),
 );
 
-type RateLimitName = Infer<typeof rateLimitName>;
-
-const SLOW_DOWN =
-  "You're going faster than we can keep up. Wait a minute and try again.";
-
-const MESSAGES: Record<RateLimitName, string> = {
-  repoAnalysis: SLOW_DOWN,
-  repoAnalysisAnonymous: `You've used your ${ANON_DAILY_ANALYSES} repo matches for today.`,
-  repoAnalysisDaily: "You've tried a lot of repos today. Try again tomorrow.",
-};
-
-// Refusal codes other than "rate_limited": ones the UI answers with a prompt.
-const CODES: Partial<Record<RateLimitName, string>> = {
-  repoAnalysisAnonymous: ANON_LIMIT,
-};
-
 const checkValidator = v.object({
   name: rateLimitName,
   key: v.string(),
 });
+
+function refuse(name: MatchLimit): never {
+  const { code, message } = MATCH_LIMITS[name];
+  throw new ConvexError({ code, message });
+}
 
 async function consume(
   ctx: MutationCtx,
   checks: Infer<typeof checkValidator>[],
 ): Promise<void> {
   for (const { name, key } of checks) {
-    const { ok, retryAfter } = await rateLimiter.limit(ctx, name, { key });
-    if (!ok) {
-      throw new ConvexError({
-        code: CODES[name] ?? "rate_limited",
-        message: MESSAGES[name],
-        retryAfter,
-      });
-    }
+    const { ok } = await rateLimiter.limit(ctx, name, { key });
+    if (!ok) refuse(name);
   }
 }
 
 /**
  * Consume one unit from each listed limit for its key, in order. Throws
- * `ConvexError({ code, message, retryAfter })` on the first one that's out
- * (`code` is "rate_limited" unless CODES says otherwise), and the rollback
+ * `ConvexError({ code, message })` on the first one that's out
+ * (the codes and texts are in lib/matchLimits.ts), and the rollback
  * returns anything consumed before it.
  */
 export const enforce = internalMutation({
@@ -121,13 +90,15 @@ export const enforce = internalMutation({
   },
 });
 
-/** Would one unit be allowed now? Consumes nothing (charge-after-success). */
-export const peek = internalQuery({
+/** Throws as `enforce` does if one unit wouldn't be allowed now, but consumes nothing
+ *  (charge-after-success). */
+export const check = internalQuery({
   args: checkValidator,
-  returns: v.object({ ok: v.boolean(), retryAfter: v.optional(v.number()) }),
+  returns: v.null(),
   handler: async (ctx, { name, key }) => {
-    const { ok, retryAfter } = await rateLimiter.check(ctx, name, { key });
-    return { ok, retryAfter };
+    const { ok } = await rateLimiter.check(ctx, name, { key });
+    if (!ok) refuse(name);
+    return null;
   },
 });
 

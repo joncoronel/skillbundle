@@ -1245,7 +1245,7 @@ Related but separate: Typesense hybrid (keyword + vector) search in the main
 box, which needs no Jev but does need query embeddings, and our stored vectors
 are Voyage, so either a server hop per query or a switch of embedding model.
 
-**3. Rerank repo matches.** `recommendations.ts` scores the top 250 by
+**3. Rerank repo matches.** `lib/repoRanking.ts` scores the top 250 (100 on D1) by
 `vectorScore x packageMultiplier x popMultiplier`, where the package bonus is a
 plain substring hit. Replace or supplement that with a Jev Noul per candidate
 ("would this skill be useful in this repo?", state = the fingerprint), and a

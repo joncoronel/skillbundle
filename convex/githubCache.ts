@@ -6,8 +6,6 @@ import {
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
 
-const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
-
 export const getTreeCache = internalQuery({
   args: { repo: v.string() },
   handler: async (ctx, { repo }) => {
@@ -22,8 +20,6 @@ export const getTreeCache = internalQuery({
       branch: entry.branch,
       etag: entry.etag,
       dependencyFilePaths: entry.dependencyFilePaths,
-      cachedAt: entry.cachedAt,
-      isExpired: Date.now() - entry.cachedAt > CACHE_TTL_MS,
     };
   },
 });
@@ -56,20 +52,6 @@ export const setTreeCache = internalMutation({
         dependencyFilePaths,
         cachedAt: Date.now(),
       });
-    }
-  },
-});
-
-export const touchTreeCache = internalMutation({
-  args: { repo: v.string() },
-  handler: async (ctx, { repo }) => {
-    const entry = await ctx.db
-      .query("githubTreeCache")
-      .withIndex("by_repo", (q) => q.eq("repo", repo))
-      .unique();
-
-    if (entry) {
-      await ctx.db.patch(entry._id, { cachedAt: Date.now() });
     }
   },
 });

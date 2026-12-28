@@ -2,7 +2,11 @@ import "@tanstack/react-start/server-only";
 import { fetchAction } from "@/lib/convex-server";
 import { ConvexError } from "convex/values";
 import { api } from "@convex/_generated/api";
-import type { AnalyzeRepoResult } from "@convex/recommendations";
+import { matchRepo, type AnalyzeRepoResult } from "@convex/lib/repoMatch";
+import { USE_D1 } from "@/lib/backend";
+import { database, vectors } from "@/server/d1/bindings";
+import { MatchRefusal } from "@/server/d1/match-limits";
+import { d1MatchBackend } from "@/server/d1/repo-match";
 import {
   extractRepoSlug,
   MATCH_CODES,
@@ -13,9 +17,9 @@ import { visitorKey } from "@/lib/visitor-key";
 
 /**
  * Repo matching, after the bot check: validate the URL, hash the
- * visitor's IP into a key, call `analyzeRepoAnonymous` with REPO_MATCH_SECRET,
- * and turn Convex's refusals into results. It goes through the site because
- * the allowance is per IP, and Convex can't see the IP.
+ * visitor's IP into a key, and match. On D1 that happens here. On Convex it calls
+ * `analyzeRepoAnonymous` with REPO_MATCH_SECRET, going through the site because the
+ * allowance is per IP, and Convex can't see the IP. Refusals come back as results.
  *
  * Called by the server function in src/server/repo-match.ts, which
  * owns the two things that depend on the host: the bot check and where the IP
@@ -58,14 +62,22 @@ export async function runRepoMatch(
     return MATCH_UNAVAILABLE_RESULT;
   }
 
+  const visitor = visitorKey(ip, secret);
   try {
+    if (USE_D1) {
+      const backend = d1MatchBackend(database(), vectors(), visitor);
+      return { ok: true, result: await matchRepo(repoUrl, backend) };
+    }
     const result = await fetchAction(api.recommendations.analyzeRepoAnonymous, {
       repoUrl,
-      visitorKey: visitorKey(ip, secret),
+      visitorKey: visitor,
       secret,
     });
     return { ok: true, result };
   } catch (e) {
+    if (e instanceof MatchRefusal) {
+      return { ok: false, code: matchCode(e.code), message: e.message };
+    }
     if (e instanceof ConvexError) {
       const data = e.data as { code?: unknown; message?: unknown } | string;
       const raw = typeof data === "object" ? data?.code : undefined;
@@ -78,8 +90,7 @@ export async function runRepoMatch(
         console.error("analyzeRepo: REPO_MATCH_SECRET mismatch");
         return MATCH_UNAVAILABLE_RESULT;
       }
-      const code = MATCH_CODES.find((c) => c === raw) ?? "failed";
-      return { ok: false, code, message };
+      return { ok: false, code: matchCode(raw), message };
     }
     console.error("analyzeRepo failed", e);
     return {
@@ -89,4 +100,8 @@ export async function runRepoMatch(
         "Something went wrong analyzing this repository. Please try again.",
     };
   }
+}
+
+function matchCode(raw: unknown): MatchCode {
+  return MATCH_CODES.find((c) => c === raw) ?? "failed";
 }

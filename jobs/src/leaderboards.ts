@@ -5,6 +5,7 @@ import {
 } from "cloudflare:workers";
 import { listSkills, type V1Skill } from "../../convex/lib/skillsApi";
 import type { Env } from "./env";
+import { cleanUpMatches } from "./match-cleanup";
 import { skillsAuth } from "./skills-auth";
 import { RETRY } from "./steps";
 
@@ -14,14 +15,23 @@ const HOT_LIMIT = 50;
 /** Once an hour: the Trending and Hot lists. The port of convex/leaderboards.ts. */
 export class HourlyLists extends WorkflowEntrypoint<Env> {
   async run(_event: WorkflowEvent<unknown>, step: WorkflowStep) {
-    // Apart, so that one list failing doesn't cost the other.
-    const [trending, hot] = await Promise.allSettled([
+    // Apart, so that one failing doesn't cost the others.
+    const [matches, trending, hot] = await Promise.allSettled([
+      // Here because it has to run every hour, not because it's a list.
+      step.do("clean up matches", RETRY, () =>
+        cleanUpMatches(this.env.DB, Date.now()),
+      ),
       step.do("trending", RETRY, () => updateTrending(this.env)),
       step.do("hot", RETRY, () => updateHot(this.env)),
     ]);
+    if (matches.status === "rejected") throw matches.reason;
     if (trending.status === "rejected") throw trending.reason;
     if (hot.status === "rejected") throw hot.reason;
-    return { trending: trending.value, hot: hot.value };
+    return {
+      trending: trending.value,
+      hot: hot.value,
+      matches: matches.value,
+    };
   }
 }
 

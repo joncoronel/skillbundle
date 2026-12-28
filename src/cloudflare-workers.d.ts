@@ -1,5 +1,5 @@
 // The parts of `cloudflare:workers` this app uses: the Workers Cache handle, and the
-// database and files a build with VITE_BACKEND=d1 has. Cache shapes from https://developers.cloudflare.com/workers/cache/purge/.
+// database, files and vectors a build with VITE_BACKEND=d1 has. Cache shapes from https://developers.cloudflare.com/workers/cache/purge/.
 // Hand-written on purpose: the Cloudflare Vite plugin's generated types
 // (`cf workers types`, turned off in vite.config.mts) declare every workerd
 // global, which would retype the browser code too.
@@ -7,6 +7,7 @@ declare module "cloudflare:workers" {
   export const env: {
     DB?: import("./server/d1/database").Database;
     FILES?: import("./server/d1/database").FileStore;
+    VECTORS?: import("./server/d1/database").VectorIndex;
   };
   type PurgeOptions =
     { tags?: string[]; pathPrefixes?: string[] } | { purgeEverything: true };

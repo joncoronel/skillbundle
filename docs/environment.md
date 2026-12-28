@@ -122,10 +122,12 @@ on the Worker (cf uploads with `keepSecrets`), so none is declared in
 
 - `REVALIDATE_SECRET`: checked by `/api/revalidate`. Must match the
   `REVALIDATE_SECRET` of the Convex deployment that calls it.
-- `REPO_MATCH_SECRET`: sent to Convex by repo matching. Must match
-  Convex's.
+- `REPO_MATCH_SECRET`: what visitors' IPs are hashed with for repo matching's limits.
+  On a Convex build it is also sent to Convex, and must match Convex's.
+- `VOYAGE_API_KEY`: turns a repo into a vector for repo matching. Only a D1 build
+  needs it; otherwise Convex's own copy does this.
 - `TURNSTILE_SECRET_KEY`: Turnstile siteverify for repo matching.
-- `GITHUB_TOKEN`: the star count on skill pages. It lifts GitHub's limit
+- `GITHUB_TOKEN`: the star count on skill pages, and repo matching on a D1 build. It lifts GitHub's limit
   from 60 requests an hour to 5000; a failed fetch caches the page for an
   hour instead of a week.
 

@@ -20,8 +20,8 @@
  * the code-4 → 4-lite one-shot, `convex/embeddingModelRepair.ts`, is in git
  * history at commit f0a73cf.
  *
- * Reads VOYAGE_API_KEY from the Convex environment. Set via:
- *   npx convex env set VOYAGE_API_KEY pa-...
+ * Reads VOYAGE_API_KEY from wherever it runs: Convex's environment
+ * (`npx convex env set`), or a Worker's secrets (`cf workers secrets update`).
  */
 
 const VOYAGE_EMBEDDING_MODEL = "voyage-4-lite";
@@ -43,7 +43,7 @@ function getApiKey(): string {
   const key = process.env.VOYAGE_API_KEY;
   if (!key) {
     throw new Error(
-      "VOYAGE_API_KEY is not set. Run: npx convex env set VOYAGE_API_KEY pa-...",
+      "VOYAGE_API_KEY is not set, in Convex's environment or the Worker's secrets",
     );
   }
   return key;

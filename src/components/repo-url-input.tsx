@@ -30,7 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/cubby-ui/select";
-import type { AnalyzeRepoResult } from "@convex/recommendations";
+import type { AnalyzeRepoResult } from "@convex/lib/repoMatch";
 import {
   rowPositionClassName,
   SelectableSkillRow,
