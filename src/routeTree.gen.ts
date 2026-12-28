@@ -26,7 +26,6 @@ import { Route as metaSitemapDotxmlRouteImport } from './routes/(meta)/sitemap[.
 import { Route as ogOpengraphImageRouteImport } from './routes/(og)/opengraph-image'
 import { Route as MainIndexRouteImport } from './routes/_main/index'
 import { Route as MainCompareRouteImport } from './routes/_main/compare'
-import { Route as MainDevRouteRouteImport } from './routes/_main/dev/route'
 import { Route as MainOfficialRouteImport } from './routes/_main/official'
 import { Route as MainPrivacyRouteImport } from './routes/_main/privacy'
 import { Route as MainTermsRouteImport } from './routes/_main/terms'
@@ -36,7 +35,6 @@ import { Route as ogCompareOpengraphImageRouteImport } from './routes/(og)/compa
 import { Route as ogOfficialOpengraphImageRouteImport } from './routes/(og)/official.opengraph-image'
 import { Route as MainOrgIndexRouteImport } from './routes/_main/$org/index'
 import { Route as MainDevIndexRouteImport } from './routes/_main/dev/index'
-import { Route as MainDevAddSkillRouteImport } from './routes/_main/dev/add-skill'
 import { Route as MainSkillsIndexRouteImport } from './routes/_main/skills/index'
 import { Route as MainSkillsCategoryRouteImport } from './routes/_main/skills/$category'
 import { Route as ApiOpSplatRouteImport } from './routes/api/op/$'
@@ -145,11 +143,6 @@ const MainCompareRoute = MainCompareRouteImport.update({
   path: '/compare',
   getParentRoute: () => MainRoute,
 } as any)
-const MainDevRouteRoute = MainDevRouteRouteImport.update({
-  id: '/dev',
-  path: '/dev',
-  getParentRoute: () => MainRoute,
-} as any)
 const MainOfficialRoute = MainOfficialRouteImport.update({
   id: '/official',
   path: '/official',
@@ -192,14 +185,9 @@ const MainOrgIndexRoute = MainOrgIndexRouteImport.update({
   getParentRoute: () => MainRoute,
 } as any)
 const MainDevIndexRoute = MainDevIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => MainDevRouteRoute,
-} as any)
-const MainDevAddSkillRoute = MainDevAddSkillRouteImport.update({
-  id: '/add-skill',
-  path: '/add-skill',
-  getParentRoute: () => MainDevRouteRoute,
+  id: '/dev/',
+  path: '/dev/',
+  getParentRoute: () => MainRoute,
 } as any)
 const MainSkillsIndexRoute = MainSkillsIndexRouteImport.update({
   id: '/skills/',
@@ -326,7 +314,6 @@ const MainSiteSourceSkillIdStatsRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof MainIndexRoute
-  '/dev': typeof MainDevRouteRouteWithChildren
   '/apple-icon.png': typeof metaAppleIconDotpngRoute
   '/favicon.ico': typeof metaFaviconDoticoRoute
   '/icon.svg': typeof metaIconDotsvgRoute
@@ -349,7 +336,6 @@ export interface FileRoutesByFullPath {
   '/$org/opengraph-image': typeof ogOrgOpengraphImageRoute
   '/compare/opengraph-image': typeof ogCompareOpengraphImageRoute
   '/official/opengraph-image': typeof ogOfficialOpengraphImageRoute
-  '/dev/add-skill': typeof MainDevAddSkillRoute
   '/skills/$category': typeof MainSkillsCategoryRoute
   '/api/op/$': typeof ApiOpSplatRoute
   '/api/skill-file/$hash': typeof ApiSkillFileHashRoute
@@ -399,7 +385,6 @@ export interface FileRoutesByTo {
   '/$org/opengraph-image': typeof ogOrgOpengraphImageRoute
   '/compare/opengraph-image': typeof ogCompareOpengraphImageRoute
   '/official/opengraph-image': typeof ogOfficialOpengraphImageRoute
-  '/dev/add-skill': typeof MainDevAddSkillRoute
   '/skills/$category': typeof MainSkillsCategoryRoute
   '/api/op/$': typeof ApiOpSplatRoute
   '/api/skill-file/$hash': typeof ApiSkillFileHashRoute
@@ -426,7 +411,6 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_main': typeof MainRouteWithChildren
-  '/_main/dev': typeof MainDevRouteRouteWithChildren
   '/(meta)/apple-icon.png': typeof metaAppleIconDotpngRoute
   '/(meta)/favicon.ico': typeof metaFaviconDoticoRoute
   '/(meta)/icon.svg': typeof metaIconDotsvgRoute
@@ -450,7 +434,6 @@ export interface FileRoutesById {
   '/(og)/$org/opengraph-image': typeof ogOrgOpengraphImageRoute
   '/(og)/compare/opengraph-image': typeof ogCompareOpengraphImageRoute
   '/(og)/official/opengraph-image': typeof ogOfficialOpengraphImageRoute
-  '/_main/dev/add-skill': typeof MainDevAddSkillRoute
   '/_main/skills/$category': typeof MainSkillsCategoryRoute
   '/api/op/$': typeof ApiOpSplatRoute
   '/api/skill-file/$hash': typeof ApiSkillFileHashRoute
@@ -480,7 +463,6 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/dev'
     | '/apple-icon.png'
     | '/favicon.ico'
     | '/icon.svg'
@@ -503,7 +485,6 @@ export interface FileRouteTypes {
     | '/$org/opengraph-image'
     | '/compare/opengraph-image'
     | '/official/opengraph-image'
-    | '/dev/add-skill'
     | '/skills/$category'
     | '/api/op/$'
     | '/api/skill-file/$hash'
@@ -553,7 +534,6 @@ export interface FileRouteTypes {
     | '/$org/opengraph-image'
     | '/compare/opengraph-image'
     | '/official/opengraph-image'
-    | '/dev/add-skill'
     | '/skills/$category'
     | '/api/op/$'
     | '/api/skill-file/$hash'
@@ -579,7 +559,6 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_main'
-    | '/_main/dev'
     | '/(meta)/apple-icon.png'
     | '/(meta)/favicon.ico'
     | '/(meta)/icon.svg'
@@ -603,7 +582,6 @@ export interface FileRouteTypes {
     | '/(og)/$org/opengraph-image'
     | '/(og)/compare/opengraph-image'
     | '/(og)/official/opengraph-image'
-    | '/_main/dev/add-skill'
     | '/_main/skills/$category'
     | '/api/op/$'
     | '/api/skill-file/$hash'
@@ -779,13 +757,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MainCompareRouteImport
       parentRoute: typeof MainRoute
     }
-    '/_main/dev': {
-      id: '/_main/dev'
-      path: '/dev'
-      fullPath: '/dev'
-      preLoaderRoute: typeof MainDevRouteRouteImport
-      parentRoute: typeof MainRoute
-    }
     '/_main/official': {
       id: '/_main/official'
       path: '/official'
@@ -844,17 +815,10 @@ declare module '@tanstack/react-router' {
     }
     '/_main/dev/': {
       id: '/_main/dev/'
-      path: '/'
+      path: '/dev'
       fullPath: '/dev/'
       preLoaderRoute: typeof MainDevIndexRouteImport
-      parentRoute: typeof MainDevRouteRoute
-    }
-    '/_main/dev/add-skill': {
-      id: '/_main/dev/add-skill'
-      path: '/add-skill'
-      fullPath: '/dev/add-skill'
-      preLoaderRoute: typeof MainDevAddSkillRouteImport
-      parentRoute: typeof MainDevRouteRoute
+      parentRoute: typeof MainRoute
     }
     '/_main/skills/': {
       id: '/_main/skills/'
@@ -1013,20 +977,6 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface MainDevRouteRouteChildren {
-  MainDevAddSkillRoute: typeof MainDevAddSkillRoute
-  MainDevIndexRoute: typeof MainDevIndexRoute
-}
-
-const MainDevRouteRouteChildren: MainDevRouteRouteChildren = {
-  MainDevAddSkillRoute: MainDevAddSkillRoute,
-  MainDevIndexRoute: MainDevIndexRoute,
-}
-
-const MainDevRouteRouteWithChildren = MainDevRouteRoute._addFileChildren(
-  MainDevRouteRouteChildren,
-)
-
 interface MainOrgRepoSkillIdRouteRouteChildren {
   MainOrgRepoSkillIdCopiesRoute: typeof MainOrgRepoSkillIdCopiesRoute
   MainOrgRepoSkillIdHistoryRoute: typeof MainOrgRepoSkillIdHistoryRoute
@@ -1072,7 +1022,6 @@ const MainSiteSourceSkillIdRouteRouteWithChildren =
   )
 
 interface MainRouteChildren {
-  MainDevRouteRoute: typeof MainDevRouteRouteWithChildren
   MainCompareRoute: typeof MainCompareRoute
   MainOfficialRoute: typeof MainOfficialRoute
   MainPrivacyRoute: typeof MainPrivacyRoute
@@ -1080,6 +1029,7 @@ interface MainRouteChildren {
   MainIndexRoute: typeof MainIndexRoute
   MainSkillsCategoryRoute: typeof MainSkillsCategoryRoute
   MainOrgIndexRoute: typeof MainOrgIndexRoute
+  MainDevIndexRoute: typeof MainDevIndexRoute
   MainSkillsIndexRoute: typeof MainSkillsIndexRoute
   MainOrgRepoSkillIdRouteRoute: typeof MainOrgRepoSkillIdRouteRouteWithChildren
   MainSiteSourceSkillIdRouteRoute: typeof MainSiteSourceSkillIdRouteRouteWithChildren
@@ -1088,7 +1038,6 @@ interface MainRouteChildren {
 }
 
 const MainRouteChildren: MainRouteChildren = {
-  MainDevRouteRoute: MainDevRouteRouteWithChildren,
   MainCompareRoute: MainCompareRoute,
   MainOfficialRoute: MainOfficialRoute,
   MainPrivacyRoute: MainPrivacyRoute,
@@ -1096,6 +1045,7 @@ const MainRouteChildren: MainRouteChildren = {
   MainIndexRoute: MainIndexRoute,
   MainSkillsCategoryRoute: MainSkillsCategoryRoute,
   MainOrgIndexRoute: MainOrgIndexRoute,
+  MainDevIndexRoute: MainDevIndexRoute,
   MainSkillsIndexRoute: MainSkillsIndexRoute,
   MainOrgRepoSkillIdRouteRoute: MainOrgRepoSkillIdRouteRouteWithChildren,
   MainSiteSourceSkillIdRouteRoute: MainSiteSourceSkillIdRouteRouteWithChildren,

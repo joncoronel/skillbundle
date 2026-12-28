@@ -15,6 +15,7 @@ import { checkAccounts, type AccountCheck } from "./check-accounts";
 import { updateCurated, type CuratedResult } from "./curated";
 import { delistBlocked, delistUnseen, type Unsettled } from "./delist";
 import { enrich, type EnrichResult } from "./enrich";
+import type { LastSync } from "../../src/server/d1/admin";
 import type { Env } from "./env";
 import { pruneHistory } from "./prune-history";
 import { listUnseen, refreshBatch, REFRESH_BATCH } from "./refresh-unseen";
@@ -97,6 +98,9 @@ export class DailySync extends WorkflowEntrypoint<Env> {
       }
     };
 
+    await part("note start", () =>
+      step.do("note start", RETRY, () => saveRun(this.env, { startedAt: now })),
+    );
     // First, so a source blocked today is gone before the hour-long parts.
     const blocked = await untilEmpty(step, part, "delist blocked", () =>
       delistBlocked(this.env, now),
@@ -175,8 +179,33 @@ export class DailySync extends WorkflowEntrypoint<Env> {
       failed,
     };
     console.log("Daily sync", JSON.stringify(result));
+    await part("note end", () =>
+      step.do("note end", RETRY, () =>
+        saveRun(this.env, {
+          startedAt: now,
+          finishedAt: Date.now(),
+          failed,
+          synced: walk.synced,
+          refreshed: refresh.refreshed,
+        }),
+      ),
+    );
     return result;
   }
+}
+
+/** For the admin page, which reads it (src/server/d1/admin.ts, `LastSync`). */
+async function saveRun(
+  env: Env,
+  run: Omit<LastSync, "state" | "failed"> & { failed?: string[] },
+) {
+  await env.DB.prepare(
+    `INSERT INTO app_state (key, value, updated_at) VALUES ('daily-sync', ?1, ?2)
+     ON CONFLICT (key) DO UPDATE SET
+       value = excluded.value, updated_at = excluded.updated_at`,
+  )
+    .bind(JSON.stringify(run), Date.now())
+    .run();
 }
 
 /**

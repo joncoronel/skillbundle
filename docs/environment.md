@@ -40,8 +40,6 @@ Each file takes:
 - `VITE_BACKEND`: which database the pages read, `convex` or `d1`, Cloudflare's. Unset
   means `d1` in production and `convex` elsewhere (plans/012-move-off-convex.md). With `d1`, a build for staging or the
   dev server reads the deployed staging database, so it needs `cf auth login`.
-- `VITE_CLERK_PUBLISHABLE_KEY`: the admin sign-in on `/dev`. A production build
-  refuses a dev key (it must be `pk_live_`).
 - `VITE_TYPESENSE_HOST`, `VITE_TYPESENSE_SEARCH_KEY`,
   `VITE_TYPESENSE_COLLECTION`: search is browser-direct to Typesense.
   Optional outside production, where search reports itself unconfigured
@@ -97,10 +95,6 @@ kept that name on its next start. Nothing in the app reads it either.
 
 No public values. Only secrets that local tools read:
 
-- `CLERK_SECRET_KEY`: Clerk's development secret key (`sk_test_`). The e2e
-  suite uses it to create and sign in its test user; without an `sk_test_`
-  key the signed-in tests don't run. `playwright.config.ts` reads
-  `.env.local` and `.env.staging.local` itself.
 - `TURNSTILE_SECRET_KEY`: Cloudflare's always-pass test secret
   (`1x0000000000000000000000000000000AA`), the dev server's stand-in for the
   Worker secret.
@@ -147,12 +141,11 @@ docs/tanstack-start-migration.md.
 
 Set on each Convex deployment; add `--prod` for production.
 
-- `CLERK_JWT_ISSUER_DOMAIN`: validates the admin's Clerk token on `/dev`.
 - `SKILLS_SH_API_KEY`, `VOYAGE_API_KEY`
 - `TYPESAFE_API_KEY`: category tagging with TypeSafe's Jev model
   (`convex/tags.ts`). Optional: without it the tagging step logs and skips, and
   flagged skills wait until a key is set.
-- `GITHUB_TOKEN` (optional), `ADMIN_EMAILS`
+- `GITHUB_TOKEN` (optional)
 - `TYPESENSE_HOST`, `TYPESENSE_ADMIN_API_KEY`, `TYPESENSE_COLLECTION` (required outside production, see `docs/search-overhaul.md`)
 - `REPO_MATCH_SECRET`: must match the Worker's (see above).
 - `REVALIDATE_SECRET`, `SITE_REVALIDATE_URL`: where Convex sends cache
@@ -176,5 +169,6 @@ Set on each Convex deployment; add `--prod` for production.
   the sync. Populate a dev deployment on demand with
   `npx convex run skills:syncSkills`.
 - `SYNC_PAUSED`: `true` stops the sync and leaderboard jobs in production, for the move
-  to Cloudflare. Page clearing and the privacy cleanups keep running. Both settings are
-  read when Convex is deployed, so deploy after changing one.
+  to Cloudflare, and refuses admin changes and search updates. Page clearing and the
+  privacy cleanups keep running. The refusals follow the setting right away. The jobs, and
+  `CRONS_ENABLED`, are read when Convex is deployed, so deploy after changing one.

@@ -47,7 +47,7 @@ import { TYPESENSE_AVAILABLE } from "@/lib/typesense-required";
 /**
  * ── Running without Typesense ─────────────────────────────────────────────
  *
- * CI's e2e job has Convex and Clerk secrets but no Typesense ones, and a
+ * CI's e2e job has a Convex address but no Typesense ones, and a
  * fresh clone has none either. So the loaders return empty when the engine is
  * absent, rather than failing the page. A production build without Typesense
  * fails at build time (`src/lib/typesense-required.ts` says where). An empty category

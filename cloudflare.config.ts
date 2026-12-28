@@ -20,11 +20,17 @@ import { bindings, defineConfig, type WorkerConfig } from "cf/config";
 // (jobs/cloudflare.config.ts). Only for a build that reads them: vite.config.mts
 // puts the build's VITE_BACKEND in process.env. Locally they are the deployed ones
 // too (`remote`, which needs the id), because a local copy would be empty.
-const catalog = (name: string, id?: string) =>
+const catalog = (name: string, id: string, suffix = "") =>
   process.env.VITE_BACKEND === "d1" && {
     DB: bindings.d1({ name, id, dev: { remote: true } }),
     FILES: bindings.r2({ name, dev: { remote: true } }),
     VECTORS: bindings.vectorize({ name, dev: { remote: true } }),
+    // "Run sync now" on /dev starts the jobs Worker's daily run.
+    DAILY_SYNC: bindings.workflow({
+      name: `daily-sync${suffix}`,
+      worker: `skillbundle-jobs${suffix}`,
+      exportName: "DailySync",
+    }),
   };
 
 // What both Workers share. One object, so the two can't drift.
@@ -51,8 +57,8 @@ const shared = {
   },
 } satisfies Partial<WorkerConfig>;
 
-// Staging: the workers.dev Worker, on dev Convex and Clerk's development
-// instance (`pnpm deploy:staging`, values in .env.staging.local). With no
+// Staging: the workers.dev Worker (`pnpm deploy:staging`, values in
+// .env.staging.local). No Access application guards it, so its /dev is closed. With no
 // `domains`, workers.dev is on by default, as are its version URLs.
 const staging = {
   ...shared,
@@ -78,7 +84,12 @@ const production = {
     ...catalog(
       "skillbundle-production",
       "831d114d-9b73-4a5e-8483-832c564ee7f0",
+      "-production",
     ),
+    // The Cloudflare Access application that guards skillbundle.dev/dev
+    // (src/server/admin/access.ts). Not secrets. Empty: nobody is an admin.
+    ACCESS_TEAM: bindings.text(""),
+    ACCESS_AUDIENCE: bindings.text(""),
   },
   workersDev: false,
   // Plain strings serve production traffic only, like Wrangler's
