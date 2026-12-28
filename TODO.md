@@ -9,20 +9,16 @@ delete them when shipped. Newest thinking near the top.
 The code and the account tables are gone, on dev and production
 (plans/011-remove-accounts.md). What is left is by hand, in any order.
 
-**Not done yet, as of Dec 26 2026.** The privacy page already says the old
-accounts "have been deleted", and that isn't true until the first two are done.
+**Not done yet, as of Dec 28 2026.** The privacy page already says the old
+accounts "have been deleted", and that isn't true until the Clerk part is done. The
+copies in Convex are gone: both deployments were deleted on Dec 28 2026.
 
 - **Clerk:** delete every account except yours. Turn off sign-ups, the webhook,
   and any sign-in method you don't use.
-- **Convex:** in the dashboard, on dev and production, delete the unmounted
-  `polar` component. Its `customers`, `products` and `subscriptions` tables are
-  still there (checked Dec 26 2026). Deleting both deployments does this too
-  (plans/012-move-off-convex.md, step 7).
 - **Polar:** remove the webhook. Keep the organisation: it holds the payment
   records.
-- **Unused secrets:** in Convex, remove `CLERK_SECRET_KEY`,
-  `CLERK_WEBHOOK_SECRET`, `CLERK_JWT_ISSUER_DOMAIN` and every `POLAR_*`, unless the
-  deployments are deleted first. On the Workers, remove `CLERK_SECRET_KEY`.
+- **Unused secrets:** on the Workers, remove `CLERK_SECRET_KEY`. On GitHub, remove
+  `E2E_CLERK_PUBLISHABLE_KEY`, `E2E_CLERK_SECRET_KEY` and `E2E_BUNDLE_ID`.
 
 ## Category tagging is paused: out of TypeSafe credits (Dec 2026)
 
@@ -93,10 +89,9 @@ not ticked, so what remains here is what remains to do.
   Nothing older is kept, and the raw SKILL.md files in R2 have no backup. Decide
   whether that is enough or a regular export is worth having.
 
-- **Uptime monitoring: replace the Convex monitor.** Better Stack has two monitors:
-  a keyword check on skillbundle.dev, and one on the production Convex deployment.
-  Remove the second before that deployment is deleted, or it will page. Something has
-  to take its place: our pages are cached for a day or a week and then served stale,
+- **Uptime monitoring: notice when D1 is down.** Better Stack has a keyword check on
+  skillbundle.dev. Its other monitor watched the Convex deployment, which was deleted on
+  Dec 28 2026, so remove that one if it is still there. Something has to take its place: our pages are cached for a day or a week and then served stale,
   so they keep answering 200 while D1 is down. Watch an address that reads D1 on
   every request. There is none yet.
   The keyword is the home page's headline (`Find the right skills`), so rewording

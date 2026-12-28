@@ -1,7 +1,7 @@
 # 012: Move off Convex to Cloudflare
 
-Status: the code is DONE (Dec 28 2026). Written Dec 26 2026 against `bc5650f`. Left: cancel
-the Convex plan, delete its deployments, and the manual account clean-up (step 7).
+Status: DONE (Dec 28 2026), except for a few leftovers in step 7. Written Dec 26 2026
+against `bc5650f`. Both Convex deployments are deleted.
 
 ## Goal
 
@@ -382,20 +382,20 @@ can go back to Convex until that is deleted.
       `limits` in `jobs/cloudflare.config.ts` stay: the daily sync needs them too.
 - [x] The e2e suite runs on a local database that `e2e/seed.mjs` fills, in CI too.
 - [x] Update the docs.
-- [ ] Deploy the jobs Worker, which also removes the two import Workflows from it. Then
-      delete the `import/` folder in both R2 buckets and the `import` row in `app_state`.
-- [ ] Cancel the Convex plan, then delete both Convex deployments. Until then the old
-      production one still runs its two privacy clean-ups by itself.
-- [ ] When they are deleted: take the Convex row out of `src/lib/legal.ts`, and delete the
-      unused `VITE_CONVEX_URL` (the env files and the production Worker's build variables)
-      and the `E2E_CONVEX_URL` repository secret.
+- [x] Deploy the jobs Worker without the import code.
+- [x] Delete both Convex deployments, and take Convex out of `src/lib/legal.ts`.
+- [ ] Delete what the import left behind: the `import-data` and `import-files` Workflows
+      (staging and production), the `import/` folder in both R2 buckets, and the `import`
+      row in `app_state`.
+- [ ] Delete the unused `VITE_CONVEX_URL` (the env files and the production Worker's build
+      variables) and the `E2E_CONVEX_URL` repository secret.
 - [ ] Delete the Clerk app. That also finishes the Clerk part of the list left over
       from plan 011.
 
 ## Going back
 
-Since step 7 there is no switch back to Convex. The code before it is at commit `1658883`,
-but its data stops at Dec 28 2026.
+There is no way back to Convex: its data is deleted. The code before step 7 is at commit
+`1658883`.
 
 - **D1 itself** can be restored to any minute of the last 30 days, at no cost.
 

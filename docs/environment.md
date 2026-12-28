@@ -37,8 +37,8 @@ Each file takes:
 - `VITE_TYPESENSE_HOST`, `VITE_TYPESENSE_SEARCH_KEY`,
   `VITE_TYPESENSE_COLLECTION`: search is browser-direct to Typesense.
   Optional outside production, where search reports itself unconfigured
-  without them; required in production. Use the `skills_dev` collection
-  outside production and `skills` in production.
+  without them; required in production. Use the `skills`
+  collection. `skills_dev` still exists, but nothing updates it.
 - `VITE_OPENPANEL_CLIENT_ID`: analytics. Leave it empty outside production
   (analytics is off there); required in production.
 - `VITE_TURNSTILE_SITE_KEY`: the repo-match bot check. Cloudflare's
