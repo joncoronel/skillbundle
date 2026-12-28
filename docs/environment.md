@@ -37,8 +37,8 @@ Each file takes:
   uses its own address.
 - `VITE_CONVEX_URL`: that mode's Convex deployment (dev Convex for dev and
   staging, production Convex for production).
-- `VITE_BACKEND`: which database the pages read, `convex` (when unset) or `d1`,
-  Cloudflare's (plans/012-move-off-convex.md). With `d1`, a build for staging or the
+- `VITE_BACKEND`: which database the pages read, `convex` or `d1`, Cloudflare's. Unset
+  means `d1` in production and `convex` elsewhere (plans/012-move-off-convex.md). With `d1`, a build for staging or the
   dev server reads the deployed staging database, so it needs `cf auth login`.
 - `VITE_CLERK_PUBLISHABLE_KEY`: the admin sign-in on `/dev`. A production build
   refuses a dev key (it must be `pk_live_`).
@@ -174,3 +174,6 @@ Set on each Convex deployment; add `--prod` for production.
   leaderboards) are skipped unless this is `true`, so dev deployments don't run
   the sync. Populate a dev deployment on demand with
   `npx convex run skills:syncSkills`.
+- `SYNC_PAUSED`: `true` stops the sync and leaderboard jobs in production, for the move
+  to Cloudflare. Page clearing and the privacy cleanups keep running. Both settings are
+  read when Convex is deployed, so deploy after changing one.

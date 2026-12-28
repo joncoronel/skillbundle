@@ -1,7 +1,7 @@
 # 012: Move off Convex to Cloudflare
 
-Status: IN PROGRESS. Written Dec 26 2026 against `bc5650f`. Step 1 passed its
-test on staging, and step 2's copy works on the dev data. The live site and Convex are untouched.
+Status: IN PROGRESS. Written Dec 26 2026 against `bc5650f`. The switch (step 6) is
+written. The admin pages and the clean-up are left.
 
 ## Goal
 
@@ -173,15 +173,18 @@ queries go over 100 ms while it runs. The cost case would need another look.
       right. 200 skills compared with the export: 24,156 values, none wrong. 40 random
       files looked up in R2: all there, at the right size. The database is 1.6 GB of
       D1's 10 GB. The tables took about 14 minutes to load and the files 85.
-- [ ] Copy production to the production database.
+- [x] Copy production to the production database (Dec 27 2026). 122,589 skills, 3,442,785
+      install history rows, 201,934 versions and 28,960 vectors, every count right. 200
+      skills compared with the export: 23,198 values, none wrong. Convex's catalog jobs
+      were paused first, so nothing changed during the copy.
 
 **Don't put the SKILL.md files on a computer.** Strangers wrote them, some are
 malicious, and Defender deleted 12 of them partway through the first try. Convex only
 includes the list of files (`_storage/documents.jsonl`, which the converter needs) in
-an export that has the files too. So before the production copy, add a small Convex
-function that lists each file's id, `internalId`, hash and size, and export without
-`--include-file-storage`. The staging copy used an export with the files, and deleted
-them.
+an export that has the files too. So the production copy
+exported without `--include-file-storage`, and listed each file's id, `internalId` (the end
+of its storage URL), hash and size with `npx convex run --prod --inline-query`. The staging
+copy used an export with the files, and deleted them.
 
 The copy, in order. Every folder stays outside the repo. The names are staging's;
 for production, use the ones in brackets.
@@ -343,30 +346,29 @@ In three PRs: what the server reads, what the browser reads, then repo matching.
 **Stop if** the matches are clearly worse. The fallback is to load the vectors into the
 Worker and compare them directly, which has no 100 limit.
 
-### Step 5: Run side by side for a week (S)
+### Step 5: Run side by side for a week (dropped)
 
-- [ ] Turn on the production jobs Worker with `LIVE_EFFECTS` off.
-- [ ] Each day, compare both databases: total skills, delisted skills, 500 install
-      counts, new versions, held sources. Look into every difference.
-- [ ] Run the e2e suite against staging on D1.
-
-**Done when** five days in a row match, apart from differences we can explain by the
-two syncs running at different times.
+Dropped on Dec 27 2026, to stop paying for Convex sooner. Staging had already run the
+whole daily sync twice with results that matched live, the site has few visitors, and it
+can go back to Convex until that is deleted.
 
 ### Step 6: Switch (S)
 
-1. Pick a time after both daily syncs have finished.
-2. Turn off Convex's jobs (`CRONS_ENABLED`), then turn on `LIVE_EFFECTS` for production
-   only (`production ? "on" : "off"`). In that
-   order, so two jobs never write to Typesense at once.
-3. Deploy production with `VITE_BACKEND` set to D1. A tab left open from before asks
-   Convex for the next page of the popular list with a D1 cursor, and gets "Couldn't
-   load more" until it is reloaded.
-4. In the same deploy, say on the privacy page that deleted repo summaries and hashed
-   visitor IPs stay in Cloudflare's restore history for up to 30 days. D1 keeps one of
-   the whole database ("Time Travel"), and it can't be turned off.
-5. Check a skill page, history, search, compare, a repo match, `/dev` and the sitemap.
-6. Watch the next daily sync finish.
+1. [x] Pause Convex's catalog jobs: `SYNC_PAUSED`, then a Convex deploy. Not
+       `CRONS_ENABLED`, which also keeps test commands off production. Page clearing and the
+       privacy clean-ups go on until the site no longer uses Convex.
+2. [x] Copy the data (step 2).
+3. Give the production jobs Worker its keys, and the site's Worker `VOYAGE_API_KEY`.
+4. Merge the switch: a production build now uses D1. The privacy page changes with it. A
+   tab left open from before asks Convex for the next page of the popular list with a D1
+   cursor, and gets "Couldn't load more" until it is reloaded.
+5. Deploy the production jobs Worker (`pnpm build:jobs:production`, then `cf deploy
+--prebuilt --mode production` in `jobs/`). That starts its schedules and
+   `LIVE_EFFECTS`, for the first time anywhere.
+6. Check a skill page, history, search, compare, a repo match and the sitemap.
+7. Watch the first daily sync finish (06:00 UTC), with its search update.
+8. Move the admin pages. Until then `/dev` shows Convex's old data, and new sources wait
+   on hold.
 
 ### Step 7: Clean up (M)
 
@@ -395,11 +397,10 @@ Wait two weeks first, so going back stays possible.
 
 ## Going back
 
-- **Before step 6:** nothing to undo. The live site never left Convex.
-- **In the two weeks after:** set `VITE_BACKEND` back, deploy, turn off `LIVE_EFFECTS`
-  and turn Convex's jobs back on. Convex is out of date only by the days since the
-  switch, and its next sync catches up. File changes made in between would be missing
-  from its history.
+- Revert the switch PR, which puts production builds back on Convex. Deploy the jobs
+  Worker without its schedules. Set `SYNC_PAUSED` to `false` and deploy Convex. Convex is
+  out of date only by the days since the switch, and its next sync catches up. File
+  changes made in between would be missing from its history.
 - **D1 itself** can be restored to any minute of the last 30 days, at no cost.
 
 ## What it should cost

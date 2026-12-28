@@ -185,14 +185,13 @@ Modules, grouped by concern:
   (read-only diagnostic: is the RIGHT SKILL.md bound to each skill — a
   different question from `githubOnlyAudit.ts`).
 
-**Moving off Convex (in progress).** `jobs/` is a second Worker that will take over
-the scheduled work, on Cloudflare's D1. Only its staging copy is deployed, which runs
-what is started by hand. The live site runs on Convex. A build with `VITE_BACKEND=d1`
-reads its pages from D1 instead, through `src/server/d1/`, so a change to a page's
-read in `convex/` has to be made there too. Convex still runs every scheduled job,
-and they now have a copy in `jobs/src/`. So a change to a rule in
-one of them has to be made in both. What both can share is in `convex/lib/`.
-Read [plans/012-move-off-convex.md](plans/012-move-off-convex.md) first.
+**Moving off Convex (in progress).** The public site and its scheduled work run on
+Cloudflare: pages read D1 through `src/server/d1/`, and `jobs/` is a second Worker with
+the scheduled jobs, deployed by hand. `convex/` still runs `/dev`, and is kept for a
+short time as the way back, with its catalog jobs paused (`SYNC_PAUSED`). Staging builds
+without `VITE_BACKEND=d1`, CI's included, still read the dev Convex. **Change a rule in
+`jobs/src/` or `src/server/d1/`, not in `convex/`,** except for `convex/lib/`, which both
+use. Read [plans/012-move-off-convex.md](plans/012-move-off-convex.md) first.
 
 This list is "at a glance", not exhaustive — but every module and table it
 NAMES should exist. It has twice pointed at files that had been deleted.

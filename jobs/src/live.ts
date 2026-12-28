@@ -7,8 +7,7 @@ import type { Env } from "./env";
 
 /**
  * Whether this Worker may touch what visitors see: the search index and the site's
- * cached pages. Off until the switch from Convex (plans/012-move-off-convex.md),
- * because Convex does both until then.
+ * cached pages. Only production's does (LIVE_EFFECTS in ../cloudflare.config.ts).
  */
 export const isLive = (env: Env) => env.LIVE_EFFECTS === "on";
 
@@ -31,8 +30,7 @@ export const MAX_REQUESTS = 8;
  */
 export async function clearQueuedPages(env: Env): Promise<number> {
   if (!isLive(env)) {
-    // The live site's pages come from Convex, which clears them. Kept, they would
-    // all be sent at once after the switch.
+    // Nothing here ever sends them.
     await env.DB.prepare("DELETE FROM pending_purges").run();
     return 0;
   }

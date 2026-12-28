@@ -11,7 +11,48 @@ const crons = cronJobs();
 // cron definitions are evaluated at deploy time, so dev deploys register no
 // crons at all. When you need fresh data locally, run a sync on demand, e.g.
 // `npx convex run skills:syncSkills`.
-if (process.env.CRONS_ENABLED === "true") {
+const isEnabled = process.env.CRONS_ENABLED === "true";
+// SYNC_PAUSED stops everything that fetches or recomputes the catalog, for the move to
+// Cloudflare (plans/012-move-off-convex.md): the jobs Worker does that work now. Its own
+// switch, because CRONS_ENABLED also marks this as production (lib/devOnly.ts,
+// lib/typesense.ts). Read at deploy time too, so it needs a deploy after a change.
+const isPaused = process.env.SYNC_PAUSED === "true";
+
+// What the site needs for as long as it runs on Convex, paused or not.
+if (isEnabled) {
+  // Every 10 minutes: send the skill pages owed a cache clear
+  // (pendingRevalidations) to the site. Usually an empty read. A change shows
+  // on its page within ~10 minutes of the write. See convex/pageRevalidation.ts.
+  crons.interval(
+    "clear changed skill pages",
+    { minutes: 10 },
+    internal.pageRevalidation.drain,
+    {},
+  );
+
+  // Daily at 05:00 UTC: housekeeping for the GitHub tree cache shared by the
+  // skill sync (discoverSkillMdUrls) and the repo-recommendation flow.
+  crons.daily(
+    "cleanup github tree cache",
+    { hourUTC: 5, minuteUTC: 0 },
+    internal.githubCache.cleanupExpiredCache,
+  );
+
+  crons.daily(
+    "cleanup expired fingerprint cache",
+    { hourUTC: 5, minuteUTC: 5 },
+    internal.recommendations.cleanupExpiredFingerprintCache,
+  );
+
+  // Deletes hashed visitor IPs within a week, as the privacy page promises.
+  crons.daily(
+    "prune stale rate limits",
+    { hourUTC: 5, minuteUTC: 10 },
+    internal.rateLimits.pruneStale,
+  );
+}
+
+if (isEnabled && !isPaused) {
   // Daily at 04:00 UTC: per-repo freshness sweep (convex/freshness.ts).
   //
   // Asks GitHub's Tree API, once per repo and conditionally, which SKILL.md
@@ -52,16 +93,6 @@ if (process.env.CRONS_ENABLED === "true") {
   //
   // A failure here is not an outage: the calls fall back to the legacy
   // SKILLS_SH_API_KEY, and /dev surfaces that we're running on it.
-  // Every 10 minutes: send the skill pages owed a cache clear
-  // (pendingRevalidations) to the site. Usually an empty read. A change shows
-  // on its page within ~10 minutes of the write. See convex/pageRevalidation.ts.
-  crons.interval(
-    "clear changed skill pages",
-    { minutes: 10 },
-    internal.pageRevalidation.drain,
-    {},
-  );
-
   crons.hourly(
     "refresh skills.sh OIDC token",
     { minuteUTC: 20 },
@@ -121,27 +152,6 @@ if (process.env.CRONS_ENABLED === "true") {
   // not changed. The ping itself is gone now: Hot renders from a client query
   // in the leaderboard sheet, so there is no cached snapshot to expire.
   crons.hourly("sync hot", { minuteUTC: 45 }, internal.leaderboards.syncHot);
-
-  // Daily at 05:00 UTC: housekeeping for the GitHub tree cache shared by the
-  // skill sync (discoverSkillMdUrls) and the repo-recommendation flow.
-  crons.daily(
-    "cleanup github tree cache",
-    { hourUTC: 5, minuteUTC: 0 },
-    internal.githubCache.cleanupExpiredCache,
-  );
-
-  crons.daily(
-    "cleanup expired fingerprint cache",
-    { hourUTC: 5, minuteUTC: 5 },
-    internal.recommendations.cleanupExpiredFingerprintCache,
-  );
-
-  // Deletes hashed visitor IPs within a week, as the privacy page promises.
-  crons.daily(
-    "prune stale rate limits",
-    { hourUTC: 5, minuteUTC: 10 },
-    internal.rateLimits.pruneStale,
-  );
 
   // No cron for reconcileUnseenSkills: syncSkills chains it when its walk ends
   // (finishSyncWalk in skills.ts), around 07:00 UTC on a normal day. It used to

@@ -49,7 +49,11 @@ export default defineConfig(({ command, mode }) => {
   // process.env beats the file, so the one from last time goes first.
   if (process.env.BACKEND_FROM_FILE) delete process.env.VITE_BACKEND;
   const isFromFile = !process.env.VITE_BACKEND;
-  const backend = loadEnv(mode, root, "VITE_").VITE_BACKEND || "convex";
+  // Production is on D1 (Dec 2026). Reverting this line puts it back on Convex, for as
+  // long as that is kept.
+  const backend =
+    loadEnv(mode, root, "VITE_").VITE_BACKEND ||
+    (mode === "production" ? "d1" : "convex");
   if (backend !== "convex" && backend !== "d1") {
     throw new Error(`VITE_BACKEND is "convex" or "d1" (got "${backend}").`);
   }

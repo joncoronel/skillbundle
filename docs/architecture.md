@@ -561,7 +561,8 @@ export const Route = createFileRoute("/_main/$org/")({
 Convex, or Cloudflare's D1 through `src/server/d1/` (`catalog.ts` for
 pages, `live.ts` for what the browser loads later). Each loader branches on it
 and returns a type from `src/lib/catalog-types.ts`, so pages can't tell which answered.
-**Until the switch, a rule changed on one side has to be changed on the other.** The
+Production reads D1. CI and any build without `VITE_BACKEND=d1` outside production read
+Convex. The
 SQL is tested in `jobs/tests/site-reads.test.ts`, against a real local database.
 
 ### Server-side Convex reads are never authenticated

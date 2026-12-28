@@ -29,7 +29,7 @@ export const GOVERNING_LAW = "the State of California, United States";
  * Update by hand when the text changes in a way that affects users. Changing a
  * typo is not that.
  */
-export const LEGAL_LAST_UPDATED = "26 December 2026";
+export const LEGAL_LAST_UPDATED = "27 December 2026";
 
 /**
  * The third parties that process user data, listed in the privacy policy.
@@ -41,12 +41,13 @@ export const LEGAL_LAST_UPDATED = "26 December 2026";
 export const SUBPROCESSORS = [
   {
     name: "Cloudflare",
-    purpose: "Website hosting and delivery, and bot protection (Turnstile)",
+    purpose:
+      "Website hosting and delivery, our database, and bot protection (Turnstile)",
     href: "https://www.cloudflare.com/privacypolicy/",
   },
   {
     name: "Convex",
-    purpose: "Application database and backend functions",
+    purpose: "Our previous database, kept for a short time as a backup",
     href: "https://www.convex.dev/legal/privacy",
   },
   {
