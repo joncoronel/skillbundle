@@ -56,6 +56,7 @@ import type * as lib_skillsAuth from "../lib/skillsAuth.js";
 import type * as lib_slugDecision from "../lib/slugDecision.js";
 import type * as lib_source from "../lib/source.js";
 import type * as lib_sourceHold from "../lib/sourceHold.js";
+import type * as lib_syncPaused from "../lib/syncPaused.js";
 import type * as lib_typesense from "../lib/typesense.js";
 import type * as lib_versionFiles from "../lib/versionFiles.js";
 import type * as lib_wellKnownProbe from "../lib/wellKnownProbe.js";
@@ -125,6 +126,7 @@ declare const fullApi: ApiFromModules<{
   "lib/slugDecision": typeof lib_slugDecision;
   "lib/source": typeof lib_source;
   "lib/sourceHold": typeof lib_sourceHold;
+  "lib/syncPaused": typeof lib_syncPaused;
   "lib/typesense": typeof lib_typesense;
   "lib/versionFiles": typeof lib_versionFiles;
   "lib/wellKnownProbe": typeof lib_wellKnownProbe;

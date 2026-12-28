@@ -22,6 +22,7 @@
  * that exists only because of the GitHub fallback.
  */
 
+import { assertNotPaused } from "./lib/syncPaused";
 import { v, ConvexError } from "convex/values";
 import { action, internalQuery } from "./_generated/server";
 import type { ActionCtx } from "./_generated/server";
@@ -841,6 +842,7 @@ export const addSkillFromGitHub = action({
   returns: gitHubAddReturns,
   handler: async (ctx, { input }): Promise<GitHubAddResult> => {
     await assertAdmin(ctx);
+    assertNotPaused();
     return addGitHubCore(ctx, input);
   },
 });

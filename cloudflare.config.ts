@@ -73,7 +73,13 @@ const staging = {
 const production = {
   ...shared,
   name: "skillbundle-production",
-  env: { ...shared.env, ...catalog("skillbundle-production") },
+  env: {
+    ...shared.env,
+    ...catalog(
+      "skillbundle-production",
+      "831d114d-9b73-4a5e-8483-832c564ee7f0",
+    ),
+  },
   workersDev: false,
   // Plain strings serve production traffic only, like Wrangler's
   // `custom_domain: true` routes did.

@@ -9,6 +9,8 @@
     "build:production": "vite build --mode production",
     "build:jobs:staging": "vite build jobs --mode staging",
     "build:jobs:production": "vite build jobs --mode production",
+    "deploy:jobs:staging": "pnpm build:jobs:staging && cd jobs && cf deploy --prebuilt --mode staging",
+    "deploy:jobs:production": "pnpm build:jobs:production && cd jobs && cf deploy --prebuilt --mode production",
     "preview": "vite preview",
     "deploy:staging": "vite build --mode staging && node --env-file-if-exists=.env.local --env-file-if-exists=.env.staging.local scripts/keep-previous-assets.mjs && cf deploy --prebuilt --mode staging",
     "deploy:production": "vite build --mode production && node --env-file=.env.production.local scripts/keep-previous-assets.mjs && cf deploy --prebuilt --mode production",

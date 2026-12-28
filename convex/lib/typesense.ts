@@ -19,6 +19,7 @@
  * Railway fronts Typesense with HTTPS on 443, so host + https is all we need.
  */
 
+import { assertNotPaused } from "./syncPaused";
 import { v, type Infer } from "convex/values";
 // The separator set lives in a dependency-free shared leaf: the browser
 // highlight renderer needs the same characters, and a value import of THIS
@@ -39,6 +40,8 @@ export function getTypesenseConfig(): TypesenseConfig {
       "Typesense not configured: TYPESENSE_HOST or TYPESENSE_ADMIN_API_KEY is missing.",
     );
   }
+  // The live index now belongs to the jobs Worker, which doesn't set SYNC_PAUSED.
+  assertNotPaused();
   // The "skills" default applies ONLY on the production deployment
   // (CRONS_ENABLED=true, this codebase's prod marker — see crons.ts). This is
   // the WRITE path — sync, resetCollection, dropCollection — so a dev

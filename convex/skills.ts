@@ -5,6 +5,7 @@ import {
   internalQuery,
   query,
 } from "./_generated/server";
+import { assertNotPaused } from "./lib/syncPaused";
 import type { MutationCtx, ActionCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
@@ -4543,6 +4544,7 @@ export const addSkillManually = action({
   // `ctx.runQuery(internal.skills.*)` referencing the same file's api type.
   handler: async (ctx, { input }): Promise<ManualAddResult> => {
     await assertAdmin(ctx);
+    assertNotPaused();
     return manualAddCore(ctx, input);
   },
 });

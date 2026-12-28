@@ -5,6 +5,7 @@ import {
   internalQuery,
   query,
 } from "./_generated/server";
+import { assertNotPaused } from "./lib/syncPaused";
 import type { QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
@@ -662,6 +663,7 @@ export const callRetryContentFetch = action({
   args: { skillId: v.id("skills") },
   handler: async (ctx, { skillId }) => {
     await assertAdmin(ctx);
+    assertNotPaused();
     await ctx.runMutation(internal.devStats.retryContentFetch, { skillId });
   },
 });
@@ -670,6 +672,7 @@ export const callRetryDiscovery = action({
   args: { skillId: v.id("skills") },
   handler: async (ctx, { skillId }) => {
     await assertAdmin(ctx);
+    assertNotPaused();
     await ctx.runMutation(internal.devStats.retryDiscovery, { skillId });
   },
 });
@@ -683,6 +686,7 @@ export const callRetryBatch = action({
   },
   handler: async (ctx, { filter }): Promise<{ count: number }> => {
     await assertAdmin(ctx);
+    assertNotPaused();
     return await ctx.runMutation(internal.devStats.retryBatch, { filter });
   },
 });
@@ -691,6 +695,7 @@ export const triggerSync = action({
   args: {},
   handler: async (ctx) => {
     await assertAdmin(ctx);
+    assertNotPaused();
     await ctx.scheduler.runAfter(0, internal.skills.syncSkills, {});
     return { scheduled: true };
   },
@@ -702,6 +707,7 @@ export const triggerBackfill = action({
   },
   handler: async (ctx, { type }) => {
     await assertAdmin(ctx);
+    assertNotPaused();
     switch (type) {
       case "summaries":
         await ctx.scheduler.runAfter(
@@ -722,6 +728,7 @@ export const triggerRecalculateStats = action({
   args: {},
   handler: async (ctx) => {
     await assertAdmin(ctx);
+    assertNotPaused();
     await ctx.scheduler.runAfter(0, internal.devStats.recalculateStats, {});
     return { scheduled: true };
   },

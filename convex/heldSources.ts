@@ -3,6 +3,7 @@
  * decisions, the check of each new source's GitHub account, and the automatic
  * release of renamed repos.
  */
+import { assertNotPaused } from "./lib/syncPaused";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import {
@@ -138,6 +139,7 @@ export const decide = mutation({
   returns: v.null(),
   handler: async (ctx, { source, decision }) => {
     await assertAdmin(ctx);
+    assertNotPaused();
     const row = await findHold(ctx, source);
     if (!row) return null;
     await ctx.db.patch(row._id, {

@@ -37,8 +37,8 @@ Each file takes:
   uses its own address.
 - `VITE_CONVEX_URL`: that mode's Convex deployment (dev Convex for dev and
   staging, production Convex for production).
-- `VITE_BACKEND`: which database the pages read, `convex` (when unset) or `d1`,
-  Cloudflare's (plans/012-move-off-convex.md). With `d1`, a build for staging or the
+- `VITE_BACKEND`: which database the pages read, `convex` or `d1`, Cloudflare's. Unset
+  means `d1` in production and `convex` elsewhere (plans/012-move-off-convex.md). With `d1`, a build for staging or the
   dev server reads the deployed staging database, so it needs `cf auth login`.
 - `VITE_CLERK_PUBLISHABLE_KEY`: the admin sign-in on `/dev`. A production build
   refuses a dev key (it must be `pk_live_`).
@@ -121,7 +121,8 @@ on the Worker (cf uploads with `keepSecrets`), so none is declared in
 `cloudflare.config.ts`.
 
 - `REVALIDATE_SECRET`: checked by `/api/revalidate`. Must match the
-  `REVALIDATE_SECRET` of the Convex deployment that calls it.
+  `REVALIDATE_SECRET` of what calls it: production's jobs Worker
+  (`skillbundle-jobs-production`), and the Convex deployment.
 - `REPO_MATCH_SECRET`: what visitors' IPs are hashed with for repo matching's limits.
   On a Convex build it is also sent to Convex, and must match Convex's.
 - `VOYAGE_API_KEY`: turns a repo into a vector for repo matching. Only a D1 build
@@ -174,3 +175,6 @@ Set on each Convex deployment; add `--prod` for production.
   leaderboards) are skipped unless this is `true`, so dev deployments don't run
   the sync. Populate a dev deployment on demand with
   `npx convex run skills:syncSkills`.
+- `SYNC_PAUSED`: `true` stops the sync and leaderboard jobs in production, for the move
+  to Cloudflare. Page clearing and the privacy cleanups keep running. Both settings are
+  read when Convex is deployed, so deploy after changing one.

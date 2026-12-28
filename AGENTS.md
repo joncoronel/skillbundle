@@ -25,6 +25,8 @@ ideas get lost in chat.
   deploys from GitHub (Cloudflare Workers Builds); see docs/architecture.md §17
 - `pnpm purge:staging` / `pnpm purge:production` — purge a Worker's whole
   cache (emergencies)
+- `pnpm deploy:jobs:staging` / `pnpm deploy:jobs:production` — build and deploy
+  the jobs Worker (`jobs/`). By hand only: pushes to GitHub don't deploy it
 - `pnpm deploy:relay` — deploy `skills-token-relay/`, the one Vercel function
   that mints the skills.sh OIDC token for Convex (its README.md). Not part of
   the site; it deploys only by hand
@@ -97,7 +99,8 @@ check its line endings first.
   Cloudflare's `cf` CLI. The Workers are configured in `cloudflare.config.ts`;
   there is no Wrangler and no `wrangler.jsonc` (moved Dec 2026, Wrangler
   commands mapped in docs/architecture.md §17)
-- **Backend:** Convex (database, serverless functions, cron jobs)
+- **Backend:** Cloudflare D1, R2, Vectorize and Workflows. Convex until it is
+  deleted (see "Moving off Convex")
 - **Auth:** none on the public site. Clerk signs in the admin on `/dev`, and
   only `src/components/dev-auth.tsx` may import it
 - **Styling:** Tailwind CSS v4 with OKLch color system
@@ -185,19 +188,21 @@ Modules, grouped by concern:
   (read-only diagnostic: is the RIGHT SKILL.md bound to each skill — a
   different question from `githubOnlyAudit.ts`).
 
-**Moving off Convex (in progress).** `jobs/` is a second Worker that will take over
-the scheduled work, on Cloudflare's D1. Only its staging copy is deployed, which runs
-what is started by hand. The live site runs on Convex. A build with `VITE_BACKEND=d1`
-reads its pages from D1 instead, through `src/server/d1/`, so a change to a page's
-read in `convex/` has to be made there too. Convex still runs every scheduled job,
-and they now have a copy in `jobs/src/`. So a change to a rule in
-one of them has to be made in both. What both can share is in `convex/lib/`.
-Read [plans/012-move-off-convex.md](plans/012-move-off-convex.md) first.
+**Moving off Convex (in progress).** The public site and its scheduled work run on
+Cloudflare: pages read D1 through `src/server/d1/`, and `jobs/` is a second Worker with
+the scheduled jobs, deployed by hand. `convex/` still runs `/dev`, and is kept for a
+short time as the way back, with its catalog jobs paused (`SYNC_PAUSED`). Staging builds
+without `VITE_BACKEND=d1`, CI's included, still read the dev Convex. **Change a rule in
+`jobs/src/` or `src/server/d1/`, not in `convex/`,** except for `convex/lib/`, which both
+use. Read [plans/012-move-off-convex.md](plans/012-move-off-convex.md) first.
 
 This list is "at a glance", not exhaustive — but every module and table it
 NAMES should exist. It has twice pointed at files that had been deleted.
 
 ### Crons (`crons.ts`)
+
+**Convex's, and paused in production** (`SYNC_PAUSED`). Production's schedules are in
+`jobs/cloudflare.config.ts`.
 
 Daily sync chain (`syncSkills` 06:00 UTC, a ~1h self-rescheduling walk → `reconcileUnseenSkills` chained off its end → Typesense sync; curated 06:30 and snapshot prune 06:45 run alongside, with the discovery/content/audit/embedding pipeline chained off the sync), hourly + 30-min leaderboard refreshes (trending / hot), daily cache cleanups, and a weekly Sunday chain (resolve repo identities 08:00 → curated refresh 09:00 → re-resolve stale identities 10:00 → well-known index probe 11:00). Production-only (gated by `CRONS_ENABLED`).
 
@@ -229,8 +234,8 @@ in the skill page sidebar. They are deliberately **not** shown on catalog rows.
 
 To change what a category means, edit `convex/lib/categoryDefinitions.ts`. Most
 fixes are a sharper "doesNotCount" line, because the model reads literally.
-Try the change on a sample (`tags:markAllForTagging '{"limit": 200}'`) before
-bumping `CATEGORIES_VERSION` and re-tagging everything. Category keys are
+Try the change on a sample on the dev Convex (`tags:markAllForTagging
+'{"limit": 200}'`) before deploying the jobs Worker, bumping `CATEGORIES_VERSION` and re-tagging everything. Category keys are
 stored on rows and in the search index; labels are display-only.
 
 **Technology tags (Next.js, Supabase, …) are not implemented.**
