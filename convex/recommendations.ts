@@ -7,13 +7,13 @@ import {
 } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v, ConvexError } from "convex/values";
-import type { TreeScanResult } from "./github";
 import {
   MATCH_CACHE_TTL_MS,
   matchRepo,
   type AnalyzeRepoResult,
   type MatchBackend,
 } from "./lib/repoMatch";
+import type { TreeScanResult } from "./lib/repoFingerprint";
 import { secretMatches } from "./lib/sharedSecret";
 
 // ---------------------------------------------------------------------------
@@ -265,7 +265,6 @@ function convexBackend(ctx: ActionCtx, visitorKey: string): MatchBackend {
         fingerprint,
         embedding,
       });
-      if (!tree) return;
       await ctx.runMutation(internal.githubCache.setTreeCache, {
         repo,
         branch: tree.branch,

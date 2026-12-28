@@ -60,9 +60,9 @@ const checkValidator = v.object({
   key: v.string(),
 });
 
-function refuse(name: MatchLimit, retryAfter: number | undefined): never {
+function refuse(name: MatchLimit): never {
   const { code, message } = MATCH_LIMITS[name];
-  throw new ConvexError({ code, message, retryAfter });
+  throw new ConvexError({ code, message });
 }
 
 async function consume(
@@ -70,14 +70,14 @@ async function consume(
   checks: Infer<typeof checkValidator>[],
 ): Promise<void> {
   for (const { name, key } of checks) {
-    const { ok, retryAfter } = await rateLimiter.limit(ctx, name, { key });
-    if (!ok) refuse(name, retryAfter);
+    const { ok } = await rateLimiter.limit(ctx, name, { key });
+    if (!ok) refuse(name);
   }
 }
 
 /**
  * Consume one unit from each listed limit for its key, in order. Throws
- * `ConvexError({ code, message, retryAfter })` on the first one that's out
+ * `ConvexError({ code, message })` on the first one that's out
  * (the codes and texts are in lib/matchLimits.ts), and the rollback
  * returns anything consumed before it.
  */
@@ -96,8 +96,8 @@ export const check = internalQuery({
   args: checkValidator,
   returns: v.null(),
   handler: async (ctx, { name, key }) => {
-    const { ok, retryAfter } = await rateLimiter.check(ctx, name, { key });
-    if (!ok) refuse(name, retryAfter);
+    const { ok } = await rateLimiter.check(ctx, name, { key });
+    if (!ok) refuse(name);
     return null;
   },
 });

@@ -362,8 +362,11 @@ two syncs running at different times.
 3. Deploy production with `VITE_BACKEND` set to D1. A tab left open from before asks
    Convex for the next page of the popular list with a D1 cursor, and gets "Couldn't
    load more" until it is reloaded.
-4. Check a skill page, history, search, compare, a repo match, `/dev` and the sitemap.
-5. Watch the next daily sync finish.
+4. In the same deploy, say on the privacy page that deleted repo summaries and hashed
+   visitor IPs stay in Cloudflare's restore history for up to 30 days. D1 keeps one of
+   the whole database ("Time Travel"), and it can't be turned off.
+5. Check a skill page, history, search, compare, a repo match, `/dev` and the sitemap.
+6. Watch the next daily sync finish.
 
 ### Step 7: Clean up (M)
 

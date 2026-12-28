@@ -10,7 +10,7 @@ import {
   scanTree,
   type RepoFingerprint,
   type TreeScanResult,
-} from "../github";
+} from "./repoFingerprint";
 import { embedText } from "./embeddings";
 import {
   fetchRepoMetadata,
@@ -67,13 +67,13 @@ export interface MatchBackend {
   read(
     repo: string,
   ): Promise<{ tree: CachedTree | null; match: CachedMatch | null }>;
-  /** Replaces what is stored. A null `tree` leaves the stored one alone. */
+  /** Replaces what is stored. */
   save(
     repo: string,
     entry: {
       fingerprint: RepoFingerprint;
       embedding: number[];
-      tree: CachedTree | null;
+      tree: CachedTree;
     },
   ): Promise<void>;
   saveRecommendations(
@@ -126,70 +126,39 @@ async function analyze(
   backend: MatchBackend,
 ): Promise<Omit<AnalyzeRepoResult, "repoName"> & { isFresh: boolean }> {
   const key = repoMatchKey(owner, repo);
-  // Only the rebuild paths charge, so an answer from the cache is free.
-  let isFresh = false;
-  const charge = async () => {
-    if (isFresh) return;
-    await backend.chargeAttempt();
-    isFresh = true;
-  };
-  const failed = (
-    error: string,
-    fingerprint: RepoFingerprint | null = null,
-  ) => ({ error, fingerprint, recommendations: [], isFresh });
-
   // Always ask whether the repo has changed before trusting the cache. With a
   // GITHUB_TOKEN a 304 is free (it doesn't count against the 5,000 an hour), so
   // this costs ~100ms, and someone who just restructured their repo gets fresh
   // results at once.
   const cached = await backend.read(key);
-  // Saved only with the fingerprint built from it. If its ETag were stored and the
-  // run then failed, the next request would see a 304, trust the old fingerprint,
-  // and serve stale results for a repo that changed.
-  let tree = cached.tree;
-  let hasChanged = !tree;
-  if (tree) {
-    const answer = await fetchRepoTree(owner, repo, [tree.branch], {
-      etag: tree.etag,
-    });
-    // No answer, a rate limit included: go by the cache.
-    if (answer && answer !== NOT_MODIFIED && answer !== RATE_LIMITED) {
-      await charge();
-      hasChanged = true;
-      tree = {
-        branch: answer.branch,
-        etag: answer.etag ?? "",
-        scan: scanTree(answer.entries),
-      };
-    }
-  }
-
-  let match = hasChanged ? null : cached.match;
+  const changed =
+    cached.tree &&
+    (await readTree(owner, repo, [cached.tree.branch], cached.tree.etag));
+  let match = cached.tree && !changed ? cached.match : null;
   if (match?.recommendations) {
     const { fingerprint, recommendations } = match;
-    return { error: null, fingerprint, recommendations, isFresh };
+    return { error: null, fingerprint, recommendations, isFresh: false };
   }
 
+  // Only a rebuild is charged, so an answer from the cache is free.
+  const isFresh = !match;
+  const failed = (
+    error: string,
+    fingerprint: RepoFingerprint | null = null,
+  ) => ({ error, fingerprint, recommendations: [], isFresh });
+  let tree: ReadTree | null = changed ?? cached.tree;
+
   if (!match) {
-    await charge();
+    await backend.chargeAttempt();
     const meta = await fetchRepoMetadata(owner, repo);
     // These calls use the server's GitHub token, which may see repos a visitor
     // can't, so only a repo GitHub says is public is matched. No answer is a
     // refusal too: it can't tell us which it is.
     if (!meta || meta.private) return failed(REPO_UNREADABLE);
 
-    if (!tree) {
-      const answer = await fetchRepoTree(owner, repo, [
-        ...new Set([meta.defaultBranch, "main", "master"]),
-      ]);
-      if (answer && answer !== NOT_MODIFIED && answer !== RATE_LIMITED) {
-        tree = {
-          branch: answer.branch,
-          etag: answer.etag ?? "",
-          scan: scanTree(answer.entries),
-        };
-      }
-    }
+    tree ??= await readTree(owner, repo, [
+      ...new Set([meta.defaultBranch, "main", "master"]),
+    ]);
 
     const fingerprint = await buildRepoFingerprint({
       owner,
@@ -235,20 +204,21 @@ async function analyze(
       );
     }
     match = { fingerprint, embedding, recommendations: null };
-    await backend.save(key, {
-      fingerprint,
-      embedding,
-      // Without an ETag there is nothing to ask GitHub about next time.
-      tree: tree?.etag ? tree : null,
-    });
+    // The list's ETag is saved only together with the fingerprint built from the list.
+    // If it were stored and the run then failed, the next request would see a 304, trust
+    // the old fingerprint, and serve stale results for a repo that changed.
+    if (hasEtag(tree)) {
+      await backend.save(key, { fingerprint, embedding, tree });
+    }
   }
 
   const recommendations = rankMatches(
     match.fingerprint.packages,
     await backend.search(match.embedding),
   );
-  // An empty answer isn't kept: it means the search had nothing to look in.
-  if (recommendations.length > 0) {
+  // Without an ETag nothing was saved to add this to. An empty answer isn't kept: it
+  // means the search had nothing to look in.
+  if (hasEtag(tree) && recommendations.length > 0) {
     await backend.saveRecommendations(key, recommendations);
   }
   return {
@@ -256,6 +226,31 @@ async function analyze(
     fingerprint: match.fingerprint,
     recommendations,
     isFresh,
+  };
+}
+
+type ReadTree = Omit<CachedTree, "etag"> & { etag?: string };
+
+/** Without an ETag, GitHub can't be asked later whether the repo has changed, so
+ *  nothing from the run can be reused. */
+const hasEtag = (tree: ReadTree | null): tree is CachedTree => !!tree?.etag;
+
+/** The repo's file list. Null when it is still the one with this `etag`, and when
+ *  GitHub didn't answer, a rate limit included: then the cache is all there is. */
+async function readTree(
+  owner: string,
+  repo: string,
+  branches: string[],
+  etag?: string,
+): Promise<ReadTree | null> {
+  const answer = await fetchRepoTree(owner, repo, branches, { etag });
+  if (!answer || answer === NOT_MODIFIED || answer === RATE_LIMITED) {
+    return null;
+  }
+  return {
+    branch: answer.branch,
+    etag: answer.etag,
+    scan: scanTree(answer.entries),
   };
 }
 

@@ -38,7 +38,7 @@ export function d1MatchBackend(
         .bind(repo)
         .first<{
           branch: string;
-          etag: string | null;
+          etag: string;
           scan: string;
           fingerprint: string;
           embedding: string;
@@ -46,9 +46,11 @@ export function d1MatchBackend(
           cachedAt: number;
         }>();
       if (!row) return { tree: null, match: null };
-      const tree: CachedTree | null = row.etag
-        ? { branch: row.branch, etag: row.etag, scan: JSON.parse(row.scan) }
-        : null;
+      const tree: CachedTree = {
+        branch: row.branch,
+        etag: row.etag,
+        scan: JSON.parse(row.scan),
+      };
       const match: CachedMatch | null =
         Date.now() - row.cachedAt > MATCH_CACHE_TTL_MS
           ? null
@@ -66,17 +68,16 @@ export function d1MatchBackend(
         .prepare(
           `INSERT INTO repo_match_cache
              (repo, branch, etag, scan, fingerprint, embedding, cached_at)
-           VALUES (?1, coalesce(?2, ''), ?3, coalesce(?4, ''), ?5, ?6, ?7)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
            ON CONFLICT (repo) DO UPDATE SET
-             branch = coalesce(?2, branch), etag = coalesce(?3, etag),
-             scan = coalesce(?4, scan), fingerprint = ?5, embedding = ?6,
+             branch = ?2, etag = ?3, scan = ?4, fingerprint = ?5, embedding = ?6,
              recommendations = NULL, cached_at = ?7`,
         )
         .bind(
           repo,
-          tree?.branch ?? null,
-          tree?.etag ?? null,
-          tree ? JSON.stringify(tree.scan) : null,
+          tree.branch,
+          tree.etag,
+          JSON.stringify(tree.scan),
           JSON.stringify(fingerprint),
           JSON.stringify(embedding),
           Date.now(),
@@ -110,9 +111,9 @@ async function nearestSkills(
               curated_owner AS curatedOwner,
               worst_audit_status AS worstAuditStatus,
               worst_audit_risk_level AS worstAuditRiskLevel,
-              is_duplicate AS isDuplicate, j.value ->> 'score' AS score
+              j.value ->> 'score' AS score
        FROM json_each(?1) j CROSS JOIN skills s ON s.id = j.value ->> 'id'
-       WHERE is_delisted = 0 ORDER BY j.key`,
+       WHERE is_delisted = 0 AND is_duplicate = 0 ORDER BY j.key`,
     )
     .bind(JSON.stringify(found))
     .all<Raw<MatchCandidate>>();
@@ -125,7 +126,6 @@ async function nearestSkills(
     curatedOwner: present(row.curatedOwner),
     worstAuditStatus: present(row.worstAuditStatus),
     worstAuditRiskLevel: present(row.worstAuditRiskLevel),
-    isDuplicate: row.isDuplicate === 1,
     score: row.score,
   }));
 }

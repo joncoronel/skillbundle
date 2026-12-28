@@ -23,7 +23,7 @@ import { verifyTurnstile } from "./turnstile";
  * Repo matching. A POST server function, so it is never cached.
  *
  * Bots are screened with Cloudflare Turnstile before anything is spent
- * (src/lib/turnstile.tsx in the browser, ./turnstile.ts here). Convex's
+ * (src/lib/turnstile.tsx in the browser, ./turnstile.ts here). The
  * per-visitor allowance still applies on top. The demo repo skips both: it is
  * one fixed, cached answer.
  *

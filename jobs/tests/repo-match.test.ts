@@ -248,12 +248,12 @@ test("what is kept about visitors is gone when the privacy page says", async () 
     (await env.DB.prepare(`SELECT count(*) AS n FROM ${table}`).first<{
       n: number;
     }>())!.n;
-  later(22 * HOUR);
+  later(19 * HOUR);
   expect(await cleanUpMatches(env.DB, Date.now())).toEqual({
     summaries: 0,
     visitors: 0,
   });
-  // The next hourly run is still inside 24 hours.
+  // Three hourly runs could fail and it would still go within 24 hours.
   later(1.5 * HOUR);
   await cleanUpMatches(env.DB, Date.now());
   expect(await count("repo_match_cache")).toBe(0);

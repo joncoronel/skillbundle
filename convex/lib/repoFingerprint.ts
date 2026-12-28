@@ -1,4 +1,4 @@
-import type { TreeEntry } from "./lib/github";
+import type { TreeEntry } from "./github";
 
 // ---------------------------------------------------------------------------
 // Repo fingerprint — semantic signals about a repo's tech stack
