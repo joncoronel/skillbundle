@@ -83,7 +83,12 @@ describe("the hourly lists", () => {
       { slug: "unknown", installs: 91 },
       { slug: "one", installs: 90 },
     ]);
-    expect(await updateTrending(env)).toEqual({ changed: 2, cleared: 1 });
+    expect(await updateTrending(env)).toEqual({
+      listed: 2,
+      sent: 4,
+      changed: 2,
+      cleared: 1,
+    });
     expect(await trending()).toEqual([
       { skill_id: "two", rank: 1, installs: 95 },
       { skill_id: "one", rank: 4, installs: 90 },
@@ -93,7 +98,7 @@ describe("the hourly lists", () => {
       await all("SELECT installs FROM skills WHERE skill_id = 'two'"),
     ).toEqual([{ installs: 100 }]);
     // Nothing moved, so nothing is written.
-    expect(await updateTrending(env)).toEqual({ changed: 0, cleared: 0 });
+    expect(await updateTrending(env)).toMatchObject({ changed: 0, cleared: 0 });
   });
 
   test("hot keeps the order of the list, though the change can be negative", async () => {
@@ -120,6 +125,22 @@ describe("the hourly lists", () => {
         hot_installs_yesterday: 0,
       },
     ]);
+  });
+
+  test("a list full of skills we don't have still fills ours", async () => {
+    await add("a/a", "ours");
+    const sent = [
+      ...Array.from({ length: 300 }, (_, i) => `fake-${i}`),
+      "ours",
+    ].map((slug) => ({ slug, source: "a/a", installs: 1 }));
+    // Like skills.sh, it sends no more than it was asked for.
+    web((url) =>
+      Response.json({
+        data: sent.slice(0, Number(url.searchParams.get("per_page"))),
+        pagination: { page: 0, hasMore: false },
+      }),
+    );
+    expect(await updateHot(env)).toMatchObject({ listed: 1, sent: 301 });
   });
 
   test("an empty answer leaves the list as it was", async () => {
