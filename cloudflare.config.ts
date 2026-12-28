@@ -87,9 +87,11 @@ const production = {
       "-production",
     ),
     // The Cloudflare Access application that guards skillbundle.dev/dev
-    // (src/server/admin/access.ts). Not secrets. Empty: nobody is an admin.
-    ACCESS_TEAM: bindings.text(""),
-    ACCESS_AUDIENCE: bindings.text(""),
+    // (src/server/admin/access.ts). Not secrets. Without them nobody is an admin.
+    ACCESS_TEAM: bindings.text("https://small-cell-4ca3.cloudflareaccess.com"),
+    ACCESS_AUDIENCE: bindings.text(
+      "738381ee3dcc0543beb130fa01611f14fc37807fcabc6f305c711cc180255707",
+    ),
   },
   workersDev: false,
   // Plain strings serve production traffic only, like Wrangler's
