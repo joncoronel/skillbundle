@@ -127,7 +127,9 @@ export function useCatalogSearch({
     isPending: query.isPlaceholderData,
     /** No data at all yet (first ever fetch for this state). */
     isInitialLoading: query.isPending,
-    error: query.error,
+    /** Nothing to show: the first page failed. A later page or a background refresh
+     *  that fails leaves the results up. */
+    failed: query.isLoadingError,
     refetch: query.refetch,
     fetchNextPage: query.fetchNextPage,
     hasNextPage: query.hasNextPage,

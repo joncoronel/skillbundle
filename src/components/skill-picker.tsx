@@ -126,7 +126,7 @@ function usePicker(): PickerContextValue {
 export function PickerSearchResults({ query }: { query: string }) {
   // Same query (key + fn) as useSkillPickerSearch in the parent sheet, so the
   // spinner and this list share one cache entry and one network request.
-  const { data, isPending, isError } = useQuery(
+  const { data, isPending, isLoadingError } = useQuery(
     skillPickerSearchOptions(query),
   );
 
@@ -134,7 +134,7 @@ export function PickerSearchResults({ query }: { query: string }) {
     return <PickerListSkeleton />;
   }
 
-  if (isError) {
+  if (isLoadingError) {
     return (
       <p className="py-8 text-center text-sm text-muted-foreground">
         Search is unavailable right now. Try again in a moment.

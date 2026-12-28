@@ -61,7 +61,7 @@ export function ActiveCatalogResults({
     hiddenByFilters,
     isPending,
     isInitialLoading,
-    error,
+    failed,
     refetch,
     fetchNextPage,
     hasNextPage,
@@ -76,7 +76,7 @@ export function ActiveCatalogResults({
     fetchNextPage,
   });
 
-  if (error) {
+  if (failed) {
     return (
       <EmptyState message="Search is unavailable right now.">
         <Button
