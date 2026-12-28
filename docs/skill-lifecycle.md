@@ -19,12 +19,12 @@ domain for a "well-known" site. The slug is skills.sh's and is matched exactly, 
 All times are UTC. Schedules are in `jobs/cloudflare.config.ts` and exist only in production. Staging
 runs only what is started by hand.
 
-| Workflow        | When             | What it does                                                                                               |
-| --------------- | ---------------- | ---------------------------------------------------------------------------------------------------------- |
-| `DailySync`     | 06:00            | Everything in "The daily run" below.                                                                       |
-| `HourlyLists`   | :15 every hour   | Trending and Hot. An empty answer is refused, or it would empty the tab. Also deletes old repo-match data. |
-| `ClearPages`    | every 10 minutes | Sends the skill pages that changed to the site, which drops its cached copies.                             |
-| `RebuildSearch` | by hand          | Empties the search index and fills it again. See [Search index](#search-index).                            |
+| Workflow        | When             | What it does                                                                                                                                                                    |
+| --------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DailySync`     | 06:00            | Everything in "The daily run" below.                                                                                                                                            |
+| `HourlyLists`   | :15 every hour   | Trending and Hot, 500 of each asked for because fakes we don't list fill much of them. An empty answer is refused, or it would empty the tab. Also deletes old repo-match data. |
+| `ClearPages`    | every 10 minutes | Sends the skill pages that changed to the site, which drops its cached copies.                                                                                                  |
+| `RebuildSearch` | by hand          | Empties the search index and fills it again. See [Search index](#search-index).                                                                                                 |
 
 `LIVE_EFFECTS` decides whether the Worker may touch the search index and the site's cached pages
 (`isLive` in `jobs/src/live.ts`). It is on only in production.
