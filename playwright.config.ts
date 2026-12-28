@@ -71,7 +71,9 @@ export default defineConfig({
         // (cloudflare.config.ts).
         env: { LOCAL_CATALOG: "1" },
         url: baseURL,
-        reuseExistingServer: !process.env.CI,
+        // A server that is already up may be an old build, or on another database.
+        // Reuse one on purpose with E2E_BASE_URL.
+        reuseExistingServer: false,
         timeout: 300_000,
       },
 });

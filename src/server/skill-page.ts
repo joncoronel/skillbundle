@@ -1,10 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest, setResponseHeaders } from "@tanstack/react-start/server";
-import { loadAudits, loadSkill, loadSkillRelations } from "@/lib/skill-cache";
+import { loadSkillRelations } from "@/lib/skill-cache";
 import { skillPageTag } from "@/lib/cache-tags";
 import { SERVER_FN_PATH } from "@/lib/server-fn-path";
 import { isSafeSkillRef } from "@/lib/install-commands";
 import { loadWellKnownIndexes } from "@/lib/well-known-index";
+import { database } from "./d1/bindings";
+import { getAudits, getSkill } from "./d1/catalog";
 import { highlightMarkdownHtml } from "./highlight-html";
 import { loadStars } from "./github-stars";
 import { skillPageCacheHeaders } from "./cache-headers";
@@ -44,10 +46,13 @@ export const getSkillPage = createServerFn({ method: "GET" })
   .handler(async ({ data: { source, skillId } }) => {
     if (!isSafeSkillRef(source, skillId)) return null;
 
+    const db = database();
     const [skill, audits, relations, starsResult, wellKnown] =
       await Promise.all([
-        loadSkill(source, skillId),
-        loadAudits(source, skillId),
+        // Its `installs` is what the HTML and the meta description show before the live
+        // count loads.
+        getSkill(db, source, skillId),
+        getAudits(db, source, skillId),
         loadSkillRelations(source, skillId),
         loadStars(source),
         loadWellKnownIndexes(source),
@@ -104,7 +109,7 @@ export const getSkillDocument = createServerFn({ method: "GET" })
   .validator(validateSkillRef)
   .handler(async ({ data: { source, skillId } }) => {
     if (!isSafeSkillRef(source, skillId)) return null;
-    const skill = await loadSkill(source, skillId);
+    const skill = await getSkill(database(), source, skillId);
     const preHighlighted = skill?.content
       ? await highlightMarkdownHtml(skill.content)
       : null;

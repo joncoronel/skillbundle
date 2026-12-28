@@ -5,7 +5,6 @@ import { MatchRefusal } from "@/server/d1/match-limits";
 import { d1MatchBackend } from "@/server/d1/repo-match";
 import {
   extractRepoSlug,
-  MATCH_CODES,
   MATCH_UNAVAILABLE,
   type MatchCode,
 } from "@/lib/repo-match";
@@ -62,7 +61,7 @@ export async function runRepoMatch(
     return { ok: true, result: await matchRepo(repoUrl, backend) };
   } catch (e) {
     if (e instanceof MatchRefusal) {
-      return { ok: false, code: matchCode(e.code), message: e.message };
+      return { ok: false, code: e.code, message: e.message };
     }
     console.error("analyzeRepo failed", e);
     return {
@@ -72,8 +71,4 @@ export async function runRepoMatch(
         "Something went wrong analyzing this repository. Please try again.",
     };
   }
-}
-
-function matchCode(raw: unknown): MatchCode {
-  return MATCH_CODES.find((c) => c === raw) ?? "failed";
 }

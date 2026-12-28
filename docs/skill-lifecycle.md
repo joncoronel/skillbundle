@@ -503,10 +503,11 @@ makes that index match the catalog once a day. More about the search itself is i
 - **Two runs at once** would remove each other's skills. The start time is saved in `app_state`, the last
   run to start wins, and the other stops before its next request.
 
-**When the fields change** (`shared/typesense.ts`), run `RebuildSearch` before the site that uses them is
-deployed. Typesense reads fields only when a collection is made, and a filter on a field it doesn't know
-is an error. The command is in the header of `jobs/src/rebuild-search.ts`. Search finds nothing for about
-two minutes. Don't run it while the daily run is updating search.
+**When the fields change** (`shared/typesense.ts`): deploy the jobs Worker, which holds the field list, run
+`RebuildSearch`, and only then deploy the site that uses them. Typesense reads fields only when a collection is made, and a filter on a field it doesn't know
+is an error. The steps are in the header of `jobs/src/rebuild-search.ts`. Search finds nothing for about
+two minutes. Don't run it while the daily run is updating search. If it stops halfway, the next daily run
+makes the collection again and fills it.
 
 ## Duplicates, renames and copies
 

@@ -23,15 +23,3 @@
  * A skill that later falls below keeps what it has until its content changes.
  */
 export const AI_MIN_INSTALLS = 500;
-
-export function meetsAiFloor(skill: {
-  installs: number;
-  isGitHubOnly?: boolean;
-  curatedOwner?: string;
-}): boolean {
-  return (
-    skill.installs >= AI_MIN_INSTALLS ||
-    (skill.isGitHubOnly ?? false) ||
-    skill.curatedOwner !== undefined
-  );
-}

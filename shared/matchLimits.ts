@@ -1,4 +1,8 @@
-import { ANON_DAILY_ANALYSES, ANON_LIMIT } from "../src/lib/repo-match";
+import {
+  ANON_DAILY_ANALYSES,
+  ANON_LIMIT,
+  type MatchCode,
+} from "../src/lib/repo-match";
 
 /**
  * Repo matching's limits. A match costs money or spends a shared budget: GitHub on the
@@ -31,8 +35,8 @@ export const MATCH_LIMITS: Record<
     rate: number;
     period: number;
     message: string;
-    /** What the UI matches on (MATCH_CODES in src/lib/repo-match.ts). */
-    code: string;
+    /** What the UI matches on. */
+    code: MatchCode;
   }
 > = {
   // Uncached repo analyses.

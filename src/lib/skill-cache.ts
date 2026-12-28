@@ -1,24 +1,12 @@
 import "@tanstack/react-start/server-only";
-import type {
-  SkillAudits,
-  SkillCopiesData,
-  SkillDetail,
-  SkillVersion,
-} from "@/lib/catalog-types";
+import type { SkillCopiesData, SkillVersion } from "@/lib/catalog-types";
 import { SKILL_VERSION_LIMIT } from "@/lib/skill-copies";
 import { database } from "@/server/d1/bindings";
-import {
-  getAudits,
-  getSkill,
-  getSkillCopies,
-  listVersions,
-} from "@/server/d1/catalog";
+import { getSkillCopies, listVersions } from "@/server/d1/catalog";
 
 /**
- * The server-side reads behind every skill page (Overview and tabs), called by
- * `getSkillPage` (src/server/skill-page.ts). Server-only: the browser gets
- * their results through that server function, never these imports. The
- * browser-safe helpers that used to live here are in src/lib/skill-copies.ts.
+ * How a skill page (Overview and tabs, `getSkillPage` in src/server/skill-page.ts) stays
+ * fresh, and the part of its data that takes more than one read.
  *
  * ── How the pages they feed stay fresh (Dec 2026, plans/010-skill-page-cache.md)
  *
@@ -41,30 +29,6 @@ import {
  * by cadence, "skill-sync" (cleared daily by the sync) and "skill-content"
  * (cleared ~4x every morning by the content chain, changed or not).
  */
-
-/** The skill row. Its `installs` is what the server HTML and the meta
- *  description show before the live count loads. */
-export async function loadSkill(
-  source: string,
-  skillId: string,
-): Promise<SkillDetail | null> {
-  return getSkill(database(), source, skillId);
-}
-
-/**
- * The Security tab's verdicts. Their writer (jobs/src/audits.ts)
- * queues the page only when what the tab shows changed,
- * ignoring a provider re-stamping `auditedAt` under an identical verdict.
- * That re-stamp is what sank the Aug 2026 attempt at a shared "skill-audit"
- * tag: it fired nearly every day. Per skill it doesn't matter, because only
- * that skill's page is cleared.
- */
-export async function loadAudits(
-  source: string,
-  skillId: string,
-): Promise<SkillAudits | null> {
-  return getAudits(database(), source, skillId);
-}
 
 /**
  * The rest of a skill page's data:

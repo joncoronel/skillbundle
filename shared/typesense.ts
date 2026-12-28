@@ -141,8 +141,8 @@ const FIELDS = [
   // codebase). A pre-existing collection doesn't know the field, and a
   // filter_by on a schema-missing field is a Typesense request error — the
   // filter breaks outright, it doesn't just under-match. Adding a field
-  // therefore requires a rebuild (jobs/src/rebuild-search.ts), BEFORE the
-  // site that uses the field deploys.
+  // therefore requires a rebuild, whose steps are in
+  // jobs/src/rebuild-search.ts.
   { name: "isGitHubOnly", type: "bool", facet: true, optional: true },
   { name: "isDuplicate", type: "bool", facet: true },
   { name: "hasContentFetchError", type: "bool", facet: true },
@@ -205,14 +205,14 @@ export type TypesenseSkillDoc = {
   isGitHubOnly: boolean;
   isDuplicate: boolean;
   hasContentFetchError: boolean;
-  worstAuditStatus?: string;
+  worstAuditStatus: string;
   worstAuditRiskLevel?: string;
   copyCount?: number;
   tags?: string[];
   momentum7d?: number;
   momentum30d?: number;
   contentUpdatedAt?: number;
-  syncedAt?: number;
+  syncedAt: number;
 };
 
 /**
@@ -320,8 +320,8 @@ export async function importDocuments(docs: TypesenseSkillDoc[]): Promise<{
 
 /**
  * Delete every document matching a Typesense `filter_by` expression.
- * Returns the number of documents removed. Search-index.ts uses it
- * to remove skills that left the catalog.
+ * Returns the number of documents removed. jobs/src/search-index.ts uses it to
+ * remove skills that left the catalog.
  */
 export async function deleteByFilter(filterBy: string): Promise<number> {
   const { collection } = getTypesenseConfig();

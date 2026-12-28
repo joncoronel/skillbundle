@@ -1,5 +1,5 @@
 // The parts of `cloudflare:workers` this app uses: the Workers Cache handle, and the
-// database, files and vectors a build with VITE_BACKEND=d1 has. Cache shapes from https://developers.cloudflare.com/workers/cache/purge/.
+// database, files and vectors. Cache shapes from https://developers.cloudflare.com/workers/cache/purge/.
 // Hand-written on purpose: the Cloudflare Vite plugin's generated types
 // (`cf workers types`, turned off in vite.config.mts) declare every workerd
 // global, which would retype the browser code too.

@@ -415,8 +415,8 @@ to each request.
   application. They aren't secret. Without them, as on staging, nobody is an admin.
 - Actions that change something also need the request to come from the site's own
   origin, because the sign-in is a cookie.
-- `pnpm dev` skips the check, since there is no Access on localhost. The page needs
-  `VITE_BACKEND=d1` there, and then it changes the staging database.
+- `pnpm dev` skips the check, since there is no Access on localhost. What the
+  page does there changes the staging database (`pnpm dev:local`: the local one).
 - Tests: `tests/admin-gate.test.ts` (who is refused), `jobs/tests/admin.test.ts` (what
   the actions do), `e2e/no-accounts.spec.ts` (the built Worker refuses strangers).
 

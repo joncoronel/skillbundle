@@ -157,6 +157,9 @@ describe("the search index", () => {
       vi.fn(async (input: string, init: RequestInit) => {
         const url = new URL(input);
         expect(url.host).toBe("search.test");
+        if (url.pathname === "/collections/skills_test") {
+          return Response.json({ name: "skills_test" });
+        }
         expect(url.pathname).toContain("/collections/skills_test/documents");
         if (init.method === "DELETE") {
           const filter = url.searchParams.get("filter_by")!;
@@ -356,38 +359,59 @@ describe("the search index", () => {
     expect(requests).toBe(1);
   });
 
-  test("a rebuild drops the collection, makes it again and fills it", async () => {
-    await add("one");
+  /** Typesense's collection calls. `exists`: whether there is one to begin with. */
+  function collection(exists: boolean) {
     const calls: string[] = [];
-    let exists = true;
-    let made: { fields: { name: string }[] } | undefined;
+    const made: { fields: { name: string }[] }[] = [];
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: string, init: RequestInit) => {
-        const { pathname } = new URL(input);
-        const call = `${init.method} ${pathname}`;
+        const call = `${init.method} ${new URL(input).pathname}`;
         calls.push(call);
-        if (call === "DELETE /collections/skills_test") exists = false;
-        if (call === "GET /collections/skills_test" && !exists) {
-          return new Response("Not found", { status: 404 });
+        if (call.endsWith("/collections/skills_test")) {
+          if (!exists) return new Response("Not found", { status: 404 });
+          if (init.method === "DELETE") exists = false;
         }
         if (call === "POST /collections") {
-          made = JSON.parse(init.body as string);
+          made.push(JSON.parse(init.body as string));
+          exists = true;
         }
         return Response.json({ success: true, num_deleted: 0 });
       }),
     );
-    await expect(rebuildSearch(env, step)).rejects.toThrow("LIVE_EFFECTS");
-    expect(calls).toEqual([]);
-    expect(await rebuildSearch(live, step)).toEqual({ indexed: 1, removed: 0 });
-    expect(calls).toEqual([
-      "DELETE /collections/skills_test",
-      "GET /collections/skills_test",
-      "POST /collections",
-      "POST /collections/skills_test/documents/import",
-      "DELETE /collections/skills_test/documents",
-    ]);
-    expect(made!.fields.map((f) => f.name)).toContain("installs");
+    return { calls, made };
+  }
+
+  test.each([true, false])(
+    "a rebuild makes the collection again and fills it (there was one: %s)",
+    async (exists) => {
+      await add("one");
+      const { calls, made } = collection(exists);
+      await expect(rebuildSearch(env, step)).rejects.toThrow("LIVE_EFFECTS");
+      expect(calls).toEqual([]);
+      expect(await rebuildSearch(live, step)).toEqual({
+        indexed: 1,
+        removed: 0,
+      });
+      expect(calls).toEqual([
+        "DELETE /collections/skills_test",
+        "GET /collections/skills_test",
+        "POST /collections",
+        "POST /collections/skills_test/documents/import",
+        "DELETE /collections/skills_test/documents",
+      ]);
+      expect(made[0]!.fields.map((f) => f.name)).toContain("installs");
+    },
+  );
+
+  test("the daily run repairs a rebuild that stopped after its drop", async () => {
+    await add("one");
+    const { made } = collection(false);
+    expect(await updateSearch(live, step, part)).toEqual({
+      indexed: 1,
+      removed: 0,
+    });
+    expect(made).toHaveLength(1);
   });
 
   test("before the switch the index isn't touched", async () => {

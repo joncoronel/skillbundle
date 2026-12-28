@@ -1,7 +1,6 @@
 import "@tanstack/react-start/server-only";
-import type { OrgListing } from "@/lib/catalog-types";
 import { database } from "@/server/d1/bindings";
-import { getOrgRepos, listSourceSkills } from "@/server/d1/catalog";
+import { listSourceSkills } from "@/server/d1/catalog";
 
 // Shared loader for the two source-directory routes — the GitHub repo page
 // (`/[org]/[repo]`) and the well-known source page (`/site/[source]`). Both
@@ -19,9 +18,4 @@ export async function loadSourceSkills(source: string) {
     skills,
     totalInstalls: skills.reduce((sum, s) => sum + s.installs, 0),
   };
-}
-
-/** An org's repos, for its page and its share image. */
-export async function loadOrgRepos(org: string): Promise<OrgListing> {
-  return getOrgRepos(database(), org);
 }

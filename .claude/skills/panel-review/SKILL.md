@@ -218,7 +218,7 @@ and stack-specific rows apply only when the project actually uses that stack
 | **Correctness** — always, every diff | `code-review` (see loading note) |
 | **Maintainability / abstraction quality** — new modules, growing files, added conditionals, anything restructurable | `thermo-nuclear-code-quality-review` |
 | **Security** — auth, tokens, webhooks, shell/SQL/HTML sinks, path building, anything parsing external input | `security-review` or a bespoke security pass |
-| **Backend/data layer** — the project's DB/serverless layer (here `convex/**` → `convex-best-practices`) | stack-appropriate skill |
+| **Backend/data layer** — the project's DB/serverless layer (here `jobs/**`, `shared/**` and `src/server/d1/**`: D1, Workflows) | bespoke pass |
 | **UI components** — `*.tsx`/`*.jsx`, components, hooks (here React → `vercel-react-best-practices`) | stack-appropriate skill |
 | **Component API design** — new/changed props, prop threading, composition | `vercel-composition-patterns` |
 | **Visible UI** — styling, layout, copy, empty/error states, a11y | `web-design-guidelines` (deep: also `impeccable`) |

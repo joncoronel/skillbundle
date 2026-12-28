@@ -35,16 +35,14 @@ export function repoMatchQueryKey(repoUrl: string) {
 }
 
 /** Every code the server function returns. */
-export const MATCH_CODES = [
-  ANON_LIMIT,
-  BOT_REFUSED,
-  MATCH_UNAVAILABLE,
-  CHECK_CANCELLED,
-  "rate_limited",
-  "invalid_url",
-  "failed",
-] as const;
-export type MatchCode = (typeof MATCH_CODES)[number];
+export type MatchCode =
+  | typeof ANON_LIMIT
+  | typeof BOT_REFUSED
+  | typeof MATCH_UNAVAILABLE
+  | typeof CHECK_CANCELLED
+  | "rate_limited"
+  | "invalid_url"
+  | "failed";
 
 // Lowercased `owner/repo` slugs anyone can analyze for free.
 const DEMO_REPO_SLUGS: ReadonlySet<string> = new Set([EXAMPLE_REPO_SLUG]);

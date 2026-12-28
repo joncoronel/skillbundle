@@ -30,10 +30,10 @@ import { skillBreadcrumbLd, skillLd } from "@/lib/structured-data";
 import { RecordInstallsSkeleton } from "@/components/skill-record";
 import { copyCount } from "@/lib/skill-copies";
 import type {
-  loadAudits,
-  loadSkill,
-  loadSkillRelations,
-} from "@/lib/skill-cache";
+  SkillAudits,
+  SkillCopiesData,
+  SkillDetail,
+} from "@/lib/catalog-types";
 
 /**
  * The two-column geometry, as variables because the masthead's right padding
@@ -58,9 +58,9 @@ export const LAYOUT_VARS = {
 } as CSSProperties;
 
 export type SkillDetailData = {
-  skill: NonNullable<Awaited<ReturnType<typeof loadSkill>>>;
-  audits: Awaited<ReturnType<typeof loadAudits>>;
-  copies: Awaited<ReturnType<typeof loadSkillRelations>>["copies"];
+  skill: SkillDetail;
+  audits: SkillAudits | null;
+  copies: SkillCopiesData;
   stars: number | null;
   preHighlighted: PreHighlightedCode | undefined;
 };

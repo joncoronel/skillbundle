@@ -2,7 +2,7 @@ import { AI_MIN_INSTALLS } from "../../shared/aiFloor";
 import type { Env } from "./env";
 import { deleteVectors } from "./vectors";
 
-/** `meetsAiFloor` in SQL. Why there is a floor: shared/aiFloor.ts. */
+/** Why there is a floor, and who is exempt: shared/aiFloor.ts. */
 const MEETS_FLOOR = `(installs >= ${AI_MIN_INSTALLS} OR is_github_only = 1
   OR curated_owner IS NOT NULL)`;
 

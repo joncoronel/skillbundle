@@ -2,13 +2,8 @@
  * GitHub API helpers, for the jobs and for repo matching.
  */
 
-/**
- * Build auth + user-agent headers for GitHub API requests.
- * Pass a user OAuth token to act on the user's behalf (private repos);
- * otherwise the app-wide GITHUB_TOKEN is used.
- */
-export function githubHeaders(userToken?: string): Record<string, string> {
-  const token = userToken ?? process.env.GITHUB_TOKEN;
+function githubHeaders(): Record<string, string> {
+  const token = process.env.GITHUB_TOKEN;
   const headers: Record<string, string> = {
     Accept: "application/vnd.github.v3+json",
     "User-Agent": "SkillBundle",
@@ -71,8 +66,8 @@ export class GitHubNoAnswerError extends Error {
 }
 
 /**
- * The default branch, or "main" for a repo that isn't there. Unlike
- * `resolveDefaultBranch` it throws GitHubNoAnswerError rather than guess.
+ * The default branch, or "main" for a repo that isn't there. It
+ * throws GitHubNoAnswerError rather than guess when GitHub doesn't say.
  */
 export async function lookUpDefaultBranch(
   owner: string,
@@ -100,15 +95,6 @@ export async function lookUpDefaultBranch(
   );
 }
 
-/** Resolve the default branch for a GitHub repo, falling back to "main". */
-export async function resolveDefaultBranch(
-  owner: string,
-  repo: string,
-): Promise<string> {
-  const meta = await fetchRepoMetadata(owner, repo);
-  return meta?.defaultBranch ?? "main";
-}
-
 export interface RepoMetadata {
   /** Current "owner/repo", which differs from the one asked for after a rename. */
   fullName: string;
@@ -126,10 +112,9 @@ export interface RepoMetadata {
 export async function fetchRepoMetadata(
   owner: string,
   repo: string,
-  token?: string,
 ): Promise<RepoMetadata | null> {
   if (!isSafeRepoPath(`${owner}/${repo}`)) return null;
-  const headers = githubHeaders(token);
+  const headers = githubHeaders();
   // Topics require the mercy preview header on older APIs, but the v3 endpoint
   // returns them by default now. Belt-and-suspenders.
   headers.Accept = "application/vnd.github.mercy-preview+json";
@@ -289,10 +274,10 @@ export async function fetchRepoTree(
   owner: string,
   repo: string,
   branches: string[],
-  options?: { etag?: string; token?: string; strict?: boolean },
+  options?: { etag?: string; strict?: boolean },
 ): Promise<TreeResult | NotModified | RateLimited | null> {
   if (!isSafeRepoPath(`${owner}/${repo}`)) return null;
-  const baseHeaders = githubHeaders(options?.token);
+  const baseHeaders = githubHeaders();
   let noAnswer: string | undefined;
 
   for (const branch of branches) {

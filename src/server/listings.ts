@@ -1,9 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeaders } from "@tanstack/react-start/server";
-import { loadOrgRepos, loadSourceSkills } from "@/lib/source-skills";
+import { loadSourceSkills } from "@/lib/source-skills";
 import { loadWellKnownIndexes } from "@/lib/well-known-index";
 import { isGitHubSource } from "@/lib/skill-urls";
 import { listingCacheHeaders } from "./cache-headers";
+import { database } from "./d1/bindings";
+import { getOrgRepos } from "./d1/catalog";
 import { text } from "./input";
 
 /**
@@ -20,7 +22,7 @@ import { text } from "./input";
 export const getOrgListing = createServerFn({ method: "GET" })
   .validator((org: string) => text(org, 100))
   .handler(async ({ data: org }) => {
-    const listing = await loadOrgRepos(org);
+    const listing = await getOrgRepos(database(), org);
     setResponseHeaders(new Headers(listingCacheHeaders()));
     return listing;
   });

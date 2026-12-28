@@ -41,8 +41,7 @@ export type SiteTag = (typeof SITE_TAGS)[number];
 
 /**
  * One skill's page: its Overview and tabs, cached whole with everything they
- * read on the server (`loadSkill`, `loadAudits`, `loadSkillRelations` in
- * src/lib/skill-cache.ts).
+ * read on the server (`getSkillPage` in src/server/skill-page.ts).
  *
  * Cleared only when something that page shows actually changed: content,
  * description, name, the delisted / fetch-error / GitHub-only / curated flags,

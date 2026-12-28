@@ -292,6 +292,8 @@ describe("listings", () => {
       ["root.dev", ""],
       ["docs.dev", "/docs"],
       ["none.dev", null],
+      // Listed before it was blocked.
+      [BLOCKED, ""],
     ] as const;
     for (const [source, base_path] of sites) {
       await add("well_known_indexes", { source, base_path, ...index });
@@ -301,6 +303,7 @@ describe("listings", () => {
         "root.dev",
         "docs.dev",
         "none.dev",
+        BLOCKED,
         "unknown.dev",
         "a/b",
       ]),

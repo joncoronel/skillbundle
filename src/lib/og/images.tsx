@@ -1,6 +1,8 @@
 import "@tanstack/react-start/server-only";
 import { isBlockedSource } from "@shared/blockedSources";
-import { loadOrgRepos, loadSourceSkills } from "@/lib/source-skills";
+import { loadSourceSkills } from "@/lib/source-skills";
+import { database } from "@/server/d1/bindings";
+import { getOrgRepos } from "@/server/d1/catalog";
 import { formatInstalls } from "@/lib/utils";
 import {
   buildSkillInstallCommand,
@@ -225,7 +227,10 @@ export async function sourceOgImage(source: string, category = "Source") {
 
 /** Org collection card. */
 export async function orgOgImage(org: string) {
-  const { repos, totalSkillCount, totalInstalls } = await loadOrgRepos(org);
+  const { repos, totalSkillCount, totalInstalls } = await getOrgRepos(
+    database(),
+    org,
+  );
 
   if (!repos || repos.length === 0) {
     return sectionOgImage({
