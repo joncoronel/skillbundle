@@ -1,5 +1,6 @@
 import { cronJobs } from "convex/server";
 import { internal } from "./_generated/api";
+import { isSyncPaused } from "./lib/syncPaused";
 
 const crons = cronJobs();
 
@@ -16,7 +17,7 @@ const isEnabled = process.env.CRONS_ENABLED === "true";
 // Cloudflare (plans/012-move-off-convex.md): the jobs Worker does that work now. Its own
 // switch, because CRONS_ENABLED also marks this as production (lib/devOnly.ts,
 // lib/typesense.ts). Read at deploy time too, so it needs a deploy after a change.
-const isPaused = process.env.SYNC_PAUSED === "true";
+const isPaused = isSyncPaused();
 
 // What the site needs for as long as it runs on Convex, paused or not.
 if (isEnabled) {

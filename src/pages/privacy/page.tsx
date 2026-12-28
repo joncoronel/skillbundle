@@ -48,7 +48,8 @@ export default function PrivacyPage() {
           <strong>Skills you select.</strong> The skills you tick stay in your
           browser&apos;s local storage. While you have some selected, your
           browser asks our database whether their sources are blocked or need a
-          special command. We answer and keep nothing.
+          special command. We keep no record of who asked. The answer is cached
+          for a short time, for anyone who selects the same skills.
         </p>
         <p>
           <strong>Usage analytics.</strong> We record which pages are viewed,
@@ -111,9 +112,9 @@ export default function PrivacyPage() {
         <p>
           Analytics are aggregate. Repository summaries are kept for up to 24
           hours. The hashed IP counters used for repository matching hold no
-          address and are deleted within a week. Cloudflare can restore an
-          earlier state of our database for up to 30 days, so a deleted entry
-          stays in that backup until then.
+          address and are deleted within a week. Cloudflare keeps backups of our
+          database, so a deleted summary or counter can stay in one for up to 30
+          more days.
         </p>
         <p>
           SkillBundle had accounts until December 2026. Those accounts and the

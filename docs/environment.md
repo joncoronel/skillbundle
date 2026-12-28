@@ -121,7 +121,8 @@ on the Worker (cf uploads with `keepSecrets`), so none is declared in
 `cloudflare.config.ts`.
 
 - `REVALIDATE_SECRET`: checked by `/api/revalidate`. Must match the
-  `REVALIDATE_SECRET` of the Convex deployment that calls it.
+  `REVALIDATE_SECRET` of what calls it: production's jobs Worker
+  (`skillbundle-jobs-production`), and the Convex deployment.
 - `REPO_MATCH_SECRET`: what visitors' IPs are hashed with for repo matching's limits.
   On a Convex build it is also sent to Convex, and must match Convex's.
 - `VOYAGE_API_KEY`: turns a repo into a vector for repo matching. Only a D1 build

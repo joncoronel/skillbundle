@@ -9,16 +9,15 @@
  * To block a source:
  *   1. Add it here. A GitHub repo goes in OTHER_REPOS as "owner/repo", all
  *      lowercase. A site goes in BLOCKED_HOSTS, which also covers subdomains.
- *   2. Merge it and wait for the site to deploy: the selection bar's check
- *      (src/server/live.ts) reads this list from the site's own code. Then
- *      `npx convex deploy`.
- *   3. `npx convex run blockedSources:purge '{"dryRun": true}' --prod` to see
- *      what would go, then the same without dryRun to take it down.
- *   4. When the Typesense sync it starts has finished (a few minutes),
- *      `pnpm purge:production`. The category pages are built from Typesense and
- *      have no cache tag, and pages of rows that were already delisted aren't
- *      queued, so only a full purge clears both. In Dec 2026, 18 category pages
- *      still listed blocked skills after step 3.
+ *   2. Merge it and wait for the site to deploy. Its pages and the selection bar's
+ *      check read this list from the site's own code.
+ *   3. `pnpm deploy:jobs:production`, then
+ *      `cf workflows instances create daily-sync-production --instance-id block-<date>`.
+ *      Its first step takes the source's skills down, and its last updates search, a few
+ *      hours later at most.
+ *   4. When that run has finished, `pnpm purge:production`. The category pages are built
+ *      from Typesense and have no cache tag, so only a full purge clears them. In Dec
+ *      2026, 18 of them still listed blocked skills until then.
  *
  * Block exact repos, never a naming pattern: this campaign's repos all ended
  * in "-kit", and so do github/spec-kit and dozens of other real ones.

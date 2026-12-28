@@ -15,6 +15,7 @@ import {
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { isBlockedSource } from "./lib/blockedSources";
+import { assertNotPaused } from "./lib/syncPaused";
 import { revalidateSiteTag } from "./lib/revalidate";
 import { isGitHubSource } from "./lib/source";
 
@@ -121,6 +122,7 @@ export const purge = internalAction({
     skills: number;
     sources: number;
   }> => {
+    assertNotPaused();
     const deadline = Date.now() + RUN_BUDGET_MS;
     const sources = new Set<string>();
     let cursor: string | null = startCursor;

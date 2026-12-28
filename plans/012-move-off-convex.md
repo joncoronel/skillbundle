@@ -362,13 +362,15 @@ can go back to Convex until that is deleted.
 4. Merge the switch: a production build now uses D1. The privacy page changes with it. A
    tab left open from before asks Convex for the next page of the popular list with a D1
    cursor, and gets "Couldn't load more" until it is reloaded.
-5. Deploy the production jobs Worker (`pnpm build:jobs:production`, then `cf deploy
---prebuilt --mode production` in `jobs/`). That starts its schedules and
-   `LIVE_EFFECTS`, for the first time anywhere.
+5. The same day, `pnpm deploy:jobs:production`. That starts its schedules and
+   `LIVE_EFFECTS`, for the first time anywhere. Its hourly job is also what deletes
+   visitors' repo summaries within the promised 24 hours.
 6. Check a skill page, history, search, compare, a repo match and the sitemap.
 7. Watch the first daily sync finish (06:00 UTC), with its search update.
-8. Move the admin pages. Until then `/dev` shows Convex's old data, and new sources wait
-   on hold.
+8. Move the admin pages. Until then `/dev` shows Convex's old data and refuses changes.
+   A held source is let in when its hold ends, unless it is in a same-day batch. To
+   reject one meanwhile:
+   `cf d1 query <database id> --sql "UPDATE held_sources SET status = 'rejected', decided_at = unixepoch() * 1000 WHERE source = 'owner/repo'"`.
 
 ### Step 7: Clean up (M)
 
@@ -397,10 +399,16 @@ Wait two weeks first, so going back stays possible.
 
 ## Going back
 
-- Revert the switch PR, which puts production builds back on Convex. Deploy the jobs
-  Worker without its schedules. Set `SYNC_PAUSED` to `false` and deploy Convex. Convex is
-  out of date only by the days since the switch, and its next sync catches up. File
-  changes made in between would be missing from its history.
+1. In `jobs/cloudflare.config.ts`, make `every` return `false` and `LIVE_EFFECTS` "off",
+   then `pnpm deploy:jobs:production`. Reverting the switch PR doesn't stop the
+   schedules, and both backends would sync.
+2. Set `SYNC_PAUSED` to `false` and deploy Convex. It is out of date only by the days
+   since the switch, and its next sync catches up. File changes made in between would be
+   missing from its history.
+3. Revert the switch PR, which puts production builds back on Convex.
+4. Empty `repo_match_cache` and `rate_limits` in D1, or the last visitors' summaries and
+   hashed IPs stay there: only the hourly job deletes them.
+
 - **D1 itself** can be restored to any minute of the last 30 days, at no cost.
 
 ## What it should cost

@@ -178,8 +178,8 @@ cache it).
 
 ### Purging
 
-`POST /api/revalidate` (`src/routes/api/revalidate.ts`) is what Convex calls
-to purge. It kept the request contract of the Next app's route, so Convex
+`POST /api/revalidate` (`src/routes/api/revalidate.ts`) is what the jobs Worker calls
+to purge in production, and Convex elsewhere (below, "Convex" means either). It kept the request contract of the Next app's route, so Convex
 needed no change at the move:
 
 - Shared secret in `x-revalidate-secret`, compared in constant time
@@ -207,10 +207,10 @@ Who calls it:
   sync, the curated refresh and reconcile.
 - **Home** carries `home-popular`, pinged after leaderboard ranks are written.
 
-Which Convex deployment points where: dev Convex's `SITE_REVALIDATE_URL` points
-at the workers.dev Worker; production Convex's points at
-`https://skillbundle.dev/api/revalidate`, the production Worker. Each Worker's
-`REVALIDATE_SECRET` matches its Convex deployment's. The URL must be the
+Who points where: dev Convex's `SITE_REVALIDATE_URL` points at the workers.dev Worker;
+the production jobs Worker's points at `https://skillbundle.dev/api/revalidate`, and so
+does production Convex's until it is deleted. Each site Worker's `REVALIDATE_SECRET`
+has to match its callers'. The URL must be the
 canonical host: the client refuses redirects so the secret can't follow one.
 
 ### When part of a page fails: shorten the whole page
