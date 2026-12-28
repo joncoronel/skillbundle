@@ -1,8 +1,8 @@
 # TanStack Start + Cloudflare Workers + Convex Architecture Guide
 
 How the app is built: TanStack Start on Cloudflare Workers, with Convex as the
-backend and database. The site is public and has no accounts; Clerk signs in the
-admin on `/dev` and nothing else.
+backend and database. The site is public and has no accounts; Cloudflare
+Access guards the one admin page, `/dev`.
 
 > This guide describes the app as it runs now. Until Dec 9 2026 SkillBundle
 > was a Next.js app on Vercel; why it moved, what was measured and how the
@@ -12,17 +12,17 @@ admin on `/dev` and nothing else.
 
 ## Stack
 
-| Layer        | Tech                                                       | Role                                                                |
-| ------------ | ---------------------------------------------------------- | ------------------------------------------------------------------- |
-| Frontend     | TanStack Start 1.170 + TanStack Router, React 19           | Server-rendered routes, loaders, server functions, hover preloading |
-| Build        | Vite 8.4 + `@cloudflare/vite-plugin`                       | Builds the Worker and the browser bundle; `pnpm dev` runs workerd   |
-| Hosting      | Cloudflare Workers (Paid) with Workers Cache               | One Worker serves every page; a tiered cache sits in front of it    |
-| Backend + DB | Convex                                                     | Real-time queries, mutations, actions, storage, crons               |
-| Admin auth   | Clerk (`@clerk/react`, `/dev` only) + `convex/react-clerk` | Admin sign-in in the browser, bridged to Convex by JWT              |
-| Data layer   | TanStack Query + `@convex-dev/react-query`                 | One cache for route loaders and live Convex queries                 |
-| URL state    | nuqs (our own TanStack adapter)                            | Search box, filters, compare list and repo URL in the address bar   |
-| Bot check    | Cloudflare Turnstile (`@marsidev/react-turnstile`)         | Repo matching only                                                  |
-| Analytics    | OpenPanel (`@openpanel/web`)                               | Screen views and a few events, through our own proxy                |
+| Layer        | Tech                                               | Role                                                                |
+| ------------ | -------------------------------------------------- | ------------------------------------------------------------------- |
+| Frontend     | TanStack Start 1.170 + TanStack Router, React 19   | Server-rendered routes, loaders, server functions, hover preloading |
+| Build        | Vite 8.4 + `@cloudflare/vite-plugin`               | Builds the Worker and the browser bundle; `pnpm dev` runs workerd   |
+| Hosting      | Cloudflare Workers (Paid) with Workers Cache       | One Worker serves every page; a tiered cache sits in front of it    |
+| Backend + DB | Convex                                             | Real-time queries, mutations, actions, storage, crons               |
+| Admin auth   | Cloudflare Access, checked with `jose`             | Sign-in for `/dev` before the Worker runs (§3)                      |
+| Data layer   | TanStack Query + `@convex-dev/react-query`         | One cache for route loaders and live Convex queries                 |
+| URL state    | nuqs (our own TanStack adapter)                    | Search box, filters, compare list and repo URL in the address bar   |
+| Bot check    | Cloudflare Turnstile (`@marsidev/react-turnstile`) | Repo matching only                                                  |
+| Analytics    | OpenPanel (`@openpanel/web`)                       | Screen views and a few events, through our own proxy                |
 
 ### Key dependencies
 
@@ -30,7 +30,7 @@ admin on `/dev` and nothing else.
 @tanstack/react-start   @tanstack/react-router   @tanstack/react-router-ssr-query
 @cloudflare/vite-plugin   cf
 convex   @convex-dev/react-query   @convex-dev/rate-limiter
-@clerk/react   convex/react-clerk     # /dev only (§3)
+jose                                   # checks the admin's Access token (§3)
 @tanstack/react-query
 nuqs
 @marsidev/react-turnstile
@@ -56,7 +56,7 @@ before relying on memory. Both Start and Workers Cache move quickly.
    whole or not at all. That works because nothing on a cached page differs
    between visitors.
 2. **The server never reads a session.** The one signed-in area is `/dev`, and
-   its data loads in the browser over Convex. This is what keeps rule 1
+   its data loads in the browser from `/dev/api/` (§3). This is what keeps rule 1
    true, and it is the single most important constraint in the app: a server
    function or loader that reads a cookie or token makes its page per-visitor,
    and then it can't be cached.
@@ -118,7 +118,7 @@ edge treats an entry as fresh; each also serves stale while it refreshes.
 | `/` (home)                                                                                        | day                       | `home-popular`             | `getHomePopular` (`src/server/catalog.ts`): the first 30 popular skills; search and more pages load in the browser   |
 | `/official`                                                                                       | day                       | `skill-sync`               | `getCuratedOwners`                                                                                                   |
 | `/skills`, `/skills/$category`                                                                    | day                       | none (Typesense-backed)    | `getCategoryCounts` / `getCategorySkills`                                                                            |
-| `/privacy`, `/terms`, `/compare`, `/dev`, `/dev/add-skill`                                        | week ("static")           | none                       | none; anything live loads in the browser                                                                             |
+| `/privacy`, `/terms`, `/compare`, `/dev`                                                          | week ("static")           | none                       | none; anything live loads in the browser                                                                             |
 | `/robots.txt`, `/sitemap.xml`, `/manifest.webmanifest`, icons                                     | week ("static")           | none                       | `src/server/robots.ts`, `src/server/manifest.ts` and the icon files in `src/assets/`                                 |
 | `/sitemap-0.xml` ... `/sitemap-6.xml`                                                             | day                       | none                       | `src/lib/sitemap-files.ts`                                                                                           |
 | OG images (`.../opengraph-image`)                                                                 | year, day or week         | none                       | `src/lib/og/` (see "OG images")                                                                                      |
@@ -399,31 +399,31 @@ something that really suspends, like the `lazy()` markdown renderer in
 
 ## 3. Admin sign-in (`/dev`)
 
-Nobody signs in to the public site. The only signed-in area is `/dev` (the sync
-monitor, the held-source review and `/dev/add-skill`).
+Nobody signs in to the public site. The one private page is `/dev`: how the last daily
+sync went and a button to start one, the review of held sources
+(docs/skill-lifecycle.md), and a few counts.
 
-```text
-/dev layout route (src/routes/_main/dev/route.tsx)
-  server: an empty shell, the same for everyone
-  browser: lazy-loads src/components/dev-auth.tsx
-             ClerkProvider
-               └─ ConvexProviderWithClerk, on the app's own ConvexReactClient
-                    └─ signed out  → Clerk's <SignIn>, with sign-up turned off
-                       not an admin → the site's 404
-                       admin        → the page
-```
+Cloudflare Access guards it. It is a setting in Cloudflare's dashboard, not code: a
+request for `skillbundle.dev/dev`, or anything under it, gets Cloudflare's sign-in page
+before our Worker runs, and only the admin's email address is let through. After that Cloudflare adds a signed token
+to each request.
 
-- **Clerk must stay out of every other page.** Import `@clerk/react` only in
-  `dev-auth.tsx`, and keep that import `lazy()`. `e2e/no-accounts.spec.ts` fails
-  if a public page requests anything from Clerk, and an ESLint rule
-  (`skillbundle/clerk-only-on-dev`) refuses the import anywhere else.
-- **The gate is display only.** The boundary is `assertAdmin`
-  (`convex/devStats.ts`), which every admin query and action calls. It reads the
-  email from the caller's token, requires `email_verified`, and checks it against
-  `ADMIN_EMAILS` on Convex. `tests/admin-gate.test.ts` covers it.
-- `convex/auth.config.ts` tells Convex how to validate Clerk's JWTs, from
-  `CLERK_JWT_ISSUER_DOMAIN` on each Convex deployment.
-- There is no `users` table and no Clerk webhook.
+- **The page is an empty shell,** the same for everyone and cached like any other. What
+  it shows comes from `/dev/api/...`, which `src/server.ts` answers before the app.
+- **The boundary is `handleAdmin`** (`src/server/admin/api.ts`): one check, before it
+  looks at which action was asked for. The Worker also answers on addresses Access
+  doesn't guard (preview.skillbundle.dev, workers.dev), so it verifies the token itself:
+  signed by our Access team, for this application, not expired. A new admin action goes
+  in that switch. Don't make one a server function: those live under `/_serverFn/`,
+  which Access doesn't cover.
+- `ACCESS_TEAM` and `ACCESS_AUDIENCE` in `cloudflare.config.ts` name the team and the
+  application. They aren't secret. Without them, as on staging, nobody is an admin.
+- Actions that change something also need the request to come from the site's own
+  origin, because the sign-in is a cookie.
+- `pnpm dev` skips the check, since there is no Access on localhost. The page needs
+  `VITE_BACKEND=d1` there, and then it changes the staging database.
+- Tests: `tests/admin-gate.test.ts` (who is refused), `jobs/tests/admin.test.ts` (what
+  the actions do), `e2e/no-accounts.spec.ts` (the built Worker refuses strangers).
 
 ---
 
@@ -748,7 +748,7 @@ pnpm e2e:ui       # the same, in Playwright's UI
 
 `playwright.config.ts` is the only config. Its web server is
 `pnpm build:staging && pnpm preview --host 127.0.0.1 --port 3100
---strictPort`: the staging build (dev Convex, Clerk's dev instance), never
+--strictPort`: the staging build never
 production. `--host 127.0.0.1`
 because on Windows `vite preview` otherwise listens on `::1` only. Set
 `E2E_BASE_URL` to run against a server that is already up instead.
@@ -757,10 +757,9 @@ CI (`.github/workflows/test.yml`) runs the suite on Node 24 after lint,
 typecheck and unit tests. It is the only job that builds the app, so it is
 also what catches a broken build. The job sets the staging build's `VITE_`
 values in its environment from repository secrets (`E2E_CONVEX_URL`,
-`E2E_CLERK_PUBLISHABLE_KEY`, the `E2E_TYPESENSE_*` values) plus one public test
-value (Turnstile's always-pass site key), and gives
-`CLERK_SECRET_KEY` to the run step only. Without `E2E_CONVEX_URL` and
-`E2E_CLERK_SECRET_KEY` it skips with a notice; without Typesense the
+the `E2E_TYPESENSE_*` values) plus one public test
+value (Turnstile's always-pass site key). Without `E2E_CONVEX_URL` it skips with a
+notice; without Typesense the
 category specs skip and the run summary warns.
 
 ### What the specs guard
@@ -773,9 +772,8 @@ category specs skip and the run summary warns.
 - `e2e/skill-copies.spec.ts`, `e2e/share-metadata.spec.ts`,
   `e2e/floating-bar-clearance.spec.ts`: the Copies tab, link-preview tags, and
   the selection bar not covering page content.
-- `e2e/no-accounts.spec.ts`: no public page loads Clerk, `/dev` offers no
-  sign-up, and the removed addresses redirect (§4).
-- `e2e/authenticated/`: `/dev` shows the 404 to a signed-in non-admin.
+- `e2e/no-accounts.spec.ts`: `/dev` is closed to strangers,
+  and the removed addresses redirect (§4).
 
 ### `instant()`
 
@@ -787,18 +785,9 @@ click, that is the route's `pendingComponent`; on a full load, the
 server-rendered HTML. It keeps the contract of `@next/playwright`'s
 `instant()`, which the suite used on Next.
 
-### Signed-in tests
+### Optional variables
 
-The `setup` and `chromium-authed` projects only register when
-`CLERK_SECRET_KEY` is an `sk_test_` key. Sign-in uses Clerk's test identities
-(any address containing `+clerk_test`, fixed code `424242`), and the test user
-is found or created through `@clerk/backend`. `playwright.config.ts` parses
-`.env.local` (local secrets such as `CLERK_SECRET_KEY`) and
-`.env.staging.local` (the build's `VITE_` values) itself, since the
-Playwright process gets nothing otherwise. Values already in the environment
-win, so CI is unaffected.
-
-Optional variables for data dev may lack: `E2E_HISTORY_PATH`, `E2E_ADMIN=1`. Without them the matching tests skip.
+`E2E_HISTORY_PATH`, for data dev may lack. Without it the matching tests skip.
 On Windows set `E2E_HISTORY_PATH` from PowerShell: Git Bash rewrites a value
 starting with `/` into a file path.
 
@@ -866,10 +855,10 @@ imported directly:
 There are two Workers, built from the same code (`cloudflare.config.ts`,
 which returns one or the other by Vite mode):
 
-| Worker                   | Data and sign-in                 | Address                                                                   |
-| ------------------------ | -------------------------------- | ------------------------------------------------------------------------- |
-| `skillbundle` (staging)  | dev Convex, Clerk's dev instance | skillbundle.joncorone.workers.dev (and start.skillbundle.dev)             |
-| `skillbundle-production` | production Convex and Clerk      | skillbundle.dev (since Dec 9 2026), and preview.skillbundle.dev (noindex) |
+| Worker                   | Data and sign-in             | Address                                                                   |
+| ------------------------ | ---------------------------- | ------------------------------------------------------------------------- |
+| `skillbundle` (staging)  | its `VITE_BACKEND`, no admin | skillbundle.joncorone.workers.dev (and start.skillbundle.dev)             |
+| `skillbundle-production` | production database, Access  | skillbundle.dev (since Dec 9 2026), and preview.skillbundle.dev (noindex) |
 
 | Command                                        | Does                                                                        |
 | ---------------------------------------------- | --------------------------------------------------------------------------- |
@@ -903,12 +892,12 @@ full notes are at the top of `vite.config.mts`.
 - **`.env` and `.env.local` may hold no `VITE_` value.**
   Vite reads them in every mode, so a dev value there would reach production
   wherever the production file lacks that key. `.env.local` holds only local
-  secrets: `CLERK_SECRET_KEY` for the signed-in e2e tests,
+  secrets:
   `TURNSTILE_SECRET_KEY` (the always-pass test key) for the dev server, and
   the like.
 - **The build refuses to run** if a `VITE_` value the code reads is unset,
   if `.env`/`.env.local` hold public values, or if a production build has a
-  dev Clerk key or a Turnstile test key. The names are
+  Turnstile test key. The names are
   collected from the source, so there is no list to keep current. Outside
   production a few may be empty (`OPTIONAL_OUTSIDE_PRODUCTION` in
   `vite.config.mts`): the OpenPanel id, which turns analytics off, and the
@@ -967,7 +956,7 @@ src/
     _main/
       index.tsx official.tsx skills/       # catalog pages, day cache
       $org/ site/$source/                   # listings (day, skill-sync) and skill pages (week, per-skill tag)
-      dev/                                   # admin pages; route.tsx loads Clerk (§3)
+      dev/                                   # the admin page (§3)
       compare.tsx privacy.tsx terms.tsx      # bodies in src/pages/, static week cache
     (og)/                   # OG image server routes
     (meta)/                 # robots, sitemaps, manifest, icons
@@ -997,7 +986,6 @@ convex/                     # backend; see docs/skill-lifecycle.md
 e2e/
   instant.ts                # instant(): holds /_serverFn/ requests (§15)
   instant-navigation.spec.ts landmarks.spec.ts skill-history.spec.ts ...
-  auth.setup.ts authenticated/
 playwright.config.ts        # e2e against the staging build on 127.0.0.1:3100
 vite.config.mts             # env modes and build checks (§17), aliases (§16), fontaine, Cloudflare + Start plugins
 src/vite-env.d.ts           # types for the VITE_ values

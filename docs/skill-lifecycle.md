@@ -13,10 +13,10 @@ A skill row enters our DB one of three ways:
    and upserts every row (no install floor; see [MIN_INSTALLS](#removed-min_installs)).
 2. **Curated/official set** — `syncCurated` walks `GET /api/v1/skills/curated` and
    ensures each curated skill exists (Pass 0) + stamps `curatedOwner`.
-3. **Manual add** — `addSkillManually` (admin-only `/dev/add-skill`) verifies a
+3. **Manual add** — removed with the move to Cloudflare (Dec 2026), as was the next one. `addSkillManually` verified a
    skill against the detail endpoint and inserts it (`leaderboard: "manual"`).
-4. **GitHub-only add** — `addSkillFromGitHub` (same admin page, offered only
-   after the detail endpoint 404s) verifies a SKILL.md directly in the GitHub
+4. **GitHub-only add** — `addSkillFromGitHub` (offered only
+   after the detail endpoint 404s) verified a SKILL.md directly in the GitHub
    repo and inserts with `installs: 0`, `leaderboard: "github"`, and
    `isGitHubOnly: true`. See [GitHub-only skills](#github-only-skills).
 
@@ -202,8 +202,11 @@ describes all 521 campaign sources and 54 of 1,457 legitimate ones.
 ## GitHub-only skills
 
 A skill can be wanted in the catalog while being **absent from skills.sh
-entirely** — not on the leaderboard feed _and_ 404 on the detail endpoint. The
-`/dev/add-skill` form offers this path only as a fallback: it tries
+entirely** — not on the leaderboard feed _and_ 404 on the detail endpoint.
+
+**None can be added any more.** The admin form, `/dev/add-skill`, went away with the
+move to Cloudflare (Dec 2026). The ones already here are kept and refreshed. What
+follows describes the form, whose code is still in `convex/`: it tried
 `addSkillManually` first, and on a detail 404 calls `previewGitHubSkill`, which
 resolves the SKILL.md in the repo and shows the admin the exact file path +
 parsed name to confirm before `addSkillFromGitHub` writes anything. The
@@ -295,7 +298,7 @@ is genuinely the only thing that _works_ there, which is why the gate refuses
 rather than picking the other slug.
 
 **Finding the ones that slipped through.** `githubOnlyAudit.auditGitHubOnlySlugs` (a
-read-only admin **action**, behind a "Run audit" button on `/dev/add-skill`)
+read-only admin **action**, run by hand, on Convex)
 walks the `by_isGitHubOnly` index on `skillSummaries` and flags rows whose stored
 `skillId` differs from `canonicalSlug(frontmatter name)`. It is **paginated,
 newest first**: one call audits up to `AUDIT_PAGE_SIZE` (200) rows and returns a
@@ -432,17 +435,10 @@ so it trades robustness (against skills.sh outages, and against our own reconcil
 stalling) for a fresher catalog, to solve a population that doesn't exist. It's
 deferred, not rejected.
 
-**Trigger to revisit (surfaced where you actually look — not buried in logs).** A
-stats recalc counts this population (`syncStats.deadButInstallable`: healthy +
-unseen >14 days, a week past its due refresh) and the **`/dev` dashboard shows it as
-a stat card** that flips to a warning badge when it climbs (>500).
+**Trigger to revisit (surfaced where you actually look — not buried in logs).** **`/dev` counts this population as "Dropped by skills.sh"**
+(healthy + unseen >14 days, a week past its due refresh). Revisit when it climbs past 500.
 
-**That recalc is MANUAL as of Sep 2026** — it was chained off the daily sync and was
-unchained because it full-scans `skillSummaries` to feed a page only an admin opens
-(see `convex/leaderboards.ts` for the bandwidth argument). So the card is only as
-fresh as the last press of "Recalculate stats"; `/dev` states its age and flags it
-stale after 48h. Press it before reading this number, or the tripwire reads 0
-because nobody asked, not because the population is 0. That's the primary signal. About 3% of
+The page counts it each time it opens. That's the primary signal. About 3% of
 off-board skills are gone from skills.sh, so a few hundred is normal; a jump means
 skills.sh dropped a batch of skills whose repos are still alive, or reconcile has
 stalled. (Secondary breadcrumb: `reconcile` also `console.warn`s when a run's

@@ -21,7 +21,8 @@ accounts "have been deleted", and that isn't true until the first two are done.
   records.
 - **Unused secrets:** in Convex, remove `CLERK_SECRET_KEY`,
   `CLERK_WEBHOOK_SECRET` and every `POLAR_*`. On the Workers, remove
-  `CLERK_SECRET_KEY`. Keep `CLERK_JWT_ISSUER_DOMAIN` and `ADMIN_EMAILS`.
+  `CLERK_SECRET_KEY`. Keep `CLERK_JWT_ISSUER_DOMAIN` until
+  `convex/` is deleted: deploying Convex needs it (`convex/auth.config.ts`).
 
 ## Category tagging is paused: out of TypeSafe credits (Dec 2026)
 
@@ -207,9 +208,8 @@ Run against the live home page. Each was tested, not reasoned about.
   received. The audit values the change at 2 KB; a stale analytics SDK forever
   is not worth 2 KB.
 
-- **Unused JavaScript (~206 KB).** The largest single item is Clerk at 78 KB
-  transferred, 58.7 KB unused, which is a vendor bundle we do not control. The
-  rest is spread across app chunks. Not actioned; revisit only if a real user
+- **Unused JavaScript (~206 KB).** 58.7 KB of it was Clerk, which is gone (Dec
+  2026). The rest is spread across app chunks. Not actioned; revisit only if a real user
   complains about load time.
 
 ### Server-only protection: done, after a Vite upgrade (Dec 2026)
@@ -291,8 +291,8 @@ function changes); only the production Worker builds from GitHub, and only
 its production branch. For an occasional look at new code on live data:
 `cf workers versions create --mode production` (was `wrangler versions
 upload`), open its version URL, then deploy it with
-`cf workers deployments create` (or don't). Its limits: signed out only (the
-version URL is on workers.dev, where production Clerk doesn't work), no new
+`cf workers deployments create` (or don't). Its limits: no `/dev` (Cloudflare Access
+doesn't guard the version URL), no new
 Convex functions (production has them only after `npx convex deploy`), and
 anything it writes is real.
 
@@ -782,15 +782,6 @@ migrate once that ships. The bump is one line, and
 up the native `tsc` automatically. Do **not** work around it with
 `useTypeScriptCli: false` — with TS7 installed that makes `next build` exit.
 
-**Enable the /dev admin e2e.** `e2e/authenticated/dev.spec.ts` covers the
-admin _gate_ today (a signed-in non-admin gets notFound, not a redirect or an
-empty dashboard) and that runs on every CI job. The admin-view half is behind
-`E2E_ADMIN=1` because it needs the e2e user in Convex's `ADMIN_EMAILS`, which is
-a deployment config change rather than a code one. To turn it on:
-`npx convex env set ADMIN_EMAILS "joncorone@gmail.com,e2e+clerk_test@skillbundle.dev"`
-on the dev deployment, then set `E2E_ADMIN=1` in the workflow env. Left off by
-default so a test identity is not silently granted admin.
-
 **Instant Insights: works — beware stale dev servers.** An earlier note here
 claimed the validator was broken upstream. That was wrong, and the correction is
 worth keeping: a `next dev` process that has been running a long time across many
@@ -1016,7 +1007,8 @@ every sync means a breakage shows up as a bad day, and the day the key is
 retired is a non-event.
 
 **The fallback is silent by design** (the catalog keeps syncing either way),
-which is why `/dev` has a "skills.sh API auth" panel. Without it, a broken relay
+which is why `/dev` had a "skills.sh API auth" panel until Dec 2026 (the daily sync now
+reports `walk.pagesOnKey` in its result and its log). Without it, a broken relay
 would go unnoticed until the key itself died, which defeats the point of
 migrating. `getSkillsAuthStatus` mirrors `loadSkillsAuth`'s expiry margin
 exactly, so what /dev shows is what the next sync will do.
@@ -1416,17 +1408,6 @@ pt-{12,16,20,24} pb-{20,24}`, copy-pasted across every route, with drift
   so the exception is newly worth naming. Fixing it means deciding what a global
   404 should look like and how much of the header to duplicate outside
   `(main)/layout.tsx`, which is a product call.
-
-### Add-skill: repo-root URL should offer a skill picker
-
-`/dev/add-skill` accepts GitHub deep links (tree/blob/raw, slug derived from
-the URL tail — `src/lib/parse-skill-input.ts`), but a bare repo URL
-(`github.com/owner/repo`) has no slug to derive and errors with guidance.
-The nicer flow: recognize the repo-root case, list every SKILL.md the repo
-contains (the `githubOnly.ts` resolver already walks the tree and collects
-candidates), and let the admin pick one. Real feature, not a parse fix —
-needs a picker UI state in the form and a "list skills in repo" action.
-Admin-only surface, so build it when the guidance error actually annoys.
 
 ### Tighten SKILL.md slug matching to whole-word prefixes
 

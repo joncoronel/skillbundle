@@ -12,7 +12,7 @@ Thanks for taking an interest in SkillBundle.
 
 The full app depends on several hosted services, so expect to create a few free accounts:
 
-- **Required:** Convex, Typesense, and Clerk (its key is needed to build; only the admin pages use it).
+- **Required:** Convex and Typesense.
 - **Only for the features that use them:** Voyage AI (repo matching), and a skills.sh API key (syncing the catalog).
 
 You need [pnpm](https://pnpm.io). Then:

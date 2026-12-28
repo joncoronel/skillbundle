@@ -138,11 +138,6 @@ function checkBuildEnv(mode: string) {
     );
   }
   if (mode !== "production") return;
-  if (!env.VITE_CLERK_PUBLISHABLE_KEY?.startsWith("pk_live_")) {
-    throw new Error(
-      "A production build needs Clerk's production key (pk_live_...).",
-    );
-  }
   // Cloudflare's Turnstile test site keys are 1x/2x/3x followed by 20 zeros.
   if (/^[123]x0{20}/.test(env.VITE_TURNSTILE_SITE_KEY ?? "")) {
     throw new Error("A production build needs the real Turnstile site key.");

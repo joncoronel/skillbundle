@@ -3,10 +3,9 @@ import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 // The app's build reads its env files itself, but the Playwright process gets
-// nothing, so the Clerk keys the auth setup needs (and the Typesense host one
-// spec checks) are invisible without this. .env.local holds the local
-// secrets (CLERK_SECRET_KEY); .env.staging.local the staging build's public
-// values (VITE_*), which is the build under test. Inlined rather than pulling
+// nothing, so the Typesense host one spec checks is invisible without this.
+// .env.staging.local holds the staging build's public values (VITE_*), which is the
+// build under test. Inlined rather than pulling
 // in dotenv: it's a handful of lines.
 //
 // Existing env always wins, so CI (which sets real secrets) is unaffected.
@@ -39,15 +38,6 @@ loadEnvFile(".env.staging.local");
 const PORT = Number(process.env.E2E_PORT ?? 3100);
 const baseURL = process.env.E2E_BASE_URL ?? `http://127.0.0.1:${PORT}`;
 
-// The authenticated projects only exist when there are Clerk dev keys to sign
-// in with. Registering them unconditionally means a contributor without keys
-// gets five ENOENT failures on a missing storage-state file, which says nothing
-// useful. This way the suite simply runs its signed-out half.
-const STORAGE_STATE = path.join(process.cwd(), "playwright/.clerk/user.json");
-const hasClerkDevKeys =
-  !!process.env.VITE_CLERK_PUBLISHABLE_KEY &&
-  process.env.CLERK_SECRET_KEY?.startsWith("sk_test_") === true;
-
 export default defineConfig({
   testDir: "./e2e",
   testMatch: "**/*.spec.ts",
@@ -66,47 +56,11 @@ export default defineConfig({
     {
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
-      testIgnore: ["**/authenticated/**", "**/*.setup.ts"],
     },
-    // Signs in once and writes the storage state the project below reuses, so
-    // each authenticated spec doesn't repeat a full Clerk sign-in.
-    ...(hasClerkDevKeys
-      ? [
-          // `trace: "off"` on both authenticated projects, overriding the
-          // global `on-first-retry`.
-          //
-          // This repo is public, and the workflow uploads `playwright-report/`
-          // on failure — the HTML reporter copies `trace.zip` into its `data/`
-          // directory, and a trace records request and response headers. A
-          // single flaky authenticated spec would therefore publish a usable
-          // Clerk session token for the e2e user, and the setup project's trace
-          // would capture the sign-in exchange itself. Bounded to the dev Clerk
-          // instance rather than production, but it is the one path where a
-          // credential leaves the runner.
-          //
-          // The signed-out project keeps traces: it carries no credentials and
-          // is where debugging value actually is.
-          {
-            name: "setup",
-            testMatch: /auth\.setup\.ts/,
-            use: { ...devices["Desktop Chrome"], trace: "off" as const },
-          },
-          {
-            name: "chromium-authed",
-            dependencies: ["setup"],
-            testDir: "./e2e/authenticated",
-            use: {
-              ...devices["Desktop Chrome"],
-              storageState: STORAGE_STATE,
-              trace: "off" as const,
-            },
-          },
-        ]
-      : []),
   ],
-  // The staging build (dev Convex, Clerk's development instance), served by
+  // The staging build, served by
   // `vite preview` in workerd. Never the
-  // production build: the sign-in setup creates a test user. `--host 127.0.0.1`:
+  // production build. `--host 127.0.0.1`:
   // preview otherwise listens on ::1 only on Windows, and Playwright waits on
   // 127.0.0.1.
   webServer: process.env.E2E_BASE_URL

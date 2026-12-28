@@ -25,7 +25,7 @@ const DISALLOW = [
   // weaken the sitemap filter.
   "/api/",
   // The admin pages. Anchored per the note on robots() below; the `/x/` half
-  // covers /dev/add-skill. The old account pages are not listed: they redirect
+  // covers /dev/api/. The old account pages are not listed: they redirect
   // home (src/server.ts), and a crawler has to fetch one to see that.
   "/dev$",
   "/dev/",

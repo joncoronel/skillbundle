@@ -17,8 +17,8 @@ import { TurnstileHost } from "./lib/turnstile";
 // and components share one cache.
 //
 // Nobody signs in to the public site, so every page can be cached once for
-// everyone. The one sign-in is the admin's, and only /dev loads it
-// (src/components/dev-auth.tsx).
+// everyone. The one sign-in is the admin's, on /dev, and Cloudflare
+// handles it (docs/architecture.md §3).
 export function Providers({
   convexClient,
   children,

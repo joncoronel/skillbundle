@@ -85,6 +85,36 @@ test("walks every page, and ranks carry on from one to the next", async () => {
   expect(last).toEqual({ n: 12, rank: LAST_PAGE * PAGE_SIZE + 1 });
 });
 
+const savedRun = async () =>
+  JSON.parse(
+    (await env.DB.prepare(
+      "SELECT value FROM app_state WHERE key = 'daily-sync'",
+    ).first<string>("value"))!,
+  );
+
+test("saves how it went", async () => {
+  skillsSh();
+  await runSync();
+  const run = await savedRun();
+  expect(run).toMatchObject({
+    id: "sync",
+    end: { synced: 12, failed: expect.any(Array) },
+  });
+  expect(run.end.at).toBeGreaterThanOrEqual(run.startedAt);
+});
+
+test("leaves a newer run's record alone", async () => {
+  const newer = { id: "newer", startedAt: Date.now() + 60_000 };
+  await env.DB.prepare(
+    "INSERT INTO app_state (key, value, updated_at) VALUES ('daily-sync', ?1, 0)",
+  )
+    .bind(JSON.stringify(newer))
+    .run();
+  skillsSh();
+  await runSync();
+  expect(await savedRun()).toEqual(newer);
+});
+
 test("a page that fails is tried again, and the walk carries on", async () => {
   let failures = 2;
   const asked = skillsSh((page) =>

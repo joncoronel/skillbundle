@@ -6,6 +6,7 @@ import {
   SkillsApiRateLimitError,
   withTransientRetry,
 } from "../../convex/lib/skillsApi";
+import { REFRESHABLE } from "../../src/server/d1/refreshable";
 import type { Env } from "./env";
 import { skillsAuth } from "./skills-auth";
 import { eachOf, OUTAGE_MIN } from "./steps";
@@ -57,13 +58,10 @@ export async function listUnseen(
 ): Promise<{ ids: number[]; askedUpTo: number | null }> {
   const { results } = await env.DB.prepare(
     `SELECT id, last_seen_at FROM skills
-     WHERE is_delisted = 0 AND is_github_only = 0
+     WHERE ${REFRESHABLE}
        AND (last_seen_at < CASE WHEN installs >= ?1 THEN ?2 ELSE ?3 END
          OR (curated_owner IS NOT NULL AND last_seen_at <= ?5
              AND (installs >= ?1 OR id % 7 = ?6)))
-       AND has_content_fetch_error = 0 AND discovery_fail_count < 3
-       AND (skill_md_url <> '' OR instr(source, '/') = 0)
-       AND (repo_live_name IS NULL OR lower(repo_live_name) = lower(source))
      ORDER BY last_seen_at, id LIMIT ?4`,
   )
     .bind(

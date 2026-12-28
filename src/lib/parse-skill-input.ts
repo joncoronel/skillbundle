@@ -1,11 +1,8 @@
 /**
  * Pure parser for skill identifiers in the manual-add flow.
  *
- * Used by both:
- *   - The /dev/add-skill form (client) — runs validation before calling the
- *     `addSkillManually` Convex action. Catching invalid input client-side
- *     avoids the dev-mode "Server Error" console overlay that Convex
- *     intentionally surfaces for any server-side throw.
+ * The admin form that used it is gone (Dec 2026). Only Convex still does, so it goes
+ * when `convex/` does:
  *   - The `addSkillManually` / `previewGitHubSkill` / `addSkillFromGitHub`
  *     actions (server) — defense-in-depth in case anyone calls an action via
  *     the Convex dashboard or programmatically. The server wraps thrown

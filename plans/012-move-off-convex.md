@@ -367,10 +367,9 @@ can go back to Convex until that is deleted.
    visitors' repo summaries within the promised 24 hours.
 6. Check a skill page, history, search, compare, a repo match and the sitemap.
 7. Watch the first daily sync finish (06:00 UTC), with its search update.
-8. Move the admin pages. Until then `/dev` shows Convex's old data and refuses changes.
-   A held source is let in when its hold ends, unless it is in a same-day batch. To
-   reject one meanwhile:
-   `cf d1 query <database id> --sql "UPDATE held_sources SET status = 'rejected', decided_at = unixepoch() * 1000 WHERE source = 'owner/repo'"`.
+8. Move the admin page. It shows how the last sync went, reviews held sources, starts a
+   sync and counts the catalog. Adding skills by hand and the retry buttons were dropped.
+   Cloudflare Access replaces Clerk (docs/architecture.md §3).
 
 ### Step 7: Clean up (M)
 
@@ -382,7 +381,7 @@ Wait two weeks first, so going back stays possible.
       collection and make its browser key. Without them a change to its fields can't be
       applied. Nothing has created `skills_staging` yet, so staging needs them first if
       its `LIVE_EFFECTS` is ever turned on.
-- [ ] Delete `convex/`, the Convex and Clerk packages, their env values and
+- [ ] Delete `convex/`, `src/lib/parse-skill-input.ts`, the Convex packages, their env values and
       `VITE_BACKEND`.
 - [ ] Delete the import: `jobs/import/`, `jobs/src/import-data.ts` and its export in
       `jobs/src/index.ts`, the `ImportData` and `ImportFiles` Workflows and the raised `limits` in
@@ -405,7 +404,9 @@ Wait two weeks first, so going back stays possible.
 2. Set `SYNC_PAUSED` to `false` and deploy Convex. It is out of date only by the days
    since the switch, and its next sync catches up. File changes made in between would be
    missing from its history.
-3. Revert the switch PR, which puts production builds back on Convex.
+3. Set `VITE_BACKEND=convex` for production builds, and deploy. Don't revert the switch PR:
+   later changes build on it, and it would take these steps out with it. `/dev` stops
+   working, because a Convex build has no D1. The held sources are then Convex's again.
 4. Empty `repo_match_cache` and `rate_limits` in D1, or the last visitors' summaries and
    hashed IPs stay there: only the hourly job deletes them.
 

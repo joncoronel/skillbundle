@@ -36,8 +36,7 @@ ideas get lost in chat.
   then `pnpm test:jobs` (`jobs/tests/`, in workerd against a local D1)
 - `pnpm e2e` / `pnpm e2e:ui` — Playwright (`e2e/**/*.spec.ts`) against the
   staging build: instant-navigation, landmark, share-metadata,
-  floating-bar-clearance, no-accounts and skill-page guards, plus the admin
-  gate in `e2e/authenticated/`
+  floating-bar-clearance, no-accounts (with the admin gate) and skill-page guards
 - `npx convex dev` — Start Convex dev server (runs alongside `pnpm dev`)
 - `npx convex deploy` — Deploy Convex functions to production (manual;
   pushes to GitHub don't deploy Convex)
@@ -101,8 +100,8 @@ check its line endings first.
   commands mapped in docs/architecture.md §17)
 - **Backend:** Cloudflare D1, R2, Vectorize and Workflows. Convex until it is
   deleted (see "Moving off Convex")
-- **Auth:** none on the public site. Clerk signs in the admin on `/dev`, and
-  only `src/components/dev-auth.tsx` may import it
+- **Auth:** none on the public site. Cloudflare Access guards `/dev`, and every admin
+  action checks its token in `src/server/admin/api.ts` (docs/architecture.md §3)
 - **Styling:** Tailwind CSS v4 with OKLch color system
 - **Package manager:** pnpm
 - **UI components:** Custom library in `src/components/ui/cubby-ui/` built on Radix UI and Base UI primitives. Component docs available at https://www.cubby-ui.dev/llms.txt
@@ -153,11 +152,8 @@ This is a high-level map. The detailed, authoritative guides are:
 Pages are rendered on the Worker and cached whole for everyone in Workers Cache;
 route data comes from GET server functions (`src/server/`, through React Query),
 and live data (install counts, search pickers) arrives in the browser over the
-Convex websocket, or as cached requests on a D1 build (`src/lib/live-queries.ts`; admin
-pages use `useQuery(convexQuery(...))` through TanStack Query or
-`useQuery` from `convex/react`). There is no middleware and no public sign-in. `/dev`
-lazy-loads Clerk and bridges it to Convex by JWT; the real boundary is
-`assertAdmin` in Convex (docs/architecture.md §3).
+Convex websocket, or as cached requests on a D1 build (`src/lib/live-queries.ts`). There is no middleware and no public sign-in. The admin page
+calls `/dev/api/` (docs/architecture.md §3).
 
 ### Convex backend (`convex/`) at a glance
 
@@ -179,7 +175,7 @@ Modules, grouped by concern:
   already popular, or in a group of accounts created on one day, out of the
   catalog) and `heldSources.ts` (the account check and the /dev review).
 - **Version archive & monitoring:** `skillVersions.ts` (read + write API over the change archive; `freshness.ts` decides which SKILL.mds to re-check).
-- **Admin auth:** `auth.config.ts` (validates Clerk's JWT) and `assertAdmin` in `devStats.ts`. `convex.config.ts` registers the `@convex-dev/rate-limiter` component.
+- **Admin auth:** `auth.config.ts` and `assertAdmin` in `devStats.ts`. Nothing calls the admin functions since `/dev` moved off Convex. `convex.config.ts` registers the `@convex-dev/rate-limiter` component.
 - **Admin / dev:** `devStats.ts` (the `/dev` dashboard stats), `devSeed.ts`,
   `githubOnly.ts` (admin add of skills that exist only on GitHub, not on
   skills.sh — see docs/skill-lifecycle.md "GitHub-only skills"),
@@ -190,7 +186,7 @@ Modules, grouped by concern:
 
 **Moving off Convex (in progress).** The public site and its scheduled work run on
 Cloudflare: pages read D1 through `src/server/d1/`, and `jobs/` is a second Worker with
-the scheduled jobs, deployed by hand. `convex/` still runs `/dev`, and is kept for a
+the scheduled jobs, deployed by hand. `convex/` is kept for a
 short time as the way back, with its catalog jobs paused (`SYNC_PAUSED`). Staging builds
 without `VITE_BACKEND=d1`, CI's included, still read the dev Convex. **Change a rule in
 `jobs/src/` or `src/server/d1/`, not in `convex/`,** except for `convex/lib/`, which both
