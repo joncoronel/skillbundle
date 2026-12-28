@@ -276,8 +276,11 @@ One POST server function runs per request, never cached:
   Worker. It checks a Turnstile token with
   siteverify (`src/server/turnstile.ts`, action `repo_match`), reads the IP
   from `CF-Connecting-IP` only (on Workers, `x-forwarded-for` is whatever the
-  visitor sends), HMACs it into an opaque visitor key (`src/lib/visitor-key.ts`)
-  and calls `recommendations.analyzeRepoAnonymous` with `REPO_MATCH_SECRET`.
+  visitor sends) and HMACs it into an opaque visitor key (`src/lib/visitor-key.ts`).
+  On a Convex build it then calls `recommendations.analyzeRepoAnonymous` with
+  `REPO_MATCH_SECRET`. On a D1 build it matches here, with the skills' vectors in
+  Vectorize and the limits in D1 (`src/server/d1/repo-match.ts`, `match-limits.ts`).
+  Both run the same steps, `convex/lib/repoMatch.ts`.
   The browser side is `getTurnstileToken()` in `src/lib/turnstile.tsx`: a
   fresh invisible widget per match, mounted by `<TurnstileHost>`, which shows
   a small card only when Turnstile wants a click. The demo repo skips the check

@@ -16,6 +16,22 @@ export class FakeVectors extends WorkerEntrypoint<Env> {
   async describe() {
     return { vectorCount: (await this.#stored()).length };
   }
+  /** Like the real one it returns the right skills in only roughly the right order:
+   *  here backwards, so that a test sees whether they are scored again. */
+  async query(vector: number[], { topK }: { topK: number }) {
+    if (topK > 100) throw new Error("topK must be at most 100");
+    const distance = ({ values }: VectorRow) =>
+      Math.hypot(...values.map((x, i) => x - vector[i]!));
+    const matches = (await this.#stored())
+      .sort((a, b) => distance(a) - distance(b))
+      .slice(0, topK)
+      .map(({ id }) => ({ id, score: 1 }));
+    return { matches: matches.reverse() };
+  }
+  async getByIds(ids: string[]) {
+    if (ids.length > 20) throw new Error("too many ids in payload");
+    return (await this.#stored()).filter((r) => ids.includes(r.id));
+  }
   async deleteByIds(ids: string[]) {
     if (ids.length > 100) throw new Error("too many ids in payload");
     const left = (await this.#stored()).filter((r) => !ids.includes(r.id));

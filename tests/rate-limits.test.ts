@@ -95,9 +95,9 @@ test("pruneStale deletes counters first created over a week ago", async () => {
   await spendAll();
   vi.setSystemTime(Date.now() + 8 * DAY);
   await spendAll();
-  expect((await t.query(internal.rateLimits.peek, allowance)).ok).toBe(false);
+  await expect(t.query(internal.rateLimits.check, allowance)).rejects.toThrow();
 
   // The row is over a week old, so it goes, and the visitor starts fresh.
   await t.mutation(internal.rateLimits.pruneStale, {});
-  expect((await t.query(internal.rateLimits.peek, allowance)).ok).toBe(true);
+  expect(await t.query(internal.rateLimits.check, allowance)).toBeNull();
 });

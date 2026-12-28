@@ -16,7 +16,7 @@ import { bindings, defineConfig, type WorkerConfig } from "cf/config";
 // vite.config.mts refuses a build without an explicit --mode, so no build
 // lands on production by default. The selection itself is at the bottom.
 
-// The catalog database and the raw SKILL.md files, which the jobs Worker fills
+// The catalog database, the raw SKILL.md files and the skills' vectors, which the jobs Worker fills
 // (jobs/cloudflare.config.ts). Only for a build that reads them: vite.config.mts
 // puts the build's VITE_BACKEND in process.env. Locally they are the deployed ones
 // too (`remote`, which needs the id), because a local copy would be empty.
@@ -24,6 +24,7 @@ const catalog = (name: string, id?: string) =>
   process.env.VITE_BACKEND === "d1" && {
     DB: bindings.d1({ name, id, dev: { remote: true } }),
     FILES: bindings.r2({ name, dev: { remote: true } }),
+    VECTORS: bindings.vectorize({ name, dev: { remote: true } }),
   };
 
 // What both Workers share. One object, so the two can't drift.

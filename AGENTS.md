@@ -167,7 +167,7 @@ Tables (`schema.ts`), grouped by concern:
 Modules, grouped by concern:
 
 - **Skill sync & lifecycle:** `skills.ts` (sync pipeline + catalog queries), `reconcile.ts`, `curated.ts` / `curatedRefresh.ts`, `duplicates.ts`, `audits.ts`, `crons.ts`, plus `lib/*` helpers (`detailRefresh`, `skillHealth`, `source`, `appDay`, `pagination`, `github`, `skillsApi`, `embeddings`, `aiFloor` — the 500-install floor for embedding and Jev tagging). Documented in docs/skill-lifecycle.md.
-- **Leaderboards & discovery:** `leaderboards.ts` (trending/hot), `recommendations.ts` (repo-fingerprint matching: `analyzeRepoAnonymous`, called by the site's server function), `rateLimits.ts` (the per-visitor repo-match limits; read its header before changing a number or adding an app-wide limit), `tags.ts` (category tagging with TypeSafe's Jev model; the category list is `lib/categories.ts`, what each category means to the model is `lib/categoryDefinitions.ts`).
+- **Leaderboards & discovery:** `leaderboards.ts` (trending/hot), `recommendations.ts` (repo matching on Convex: `analyzeRepoAnonymous`, called by the site's server function; the matching itself is `lib/repoMatch.ts` and `lib/repoRanking.ts`, which the site also runs on D1), `rateLimits.ts` (the per-visitor repo-match limits, with the numbers in `lib/matchLimits.ts`; read its header before changing a number or adding an app-wide limit), `tags.ts` (category tagging with TypeSafe's Jev model; the category list is `lib/categories.ts`, what each category means to the model is `lib/categoryDefinitions.ts`).
 - **Well-known sources:** `wellKnown.ts` (weekly probe of each well-known domain's skills index, at the root and under a fixed set of base paths). Read its header before touching any `npx skills add` string — the command for a well-known source is not derivable from the source, and the obvious form is one the CLI resolves to a GitHub repo.
 - **Blocklist:** `lib/blockedSources.ts` (sources refused as malicious or fake, checked
   at every way in) and `blockedSources.ts` (the hand-run purge). Steps to block a
@@ -190,8 +190,7 @@ the scheduled work, on Cloudflare's D1. Only its staging copy is deployed, which
 what is started by hand. The live site runs on Convex. A build with `VITE_BACKEND=d1`
 reads its pages from D1 instead, through `src/server/d1/`, so a change to a page's
 read in `convex/` has to be made there too. Convex still runs every scheduled job,
-and they now have a copy in `jobs/src/`, except the two daily cleanups
-that belong to repo matching. So a change to a rule in
+and they now have a copy in `jobs/src/`. So a change to a rule in
 one of them has to be made in both. What both can share is in `convex/lib/`.
 Read [plans/012-move-off-convex.md](plans/012-move-off-convex.md) first.
 

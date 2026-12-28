@@ -8,7 +8,7 @@ export const EXAMPLE_REPO_URL = `https://github.com/${EXAMPLE_REPO_SLUG}`;
 
 /**
  * Successful fresh matches a visitor gets per IP, refilling over a rolling day
- * (convex/rateLimits.ts). Errors, cached results and the demo repo don't count.
+ * (convex/lib/matchLimits.ts). Errors, cached results and the demo repo don't count.
  */
 export const ANON_DAILY_ANALYSES = 5;
 
@@ -78,7 +78,7 @@ function toRepo(
 
 /**
  * Extract `{ owner, repo }` from a GitHub URL or a bare `owner/repo` slug.
- * This is THE canonical parser: `convex/recommendations.ts` and the composer's
+ * This is THE canonical parser: `convex/lib/repoMatch.ts` and the composer's
  * repo-shape check both call it, so the server, the demo allowlist, and input
  * validation can never disagree. Returns null when the input isn't repo-shaped.
  */

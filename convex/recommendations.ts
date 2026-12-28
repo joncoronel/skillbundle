@@ -7,30 +7,14 @@ import {
 } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v, ConvexError } from "convex/values";
-import type { Id } from "./_generated/dataModel";
+import type { TreeScanResult } from "./github";
 import {
-  buildRepoFingerprint,
-  fingerprintToEmbeddingInput,
-  scanTree,
-  type RepoFingerprint,
-  type TreeScanResult,
-} from "./github";
-import { embedText } from "./lib/embeddings";
-import {
-  fetchRepoMetadata,
-  fetchRepoTree,
-  NOT_MODIFIED,
-  RATE_LIMITED,
-} from "./lib/github";
+  MATCH_CACHE_TTL_MS,
+  matchRepo,
+  type AnalyzeRepoResult,
+  type MatchBackend,
+} from "./lib/repoMatch";
 import { secretMatches } from "./lib/sharedSecret";
-import {
-  extractRepoSlug,
-  matchesDemoRepo,
-  repoMatchKey,
-  ANON_DAILY_ANALYSES,
-  ANON_LIMIT,
-  REPO_UNREADABLE,
-} from "../src/lib/repo-match";
 
 // ---------------------------------------------------------------------------
 // Tree scan ↔ cache encoding
@@ -80,16 +64,6 @@ function decodeCachedScan(encoded: string[]): TreeScanResult {
 // Repo fingerprint cache
 // ---------------------------------------------------------------------------
 
-const FINGERPRINT_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
-
-// Toggle verbose cache-hit/miss logging for analyzeRepo. Flip to false to
-// silence the pipeline logs in production.
-const ANALYZE_REPO_DEBUG = false;
-
-function debugLog(msg: string): void {
-  if (ANALYZE_REPO_DEBUG) console.log(msg);
-}
-
 export const getCachedFingerprint = internalQuery({
   args: { cacheKey: v.string() },
   handler: async (ctx, { cacheKey }) => {
@@ -98,7 +72,7 @@ export const getCachedFingerprint = internalQuery({
       .withIndex("by_cacheKey", (q) => q.eq("cacheKey", cacheKey))
       .unique();
     if (!entry) return null;
-    if (Date.now() - entry.cachedAt > FINGERPRINT_CACHE_TTL_MS) return null;
+    if (Date.now() - entry.cachedAt > MATCH_CACHE_TTL_MS) return null;
     return {
       fingerprint: entry.fingerprint,
       embedding: entry.embedding,
@@ -151,7 +125,7 @@ export const setCachedFingerprint = internalMutation({
 export const cleanupExpiredFingerprintCache = internalAction({
   args: {},
   handler: async (ctx) => {
-    const cutoff = Date.now() - FINGERPRINT_CACHE_TTL_MS;
+    const cutoff = Date.now() - MATCH_CACHE_TTL_MS;
     while (true) {
       const deleted: number = await ctx.runMutation(
         internal.recommendations.cleanupExpiredFingerprintCacheBatch,
@@ -217,103 +191,17 @@ export const setCachedRecommendations = internalMutation({
 // Public action: analyze a GitHub repo and return ranked skill recommendations
 // ---------------------------------------------------------------------------
 
-/**
- * A grouped recommendation row in the result list. Each group represents one
- * unique skill `name` and contains 1+ variants from different sources.
- *
- * Singleton groups (variantCount === 1) are rendered as the existing skill
- * row in the UI. Multi-variant groups are rendered as a collapsible row that
- * expands to show all variants.
- */
-export interface GroupedRecommendation {
-  name: string;
-  /** True total count of variants in the candidate pool, even if `variants` is capped. */
-  variantCount: number;
-  /**
-   * Variants of this skill from different sources. Sorted by install count
-   * descending. Capped at MAX_VARIANTS_PER_GROUP entries — if `variantCount`
-   * exceeds the cap, the trailing entries are dropped.
-   */
-  variants: Array<{
-    source: string;
-    skillId: string;
-    description?: string;
-    installs: number;
-    /** Curated/official owner slug, when the variant is an official skill. */
-    curatedOwner?: string;
-    worstAuditStatus?: string;
-    worstAuditRiskLevel?: string;
-  }>;
-  /**
-   * Repo packages whose names literally appear in this group's name or
-   * descriptions — the lexical slice of the match, surfaced as the row's
-   * "matches: …" reason. Empty/absent = the match is purely semantic
-   * (embedding similarity), which the results header explains.
-   */
-  matchedPackages?: string[];
-}
-
-export interface AnalyzeRepoResult {
-  error: string | null;
-  repoName: string;
-  fingerprint: RepoFingerprint | null;
-  recommendations: GroupedRecommendation[];
-}
-
-// Vector search candidate pool. Wider than RESULT_LIMIT because the grouping
-// pass collapses same-name variants into single rows, and we want enough
-// headroom so popular skills are likely to be in the pool.
-//
-// Capped at 250 because Convex's vectorSearch has a hard limit of 256
-// results per query. This is the maximum candidate pool we can request.
+// Vector search candidate pool. Wide because the ranking collapses same-name
+// variants into single rows, and we want enough headroom so popular skills are
+// likely to be in the pool. Convex's vectorSearch has a hard limit of 256.
 const SEARCH_LIMIT = 250;
-
-// Final number of GROUPS returned to the frontend (not entries — a single
-// group can contain multiple variants behind a collapsible).
-const RESULT_LIMIT = 60;
-
-// Cap on how many variants ship per group. Beyond this, the long tail of
-// forks isn't useful and just inflates the response payload. The frontend
-// shows "showing N of M versions" when this cap kicks in.
-const MAX_VARIANTS_PER_GROUP = 10;
-
-const INVALID_URL_RESULT: AnalyzeRepoResult = {
-  error: "Invalid GitHub URL",
-  repoName: "",
-  fingerprint: null,
-  recommendations: [],
-};
-
-/**
- * Parse a submitted repo URL, or null when it isn't repo-shaped.
- *
- * Lowercased once here because GitHub names are case-insensitive: a case
- * variant (`ShAdCn-Ui/Ui`) would otherwise skip the plan check and miss both
- * caches. `repoName` keeps the user's casing for display.
- */
-function parseRepoUrl(repoUrl: string) {
-  const parsed = extractRepoSlug(repoUrl);
-  if (!parsed) return null;
-  const owner = parsed.owner.toLowerCase();
-  const repo = parsed.repo.toLowerCase();
-  return {
-    owner,
-    repo,
-    repoName: `${parsed.owner}/${parsed.repo}`,
-    repoKey: repoMatchKey(owner, repo),
-  };
-}
 
 /**
  * Repo matching, called only by the site's server function
  * (`src/server/repo-match.ts`), which checks a Turnstile token and
  * turns the IP into `visitorKey`. `secret` (REPO_MATCH_SECRET) stops direct
- * calls with made-up keys. Public repos only. The demo repo is free: it neither
- * needs nor uses the allowance.
- *
- * The allowance counts runs that produced results. The rate limiter has no
- * refund, so it is checked first and charged after; misses cost only the
- * daily attempt budget.
+ * calls with made-up keys. Public repos only. The matching itself is
+ * `matchRepo` (lib/repoMatch.ts), which the site also runs on D1.
  */
 export const analyzeRepoAnonymous = action({
   args: { repoUrl: v.string(), visitorKey: v.string(), secret: v.string() },
@@ -328,544 +216,93 @@ export const analyzeRepoAnonymous = action({
     if (!/^[0-9a-f]{64}$/.test(visitorKey)) {
       throw new ConvexError({ code: "invalid_visitor_key" });
     }
-    const parsed = parseRepoUrl(repoUrl);
-    if (!parsed) return INVALID_URL_RESULT;
-    const { owner, repo, repoName, repoKey } = parsed;
-
-    const allowance = {
-      name: "repoAnalysisAnonymous" as const,
-      key: visitorKey,
-    };
-    const isDemo = matchesDemoRepo(owner, repo);
-    if (!isDemo) {
-      const { ok, retryAfter } = await ctx.runQuery(
-        internal.rateLimits.peek,
-        allowance,
-      );
-      if (!ok) {
-        throw new ConvexError({
-          code: ANON_LIMIT,
-          message: `You've used your ${ANON_DAILY_ANALYSES} repo matches for today.`,
-          retryAfter,
-        });
-      }
-    }
-
-    const usage = { fresh: false };
-    const result = await runAnalysis(ctx, {
-      owner,
-      repo,
-      repoName,
-      repoKey,
-      // Per-minute first, so a loop is slowed before it spends the day.
-      rateLimitChecks: [
-        { name: "repoAnalysis", key: `visitor:${visitorKey}` },
-        { name: "repoAnalysisDaily", key: `visitor:${visitorKey}` },
-      ],
-      usage,
-    });
-    if (usage.fresh && !result.error && !isDemo) {
-      // Losing a race to a parallel request is fine: the work is already done.
-      await ctx
-        .runMutation(internal.rateLimits.enforce, { checks: [allowance] })
-        .catch(() => {});
-    }
-    return result;
+    return await matchRepo(repoUrl, convexBackend(ctx, visitorKey));
   },
 });
 
-type RateLimitCheck = {
-  name: "repoAnalysis" | "repoAnalysisDaily";
-  key: string;
-};
-
-/**
- * The full analysis pipeline (tree freshness check → fingerprint → embedding
- * → vector search → grouping).
- */
-async function runAnalysis(
-  ctx: ActionCtx,
-  opts: {
-    owner: string;
-    repo: string;
-    /** Display casing for results. */
-    repoName: string;
-    /** Both caches' key: lowercased "owner/repo". */
-    repoKey: string;
-    /** Rate limits charged, once, when the run has to do fresh work. */
-    rateLimitChecks: RateLimitCheck[];
-    /** `fresh` is set once charged. */
-    usage: { fresh: boolean };
-  },
-): Promise<AnalyzeRepoResult> {
-  const { owner, repo, repoName, repoKey, rateLimitChecks, usage } = opts;
-  const t0 = Date.now();
-  let tPrev = t0;
-  const mark = (label: string): void => {
-    const now = Date.now();
-    debugLog(`[analyzeRepo]   ⏱ ${label}: ${now - tPrev}ms`);
-    tPrev = now;
+function convexBackend(ctx: ActionCtx, visitorKey: string): MatchBackend {
+  const allowance = {
+    name: "repoAnalysisAnonymous" as const,
+    key: visitorKey,
   };
-
-  debugLog(`[analyzeRepo] Starting for ${repoName}`);
-
-  let fingerprint: RepoFingerprint;
-  let queryEmbedding: number[];
-
-  // ------------------------------------------------------------------
-  // Step 1: Tree ETag freshness check
-  // ------------------------------------------------------------------
-  // Always check whether the repo has changed before trusting any cache.
-  // With an authenticated GITHUB_TOKEN, 304 responses are free (don't
-  // count against the 5,000/hour rate limit), so this costs only ~100ms
-  // of latency. If the tree changed, we invalidate the fingerprint cache
-  // and rebuild — so users who just restructured their repo get fresh
-  // results immediately.
-  const treeCache = await ctx.runQuery(internal.githubCache.getTreeCache, {
-    repo: repoKey,
-  });
-
-  let treeChanged = false;
-  let scan: TreeScanResult | null = null;
-  let branch: string | undefined;
-  // A freshly read tree, saved only after the fingerprint built from it is. If
-  // its ETag were stored and the run then failed, the next request would see a
-  // 304, trust the old fingerprint, and serve stale results for a repo that
-  // changed.
-  let newTree: { branch: string; etag: string; scan: TreeScanResult } | null =
-    null;
-
-  // Rate limit charge for a rebuild (rateLimits.ts). Only the rebuild paths
-  // call this, so an analysis served from cache costs the caller nothing.
-  const chargeRebuild = async (): Promise<void> => {
-    if (usage.fresh) return;
-    await ctx.runMutation(internal.rateLimits.enforce, {
-      checks: rateLimitChecks,
-    });
-    usage.fresh = true;
-  };
-
-  if (treeCache) {
-    const treeRaw = await fetchRepoTree(owner, repo, [treeCache.branch], {
-      etag: treeCache.etag,
-    });
-    // Rate limit is handled as "could not read the tree" here. This runs per
-    // user request rather than as a catalog walk, so there is no remaining
-    // batch to abandon — the existing null path already degrades correctly.
-    const treeResult = treeRaw === RATE_LIMITED ? null : treeRaw;
-    if (treeResult === NOT_MODIFIED) {
-      // Repo unchanged — fingerprint cache (if any) is still valid
-      debugLog(
-        `[analyzeRepo] ✓ Tree cache HIT (304 Not Modified) — repo unchanged`,
-      );
-      await ctx.runMutation(internal.githubCache.touchTreeCache, {
-        repo: repoKey,
-      });
-      branch = treeCache.branch;
-      scan = decodeCachedScan(treeCache.dependencyFilePaths);
-    } else if (treeResult) {
-      // Repo changed — rebuild fingerprint even if cached
-      debugLog(`[analyzeRepo] ⟳ Tree cache STALE — repo changed, rebuilding`);
-      await chargeRebuild();
-      treeChanged = true;
-      branch = treeResult.branch;
-      scan = scanTree(treeResult.entries);
-      if (treeResult.etag) {
-        newTree = { branch, etag: treeResult.etag, scan };
-      }
-    } else {
-      // Tree API failed — trust the fingerprint cache if available
-      debugLog(`[analyzeRepo] ⚠ Tree API failed — falling back to cache`);
-      branch = treeCache.branch;
-      scan = decodeCachedScan(treeCache.dependencyFilePaths);
-    }
-  } else {
-    // No tree cache at all — need full rebuild
-    debugLog(
-      `[analyzeRepo] ✗ Tree cache MISS — first-time analysis or previously cleared`,
-    );
-    treeChanged = true;
-  }
-  mark("Tree check");
-
-  // ------------------------------------------------------------------
-  // Step 2: Check fingerprint cache (skip if tree changed)
-  // ------------------------------------------------------------------
-  const cached = treeChanged
-    ? null
-    : await ctx.runQuery(internal.recommendations.getCachedFingerprint, {
-        cacheKey: repoKey,
-      });
-
-  if (cached) {
-    fingerprint = cached.fingerprint;
-    queryEmbedding = cached.embedding;
-    mark("Fingerprint cache check");
-
-    // Full cache hit — skip vector search, summary lookups, and grouping.
-    if (cached.recommendations) {
-      debugLog(
-        `[analyzeRepo] ✓ FULL CACHE HIT — returning ${cached.recommendations.length} cached recommendations (no vector search)`,
-      );
-      debugLog(`[analyzeRepo] Total: ${Date.now() - t0}ms`);
-      return {
-        error: null,
-        repoName,
-        fingerprint,
-        recommendations: cached.recommendations,
-      };
-    }
-    debugLog(
-      `[analyzeRepo] ◐ PARTIAL CACHE HIT — reusing fingerprint+embedding, running vector search`,
-    );
-  } else {
-    mark("Fingerprint cache check");
-    debugLog(
-      treeChanged
-        ? `[analyzeRepo] ✗ Fingerprint cache SKIPPED (tree changed) — full rebuild from GitHub`
-        : `[analyzeRepo] ✗ Fingerprint cache MISS — rebuilding fingerprint+embedding (tree data reused from cache)`,
-    );
-    // ------------------------------------------------------------------
-    // Step 3: Fetch metadata + tree (if not already done)
-    // ------------------------------------------------------------------
-    await chargeRebuild();
-    const meta = await fetchRepoMetadata(owner, repo);
-    // These calls use the server's GitHub token, which may see repos a visitor
-    // can't, so only a repo GitHub says is public is matched. No answer is a
-    // refusal too: it can't tell us which it is.
-    if (!meta || meta.private) {
-      return {
-        error: REPO_UNREADABLE,
-        repoName,
-        fingerprint: null,
-        recommendations: [],
-      };
-    }
-    if (!branch) branch = meta.defaultBranch;
-    mark("GitHub metadata fetch");
-
-    // If we don't have a tree scan yet (no cache existed), fetch fresh
-    if (!scan) {
-      const branchesToTry = [meta.defaultBranch];
-      if (!branchesToTry.includes("main")) branchesToTry.push("main");
-      if (!branchesToTry.includes("master")) branchesToTry.push("master");
-
-      const treeRaw = await fetchRepoTree(owner, repo, branchesToTry);
-      const treeResult = treeRaw === RATE_LIMITED ? null : treeRaw;
-      if (treeResult && treeResult !== NOT_MODIFIED) {
-        branch = treeResult.branch;
-        scan = scanTree(treeResult.entries);
-        if (treeResult.etag) {
-          newTree = { branch, etag: treeResult.etag, scan };
-        }
-      }
-      // If tree API fails, scan stays null — graceful degradation.
-    }
-
-    // ------------------------------------------------------------------
-    // Step 4: Determine which files to fetch
-    // ------------------------------------------------------------------
-    const allDepFiles = [
-      "package.json",
-      "requirements.txt",
-      "pyproject.toml",
-      "Cargo.toml",
-      "go.mod",
-      "Dockerfile",
-    ];
-    const allReadmeCandidates = [
-      "README.md",
-      "readme.md",
-      "README.MD",
-      "Readme.md",
-    ];
-
-    let filesToFetch: string[];
-    if (scan) {
-      filesToFetch = [
-        ...scan.depFiles,
-        ...scan.workspacePackageJsonPaths,
-        ...(scan.readmePath ? [scan.readmePath] : []),
-      ];
-    } else {
-      filesToFetch = [...allDepFiles, ...allReadmeCandidates];
-    }
-
-    // ------------------------------------------------------------------
-    // Step 5: Build fingerprint from resolved inputs
-    // ------------------------------------------------------------------
-    debugLog(
-      `[analyzeRepo] Fetching ${filesToFetch.length} files from GitHub...`,
-    );
-    fingerprint = await buildRepoFingerprint({
-      owner,
-      repo,
-      branch,
-      description: meta.description ?? undefined,
-      topics: meta.topics,
-      configFiles: scan?.configFiles ?? [],
-      filesToFetch,
-    });
-    mark(`GitHub file fetches (${filesToFetch.length} files)`);
-
-    if (
-      fingerprint.packages.length === 0 &&
-      fingerprint.configFiles.length === 0 &&
-      !fingerprint.readmeExcerpt &&
-      !fingerprint.description &&
-      fingerprint.topics.length === 0
-    ) {
-      return {
-        error: REPO_UNREADABLE,
-        repoName,
-        fingerprint: null,
-        recommendations: [],
-      };
-    }
-
-    // ------------------------------------------------------------------
-    // Step 6: Embed and cache
-    // ------------------------------------------------------------------
-    const embeddingInput = fingerprintToEmbeddingInput(fingerprint);
-    try {
-      // "query" is right for voyage-4-lite (10-11 of the top 12 on-stack in
-      // the Oct 2026 bake-off, about the same as "document"). It was NOT for
-      // voyage-code-4, whose query prompt sent a dependency list nowhere near
-      // the skills it describes (a Next.js repo matched Aspire and Consul).
-      // Re-check this if the model changes again.
-      queryEmbedding = await embedText(embeddingInput, "query");
-    } catch (e) {
-      console.error("Failed to embed repo fingerprint:", e);
-      return {
-        error: "Failed to analyze repository (embedding error)",
-        repoName,
-        fingerprint,
-        recommendations: [],
-      };
-    }
-    mark("Voyage embedding");
-
-    await ctx.runMutation(internal.recommendations.setCachedFingerprint, {
-      cacheKey: repoKey,
-      fingerprint,
-      embedding: queryEmbedding,
-    });
-    if (newTree) {
-      await ctx.runMutation(internal.githubCache.setTreeCache, {
-        repo: repoKey,
-        branch: newTree.branch,
-        etag: newTree.etag,
-        dependencyFilePaths: encodeScanForCache(newTree.scan),
-      });
-    }
-    mark("Save fingerprint cache");
-  }
-
-  // Vector search over the skillEmbeddings table. Returns embedding-row
-  // IDs paired with cosine-similarity scores. We translate those IDs back
-  // to summary metadata via the by_skillEmbeddingId index — never reading
-  // the heavy embedding rows themselves.
-  debugLog(`[analyzeRepo] Running vector search against skillEmbeddings...`);
-  const results = await ctx.vectorSearch("skillEmbeddings", "by_embedding", {
-    vector: queryEmbedding,
-    limit: SEARCH_LIMIT,
-    filter: (q) => q.eq("isDelisted", false),
-  });
-  debugLog(`[analyzeRepo] Vector search returned ${results.length} candidates`);
-  mark("Vector search");
-
-  if (results.length === 0) {
-    return {
-      error: null,
-      repoName,
-      fingerprint,
-      recommendations: [],
-    };
-  }
-
-  // Load summary metadata for each ranked embedding. The summaries table
-  // has a `skillEmbeddingId` back-reference so we can look up summaries
-  // directly from the embedding IDs returned by vector search, without
-  // ever reading the embedding rows themselves (each is ~12 KB).
-  const embeddingIds = results.map((r) => r._id as Id<"skillEmbeddings">);
-  const entries = await ctx.runQuery(
-    internal.skills.getSummariesByEmbeddingIds,
-    { ids: embeddingIds },
-  );
-  mark("Summary lookups");
-
-  // Index summaries by their corresponding skillEmbedding _id so we can
-  // preserve the vector-search ranking when looping over results below.
-  const summaryByEmbeddingId = new Map(
-    entries.map((e) => [e.skillEmbeddingId, e.summary]),
-  );
-
-  // ---------------------------------------------------------------------
-  // Grouping pass — collapse same-name variants into one row each
-  // ---------------------------------------------------------------------
-  // Popular skills are forked verbatim into many repos' agent-skills
-  // folders, producing 10-20+ rows in the database with the same name from
-  // different sources. Without grouping, those variants each take a slot in
-  // the top RESULT_LIMIT, crowding out genuinely different skills.
-  //
-  // Strategy: group every candidate by exact name. Each group becomes one
-  // row in the final list, with all variants accessible behind a
-  // collapsible UI. Singletons (groups of 1) render as normal rows.
-  //
-  // Score handling: a group inherits the MAX composite score across all
-  // its variants. We compute the composite score (vector similarity +
-  // package bonus + popularity bonus) for every variant and use the
-  // highest. This means a group is ranked by whichever variant scored
-  // best by any metric — so a group benefits from BOTH its best
-  // vector-similarity match AND its most popular member.
-  //
-  // Variant ordering inside a group: install count descending. Once the
-  // user has decided "I want this concept," install count is the most
-  // useful trust signal for picking which version to install.
-  //
-  // Variant cap: MAX_VARIANTS_PER_GROUP. Beyond this, the long tail isn't
-  // useful. The frontend can show "showing N of M" using `variantCount`.
-  const packageSet = fingerprint.packages.map((p) => p.toLowerCase());
-
-  // Helper: compute the composite score for a single variant.
-  //
-  // Uses multiplicative bonuses so everything scales with the underlying
-  // vector relevance. An off-topic skill can't vault over relevant skills
-  // no matter how many packages it mentions or how popular it is — its
-  // low vector score keeps it low even after multipliers.
-  //
-  // Package multiplier — rewards skills whose name/description mentions
-  // exact packages from the repo. Log-scaled so matches have diminishing
-  // returns (1 match is a lot, 10th match is barely extra):
-  //   1 match   → 1.03x
-  //   3 matches → 1.06x
-  //   7 matches → 1.09x
-  //   15 matches→ 1.12x
-  //   30 matches→ 1.15x
-  //
-  // Popularity multiplier — rewards skills with higher install counts:
-  //   100 installs    → 1.10x
-  //   1,000 installs  → 1.15x
-  //   10,000 installs → 1.20x
-  //   100,000 installs→ 1.25x
-  function computeScore(
-    summary: (typeof entries)[number]["summary"],
-    vectorScore: number,
-  ): { score: number; matchedPackages: string[] } {
-    const haystack =
-      `${summary.name} ${summary.description ?? ""}`.toLowerCase();
-    // Collect the actual matching package names (not just a count) — they
-    // double as the row's user-facing "matches: …" reason.
-    const matchedPackages: string[] = [];
-    for (const pkg of packageSet) {
-      if (pkg.length >= 4 && haystack.includes(pkg)) matchedPackages.push(pkg);
-    }
-    const packageMultiplier = 1 + 0.03 * Math.log2(matchedPackages.length + 1);
-    const popMultiplier = 1 + 0.05 * Math.log10(summary.installs + 1);
-    return {
-      score: vectorScore * packageMultiplier * popMultiplier,
-      matchedPackages,
-    };
-  }
-
-  interface PendingGroup {
-    name: string;
-    // The MAX composite score across all variants in this group.
-    // Determines the group's position in the final result list.
-    score: number;
-    // Union of every variant's lexical package matches (insertion-ordered).
-    matchedPackages: Set<string>;
-    variants: Array<{
-      source: string;
-      skillId: string;
-      description?: string;
-      installs: number;
-      curatedOwner?: string;
-      worstAuditStatus?: string;
-      worstAuditRiskLevel?: string;
-    }>;
-  }
-
-  const groupsByName = new Map<string, PendingGroup>();
-
-  for (const result of results) {
-    const summary = summaryByEmbeddingId.get(
-      result._id as Id<"skillEmbeddings">,
-    );
-    if (!summary) continue;
-    // Drop fork/copy duplicates from recommendation results — the user
-    // expects to see the canonical skill, not a re-uploaded clone of it.
-    if (summary.isDuplicate) continue;
-
-    const variant = {
-      source: summary.source,
-      skillId: summary.skillId,
-      description: summary.description,
-      installs: summary.installs,
-      curatedOwner: summary.curatedOwner,
-      worstAuditStatus: summary.worstAuditStatus,
-      worstAuditRiskLevel: summary.worstAuditRiskLevel,
-    };
-    const { score: variantScore, matchedPackages } = computeScore(
-      summary,
-      result._score,
-    );
-
-    const existing = groupsByName.get(summary.name);
-    if (existing === undefined) {
-      groupsByName.set(summary.name, {
-        name: summary.name,
-        score: variantScore,
-        matchedPackages: new Set(matchedPackages),
-        variants: [variant],
-      });
-    } else {
-      existing.variants.push(variant);
-      for (const pkg of matchedPackages) existing.matchedPackages.add(pkg);
-      // Group inherits the best score across all its variants.
-      if (variantScore > existing.score) {
-        existing.score = variantScore;
-      }
-    }
-  }
-
-  // Sort groups by score descending and take the top RESULT_LIMIT.
-  const sortedGroups = Array.from(groupsByName.values()).sort(
-    (a, b) => b.score - a.score,
-  );
-  const topGroups = sortedGroups.slice(0, RESULT_LIMIT);
-
-  // Within each group, sort variants by install count descending and cap.
-  const recommendations: GroupedRecommendation[] = topGroups.map((group) => {
-    const sortedVariants = group.variants
-      .slice()
-      .sort((a, b) => b.installs - a.installs);
-    return {
-      name: group.name,
-      variantCount: sortedVariants.length,
-      variants: sortedVariants.slice(0, MAX_VARIANTS_PER_GROUP),
-      // Cap the user-facing match reason at 3 — one is a lot already.
-      matchedPackages: Array.from(group.matchedPackages).slice(0, 3),
-    };
-  });
-
-  mark("Grouping + scoring");
-
-  // Cache recommendations so repeat analyses skip the vector search.
-  debugLog(
-    `[analyzeRepo] Saving ${recommendations.length} recommendations to cache`,
-  );
-  await ctx.runMutation(internal.recommendations.setCachedRecommendations, {
-    cacheKey: repoKey,
-    recommendations,
-  });
-  mark("Save recommendations cache");
-  debugLog(`[analyzeRepo] Total: ${Date.now() - t0}ms`);
-
   return {
-    error: null,
-    repoName,
-    fingerprint,
-    recommendations,
+    async checkAllowance() {
+      await ctx.runQuery(internal.rateLimits.check, allowance);
+    },
+    async chargeAllowance() {
+      await ctx.runMutation(internal.rateLimits.enforce, {
+        checks: [allowance],
+      });
+    },
+    async chargeAttempt() {
+      await ctx.runMutation(internal.rateLimits.enforce, {
+        // Per-minute first, so a loop is slowed before it spends the day.
+        checks: [
+          { name: "repoAnalysis", key: `visitor:${visitorKey}` },
+          { name: "repoAnalysisDaily", key: `visitor:${visitorKey}` },
+        ],
+      });
+    },
+    async read(repo) {
+      const [tree, match] = await Promise.all([
+        ctx.runQuery(internal.githubCache.getTreeCache, { repo }),
+        ctx.runQuery(internal.recommendations.getCachedFingerprint, {
+          cacheKey: repo,
+        }),
+      ]);
+      return {
+        tree: tree && {
+          branch: tree.branch,
+          etag: tree.etag,
+          scan: decodeCachedScan(tree.dependencyFilePaths),
+        },
+        match,
+      };
+    },
+    async save(repo, { fingerprint, embedding, tree }) {
+      await ctx.runMutation(internal.recommendations.setCachedFingerprint, {
+        cacheKey: repo,
+        fingerprint,
+        embedding,
+      });
+      if (!tree) return;
+      await ctx.runMutation(internal.githubCache.setTreeCache, {
+        repo,
+        branch: tree.branch,
+        etag: tree.etag,
+        dependencyFilePaths: encodeScanForCache(tree.scan),
+      });
+    },
+    async saveRecommendations(repo, recommendations) {
+      await ctx.runMutation(internal.recommendations.setCachedRecommendations, {
+        cacheKey: repo,
+        recommendations,
+      });
+    },
+    async search(embedding) {
+      // Returns embedding-row ids with cosine scores. The summaries point back at
+      // those ids, so the ~12 KB embedding rows themselves are never read.
+      const results = await ctx.vectorSearch(
+        "skillEmbeddings",
+        "by_embedding",
+        {
+          vector: embedding,
+          limit: SEARCH_LIMIT,
+          filter: (q) => q.eq("isDelisted", false),
+        },
+      );
+      if (results.length === 0) return [];
+      const entries = await ctx.runQuery(
+        internal.skills.getSummariesByEmbeddingIds,
+        { ids: results.map((r) => r._id) },
+      );
+      const summaries = new Map(
+        entries.map((e) => [e.skillEmbeddingId, e.summary]),
+      );
+      return results.flatMap(({ _id, _score }) => {
+        const summary = summaries.get(_id);
+        return summary ? [{ ...summary, score: _score }] : [];
+      });
+    },
   };
 }
