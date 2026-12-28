@@ -34,8 +34,8 @@ skills.sh already lists skills. What SkillBundle adds is what helps someone choo
 
 - **Upstream dependency:** the public skills.sh ecosystem and its v1 API, plus GitHub (Tree walks for SKILL.md discovery, repo-identity resolution). skills.sh only exposes a point-in-time install count, so history and momentum are reconstructed from daily snapshots. Note that skills.sh is operated by Vercel and its API is moving toward Vercel OIDC authentication; see TODO.md for the token-relay fallback.
 - **Distribution target:** the `npx skills add owner/repo --skill …` CLI. Selecting several skills copies one command, grouped per source repo and joined with `&&` across repos.
-- **Data pipeline:** skills enter via all-time leaderboard sync, the curated/official set, or an admin adding one by hand, then are enriched (content, install history, leaderboard ranks, security audits, embeddings, duplicate detection) on a daily Convex cron chain. Skills unseen for 30 days are soft-delisted.
-- **Change capture:** every detected change to a skill writes a version record holding a unified patch plus the raw SKILL.md, so any two versions can be compared and any single version read in full. Measured change rate is roughly 27% of the catalog per month.
+- **Data pipeline:** skills enter via all-time leaderboard sync or the curated/official set, then are enriched (content, install history, leaderboard ranks, security audits, embeddings, duplicate detection) by a daily job. Skills unseen for 30 days are soft-delisted.
+- **Change capture:** every detected change to a skill writes a version record and keeps the raw SKILL.md, so any two versions can be compared and any single version read in full. Measured change rate is roughly 27% of the catalog per month.
 - **Sharing surface:** every catalog page and a comparison (`/compare?skills=…`) can be shared as a link, and unfurls in chat apps via OG tags.
 
 ## Capabilities and Constraints
@@ -52,7 +52,7 @@ skills.sh already lists skills. What SkillBundle adds is what helps someone choo
 
 **Constraints / undecided:**
 
-- Search runs on Typesense (self-hosted, queried browser-direct with a search-only key) and is mirrored from Convex by a daily sync. That move is decided and shipped; `docs/search-overhaul.md` tracks what shipped and what is still open.
+- Search runs on Typesense (self-hosted, queried browser-direct with a search-only key) and is mirrored from the database by the daily sync. That move is decided and shipped; `docs/search-overhaul.md` tracks what shipped and what is still open.
 - No accounts, no billing, no email. Bringing any of them back is a product decision, not a feature.
 - Runs as cheaply as possible. New work should not add a per-visitor cost.
 - Removed deliberately: accounts, the Pro plan, bundles, the dashboard and change alerts (Dec 2026), and before that the public `/explore` directory with its stars, forks and copy counts.

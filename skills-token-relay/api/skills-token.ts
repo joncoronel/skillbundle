@@ -1,11 +1,11 @@
 import { timingSafeEqual } from "node:crypto";
 
-// Hands Convex a Vercel OIDC token for the skills.sh API.
+// Hands the jobs Worker a Vercel OIDC token for the skills.sh API.
 //
 // skills.sh's documented credential is a Vercel OIDC token, and only code
-// running on Vercel gets one. The site runs on Cloudflare Workers and the sync
-// on Convex crons, so this one function is all that stays on Vercel. Convex
-// calls it hourly (convex/lib/skillsAuth.ts), caches the token, and sends it
+// running on Vercel gets one. The site and the sync run on Cloudflare
+// Workers, so this one function is all that stays on Vercel. The jobs Worker
+// calls it (jobs/src/skills-auth.ts), keeps the token in memory, and sends it
 // upstream itself; the legacy SKILLS_SH_API_KEY is the fallback when this
 // fails. Verified Aug 2026 that skills.sh accepts a relayed token: it checks
 // the JWT (issuer, audience, an `owner:...:project:...:environment:...`
@@ -38,7 +38,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const expiresAt = decodeExpiry(token);
   if (expiresAt === null) {
-    // Convex can't cache a token whose expiry it can't read.
+    // The caller can't keep a token whose expiry it can't read.
     console.error("skills-token: token has no readable exp claim");
     return Response.json({ error: "malformed_token" }, { status: 503 });
   }

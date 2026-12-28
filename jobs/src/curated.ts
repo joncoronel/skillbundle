@@ -1,4 +1,4 @@
-import { getCurated } from "../../convex/lib/skillsApi";
+import { getCurated } from "../../shared/skillsApi";
 import type { Env } from "./env";
 import { skillsAuth } from "./skills-auth";
 import { queuePages } from "./queue-pages";
@@ -17,7 +17,7 @@ export type CuratedResult = {
 
 /**
  * The official skills: adds the ones we don't have, marks each with its owner, and
- * counts them for /official. The port of convex/curated.ts.
+ * counts them for /official.
  *
  * Its install counts aren't used, because the list is a snapshot that can be weeks
  * old. Runs before the leaderboard is read, so that a skill seen again after this

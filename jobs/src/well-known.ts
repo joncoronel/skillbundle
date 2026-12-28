@@ -1,5 +1,5 @@
-import { isBlockedSource } from "../../convex/lib/blockedSources";
-import { probeSource, type ProbeResult } from "../../convex/lib/wellKnownProbe";
+import { isBlockedSource } from "../../shared/blockedSources";
+import { probeSource, type ProbeResult } from "../../shared/wellKnownProbe";
 import type { Env } from "./env";
 import { eachOf } from "./steps";
 
@@ -11,8 +11,7 @@ const CHECK_AFTER_MS = 6.5 * 86_400_000;
 
 /**
  * Websites to ask for their skills index, which decides whether a site's page can
- * show an install command. The port of convex/wellKnown.ts, whose header explains
- * it. A site that didn't answer isn't recorded as checked, so it is asked again the
+ * show an install command. shared/wellKnownProbe.ts explains why. A site that didn't answer isn't recorded as checked, so it is asked again the
  * next day and not after a week.
  */
 export async function listSitesToProbe(

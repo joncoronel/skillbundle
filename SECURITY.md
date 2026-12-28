@@ -20,4 +20,4 @@ Include a description of the issue, the steps to reproduce it, and the impact yo
 - The code in this repository
 - How SkillBundle configures the services it uses
 
-Report vulnerabilities in those services themselves (Cloudflare, Convex, Vercel, Typesense, Voyage AI, GitHub, skills.sh) to the providers directly.
+Report vulnerabilities in those services themselves (Cloudflare, Vercel, Typesense, Voyage AI, GitHub, skills.sh) to the providers directly.

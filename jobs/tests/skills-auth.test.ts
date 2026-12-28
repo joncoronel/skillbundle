@@ -2,7 +2,7 @@
 import { introspectWorkflowInstance } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { listSkills } from "../../convex/lib/skillsApi";
+import { listSkills } from "../../shared/skillsApi";
 import type { SyncResult } from "../src/daily-sync";
 
 const RELAY = "https://relay.test/api/skills-token";

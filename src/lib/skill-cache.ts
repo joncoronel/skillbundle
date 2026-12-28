@@ -1,8 +1,4 @@
 import "@tanstack/react-start/server-only";
-import type { FunctionReturnType } from "convex/server";
-import { fetchQuery, type FieldsExist } from "@/lib/convex-server";
-import { api } from "@convex/_generated/api";
-import { USE_D1 } from "@/lib/backend";
 import type {
   SkillAudits,
   SkillCopiesData,
@@ -28,9 +24,8 @@ import {
  *
  * The page (and its server-function response) is cached whole in Workers
  * Cache under ONE tag, the skill's own (`skillPageTag` in src/lib/cache-tags.ts),
- * for a week. Convex queues that tag whenever something the page shows
- * changes (convex/lib/pageRevalidation.ts lists what counts), and a cron
- * purges queued pages within ~10 minutes. So a page is rebuilt when it
+ * for a week. The jobs Worker queues that tag whenever something the page shows
+ * changes (jobs/src/queue-pages.ts), and purges queued pages within ~10 minutes. So a page is rebuilt when it
  * changed and someone opens it, not every day. The week's expiry is the
  * fallback for a writer that forgot to queue, and the only refresh for
  * copies (aliases and forks), whose source chain is weekly anyway.
@@ -44,15 +39,8 @@ import {
  *
  * History: until Dec 2026 the cached pieces used two catalog-wide tags split
  * by cadence, "skill-sync" (cleared daily by the sync) and "skill-content"
- * (cleared ~4x every morning by the content chain, changed or not). TODO.md
- * "Per-skill cache tags" has the reasoning that led here.
+ * (cleared ~4x every morning by the content chain, changed or not).
  */
-
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-type _SkillFieldsExist = FieldsExist<
-  Omit<SkillDetail, "createdAt">,
-  NonNullable<FunctionReturnType<typeof api.skills.getBySourceAndSkillId>>
->;
 
 /** The skill row. Its `installs` is what the server HTML and the meta
  *  description show before the live count loads. */
@@ -60,17 +48,12 @@ export async function loadSkill(
   source: string,
   skillId: string,
 ): Promise<SkillDetail | null> {
-  if (USE_D1) return getSkill(database(), source, skillId);
-  const row = await fetchQuery(api.skills.getBySourceAndSkillId, {
-    source,
-    skillId,
-  });
-  return row && { ...row, createdAt: row._creationTime };
+  return getSkill(database(), source, skillId);
 }
 
 /**
- * The Security tab's verdicts. Their writer (`upsertSkillAudits` in
- * convex/audits.ts) queues the page only when what the tab shows changed,
+ * The Security tab's verdicts. Their writer (jobs/src/audits.ts)
+ * queues the page only when what the tab shows changed,
  * ignoring a provider re-stamping `auditedAt` under an identical verdict.
  * That re-stamp is what sank the Aug 2026 attempt at a shared "skill-audit"
  * tag: it fired nearly every day. Per skill it doesn't matter, because only
@@ -80,12 +63,7 @@ export async function loadAudits(
   source: string,
   skillId: string,
 ): Promise<SkillAudits | null> {
-  if (USE_D1) return getAudits(database(), source, skillId);
-  const row = await fetchQuery(api.audits.getBySourceAndSkillId, {
-    source,
-    skillId,
-  });
-  return row?.audits ?? null;
+  return getAudits(database(), source, skillId);
 }
 
 /**
@@ -93,8 +71,8 @@ export async function loadAudits(
  *
  *   copies   — duplicate/rename relationships: the live skill a renamed alias
  *              points to, plus aliases (same repo, other names) and forks
- *              (different repos, same content). Populated by
- *              resolveRepoIdentities on the weekly duplicate chain. The page
+ *              (different repos, same content). Filled by
+ *              jobs/src/repo-identities.ts. The page
  *              uses it for the copy count, the rename line and whether the
  *              Copies tab exists; the tab's ranked list and its install
  *              counts load in the browser (src/components/skill-copies-live.tsx).
@@ -108,21 +86,10 @@ export async function loadSkillRelations(
   source: string,
   skillId: string,
 ): Promise<{ copies: SkillCopiesData; versions: SkillVersion[] }> {
-  if (USE_D1) {
-    const db = database();
-    const [copies, versions] = await Promise.all([
-      getSkillCopies(db, source, skillId),
-      listVersions(db, source, skillId, SKILL_VERSION_LIMIT),
-    ]);
-    return { copies, versions };
-  }
+  const db = database();
   const [copies, versions] = await Promise.all([
-    fetchQuery(api.duplicates.getSkillCopies, { source, skillId }),
-    fetchQuery(api.skillVersions.listForSkill, {
-      source,
-      skillId,
-      limit: SKILL_VERSION_LIMIT,
-    }),
+    getSkillCopies(db, source, skillId),
+    listVersions(db, source, skillId, SKILL_VERSION_LIMIT),
   ]);
   return { copies, versions };
 }

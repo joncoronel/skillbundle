@@ -1,7 +1,5 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ConvexError } from "convex/values";
-import { convexErrorMessage } from "@/lib/convex-error";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   ArrowDown01Icon,
@@ -19,6 +17,7 @@ import {
   CHECK_CANCELLED,
   REPO_UNREADABLE,
   repoMatchQueryKey,
+  type MatchCode,
 } from "@/lib/repo-match";
 import { analyzeRepo } from "@/server/repo-match";
 import { Button } from "@/components/ui/cubby-ui/button";
@@ -30,7 +29,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/cubby-ui/select";
-import type { AnalyzeRepoResult } from "@convex/lib/repoMatch";
+import type { AnalyzeRepoResult } from "@shared/repoMatch";
 import {
   rowPositionClassName,
   SelectableSkillRow,
@@ -46,6 +45,17 @@ import {
 } from "@/components/ui/cubby-ui/collapsible";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics";
+
+/** A refusal from the server, with a message for the visitor. */
+class RepoMatchError extends Error {
+  constructor(
+    readonly code: MatchCode,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
 type GroupedRecommendation = AnalyzeRepoResult["recommendations"][number];
 
 // Fingerprint languages arrive lowercased from the GitHub API mapping;
@@ -124,7 +134,7 @@ export function RepoAnalysisResults() {
         // in an error state retries when it is next enabled.
         if (!res.ok && res.code === CHECK_CANCELLED) setParams({ repoUrl: "" });
         if (!res.ok) {
-          throw new ConvexError({ code: res.code, message: res.message });
+          throw new RepoMatchError(res.code, res.message);
         }
         return res.result;
       },
@@ -138,10 +148,7 @@ export function RepoAnalysisResults() {
 
   // The daily limit gets its own prompt; any other refusal arrives with a
   // message and is the generic error card.
-  const errorCode =
-    error instanceof ConvexError
-      ? (error.data as { code?: string } | undefined)?.code
-      : undefined;
+  const errorCode = error instanceof RepoMatchError ? error.code : undefined;
   const atLimit = errorCode === ANON_LIMIT;
 
   // A run can also succeed with an error in it (an unreadable repo), and
@@ -155,8 +162,7 @@ export function RepoAnalysisResults() {
     : invalidUrl
       ? "Invalid GitHub URL"
       : error
-        ? convexErrorMessage(error) ||
-          error.message ||
+        ? error.message ||
           "Something went wrong analyzing this repository. Please try again."
         : (data?.error ?? null);
 

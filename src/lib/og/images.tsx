@@ -1,5 +1,5 @@
 import "@tanstack/react-start/server-only";
-import { isBlockedSource } from "@convex/lib/blockedSources";
+import { isBlockedSource } from "@shared/blockedSources";
 import { loadOrgRepos, loadSourceSkills } from "@/lib/source-skills";
 import { formatInstalls } from "@/lib/utils";
 import {
@@ -133,13 +133,13 @@ export function sectionOgImage({
  * Every element here is derived from the params, which is what lets the PNG
  * cache for a year (`OG_CACHE.YEAR`) instead of a day. The card used to carry
  * the skill's description, install count, curated-owner tag and audit verdict,
- * all read from Convex. Two reasons they went, Sep 2026:
+ * all read from the database. Two reasons they went, Sep 2026:
  *
  *   - The description was already duplicated. The skill routes' head tags
  *     (src/lib/skill-routes.tsx) set `og:description`, and every unfurler
  *     prints that as text beside the image, so the card was spending a satori
  *     pass redrawing a sentence Slack and X were about to show anyway.
- *   - Anything read from Convex caps the PNG at `OG_CACHE.DAY`, because
+ *   - Anything read from the database caps the PNG at `OG_CACHE.DAY`, because
  *     `s-maxage` cannot be tag-invalidated (see `OG_CACHE`). The install count
  *     moved daily and so pinned the whole card to a daily re-render: ~16k
  *     skills, each re-rendered every day, with no end state.
@@ -157,12 +157,12 @@ export function sectionOgImage({
 export function skillOgImage(source: string, skillId: string) {
   // A malformed source, NOT a missing skill. Existence is deliberately no
   // longer checked: the 404 branch renders a card too, so the lookup never
-  // saved a render, it only chose which one to draw — and a Convex read that
+  // saved a render, it only chose which one to draw — and a read that
   // picks between two equally expensive draws is not worth being a data
   // dependency that would drag the lifetime back down to a day.
   //
   // A blocked source gets the same card. The list is in code, so that costs no
-  // Convex read either.
+  // read either.
   if (!isSafeSkillRef(source, skillId) || isBlockedSource(source)) {
     return sectionOgImage({
       word: "404",
@@ -171,11 +171,11 @@ export function skillOgImage(source: string, skillId: string) {
   }
 
   // Null for every well-known skill: their command depends on where the domain
-  // publishes its index, and that answer lives in Convex — exactly
+  // publishes its index, and that answer lives in the database — exactly
   // the data dependency the paragraph above refuses to take on for a card
   // cached for a year. So those cards carry the title and source and no command
   // row, rather than the `{domain}/{id}` line that used to sit here and that
-  // the CLI reads as a GitHub repo (convex/wellKnown.ts).
+  // the CLI reads as a GitHub repo (shared/wellKnownProbe.ts).
   // `{}` rather than a default: every caller states whether it has the
   // well-known map, and this one cannot have it (see above).
   const command = buildSkillInstallCommand(source, skillId, {});

@@ -12,8 +12,8 @@ import type { Page, Route } from "@playwright/test";
  * the scope: its HTML is rendered on the server with the data already in it.
  *
  * Held, not aborted: an aborted loader would render the error boundary,
- * which is not what a slow network looks like. Live Convex queries and other
- * fetches are not held.
+ * which is not what a slow network looks like. Other fetches are not
+ * held.
  */
 export async function instant(
   page: Page,

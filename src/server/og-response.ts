@@ -8,7 +8,7 @@
  *
  * src/lib/og/ states lifetimes as `s-maxage` (OG_CACHE in src/lib/og/templates.tsx),
  * and this moves them to the header Workers Cache reads: a day for
- * cards that read Convex, a year for the skill card, which reads nothing.
+ * cards that read the database, a year for the skill card, which reads nothing.
  * Never `s-maxage` here, which turns stale-while-revalidate off on Workers
  * (src/server/cache-headers.ts). Section cards state none: they change only
  * with a deploy, so they get a week, and a deploy starts the cache empty

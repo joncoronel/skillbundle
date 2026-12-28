@@ -1,5 +1,5 @@
-import { GitHubNoAnswerError } from "../../convex/lib/github";
-import { readTextUpTo } from "../../convex/lib/readText";
+import { GitHubNoAnswerError } from "../../shared/github";
+import { readTextUpTo } from "../../shared/readText";
 
 /** D1 takes 2 MB in a value. The biggest SKILL.md so far is half of that. */
 export const MAX_FILE_BYTES = 1_900_000;

@@ -13,7 +13,7 @@ import { markStale } from "../src/mark-stale";
 import { saveFiles } from "../src/save-files";
 import { updateFiles } from "../src/skill-files";
 import { listRepos, sweepRepos } from "../src/sweep-repos";
-import { versionFileKey } from "../../convex/lib/versionFiles";
+import { versionFileKey } from "../../shared/versionFiles";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -100,7 +100,6 @@ const tree =
 const md = (body: string, front = "description: Does things") =>
   `---\nname: x\n${front}\n---\n${body}`;
 
-// Ported from tests/freshness-sweep.test.ts.
 describe("the sweep for changed files", () => {
   const file = (path: string, sha: string | null) => ({
     skill_md_url: urlOf(path),
@@ -237,7 +236,6 @@ describe("the sweep for changed files", () => {
   });
 });
 
-// Ported from tests/content-refresh-tiers.test.ts and skills-chain.test.ts.
 describe("files queued by age", () => {
   const flagged = async (column: string) =>
     (
@@ -447,7 +445,6 @@ describe("a search GitHub doesn't answer", () => {
   });
 });
 
-// Ported from tests/skill-versions.test.ts and skills-chain.test.ts.
 describe("saving a file", () => {
   const save = (id: number, raw: string, now = 1000, hash?: string) =>
     saveFiles(env, [{ id, file: { raw, hash } }], now);

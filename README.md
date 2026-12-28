@@ -25,9 +25,9 @@ SkillBundle is built on the [skills.sh](https://www.skills.sh/docs/api) API. The
 
 ## About the code
 
-SkillBundle is a hosted app. The code is open so you can see how it works and suggest changes, but it isn't packaged for self-hosting: it depends on the skills.sh API and several hosted services (Convex, Typesense, Voyage AI).
+SkillBundle is a hosted app. The code is open so you can see how it works and suggest changes, but it isn't packaged for self-hosting: it depends on the skills.sh API and several hosted services (Cloudflare, Typesense, Voyage AI).
 
-Built with [TanStack Start](https://tanstack.com/start), [Convex](https://convex.dev), [Typesense](https://typesense.org), and [Voyage AI](https://voyageai.com), hosted on Cloudflare Workers. [docs/architecture.md](./docs/architecture.md) is the map of how it fits together.
+Built with [TanStack Start](https://tanstack.com/start), [Typesense](https://typesense.org) and [Voyage AI](https://voyageai.com), hosted on Cloudflare Workers with D1, R2 and Vectorize. [docs/architecture.md](./docs/architecture.md) is the map of how it fits together.
 
 ## Contributing
 

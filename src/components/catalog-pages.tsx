@@ -23,7 +23,7 @@ import {
   CATEGORY_KEYS,
   CATEGORY_LABELS,
   type CategoryKey,
-} from "@convex/lib/categories";
+} from "@shared/categories";
 import {
   categoryFilterHref,
   categoryHref,

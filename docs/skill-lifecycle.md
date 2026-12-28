@@ -1,577 +1,417 @@
-# Skill lifecycle & sync state machine
+# Skill lifecycle & sync
 
-How a skill enters the catalog, how its data (installs, content, relationships)
-stays fresh, and when it's hidden. Keep this in sync with `convex/skills.ts`,
-`convex/curated.ts`, `convex/duplicates.ts`, and `convex/crons.ts` when behavior
-changes.
+How a skill enters the catalog, how its count, file and other data stay fresh, and when it is hidden.
+Update this file when `jobs/src/` or the rules in `shared/` change.
 
-## Entry points
+## Where things are
 
-A skill row enters our DB one of three ways:
+The jobs Worker (`jobs/src/`) does all of this. It has no public address. It writes to D1
+(`jobs/migrations/`, one row per skill in `skills`), R2 (raw SKILL.md files, under `versions/<sha256>`),
+Vectorize (vectors, under the skill's row id) and Typesense (search). Rules the site needs too are in
+`shared/`. The site reads D1 in `src/server/d1/`. The admin page is `/dev`. The test names in
+`jobs/tests/` are a good summary of the rules.
 
-1. **All-time leaderboard** — `syncSkills` walks `GET /api/v1/skills?view=all-time`
-   and upserts every row (no install floor; see [MIN_INSTALLS](#removed-min_installs)).
-2. **Curated/official set** — `syncCurated` walks `GET /api/v1/skills/curated` and
-   ensures each curated skill exists (Pass 0) + stamps `curatedOwner`.
-3. **Manual add** — removed with the move to Cloudflare (Dec 2026), as was the next one. `addSkillManually` verified a
-   skill against the detail endpoint and inserts it (`leaderboard: "manual"`).
-4. **GitHub-only add** — `addSkillFromGitHub` (offered only
-   after the detail endpoint 404s) verified a SKILL.md directly in the GitHub
-   repo and inserts with `installs: 0`, `leaderboard: "github"`, and
-   `isGitHubOnly: true`. See [GitHub-only skills](#github-only-skills).
+A skill is identified by `source` and `skill_id`. The source is `owner/repo` for a GitHub repo, or a bare
+domain for a "well-known" site. The slug is skills.sh's and is matched exactly, so case matters.
 
-### An add is two steps, and the gap is visible
+## The jobs
 
-Both add paths write a row holding little more than a name and an install count,
-then let the ordinary content chain fill in the SKILL.md later. That chain is
-catalog-wide and staggered, so it lands seconds to minutes afterwards — and
-`kickPostAddChain` busts the skill-page cache immediately (it has to: the path
-may hold a cached `notFound()` from before the add). A page rendered in that gap
-therefore publishes an empty skill and, on `loadSkill`'s `cacheLife("weeks")`,
-keeps serving it.
+All times are UTC. Schedules are in `jobs/cloudflare.config.ts` and exist only in production. Staging
+runs only what is started by hand.
 
-Two things close that window, and both must stay:
+| Workflow        | When             | What it does                                                                                               |
+| --------------- | ---------------- | ---------------------------------------------------------------------------------------------------------- |
+| `DailySync`     | 06:00            | Everything in "The daily run" below.                                                                       |
+| `HourlyLists`   | :15 every hour   | Trending and Hot. An empty answer is refused, or it would empty the tab. Also deletes old repo-match data. |
+| `ClearPages`    | every 10 minutes | Sends the skill pages that changed to the site, which drops its cached copies.                             |
+| `RebuildSearch` | by hand          | Empties the search index and fills it again. See [Search index](#search-index).                            |
 
-- **Seeding.** Both adds have already downloaded the whole SKILL.md by the time
-  they write the row — `addSkillManually` from the detail endpoint's `files[]`,
-  `addSkillFromGitHub` from the repo — so `kickPostAddChain` writes the
-  description and body through `seedAddedSkillContent` as its FIRST step, ahead
-  of the cache bust. It lives in the chain rather than in the two callers
-  because the ordering is the whole point and a caller can silently skip a step
-  it owns (one of them did).
+`LIVE_EFFECTS` decides whether the Worker may touch the search index and the site's cached pages
+(`isLive` in `jobs/src/live.ts`). It is on only in production.
 
-  Deliberately **no `syncHash`**: the seeded copy may lag GitHub's, and storing
-  its hash would make the next GitHub fetch look like an upstream change. Also
-  fill-only, so a relist can't overwrite real content with a stale copy.
+### The daily run
 
-- **Immediate publish.** When the content chain later writes a **user-added**
-  row's first content, it pings the cache tags from inside that write's own
-  transaction (`publishFirstUserAddedContent`) rather than at the chain's
-  terminal. Scheduling it transactionally is what stops a publish being lost
-  between the commit and a follow-up step; it covers the case where the seeded
-  copy was behind GitHub's, and any add path with nothing to seed. Gated on
-  user-added rows because each ping expires the content tag catalog-wide.
+`DailySync` (`jobs/src/daily-sync.ts`) runs these parts in order:
 
-One consequence worth knowing: a manually added row reaches its first archived
-version with **no previous hash**, so `recordSkillVersion` files it as a
-`isBaseline` row — a starting point, not an edit — and strips the description
-change it would otherwise infer from comparing the file against a row that only
-the seed had filled in.
+1. **Take down blocked sources** (`delistBlocked`). First, so a source blocked today is gone before the
+   hour-long parts.
+2. **Official skills** (`updateCurated`). Before the walk, so that a skill seen again after this is known
+   to be on the leaderboard.
+3. **The leaderboard walk.** See [The sync walk](#the-sync-walk).
+4. **Clear the listing pages** (`clearListings`). They show counts that just changed.
+5. **Check accounts** (`checkAccounts`). Decides about new sources. See [Held sources](#held-sources).
+6. **SKILL.md files** (`updateFiles`). Before the delisting, because fetching its file is what keeps a
+   GitHub-only skill.
+7. **Refresh the skills off the leaderboard** (`refresh-unseen.ts`). After the walk, so it asks only
+   about skills the walk didn't see.
+8. **Delist** (`delistUnseen`). Only if the refresh finished.
+9. **Audits, vectors and categories** (`enrich`). After the delisting, so nothing is spent on a skill
+   that just left.
+10. **Upkeep** (`upkeep`). Repo identities, copy counts and the sites' skills indexes.
+11. **Search index** (`updateSearch`). Late, so visitors find the day's changes in one go. Then the
+    listing pages are cleared again.
+12. **Prune old install counts** (`pruneHistory`).
 
-`leaderboard` is an **origin tag set on insert only** (never overwritten) — it
-records how the row first appeared, nothing more. Values: `all-time` (leaderboard),
-`curated`, `manual`. Note: `reconcileUnseenSkills` passes `leaderboard: "reconcile"`
-to `upsertSkillsBatch`, but reconcile only ever patches **existing** rows (its
-stale set is existing summaries), and the tag is set-on-insert only — so
-`"reconcile"` is never actually persisted as an origin. It's inert; there is no
-"reconcile" origin in the data.
+**One part failing doesn't stop the ones after it.** Its name goes in the run's `failed` list, which
+`/dev` shows, and the next run tries again. Most work is found from flags or dates in the database, so
+what is left over is picked up the next day.
 
-## The jobs (production crons gated by `CRONS_ENABLED`)
+**Steps and retries** (`jobs/src/steps.ts`). Work is split into small Workflow steps. A step is retried 5
+times, a minute apart. A rate limit is not a failure: the run sleeps as long as it was told to, up to 3
+hours in total per part, then repeats the same chunk, which skips what was already done. A chunk that
+keeps failing is passed over, and three in a row are taken for an outage, which ends the part. Those
+lists come in random order, so the items next to a bad one aren't the same every day.
 
-| Job                            | Cadence (UTC)                                | What it does                                                                                                                                                                                              |
-| ------------------------------ | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `syncSkills`                   | daily 06:00 (~1h walk)                       | Walk the full leaderboard; upsert installs + rank + daily snapshot; stamp `lastSeenInApi`. Owns leaderboard installs. Reschedules itself every 10 pages; retries a failed page. See "The sync walk".      |
-| `syncCurated`                  | daily 06:30                                  | Ensure curated skills exist; stamp `curatedOwner`; clear stale `curatedOwner`. **Does not write installs** (`ownsInstalls:false`).                                                                        |
-| `reconcileUnseenSkills`        | chained off syncSkills' end (~07:00)         | Keep alive + refresh **healthy off-board** skills via the detail endpoint (installs + snapshot + stamp). Skips broke + dead aliases. **Chains `typesense.syncCatalog` on its terminal exit** (see below). |
-| `syncCatalog` (Typesense)      | chained off reconcile + daily 09:00 backstop | Mirror the non-delisted catalog into the Typesense search index (mark-and-sweep). See below.                                                                                                              |
-| `markDelistedSkills`           | (chained off syncSkills)                     | Delist skills unseen for 30 days.                                                                                                                                                                         |
-| `markStaleContent`             | (chained off syncSkills)                     | Re-flag content by age for re-fetch (GitHub 30 days, GitHub-only 7 days, sites daily, a failed file the next day); drives the discovery/content/audit pipeline.                                           |
-| `resolveRepoIdentities`        | weekly Sun 08:00                             | Stamp `githubRepoId` + `repoLiveName` (rename detection) onto **never-resolved** summaries, cached per repo.                                                                                              |
-| `refreshCuratedSkills`         | weekly Sun 09:00                             | Detail-refresh the **curated** skills off the leaderboard (their feed's counts aren't used) so their count + chart aren't frozen.                                                                         |
-| `reresolveStaleRepoIdentities` | weekly Sun 10:00                             | Re-check **already-resolved** repos past their TTL against GitHub; re-stamp summaries when a repo renamed after it was first stamped.                                                                     |
-| `refreshWellKnownIndexes`      | weekly Sun 11:00                             | Re-probe every well-known domain's skills index, at the root and under `BASE_PATHS`; record which skills it advertises. Decides whether the site pages can print an install command at all. See below.    |
+**Starting it by hand.** Use "Run sync now" on `/dev`, or
+`cf workflows instances create daily-sync-production --instance-id <name>`.
 
 ### The sync walk
 
-`syncSkills` walks the all-time listing 500 rows a page, ~187 pages for the
-~93k-row leaderboard (Oct 2026), at roughly 1,400 rows a minute, so a full
-walk takes about an hour. One action can't do that inside Convex's 10-minute
-limit, so each invocation walks 10 pages and reschedules itself with its
-position, the pinned snapshot `day` and its running totals.
+`walkLeaderboard` reads skills.sh's all-time list, 500 skills a page, one step per page. `upsertSkills`
+writes each page: count, rank, name, duplicate flag and `last_seen_at`.
 
-A listing page that fails goes through `withTransientRetry` first (three quick
-attempts), then up to 5 delayed retries a minute apart. Only after those does
-the walk give up, logging `GAVE UP at page N`; it still runs its terminal
-(cache pings, `markDelistedSkills`, `markStaleContent`, reconcile), because the
-30-day delist window is what absorbs a bad day. An auth failure or 404 skips
-the delayed retries, since it fails the same way every time.
+A page that still fails after its retries ends the walk. The skills after it keep yesterday's counts, the
+log says `GAVE UP at page N`, and the rest of the run carries on. A refused key or a 404 isn't retried,
+since it fails the same way every time. After an incomplete walk no new source is approved, because a
+group of fakes may look smaller than it is, and official skills aren't refreshed off the list, because
+nobody knows which are on it.
 
-The terminal chains `reconcileUnseenSkills`, passing the walk's `day`. It used
-to be a fixed 07:00 cron, which breaks once the walk runs past 07:00: a
-reconcile that starts mid-walk can spend calls on rows the walk is about to stamp.
+There is no install floor. A floor of 50 was removed because skills that dropped under it kept their old,
+too high count. The cost of the long tail is limited at the paid steps instead. See
+[the install floor](#embedding--tagging-install-floor).
 
-**History, so the old symptom is recognisable.** Until Oct 2026 the walk was one
-action that `break`-ed on any non-429 listing error and then finished as if it
-had walked everything. skills.sh's listing returns intermittent 500s, so most
-days' syncs silently stopped partway: on Oct 22 the walk stamped ~5.5k rows in
-its first four minutes and stopped, leaving 48,048 of 58,971 live skills
-(13,116 of them with 500+ installs) unstamped that day. Reconcile, which
-then had a 3,000-row cap, gave up every day, and installs went days without updating.
+**An early end must be visible.** Until Oct 2026 the walk stopped at the first listing error and then
+finished as if it had read everything. skills.sh's list returns occasional 500s, so most days stopped
+partway without a word. On Oct 22 the walk reached about 5,500 skills and left 48,048 of 58,971 without
+an update. The live catalog then grew from about 59,000 to 103,000 skills once the walk finished.
+
+**Unchanged rows are written separately,** setting only the rank and dates, which no index covers. D1
+bills every index entry on a column in an `UPDATE`, even when the value is the same.
+
+## Entry points
+
+A skill gets a row in one of two ways, both through `upsertSkills`:
+
+1. **The all-time leaderboard.** The only feed that holds back new sources.
+2. **The official (curated) list.** These are skills.sh's own picks, so they aren't held.
+
+`origin` records which feed first listed a row and never changes. Older rows can also have `manual` or
+`github`, from the ways of adding a skill by hand that were removed in Dec 2026.
+
+A new row is put in every queue: file, audit, vector, categories and, for a GitHub repo, its identity. A
+GitHub skill is searched for first. A site's skill is fetched directly. Its page is also cleared, because
+an earlier visit may have cached a 404.
 
 ## "Seen" and delisting
 
-`lastSeenInApi` = the last time any sync touched a skill. It's stamped by
-**`syncSkills`, `syncCurated`, `reconcileUnseenSkills`, and `refreshCuratedSkills`**
-(and on manual add/relist) — plus, for `isGitHubOnly` rows only, by the content
-pipeline itself (see [GitHub-only skills](#github-only-skills)).
+`last_seen_at` is the last time something proved the skill is live:
 
-- **`markDelistedSkills`** sets `isDelisted = true` on any non-delisted skill whose
-  `lastSeenInApi` is older than **30 days** (`DELIST_THRESHOLD_MS`).
-- So **delisted = "no sync kept it alive for 30 days."** Note: a skill off the
-  leaderboard but kept fresh by `reconcile`/`refreshCuratedSkills` (i.e. healthy)
-  never delists. The detail endpoint _is_ one of the "seen" signals via reconcile.
+- a feed listed it (the leaderboard or the official list);
+- the refresh got an answer for it from skills.sh;
+- for a GitHub-only skill, its file was fetched.
 
-**What delisting does** (soft-delete, not a DB delete):
+`delistUnseen` hides every skill unseen for **30 days**. It leaves out what the refresh couldn't settle:
+skills it got no answer for, and skills it didn't reach because of its daily limit. If the refresh gave
+up, nothing is delisted that day. Otherwise a broken key would empty the catalog after 30 days.
 
-- `isDelisted = true`; hidden from all listing/search/recommendation queries (they
-  filter `isDelisted = false`).
-- Embedding row deleted (drops it from vector search); leaderboard denorm fields
-  cleared; pipeline flags (`needsTagging` included) cleared. Tags stay on the
-  rows, so a relisted skill keeps them until its re-tag lands.
-- **Row is kept** (~1.3 KB summary + skills row) for the delisted count and a
-  fast relist. If the skill reappears in a feed, `upsertSkillsBatch` relists it
-  (`isDelisted = false`, re-fetch content).
+Delisting (`delist` in `jobs/src/delist.ts`) hides a skill and deletes nothing but its vector:
 
-## Blocked sources (`lib/blockedSources.ts`)
+- `is_delisted = 1`, which takes it off every list, search and repo match.
+- It leaves every work queue and the Trending and Hot lists.
+- The row, history, versions and tags stay. Its page stays up and says it is no longer listed.
 
-Delisting is not a way to take down a malicious skill: the next feed that reports
-it relists it, and a delisted page still renders with its install command. For
-that there is a blocklist, added Dec 2026 after the "LeaderboardCoup" campaign put
-9,566 skills carrying or suspected of carrying a Windows infostealer in our
-catalog (488 GitHub repos and 33 `surge.sh` sites). skills.sh's own audits had
-rated 3,841 of them "pass", so **an audit verdict is not evidence of safety**.
+If a feed lists it again, `upsertSkills` brings it back and queues everything again, since the file may
+have moved.
 
-- **Refused on the way in.** `upsertSkillsBatch` skips a blocked source before
-  its relist path, which covers every sync and add. The add flows also refuse it
-  up front with a message, and the selection bar leaves one out of a copied
-  install command.
-- **Nothing to read.** `getBySourceAndSkillId` answers null, so the page is a 404. The well-known prober never contacts a blocked site.
-- **`blockedSources:purge`** delists what is already in the catalog, drops the
-  sites' skills-index rows, then re-syncs Typesense and clears the listing pages.
-  Run by hand after adding to the list, with `'{"dryRun": true}'` first. Then
-  run `pnpm purge:production` once the search sync has finished: category pages
-  are built from Typesense and carry no cache tag, so nothing else clears them. If the log says a
-  Typesense sync was already running, run `typesense:syncCatalog` once it ends.
+## Refreshing skills off the leaderboard
 
-Unblocking is removing the entry and deploying: the next sync relists the rows.
+`listUnseen` picks the skills no feed has listed lately, oldest first, and `refreshBatch` asks
+skills.sh's detail endpoint for each one's count. That also marks it seen. Without this job every skill
+off the list would be delisted after 30 days, and most are still live.
 
-## Held sources (`lib/sourceHold.ts`)
+**When a skill is due:** 7 days unseen, or 23 hours with 500 or more installs. The limits are an hour
+short of a week and a day, because the run isn't at the same minute every day. Skills off the list barely
+gain installs, so weekly is enough, and it leaves three more tries before the 30 days are up. The popular
+ones do move, and a week-old count shows.
 
-The blocklist only knows campaigns someone has reported. To catch the next one, a
-source we have never seen is kept out when its first skill already has **500+
-installs** (`HOLD_MIN_INSTALLS`). We sync daily, so an ordinary new publisher is
-first seen with a handful. Measured over the eight weeks to Dec 22 2026, the rule
-describes all 521 campaign sources and 54 of 1,457 legitimate ones.
+**Official skills off the leaderboard** need their own rule. Their feed marks them seen every day but has
+no usable count. One that wasn't seen again after that feed isn't on the leaderboard, so it is asked for
+here: daily when popular, else on one day of the week. The stored rank can't tell, because it outlives a
+place on the leaderboard. Going by rank left 322 skills without a new count until Dec 2026.
 
-- **Where.** `upsertSkillsBatch`'s insert path, for the all-time feed only. The
-  listing is sorted by installs, so a source's most installed skill arrives first
-  and decides for the rest. Curated sources and admin adds skip it. A row
-  left by the old public add page (`publicAdd`) doesn't make its source count as
-  known.
-- **What a hold is.** A `heldSources` row and nothing in the catalog: no page, no
-  search entry, no content fetch, no embedding.
-- **Renamed repos are let in.** skills.sh carries installs over to a repo's new
-  name, so a rename looks exactly like a popular stranger: 39 of those 54. After
-  each sync `heldSources:releaseRenamed` asks GitHub for each waiting repo's id,
-  which a rename doesn't change. If we list that repo under another name the hold
-  is approved, and if that other name is blocked it is rejected. A repo whose old
-  name has no id yet waits for the weekly `resolveRepoIdentities`. A skill renamed
-  inside a repo we list was never held.
-- **How it ends.** As above, or approve or "Keep hidden" on `/dev`, or, except for
-  a same-day batch, by itself after 14 days if skills.sh still lists the source. Approved sources appear on
-  the next sync. Decisions ignore letter case, as GitHub does.
-- **Small sources wait for an account check.** A new GitHub source under 500
-  installs gets an `unchecked` row. Right after the sync, `heldSources:checkAccounts`
-  asks GitHub when each account was created and decides them together. When 5 or
-  more (`SAME_DAY_ACCOUNTS`) first seen within 30 days share a creation day, those
-  still waiting are held as a batch, and a batch never ends by itself. Ones let in
-  on earlier days stay listed, and `/dev` names them. Days that could still become a
-  batch wait while GitHub hasn't answered for every account. A new name for a
-  blocked repo is recognised by its GitHub id and rejected. A source whose
-  account GitHub no longer has is held like any other. The rest are approved and
-  listed by the next sync, so a new publisher appears a day later than before.
-  Dec 26 2026 is why: one operator got 57 repos in, with about 90 installs each,
-  from 57 accounts created on one day. Among 822 real publishers first seen over six
-  weeks, no more than 3 shared a day within a month.
-- **What it misses.** A source that starts under 500 and is inflated later, an
-  established repo that turns malicious, fakes whose accounts were created on
-  different days, and many small repos from one account.
-- **An empty catalog holds nothing** until its oldest row is a day old, so a fresh
-  deployment can fill itself.
+**Who is left out** is one SQL condition, `REFRESHABLE` in `src/server/d1/refreshable.ts`, shared with
+the health count on `/dev`:
+
+- Broken skills: the last file fetch failed, or no file is known. Their count there is stale. A site's
+  skill never has a file address, so only a failed fetch counts for those.
+- A renamed repo's old name, and repos GitHub no longer has. See [the dead-alias skip](#dead-alias-skip).
+- GitHub-only skills, which skills.sh can only answer with a 404.
+
+A 404 leaves the skill unseen, so the 30 days take it.
+
+**The limit is 25,000 calls a day** (`MAX_REFRESH_PER_RUN`), oldest first, so a long outage can't flood
+skills.sh. A normal day needs about 18,000, half an hour at the limit of 600 a minute. On Dec 26 2026
+about 70,000 refreshable skills were off the list, 9,500 of them with 500 or more installs. skills.sh's
+list serves at most 100,000 rows and had shrunk a lot that week.
+
+**A limit must cap the work, not cancel it.** The old job gave up when more than 3,000 skills looked
+stale, taking that for a failed sync. The number passed 3,000 for good in Nov 2026, so it did nothing for
+a month and about 4,500 live skills were delisted.
+
+**Sites count too.** The old job skipped them for having no file address. The list dropped them all on
+Dec 23 2026, which would have delisted about 1,800 live skills.
+
+## Blocked sources
+
+Delisting can't take down a malicious skill: the next feed that reports it brings it back, and a delisted
+page still renders. `shared/blockedSources.ts` is the list for that. It dates from the Dec 2026
+"LeaderboardCoup" campaign, which put 9,566 skills that carried or were suspected of carrying a Windows
+infostealer in our catalog, from 488 GitHub repos and 33 `surge.sh` sites. skills.sh's audits had rated
+3,841 of them "pass", so **an audit verdict is not evidence of safety**.
+
+- `upsertSkills` drops a blocked source before anything else.
+- `getSkill` answers null, so its pages are 404s. Its raw files aren't served either, unless a skill that
+  isn't blocked has the same file.
+- The site prober never contacts a blocked site.
+- `delistBlocked` takes down what is already listed, and its skills index, in every daily run. It also
+  has the repo's GitHub id looked up, so the repo is recognised under a new name.
+
+The steps to block a source are in the header of `shared/blockedSources.ts`. The last one is a full cache
+purge, because category pages are built from Typesense and have no cache tag. Block exact repos, never a
+naming pattern: the campaign's repos all ended in "-kit", and so do `github/spec-kit` and dozens of other
+real ones.
+
+To unblock, remove the entry and deploy both Workers. The next sync that lists the source brings its
+skills back.
+
+## Held sources
+
+The blocklist only knows campaigns someone has reported. The hold (`shared/sourceHold.ts`,
+`jobs/src/source-hold.ts`, `jobs/src/check-accounts.ts`) is for the next one. It applies only to sources
+we have never listed, on the leaderboard feed. A held source has a row in `held_sources` and nothing in
+the catalog.
+
+**Rule 1: new and already popular.** A new source whose first skill has 500 or more installs
+(`HOLD_MIN_INSTALLS`) is held. We sync daily, so an ordinary publisher is first seen with a handful. Over
+the eight weeks to Dec 22 2026 this described all 521 campaign sources and 54 of 1,457 real ones. The
+list is sorted by installs, so a source's most installed skill comes first and decides for the rest.
+
+**Rule 2: many small ones from one person.** A new GitHub source under 500 installs gets the status
+`unchecked`. Right after the walk, `checkAccounts` asks GitHub when each account was created. When 5 or
+more accounts (`SAME_DAY_ACCOUNTS`) first seen within 30 days share a creation day, all that still wait
+are held as a batch. The rest are approved and listed by the next sync, so a small new publisher appears
+a day later than it would. On Dec 26 2026 one operator got 57 repos in, with about 90 installs each, from
+57 accounts created on one day. Among 822 real publishers over six weeks, no more than 3 shared a day
+within a month.
+
+- A day waits while GitHub hasn't answered for an account that could complete a batch.
+- Batch members let in on an earlier day stay listed, and `/dev` names them.
+- A source whose account GitHub no longer has is held.
+- Small new sites are let in. They have no account to check.
+
+**Renames.** skills.sh carries installs over to a repo's new name, so a rename looks like a popular
+stranger: 39 of those 54. `checkAccounts` also saves the repo's GitHub id, which a rename doesn't change.
+If we list that id under another name, the hold is approved. If that other name is blocked, it is
+rejected. The check repeats daily, because the old name may get its id only later in the run.
+
+**How a hold ends.** An admin approves or hides it on `/dev`, a rename settles it, or it ends by itself
+after 14 days if skills.sh still lists the source. A batch never ends by itself. An approved source is
+listed by the next sync. Decisions ignore letter case, as GitHub does.
+
+**Exceptions.** Rows left by the old public add page (`is_public_add`) don't make their source a known
+one, because anyone could have added them. A catalog under a day old holds nothing, so a new environment
+can fill itself.
+
+**What it misses.** A source that starts small and is inflated later, an established repo that turns
+malicious, fakes whose accounts were created on different days, and many small repos from one account.
 
 ## GitHub-only skills
 
-A skill can be wanted in the catalog while being **absent from skills.sh
-entirely** — not on the leaderboard feed _and_ 404 on the detail endpoint.
+A few skills were added straight from a GitHub repo and aren't on skills.sh at all
+(`is_github_only = 1`). None can be added any more. The ones we have are kept alive.
 
-**None can be added any more.** The admin form, `/dev/add-skill`, went away with the
-move to Cloudflare (Dec 2026). The ones already here are kept and refreshed. What
-follows describes the form, whose code is still in `convex/`: it tried
-`addSkillManually` first, and on a detail 404 calls `previewGitHubSkill`, which
-resolves the SKILL.md in the repo and shows the admin the exact file path +
-parsed name to confirm before `addSkillFromGitHub` writes anything. The
-confirmation step is deliberate — an automatic fallback would let a mistyped
-slug silently bind to the wrong SKILL.md.
-
-**The old public add page.** Until Dec 2026 any signed-in user could add a skill
-at `/add`. The 36 rows it left are marked `publicAdd`, and they don't make their
-source a known one for the new-source hold (`convex/lib/sourceHold.ts`).
-
-**Kept out of search engines until adopted.** A row with `isGitHubOnly` is
-excluded from `listSitemapEntries` and its pages carry `noindex`
-(`skillOverviewHead` and `skillTabHead` in `src/lib/skill-routes.tsx`). Adoption
-clears the flag, and the skill becomes indexable with no extra step. In-app
-search still includes them.
-
-**Slug aliasing (folder name vs frontmatter name).** skills.sh derives a skill's
-slug from its SKILL.md frontmatter `name`, but a pasted GitHub deep link only
-carries the SKILL.md's **folder** name — and repos that namespace their skills
-make the two differ (`vercel-labs/agent-skills` ships
-`skills/react-view-transitions/SKILL.md` named `vercel-react-view-transitions`).
-So `previewGitHubCore` applies its priority rule twice: once under the typed
-slug, then — only when the resolved file's frontmatter name canonicalises to
-something else — again under that alias. The rule itself lives in ONE place
-(`terminalFor`), so the two passes cannot drift; it mirrors `manualAddCore`'s
-ordering, including the exception that a live **GitHub-only** row must not
-short-circuit ahead of the listing check (that row is exactly what the adoption
-path exists to upgrade). The alias pass can return `already_exists` (naming the
-real row so the UI links it) or `on_skills_sh_as_alias`, which the clients use
-to re-run Branch 1 under the slug that actually resolves. Without it, a listed
-skill reads as "not on skills.sh".
-
-The **confirm** action re-runs the whole probe, so it can return any of those
-same statuses (the listing can appear in the seconds between preview and
-confirm, which is what the re-check is for). It RETURNS them rather than
-throwing, and the client routes them through one dispatch shared with the
-preview — so a refusal at confirm time gets the same alias re-add and the same
-sentence as the identical refusal a step earlier. Rate limits and network
-failures still throw, because they aren't verdicts about the skill.
-
-Adopting the alias as a row's **stored identity** is gated harder than merely
-checking it, because a `skillId` is permanent and is also a single URL path
-segment. All four must hold:
-
-- `canonicalSlug` (convex/lib/skillMatch.ts) accepts it — `^[a-z0-9.-]+$`
-  **plus at least one alphanumeric**, so `.`, `..` and `---` are rejected too
-  (the charset alone admits them, and `encodeURIComponent` leaves `.` intact,
-  so `..` would normalise a segment away in the skills.sh request path).
-  `kebabCase` is a comparator that only lowercases and collapses `[\s_]+` runs, so
-  `/`, `&`, `(` and friends survive it; persisting one writes a row whose
-  detail page 404s forever and whose install command is dropped.
-- The file was bound by **folder name** (`matchedBy === "dir"`), i.e. the
-  caller pointed at this exact skill. A frontmatter match must never name a
-  skill on a write. Since the resolver moved to `matchesSkillIdExactly` this
-  gate is belt-and-braces for most of the write (an exact frontmatter match means
-  the name equals the separator-folded typed slug, which also forces the slug
-  all-lowercase — the `MySkill` → `myskill` adoption happens on the `"dir"` arm,
-  not this one). What it still refuses here is padding: `canonicalSlug` trims and
-  `kebabCase` does not. It also still governs whether
-  `on_skills_sh_as_alias` may fire, and that status re-runs the add with no
-  confirmation.
-- **Nothing claims the typed slug.** A delisted row there gets RELISTED rather than orphaned beside a fresh alias row.
-- Discovery will still bind the previewed file (`aliasBindsSameFile`) — its
-  pass 1 is `skillMdByDir.get(skillId)`, so a different SKILL.md in a folder
-  named like the alias would win instead, and the card would have vouched for a
-  file the pipeline never fetches. False whenever the tree wasn't listed.
-
-Failing the first two gates keeps the typed slug, which is safe because
-discovery's folder pass binds it by construction.
-
-Failing the LAST gate **refuses the add** (`alias_unverifiable`) instead. This
-is the one case where we know the right slug and can't store it, and writing the
-typed slug anyway would work in the narrow sense — discovery binds it — while
-producing a slug skills.sh never emits, so the row could never be adopted and
-reconcile would skip it forever. A permanently stuck row repairable only by
-hand is worse than an error, especially since the realistic cause (a rate limit
-or a GitHub blip) clears on its own. The refusal carries `cause`, naming the
-obstruction rather than the remedy: `"conflict"` is a folder we SAW claim the
-alias; `"unlisted"` is a file listing we never got, which `fetchRepoTree` cannot
-distinguish between a transient rate limit and a permanently too-large tree — so
-the copy hedges instead of promising a retry works. A delisted row already on the
-typed slug is exempt: relisting it beats both writing a new row and erroring out.
-
-Note the asymmetry with discovery this closes: discovery's own no-tree fallback
-probes `skills/<skillId>/SKILL.md` from the STORED slug, so adopting an alias
-without a verified folder list would leave discovery probing a path that doesn't
-exist and stamping `skillMdUrl: ""` — a contentless row. Keeping the typed slug
-is genuinely the only thing that _works_ there, which is why the gate refuses
-rather than picking the other slug.
-
-**Finding the ones that slipped through.** `githubOnlyAudit.auditGitHubOnlySlugs` (a
-read-only admin **action**, run by hand, on Convex)
-walks the `by_isGitHubOnly` index on `skillSummaries` and flags rows whose stored
-`skillId` differs from `canonicalSlug(frontmatter name)`. It is **paginated,
-newest first**: one call audits up to `AUDIT_PAGE_SIZE` (200) rows and returns a
-`cursor`, and the card offers "check the next page" until the cursor comes back
-null, accumulating into one report. So the whole population is reachable while
-each call stays bounded, and what bounds it is the **fetch loop**: every row
-costs a GitHub round trip inside an action that has a time limit. The DB read is
-the cheap half (`skillSummaries` rows are ~1.3 KB, and `embeddingCoverageStatsBatch`
-pages the same table 1000 at a time). The cursor lives on the client rather than
-being persisted: an audit answers "is anything wrong right now", so resuming a
-run from hours ago would be a stranger contract than continuing the one in front
-of you.
-
-Two ways such a row got written, **both now closed at the source**:
-
-- The add took the folder slug outright, before the alias pass existed. The path
-  that kept producing these (an unverifiable alias falling back to the folder
-  slug) now refuses instead: `alias_unverifiable`, above.
-- A **partial** name bound the file through `matchesSkillId`'s prefix arm while
-  the typed slug was kept, so typing `owner/repo/panel` for a skill named
-  `panel-review` wrote the row as `panel`. The resolver now uses
-  `matchesSkillIdExactly`, so a partial name resolves to nothing and the caller
-  gets told the slug must be the folder or the exact name from the file.
-
-So the audit is now looking for history plus insurance against a regression,
-rather than for a live leak. Production audited clean in Jul 2026 (zero
-mismatches).
-
-The prefix arm itself is untouched for **discovery**, where a loose match is the
-safety net for skills.sh's non-obvious slug derivation. A wrong guess there is not
-free: it binds the wrong file's URL and the content pipeline serves that body. But
-it is **repairable** (tighten the rule, re-run discovery, the row rebinds) and it
-never touches the row's identity, which is what made the same looseness
-unacceptable on the add path. The two callers are deliberately different; see
-`matchesSkillIdExactly`'s doc for why stricter-here is safe and looser-here would
-not be.
-
-Rows it can't judge (no discovered URL, fetch failed, gone (404), no frontmatter
-`name`, a name that isn't sluggable) are reported separately from mismatches —
-"we couldn't look" must not read as "we looked and it's wrong". It only reports;
-re-slugging is a per-row human decision, and `githubOnlyAudit.ts`'s header
-records why there is deliberately no fix button.
-
-**Why it's an action and not a query.** `skills.content` is NOT the SKILL.md —
-`extractBodyContent` strips the YAML frontmatter before storing, so `content` is
-the markdown body alone and the frontmatter `name` is recorded nowhere in the
-database. An audit reading `content` therefore finds no `name` on any row,
-files every one as unjudgeable, and still reports zero mismatches: a false
-negative shaped exactly like a clean bill of health. (That was the first
-implementation; a run against a real deployment is what caught it.) So the audit
-re-fetches each row's stored `skillMdUrl` — the URL discovery already bound,
-which means it judges the same file the content pipeline fetches, the one whose
-name decides the slug.
-
-The feature lives in **`convex/githubOnly.ts`** (resolver + preview + confirm),
-with the slug audit in **`convex/githubOnlyAudit.ts`** and the write policy it
-shares with the preview in **`convex/lib/slugDecision.ts`** (pure, unit-tested).
-SKILL.md-to-slug matching lives in `lib/skillMatch.ts`, but the two callers there
-are deliberately different: the preview uses `matchesSkillIdExactly` (it invents a
-permanent slug), discovery keeps the loose `matchesSkillId` (it hunts for the file
-behind a slug skills.sh already assigned). They still bind the same file, by ORDER rather than by sharing a rule: discovery
-tries the folder, then exact names across EVERY candidate, and only then its
-loose loop. The global two-phase shape is the invariant — an earlier version ran
-both rules inside one per-file loop, so a loose hit on an early file beat an
-exact hit on a later one and the two sides could select different files. The lifecycle
-consequences of the flag stay where the lifecycle lives: `skills.ts`
-(heartbeat + adoption + cap exemption), `reconcile.ts` (skip), `devStats.ts`
-(diagnostics exclusions).
-
-Such a row carries **`isGitHubOnly: true`** (on both the skills row and the
-summary, since the hot scans read summaries only) and `installs: 0`.
-
-**Liveness: the GitHub heartbeat.** No skills.sh feed will ever stamp these
-rows, so `updateDescription` stamps `lastSeenInApi` itself whenever a raw
-SKILL.md fetch succeeds — on the unchanged-hash path too, since identical
-content still proves the repo is serving the file. `markStaleContent` re-flags
-their content every 7 days (`GITHUB_ONLY_REFRESH_MS`), comfortably inside the
-30-day delist window. From Aug to Dec 2026 they shared the 30-day GitHub backstop,
-and all four were delisted. **This is
-why no delist exemption exists:** if the repo dies, fetches fail, the stamps
-stop, and `markDelistedSkills` removes the row on the normal 30-day track.
-(Discovery never permanently exhausts for these rows — they're exempt from the
-`MAX_DISCOVERY_FAILURES` cap and retry on the rediscovery cadence, since no
-feed ever resets their counter — but failed fetches produce no heartbeat
-regardless, so the dead-repo path is unchanged.) "Seen" keeps meaning
-"something proved it alive"; only the prover changes.
-
-**Reconcile skips them** (`reconcile.ts`, alongside the dead-alias skip): the
-detail endpoint can only 404, so a call is pure waste, and an unstamped "gone"
-row would otherwise sit at the head of the oldest-first scan forever — the
-starvation hazard documented at that batch slice.
-
-**Adoption — two routes.** The moment any skills.sh feed reports the skill,
-`upsertSkillsBatch` clears `isGitHubOnly` (the `adopting` branch) and ordinary
-rules resume: reconcile refreshes it, `syncSkills` owns its installs and writes
-snapshots, the 30-day delist applies normally. Adoption is forced through the
-"something changed" sub-case so it can't land in the `nothingChanged` fast path,
-which patches `lastSeenInApi` alone and would leave the marker (and reconcile's
-skip) set permanently. Matching is purely on `(source, skillId)`, so nothing
-else is needed — but the manually-entered source/slug must match what skills.sh
-eventually publishes, or you get a second row instead of an adoption.
-
-Feeds alone are NOT a guarantee, though: a skill can be listed on skills.sh
-(detail 200) yet absent from every feed — the exact coverage gap manual add
-exists for. So `addSkillManually` is the **on-demand adoption route**: its
-precheck deliberately does NOT short-circuit to `already_exists` for a live
-GitHub-only row; it probes the detail endpoint, and on 200 runs the normal
-upsert (which fires the `adopting` transition) and reports `status: "adopted"`.
-If detail still 404s, it reports `already_exists` — the row stays GitHub-only.
-"Re-run the normal add once it's listed" is therefore a real recovery path, not
-just advice.
-
-**What's degraded** (none of it errors): `installs` reads 0 and `installRank` is
-unset until adoption; the install chart never renders (too few snapshot points);
-audits are permanently `"unknown"` because the audit endpoint 404s (handled
-by design in `audits.ts`); Typesense indexes the row but it ranks last on
-install-weighted sorts. Content, embeddings, `syncHash` fork/alias detection and
-the install command all work unchanged — they were never skills.sh-dependent for
-GitHub sources.
+- **Proof of life.** No feed lists them, so `saveFiles` sets `last_seen_at` when their file is fetched,
+  changed or not. `markStale` queues that weekly. If the repo dies, the fetches fail and the 30 days take
+  the skill, so no exemption from delisting is needed. From Aug to Dec 2026 they were fetched only every
+  30 days, and all four were delisted.
+- **Searches aren't limited to three.** A normal skill's count of failed searches is reset by new
+  installs, which these never get.
+- **Adoption.** When any skills.sh feed lists the skill, `upsertSkills` clears the flag and ordinary
+  rules apply. It matches on source and slug, so if skills.sh uses another slug you get a second row
+  instead.
+- **What they lack.** No installs, no rank, no chart, and the audit is "unknown".
+- **Search engines.** Their pages carry `noindex` and they aren't in the sitemap until they are adopted.
+  Our own search includes them.
 
 ## Dead-but-installable skills & the "Fix 2" decision
 
-**The case.** A skill can be **gone from skills.sh** (detail endpoint 404s, off the
-leaderboard) while its **GitHub repo still serves SKILL.md**. Our content fetch keeps
-succeeding, so it stays `isRefreshHealthy = true`, but `reconcile` can never stamp it
-(detail 404s). It just ages out and `markDelistedSkills` removes it at **30 days**.
+**The case.** A skill can be gone from skills.sh (a 404, off the leaderboard) while its repo still serves
+the file. Our fetches keep working, so it looks healthy, but nothing marks it seen. It leaves after 30
+days.
 
-**Decision (2026-06): the 30-day timer handles this; do NOT add a faster delete.**
-A read-only diagnostic (`devStats.countDeadButInstallable`) measured the standing
-population on prod at **0** (at 3, 7, and 14 days unseen-but-healthy). The idea we
-considered ("Fix 2": treat N consecutive detail-404s as a fast-delete signal) would
-only ever shorten the grace period — the same removal already happens at 30 days —
-so it trades robustness (against skills.sh outages, and against our own reconcile
-stalling) for a fresher catalog, to solve a population that doesn't exist. It's
-deferred, not rejected.
+**Decision (June 2026): the 30 days handle this. Don't add a faster delete.** The population was 0 when
+measured at 3, 7 and 14 days. "Fix 2" would have treated repeated 404s as a signal to delete sooner. The
+same removal already happens at 30 days, so it would only trade safety against outages, theirs and ours,
+for a slightly fresher catalog.
 
-**Trigger to revisit (surfaced where you actually look — not buried in logs).** **`/dev` counts this population as "Dropped by skills.sh"**
-(healthy + unseen >14 days, a week past its due refresh). Revisit when it climbs past 500.
+**When to look again.** `/dev` counts these as "Dropped by skills.sh": healthy, but unseen for 14 days, a
+week past their due refresh. A few hundred is normal. Look again when it passes 500. A jump means that
+skills.sh dropped a group of skills whose repos are alive, or that the refresh isn't keeping up.
 
-The page counts it each time it opens. That's the primary signal. About 3% of
-off-board skills are gone from skills.sh, so a few hundred is normal; a jump means
-skills.sh dropped a batch of skills whose repos are still alive, or reconcile has
-stalled. (Secondary breadcrumb: `reconcile` also `console.warn`s when a run's
-`gone` crosses `RECONCILE_GONE_WARN` (500), for anyone streaming logs to alerting.)
-To quantify on demand, run `devStats.countDeadButInstallable`.
+**The design, if it is ever needed:**
 
-**Pre-decided design IF it ever becomes real** (so this isn't re-litigated):
-
-- A **consecutive-confirmed-404 counter at ~7 days** — NOT lowering `DELIST_THRESHOLD_MS`.
-  The counter acts on positive evidence (skills.sh actually returned 404 N times); a
-  shorter blanket timer would also fire when _our_ pipeline (reconcile) merely stalls.
-- **Exempt `leaderboard: "manual"` skills** — they're deliberate admin curation, the one
-  place a fast auto-delete is most likely to be wrong.
+- Count confirmed 404s in a row, for about 7 days. Don't shorten the 30 days: a shorter timer would also
+  fire when our own refresh stalls, while a 404 is real evidence.
+- Exempt rows with `origin = 'manual'`, which someone added on purpose.
 
 ## Install-count ownership (who writes `installs`)
 
-Who writes the install count, by skill state. The leaderboard's count wins. The detail
-endpoint is for skills the leaderboard doesn't count: it is right for nearly all, but
-far too low for a few, so it must never replace a leaderboard count:
+| Skill                     | Who writes the count                                     |
+| ------------------------- | -------------------------------------------------------- |
+| On the leaderboard        | The walk, daily. It also sets the rank.                  |
+| Off it, healthy           | The refresh, from the detail endpoint, weekly or daily.  |
+| Official and off it       | The refresh too. The official feed never writes a count. |
+| A renamed repo's old name | Nobody, once it is off the leaderboard.                  |
 
-- **On the leaderboard** → `syncSkills` (the leaderboard count is authoritative;
-  it also sets `installRank` + writes the daily snapshot).
-- **Off-board but healthy** (coverage-gap or manually-added) → `reconcileUnseenSkills`
-  via the **detail endpoint** (reliable for live skills).
-- **Curated, off the leaderboard** → `refreshCuratedSkills` via the detail endpoint,
-  **weekly**. Nothing else covers these, because `syncCurated` marks them seen every
-  day. It goes by whether the walk wrote a count in the last three days (one
-  walk can stop partway), not by `installRank`, which
-  outlives a place on the leaderboard: until Dec 2026 that left out 322 skills. It must
-  not take the ones on the leaderboard. For a few the detail count is far too low, and
-  on Dec 27 2026 it replaced `stripe-best-practices`' 111,055 with 34,878 for a day.
-- **Dead renamed aliases** → nobody refreshes them (detail returns a stale,
-  inflated count for a renamed repo's old name — see [dead-alias skip](#dead-alias-skip)).
+`FEEDS` in `jobs/src/upsert-skills.ts` holds these rules, one entry per feed.
 
-Why not just use the **curated endpoint's** install number daily (cheap)? Because
-the curated feed is a **periodic snapshot**, not a live count. Its `generatedAt`
-lags weeks (measured **26 days stale** on 2026-06-23). The numbers are the right
-_magnitude_ — never inflated — but frozen in the past, so they read low by however
-much a skill grew since the snapshot (sampled ratios **0.83-0.99** vs the live
-detail count, worst ~15% low for fast-growers like `nuxt/ui`). Two consequences:
-(1) writing them over `syncSkills`'s live leaderboard count would drag accurate
-counts backward and sawtooth the chart — hence `ownsInstalls:false`; (2) reading
-them _daily_ buys nothing, since the snapshot only changes ~monthly (you'd get the
-same frozen number for weeks, then a step). The **detail** endpoint is live
-(though too low for a few skills), so these curated counts come from there, weekly, to
-bound per-skill cost.
-Re-check `generatedAt` periodically: if skills.sh starts regenerating curated
-daily, using it directly could become viable.
+**The leaderboard's count wins.** The detail endpoint is right for nearly all skills but far too low for
+a few. On Dec 27 2026 it replaced `stripe-best-practices`' 111,055 with 34,878 for a day. So it is asked
+only for skills the leaderboard doesn't have.
 
-## How a skill's SKILL.md gets found (`discoverSkillMdUrls`)
+**The official feed's counts aren't used,** because the feed is a snapshot. It was 26 days old when
+measured on June 23 2026. Its numbers have the right size but are frozen, 0.83 to 0.99 of the live count
+in a sample. Writing them would pull good counts backwards and put a sawtooth in the chart. If skills.sh
+ever rebuilds the feed daily (`generatedAt`), this could change.
 
-A row stores `source` + `skillId` + name. It does **not** store the file's path,
-so the location is re-derived from the slug — at insert, whenever a content fetch
-404s (which clears `skillMdUrl` and re-flags `needsDiscovery`), and on the
-rediscovery cadence. Any reasoning of the form "we resolved the right file once,
-so we're safe" is therefore wrong: the lookup runs repeatedly over a row's life.
+## Install history (the chart)
 
-Two passes over the repo tree, plus a probe fallback when the tree can't be
-listed:
+`install_history` has a row only for **days the count changed**, so a day without a row had the count of
+the last day that has one. The first count always gets a row. `skills.counted_day` is the last day a
+count was taken, which is where the chart ends. `last_seen_at` can't say that: the official feed sees
+skills without counting them. The site fills in the days between (`everyDay` in `src/server/d1/live.ts`).
 
-1. **Folder name matches the slug.** Bound straight from the tree, without
-   opening the file.
-2. **Exact frontmatter name across EVERY remaining candidate**, then and only
-   then **the loose `matchesSkillId`** over what is left. The two phases are
-   global, not per-file: running both rules inside one per-path loop let a loose
-   hit on an early file beat an exact hit on a later one, which is how discovery
-   and the (exact-only) preview could bind different files. The loose phase costs
-   no extra requests — it reuses the bodies the exact phase already read.
+**Days are Los Angeles days** (`shared/appDay.ts`). The run starts near the end of that day, so a day's
+count includes that day's installs. The day is taken once from the Workflow's start time, so a run that
+passes midnight still files everything under one day.
 
-The **tree-unavailable fallback** (409 too large, rate limit) probes the
-conventional paths with a HEAD and binds the first that answers.
+`pruneHistory` deletes rows older than 180 days. The charts show 90. It keeps each skill's last row from
+before the cutoff, because that is the count on the first day still shown.
 
-**A verification step in pass 1 was tried and reverted (Jul 2026), and the
-measurement is worth keeping.** It opened each folder-matched file and refused the
-bind when the file's own `name` was a _different_ known skill's slug, to catch a
-folder holding the wrong skill's file. `bindAudit.ts` then asked the same question
-across production: of **13,080 judged rows, ZERO** had a confirmable wrong bind,
-and **12** would have had a healthy bind refused.
+## Keeping SKILL.md files current
 
-The clearest is `nextlevelbuilder/ui-ux-pro-max-skill`, which has two folders
-named `slides` holding two different skills — and both files call themselves
-`slides`. The check would have detached the file under `.claude/skills/slides`
-from `ckm:slides` (~32k installs) on the strength of a name that does not identify
-its owner.
+`updateFiles` (`jobs/src/skill-files.ts`) runs these parts:
 
-**So the durable lesson is about the `name` field, not about the check.** A
-SKILL.md's `name` is not a reliable identity claim:
+1. **Sweep** (`sweepRepos`). One request lists a repo's files with a hash for each, and it costs nothing
+   when the repo hasn't changed (ETag, kept in `repo_sweeps`). A file whose hash changed is queued. The
+   first hash we get for a file is only recorded.
+2. **Queue by age** (`markStale`). For what the sweep can't see. See the table below.
+3. **Find** (`findFiles`) the skills without a file address.
+4. **Fetch** (`fetchFromGitHub`) what is queued.
+5. **Find and fetch once more.** A file that failed for the second time has to be looked for again, and
+   one that moved is then found the same night. Skipped after a GitHub outage.
+6. **Fetch the sites' skills** from skills.sh (`fetchFromSkillsSh`). Only skills.sh has those.
 
-- skills.sh derives slugs from it in ways `kebabCase` cannot reproduce — prefixes
-  stripped (`webflow-mcp:site-activity` → `site-activity`), punctuation collapsed
-  (`Update Pub/Sub Emulator` → `update-pubsub-emulator`). Underscore conversion
-  used to be on this list; it is not, because `kebabCase` now folds `_` like the
-  official CLI does.
-- Sometimes the slug is not derived from the name at all — `tailwind` →
-  `tailwind-css` can only have come from the folder. The rule stated elsewhere in
-  this document as "skills.sh derives a slug from the frontmatter name" is a
-  partial truth, reliable enough for the ADD path (where we invent the slug) and
-  not reliable as an identity check on existing rows.
-- Repos reuse the same name across folders.
+| Queued by age              | After                                           |
+| -------------------------- | ----------------------------------------------- |
+| A GitHub file              | 30 days, only as a backstop                     |
+| A GitHub-only skill's file | 7 days, because it is the proof of life         |
+| A file that failed once    | the next day                                    |
+| A site's skill             | daily, because sites have no file list          |
+| A skill with no file found | 7 days, up to three times (GitHub-only: always) |
 
-A name/slug mismatch is therefore normal — **49 of 13,080 judged rows** in the
-latest production run (Jul 2026, after the `kebabCase` underscore alignment) —
-and is not evidence that the wrong file is attached. Detection now lives in
-`bindAudit.ts`, run on demand, rather than in the nightly path; its module header
-carries the breakdown of the 49.
+The backstop closes real gaps: some repos are too big to list, and a file that moved has to fail before
+it is looked for. Don't remove it to save work.
 
-The alignment is confirmed by that run: the pre-alignment count was 50, exactly
-one row dropped out, and it is the one that motivated the change —
-`github/gh-aw/http-mcp-headers`, whose file is named `http_mcp_headers`.
+**No answer is not a missing file.** A timeout, a 5xx or a rate limit leaves the skill waiting, and
+nothing is recorded. Taking it for "no file" would send skills back to be searched for that have a
+working file. A file nobody answers for counts as failed after 37 days without a fetch, or it would keep
+its skill listed forever.
 
-Cost: pass 1 fetches nothing (it reads only the tree), as it always did — the
-verification step that added a fetch per folder-matched skill was reverted with
-the check itself. Pass 2 changed: a skill matching only LOOSELY no longer ends the scan, because
-every candidate must be read before the loose phase can begin. Exact matches still
-exit early, and the worst case (nothing matches) is what it always was. Bounded
-either way, and these are now fetched 10-wide where they used to be serial, so
-wall-clock likely improved even where the request count rose.
+### Saving a file
 
-**Where this lives (Jul 2026).** The decision is `convex/lib/discoveryPlacement.ts`
-— `planDirPlacements` for pass 1, `planNamePlacements` for pass 2 — and it is
-unit-tested there. `discoverSkillMdUrls` supplies the reads and applies the result;
-it holds no part of the rule. Pass 2 takes its file reads as an injected
-`NameReader`, so a test can watch which batches it asks for, which is what makes
-"the loose phase waits for every candidate" and "an exact match cuts the walk
-short" observable instead of merely argued. One consequence worth knowing: pass 2's
-binds are applied after all reads finish, so a crash mid-walk persists none of them
-rather than some — the row keeps `needsDiscovery` and the next sync retries.
+`saveFiles` compares the file with `content_hash`: our SHA-256 for a GitHub file, and skills.sh's own
+hash for a site's, which covers the skill's whole folder. When it changed:
+
+- The raw file goes to R2 under its SHA-256, before the database is written. Repeating the step stores
+  nothing twice, and copies share one object.
+- The body, without its frontmatter, goes to `skill_content`. The description goes on the skill.
+- `skill_versions` gets a row with both hashes, the `version:` values and the descriptions. The first
+  copy we ever took is a **baseline** (`is_baseline`), a starting point and not an edit.
+- A new vector and categories are queued only when the description or body changed. A new `version:` line
+  is a version of the file, but no reason to pay again.
+
+A file over 1.9 MB counts as missing, because D1 takes 2 MB in a value.
+
+### Content states (independent of delisting)
+
+| State     | In the database                                    | What happens                                                            |
+| --------- | -------------------------------------------------- | ----------------------------------------------------------------------- |
+| Healthy   | an address (or a site), no fetch error             | Refetched when it changes.                                              |
+| Failed    | `has_content_fetch_error = 1`                      | The last good text stays, with a warning. Tried again the next day.     |
+| Lost      | `skill_md_url = ''`, `needs_discovery = 1`         | After two failures in a row on GitHub. Looked for again the same night. |
+| Not found | `skill_md_url = ''`, `has_content_fetch_error = 1` | Looked for weekly, until `discovery_fail_count` is 3.                   |
+
+None of these hides a skill that skills.sh lists. A broken skill off the list isn't refreshed, so it
+leaves after 30 days unseen. New installs reset `discovery_fail_count`, because they mean the repo is
+alive.
+
+### Work queues
+
+Each queue is a flag on `skills`: `needs_discovery`, `needs_content_fetch`, `needs_audit`,
+`needs_embedding`, `needs_tagging` and `needs_repo_resolution`. It is cleared in the same write as the
+result, so a run that stops halfway loses nothing. If a file changed while its vector or categories were
+being made, the skill stays queued.
+
+## How a skill's SKILL.md gets found
+
+We store the file's address (`skill_md_url`), but it is looked up again whenever a fetch fails twice, a
+skill comes back, or none was found. So "we found the right file once" is no guarantee.
+
+`findFiles` (`jobs/src/find-files.ts`) does the reading. Which file goes to which skill is decided in
+`shared/discoveryPlacement.ts`, without any requests, so it can be tested. It asks for the repo's default
+branch and lists only that one, since another branch could hold an old copy. Then:
+
+1. **The folder is named exactly like the slug.** Decided from the file list alone. When two folders have
+   the same name, the last one in the list wins.
+2. **The usual places,** only when there is no file list or it was cut off: `skills/<slug>/SKILL.md`,
+   `.claude/skills/<slug>/SKILL.md`, then `SKILL.md` in the root.
+3. **The `name` in the file.** First an exact match over **every** remaining file
+   (`matchesSkillIdExactly`), and only then the loose one (`matchesSkillId`), which also accepts a name
+   that merely starts with the slug.
+
+**Exact over all files, then loose.** With both rules in one loop, a loose match on an early file beats
+an exact match on a later one. Given `a-sdk/SKILL.md` named `vercel-ai-sdk` before `z-ai/SKILL.md` named
+`vercel-ai`, the slug `vercel-ai` would get the first. The loose rule is a safety net for how skills.sh
+makes slugs. A wrong guess shows the wrong file, but it can be repaired by tightening the rule and
+searching again.
+
+**A slug goes into an address only when it is safe.** It comes from a feed, and `..` in it would point at
+someone else's repo. An unusual slug, like `ckm:slides`, still gets the root file tried.
+
+### Don't check a folder match against the file's name
+
+This was tried and reverted in Jul 2026. It opened each file that matched by folder and refused it when
+its `name` was another known skill's slug. An audit of production then found, of **13,080** rows judged,
+**zero** with a wrong file, and **12** that the check would have cost a good one. In
+`nextlevelbuilder/ui-ux-pro-max-skill`, two folders named `slides` hold two different skills, and both
+files call themselves `slides`.
+
+A file's `name` is not a reliable identity:
+
+- skills.sh makes slugs from it in ways we can't reproduce. Prefixes are dropped
+  (`webflow-mcp:site-activity` became `site-activity`) and punctuation collapses
+  (`Update Pub/Sub Emulator` became `update-pubsub-emulator`).
+- Sometimes the slug can only have come from the folder: `tailwind` became `tailwind-css`.
+- Repos use one name in several folders.
+
+A slug that differs from the name is normal, 49 of those 13,080, and doesn't mean the wrong file is
+attached.
 
 ## What the official CLI actually specifies (vercel-labs/skills)
 
-Read from the source in Jul 2026, after a production bind audit showed 50 rows
-whose stored slug disagrees with their file's `name`. Recorded here because this
-repo had been reasoning from inference about rules that are written down.
+Read from its source in Jul 2026. Recorded here because this repo had been guessing at rules that are
+written down.
 
 **Name normalisation.** `src/skills.ts`:
 
@@ -581,397 +421,192 @@ function normalizeSkillName(name: string): string {
 }
 ```
 
-Our `kebabCase` is now identical. It previously omitted `_`, which was a
-near-copy missing a character class rather than a decision, and it produced a
-real false mismatch (`github/gh-aw`, file named `http_mcp_headers`, slug
-`http-mcp-headers`).
+`kebabCase` in `shared/skillMatch.ts` is identical, and has to stay so. It once left out `_`, which made
+`github/gh-aw`'s `http_mcp_headers` look like a mismatch for `http-mcp-headers`.
 
-**Identity is the frontmatter `name`.** The CLI matches on it and dedupes on it,
-first-discovery-wins, with the directory basename only as a fallback when
-matching lock entries. The README specifies `name` as a "unique identifier
-(lowercase, hyphens allowed)" — so title-cased names like `Update Pub/Sub
-Emulator` are spec violations, which is why any normalisation is needed at all.
+**Identity is the frontmatter `name`.** The CLI matches and removes duplicates by it, first one found
+wins. The README asks for lowercase and hyphens, but many files don't follow that.
 
-**Search order is defined, and ours is not.** The CLI walks, in priority order:
-the repo root (depth 1), then `skills/`, `skills/.curated/`,
-`skills/.experimental/`, `skills/.system/`, then ~20 agent dirs (`.claude/skills`,
-`.agents/skills`, …) — the containers two levels deep — and only falls back to a
-recursive depth-5 scan. Our discovery walks the whole tree and takes any
-`*/SKILL.md`, resolving a duplicate folder name by tree order (last wins). If a
-`byDir` tie ever needs breaking, that priority order is the defensible rule; see
-the two-`slides`-folders case above for a repo where it would matter.
+**Its search order is defined, and ours is not.** The CLI looks in the repo root, then `skills/`,
+`skills/.curated/`, `skills/.experimental/`, `skills/.system/`, then about 20 agent folders
+(`.claude/skills`, `.agents/skills` and so on), and only then scans five levels deep. We take any
+`SKILL.md` in the repo. If a tie between two folders of one name ever needs breaking, that order is the
+one to use.
 
-**What the CLI does NOT tell us.** How skills.sh turns a name into a registry
-slug. That is server-side and not in this repo, and the audit's evidence says it
-is not a pure function of the name — see the derivation list above, which this
-section deliberately does not restate. Treat "the slug is derived from the name"
-as a good default for the ADD path, where we invent the slug, and not as an
-identity check on existing rows.
+**It doesn't say** how skills.sh turns a name into a slug. That happens on their server.
 
-## Content states (independent of delisting)
+## Audits
 
-| State         | Meaning                                                             | In app?                       | Content    |
-| ------------- | ------------------------------------------------------------------- | ----------------------------- | ---------- |
-| Healthy       | working SKILL.md URL, no fetch error, discovery not exhausted       | yes                           | loads      |
-| Content-error | 1st content-fetch failure, tried again the next day                 | yes, "install may fail" badge | last-good  |
-| Exhausted     | discovery failed `MAX_DISCOVERY_FAILURES` (3) times → stop retrying | yes (degraded)                | stale/none |
+`fetchAudits` (`jobs/src/audits.ts`) asks skills.sh for each skill's security verdicts, for new skills
+and then weekly. Duplicates are skipped, since they have the verdict of the skill they copy.
 
-These do **not** delist a skill — an exhausted skill stays listed, just degraded.
-It only delists if it _also_ goes 30 days unseen. Active installs reset
-`discoveryFailCount` (a live repo signal), unsticking a previously-exhausted skill.
+- `worstVerdict` (`shared/auditVerdict.ts`) picks the worst status and risk level. A status we don't know
+  must not read as a pass, so it gives "unknown" unless another provider said something worse.
+- A 404 means nobody has audited the skill, or the verdict was withdrawn. It is stored as "unknown".
+- An answer without a list is an error. Taken for "no audits", it would erase a "fail".
+- A new date on the same verdict is stored but doesn't rebuild the page.
 
-## Snapshots (the install chart)
+## Category tagging
 
-One `skillSnapshots` row per `(skillDocId, day)`, where `day` is the LA-timezone
-calendar day. Written by whoever owns installs (`syncSkills`, `reconcile`,
-`refreshCuratedSkills`) when `ownsInstalls` is true. **Day pinning:** jobs pin the
-day once up front to the LA day of ~06:00 UTC, so a run that crosses LA
-midnight, or a rate-limit reschedule, still files into one consistent bucket.
-`syncSkills` pins it at its start and hands it to the reconcile it chains;
-`reconcileUnseenSkills` falls back to `appDay(now - 1h)` when started by hand.
+Every skill above the floor gets tags from a fixed list of 28 (`shared/categories.ts`), chosen by
+TypeSafe's Jev model (`shared/jev.ts`, `jobs/src/tag-skills.ts`). One request asks a yes/no per category
+and for one main category. `deriveTags` turns that into tags: the main one at a confidence of 0.5 or
+more, then every other category at 0.6 or more.
 
-## Reconcile = keep-alive for off-board skills
+- **When.** A new or returning skill, a changed description or body, and climbing past the floor. Never
+  on a timer: scores move by about 0.02 between identical requests, so borderline tags would flicker.
+- **What Jev reads.** The name, the description and the first 6,000 characters.
+- **What is stored.** `tags` is what the site and the search index use. The raw scores, the main category
+  and its confidence are kept too, so a new cutoff doesn't need new calls. `tags_model` and
+  `tags_version` say which model and definitions made them.
+- **Failures.** A refused text keeps the tags it had and leaves the queue. No answer keeps it queued.
+  Without `TYPESAFE_API_KEY` this part fails and the rest of the run carries on.
+- The page is rebuilt only when the tags changed.
 
-`reconcileUnseenSkills` (chained off the end of the daily sync walk, ~07:00):
+**Changing what a category means.** Edit `shared/categoryDefinitions.ts`, bump `CATEGORIES_VERSION`, and
+deploy the jobs Worker. That alone re-tags nothing. No command does it: set `needs_tagging = 1` on the
+live skills in D1, and the next daily run tags those above the floor. Try a couple of hundred on staging
+first.
 
-1. Scan stale rows via the `by_isDelisted_lastSeenInApi` index range
-   (`eq("isDelisted", false).lt("lastSeenInApi", cutoff)`, cutoff =
-   **23h** pinned once per run) — reads only the stale
-   set, not the whole catalog. The same index backs `markDelistedSkills`' 30-day
-   scan. Both `isDelisted` and `lastSeenInApi` are **required** fields, so the
-   range has no `undefined` edge case (see Migration notes).
-2. Keep only rows **due**: 500+ installs (`POPULAR_INSTALLS`), or unseen for
-   `REFRESH_AFTER_MS` (7 days, less an hour for jitter). Of those, only **healthy** (`hasSkillMdUrl && !hasContentFetchError &&
-discoveryFailCount < 3`), **not a dead alias** (`repoLiveName` equals `source`,
-   ignoring case: skills.sh lowercases names and GitHub doesn't),
-   and **not `isGitHubOnly`** (detail can only 404 for those — see
-   [GitHub-only skills](#github-only-skills)).
-3. Detail-refresh each (installs + snapshot + stamp), one page of 150 per
-   invocation, self-scheduling with a cursor. Broke, renamed and 404ing skills are
-   left unstamped, so they delist, and the cursor moves past them.
-4. Stop after `MAX_REFRESH_PER_RUN` (5,000) calls. The next daily run carries on
-   from the oldest. This is what keeps a long sync outage, when the whole catalog
-   looks due, from flooding the API.
+## Embedding & tagging install floor
 
-**Why so many skills are off-board.** The all-time listing is a full window:
-skills.sh serves at most 100,000 rows, and ours comes to about 92,700. Every new
-skill pushes the least-installed one out, so the lowest listed count rose from
-about 45 to 62 installs between Nov 22 and Dec 22 2026 and a few hundred skills
-left each day, 6,399 of them on Dec 22. They are still live: 62 of 64 sampled had
-a page on skills.sh.
+Only skills with **500 or more installs** get the two paid steps: a Voyage vector for repo matching
+(`jobs/src/embed-skills.ts`) and categories. GitHub-only and official skills are exempt
+(`shared/aiFloor.ts`, `jobs/src/ai-floor.ts`). Everything else is still listed and searchable. It just
+never comes up as a repo match.
 
-**Why weekly.** Off-board skills barely gain installs, and about 12,000 were due
-in Dec 2026, so weekly is about 2,000 calls a day against a limit of 600 a minute.
-Weekly also leaves three more weeks of tries before the 30-day delist. The cost is
-an install chart with a point a week for these skills. The few live off-board
-skills with 500+ installs (26 on Dec 23 2026) stay daily, because their counts do move.
+**Why.** The leaderboard grew from about 16,000 to 93,000 skills between Sep and Oct 2026, nearly all
+long tail. Rank 16,000 had about 650 installs, rank 50,000 about 100. Paying for each one bought almost
+no useful matches. 500 kept roughly the top 19,000.
 
-**History.** Until Dec 2026 this ran daily and gave up entirely when more than
-3,000 rows looked stale, taking that as a failed sync. The off-board population
-passed 3,000 for good in November, so the job did nothing for a month and about
-4,500 live skills, nearly all under 50 installs, were delisted.
+- **The flags are set for everyone.** `dropBelowFloor` clears them for small skills, before the paid
+  services are called, so one being down never leaves small skills in the queue.
+- **A small skill whose file changed loses its vector,** which describes the old text. Tags stay, since
+  they cost nothing.
+- **Climbing past 500 queues both** (`upsertSkills`). Falling below does nothing until the file changes.
+- **A text too long for Voyage** is tried without its body, and refused if that is still too long
+  (`embedding_skip_reason`).
 
-## Category tagging (`tags.tagSkillsBatch`)
+Changing the model in `shared/embeddings.ts` makes every stored vector useless, so the whole catalog has
+to be embedded again.
 
-Every skill carries category tags from a fixed list of 28
-(`convex/lib/categories.ts`), assigned by TypeSafe's Jev model. Jev returns
-probabilities, not text: one request per skill asks a yes/no per category plus
-a "pick one" main category, and `deriveTags` turns the answers into tags (the
-main category when its confidence is 0.5+, plus any category at 0.6+).
+## Search index
 
-- **Work-set.** `needsTagging` on the `skills` row only, with the
-  `by_needsTagging` index. Set everywhere `needsEmbedding` is: insert, relist,
-  and a real description/body change (`hasActualChange`, so a frontmatter-only
-  `version:` bump doesn't re-tag). Cleared on success, on delist, when Jev
-  rejects the input (`tagSkipReason`), and without a call for skills under the
-  install floor (see "Embedding & tagging install floor" below).
-- **Scheduling.** Started next to `embedSkillsBatch` at the end of both content
-  chains. 25 skills per batch in parallel, 1.5s between batches, which stays
-  under Jev's 1,200 requests/minute. A skill that errors (after the SDK's own
-  retries) stays flagged and the chain moves on; only a batch where every
-  request failed stops the chain, and the next content chain resumes it. If
-  the content changes while a skill is being tagged, the new tags are stored
-  but the flag stays set. No key (`TYPESAFE_API_KEY`) means a logged no-op, not
-  a failure.
-- **Storage.** `tags` (derived, main category first) is mirrored to the
-  summary and indexed in Typesense as a filterable field. The raw answers
-  (`tagScores`, `primaryCategory`, `primaryCategoryConfidence`) stay on the
-  skills row so a cutoff change can be re-applied without calling Jev again.
-  `tagsModel` pins the model version and `tagsVersion` the definitions version.
-- **Why only on change.** Jev's scores move by about ±0.02 between identical
-  requests, so re-tagging unchanged skills would make borderline tags flicker.
-- **Lag.** Tags usually land before the chain's `publishSkillUpdate` and the
-  07:00 Typesense sync. A large batch can miss both, and those tags then show
-  up a day later. The chain sends no cache ping of its own.
-- **Re-tagging** after a definitions change: bump `CATEGORIES_VERSION`, then
-  `npx convex run tags:markAllForTagging [--prod]` (flags every live skill and
-  starts the chain). `'{"limit": 200}'` flags a sample first. The first run on
-  a deployment is also its backfill.
+The browser searches a Typesense server of our own directly. `updateSearch` (`jobs/src/search-index.ts`)
+makes that index match the catalog once a day. More about the search itself is in
+[search-overhaul.md](search-overhaul.md).
 
-## Embedding & tagging install floor (`lib/aiFloor.ts`)
+- Every live skill is sent, stamped with the run's start time. Whatever still has an older stamp has left
+  the catalog and is removed.
+- **A live skill must never be removed.** One that Typesense refused has an old stamp too, so it is left
+  out of the removal. With more than 100 refused, nothing is removed.
+- **Two runs at once** would remove each other's skills. The start time is saved in `app_state`, the last
+  run to start wins, and the other stops before its next request.
 
-Only skills with **500+ installs** get the two paid enrichment steps: a Voyage
-embedding (repo matching) and Jev category tags. GitHub-only and curated
-"Official" rows are exempt. Everything is still synced, listed and
-keyword-searchable; the floor only decides who gets a vector and fresh tags.
+**When the fields change** (`shared/typesense.ts`), run `RebuildSearch` before the site that uses them is
+deployed. Typesense reads fields only when a collection is made, and a filter on a field it doesn't know
+is an error. The command is in the header of `jobs/src/rebuild-search.ts`. Search finds nothing for about
+two minutes. Don't run it while the daily run is updating search.
 
-Why: the all-time leaderboard grew from ~16k to ~93k rows between Sep and Oct
-2026, nearly all of it long tail (measured Oct 2026: ~650 installs at rank
-16,000, ~100 at rank 50,000, ~47 at rank 80,000). The app runs at a loss, and
-embedding plus tagging every row cost money for skills that almost never make
-a useful repo match. 500 keeps roughly the top 19k.
+## Duplicates, renames and copies
 
-- **Enforced by the workers, not at flag time.** `needsEmbedding` /
-  `needsTagging` are still set everywhere they were. `embedSkillsBatch` and
-  `tagSkillsBatch` clear the flag on a below-floor row without calling out,
-  and chain without the rate-limit delay when a batch made no calls.
-- **A below-floor skill loses its vector.** `dropEmbeddingsBelowFloor` deletes
-  the `skillEmbeddings` row and clears `hasEmbedding` / `skillEmbeddingId` on
-  the summary. Keeping it would risk leaving a vector from an older model in
-  the index. Tags are kept: they cost nothing and the category filter still
-  uses them.
-- **Climbing past the floor re-queues.** `upsertSkillsBatch` sets both flags
-  when a sync moves `installs` from under 500 to 500+. Falling below does
-  nothing until the next content change sends the skill through a worker.
+Two different things are called a duplicate:
 
-## Typesense search mirror (`syncCatalog`)
+- **`is_duplicate`** is skills.sh's own flag, copied onto the row. It keeps a skill out of lists, repo
+  matches and the sitemap. We don't compute it.
+- **Copies** are what we find ourselves, below. A skill can have either without the other.
 
-The home + picker search is served **browser-direct from a self-hosted Typesense**
-(Railway), not from Convex. `typesense.syncCatalog` keeps that index a mirror of
-the non-delisted catalog. It's the **terminal step of the daily pipeline** — the
-detailed engine contract lives in `docs/search-overhaul.md`; what matters for the
-lifecycle:
+**Repo identities** (`jobs/src/repo-identities.ts`). GitHub gives each repo an id that a rename doesn't
+change, and answers for an old name with the current one. A new repo is asked the same day, and every
+repo again after 14 days. `applyIdentities` copies both to the skills. A repo GitHub doesn't have gets
+the id -1 and an empty name.
 
-- **Scheduling.** NOT a fixed-time cron primarily: `reconcileUnseenSkills` chains
-  it on its terminal exit (`reconcile.ts` `chainTypesenseSync`, gated on
-  `CRONS_ENABLED` and skipped on `dryRun`), so it indexes installs/delist flags
-  only after they've settled for the day. A **daily 09:00 backstop cron** exists
-  because Convex doesn't retry actions — if reconcile throws mid-flight its chain
-  link never fires, and the backstop bounds staleness to ~24h.
-- **Run lock.** A single-row `typesenseSyncLock` table serializes runs: two
-  overlapping mark-and-sweep walks could cross-stamp and delete live docs, so a
-  second start is a loud no-op (and the backstop overlapping the chained run is
-  therefore free). Released on every terminal exit AND on throw; a stale lock past
-  a 1h TTL is stealable.
-- **Mark-and-sweep.** Every non-delisted summary is upserted stamped with the run's
-  start time; a doc left with an older stamp (delisted / renamed away) is swept.
-  The walk uses the **immutable `by_isDelisted` index** (not `by_isDelisted_installs`)
-  so a concurrent `installs` write can't reorder it and skip a live row. A doc that
-  fails to import keeps its old stamp and is **excluded from the sweep** (by id) so
-  it isn't dropped while live; only a mass failure (> `SWEEP_EXCLUDE_CAP`) skips the
-  sweep wholesale. **The mirror can strand a stale doc for a run, but never deletes a
-  live one.** A schema/validator mismatch is caught loudly at start by
-  `assertSchemaMirror`.
+A copy is one of two things. Install counts play no part, because a dead old name can have the most
+installs.
 
-## Duplicate / rename detection (Phase 2)
+- **Another name of the same repo:** the same repo id and slug under another source.
+- **Another repo with the same file:** the same `content_hash` and a different repo id.
 
-**Two unrelated notions of "duplicate" — don't conflate them:**
+`copy_count` holds the number for the mark on a list row. It is recounted for the whole catalog daily, so
+it corrects itself. The skill page doesn't use it: `getSkillCopies` looks the copies up. A GitHub skill
+whose repo isn't identified yet has no copies, or every skill with its file would look like one.
 
-- **`isDuplicate`** is skills.sh's _own upstream fork flag_, mirrored onto the row.
-  It only default-filters a row out of list/search/recommendations. We don't
-  compute it.
-- **Phase 2 (`copyCount` / `getSkillCopies`)** is _our_ content/rename detection
-  below. It powers the "N copies" chip and the detail-page "Also available at".
-
-They're independent: a row can be `isDuplicate: false` yet have `copyCount > 0`
-(it has aliases/forks but skills.sh didn't flag it), or vice versa. The rest of
-this section is only about the Phase 2 notion.
-
-Two relationships, two signals (install count is **not** used — a dead alias can
-have the most installs):
-
-- **Aliases** (same repo, renamed): `resolveRepoIdentities` resolves each GitHub
-  source to its stable `githubRepoId` + current `repoLiveName` (a renamed repo
-  301-redirects to its live name, same id). Same `repoId` + slug under different
-  `source` = aliases; the live one is the `source` matching `repoLiveName`.
-  `resolveRepoIdentities` finds its work via the `needsRepoResolution` flag (set
-  true on GitHub-row insert, cleared when stamped) + the `by_needsRepoResolution`
-  index — the same work-set pattern as `needsDiscovery`/`needsContentFetch`/etc.,
-  so it reads only unresolved rows instead of scanning the catalog. It stamps each
-  **once**; `reresolveStaleRepoIdentities` re-checks aged repos (TTL
-  `RERESOLVE_TTL_MS`) to catch a repo that renames _after_ it was first stamped
-  (see edge cases).
-- **Forks** (different repos, same content): same `syncHash` across different
-  `githubRepoId`.
-
-`copyCount` (aliases + forks) is denormalized onto each summary for the list
-"N copies" marker. It's maintained solely by the weekly `computeCopyCounts`
-full-recompute (chained off `resolveRepoIdentities`) — see the `copyCount`
-maintenance edge case below.
-`getSkillCopies(source, skillId)` returns `{ renamedTo, aliases, forks }` at
-request time via two indexed lookups (`by_repo_skill`, `by_syncHash`).
-
-**UI** (`skill-detail-page.tsx`, `skill-copies.tsx`, `skill-card.tsx`):
-
-- Renamed alias → info banner linking to the live skill.
-- "Also available at" section: "Other names for this repo" (aliases) + "Different
-  repos, same content" (forks).
-- List/search rows → quiet "N copies" chip when `copyCount > 0`.
+The page of an old name links to the current one. A page also mentions a much more installed skill of the
+same name from another owner (`findPopularNamesake`). It doesn't say which one is genuine, since installs
+can be faked.
 
 ### Dead-alias skip
 
-`reconcile` and `getSkillCopies`/`copyCount` skip dead aliases
-(`repoLiveName` set and ≠ `source`, ignoring case). The detail endpoint serves a stale, inflated
-count for a renamed repo's old name (e.g. qu-skills detail = 320k vs real ~12), so
-refreshing from it would re-introduce inflation. Dead aliases are duplicates of
-the live repo; off-board ones simply delist.
+For a renamed repo's old name, skills.sh's detail endpoint gives a stale count that is far too high:
+320,000 for `qu-skills`, against about 12. So the refresh leaves out a skill whose `repo_live_name`
+differs from its source, ignoring case, because skills.sh lowercases names and GitHub doesn't. Off the
+leaderboard such a skill leaves after 30 days, and the live name stays.
 
-## Edge cases & known non-issues
+## Well-known install commands
 
-- **Curated endpoint installs unreliable** → curated counts come from detail
-  (weekly), not the curated feed. (See ownership above.)
-- **Detail unreliable for renamed aliases** → handled by the dead-alias skip.
-- **Exhausted-stuck**: a skill that breaks (exhausted) then recovers but gets no
-  new installs is never retried (`markStaleContent` only re-flags on activity).
-  Rare; not currently fixed. A fix would be a periodic forced retry of exhausted
-  skills.
-- **`addSkillManually` seeds from detail** → manually adding a _renamed alias_
-  would seed an inflated count. Admin-only + you'd add the live skill, so treated
-  as a non-scenario (unfixed).
-- **Weekly resolution lag**: a newly renamed/forked relationship isn't grouped
-  until the weekly `resolveRepoIdentities` runs (it's GitHub-rate-limited; repos
-  rarely rename). `copyCount` runs after resolution, so weekly is the right cadence.
-  Same lag has a re-inflation edge: a just-renamed repo whose old-name row is
-  **off the leaderboard and not yet resolved** has `repoLiveName === undefined`,
-  so the reconcile dead-alias skip doesn't fire yet and reconcile can re-fetch
-  its inflated detail count for up to a week (exactly the qu-skills inflation the
-  skip prevents). Self-corrects at the next resolve; mitigated because an old
-  name still _on_ the leaderboard is owned by `syncSkills` (never stale), so the
-  window only applies to already-off-board renames.
-- **`copyCount` maintenance**: `copyCount` is a denormalized counter maintained by
-  a single mechanism — `resolveRepoIdentities` chains a full `computeCopyCounts`
-  recompute **unconditionally** at the end of its weekly run, which revisits every
-  non-delisted row. So any drift heals within ~7 days: a delist or relist changing
-  a peer's group, a syncHash change on content re-fetch, etc. (There is no
-  incremental delist decrement — it was removed in favor of this one recompute.)
-  `reresolveStaleRepoIdentities` chains the recompute only on an actual repo-id
-  _transition_ (a plain rename doesn't move group membership), so a normal
-  re-resolve adds **no second full scan**. The full pass covers up to
-  `FULL_SCAN_MAX_ROWS`; it `console.warn`s (never logs "done") if the catalog
-  outgrows that, so truncation is never silent. The detail page is independent of
-  the counter — `getSkillCopies` filters delisted rows at request time, so it's
-  always correct; only the cached list chip relies on `copyCount`, and it can read
-  one high for up to a week after a delist until the recompute heals it.
-- **Rename after stamping** (handled by `reresolveStaleRepoIdentities`): a repo
-  renamed _after_ we first resolved it would otherwise keep a stale
-  `repoLiveName == source` forever — never recognized as a dead alias, so its
-  off-board old-name row would never delist (reconcile keeps it alive) and could
-  be re-inflated from the detail endpoint. The weekly re-resolution re-checks
-  aged repos and re-stamps their summaries; once the old name's `repoLiveName`
-  flips to the live name, reconcile skips it and it delists on the 30-day track.
-  Detection cadence is ~2-3 weeks (TTL paired with the weekly cron), acceptable
-  for a rare event whose only symptom is a single dead-alias page.
+A GitHub skill's command is `npx skills add owner/repo --skill id`. A site's can't be worked out from its
+name. `npx skills add domain.com/id` is read by the CLI as the GitHub repo `github.com/domain.com/id`,
+and fails. The CLI (`skills@1.7.0`) accepts only a full address, like
+`npx skills add https://bun.sh/docs`, and looks for an index under that path and then at the root.
+skills.sh's API has no address for these skills either.
 
-## Well-known install commands (`refreshWellKnownIndexes`)
+So `probeSource` (`shared/wellKnownProbe.ts`) asks each site, and `probeSites` (`jobs/src/well-known.ts`)
+saves the answer in `well_known_indexes`:
 
-A GitHub skill's install command is a string: `npx skills add owner/repo --skill
-id`. A well-known skill's is not derivable at all, and the pages used to print
-`npx skills add domain.com/id`, which the CLI parses as the GitHub repo
-`github.com/domain.com/id` and fails on.
+- It tries `.well-known/agent-skills/index.json` and `.well-known/skills/index.json`, under the root,
+  `/docs` and `/skills`. mintlify.com's is under `/docs`. That fixed list is the only source of the path,
+  because it ends up in a command people copy.
+- A 200 counts only if it is JSON with a `skills` list. modelscope.cn answers any path with its home
+  page, and skills.volces.com with an error in JSON, both as a 200.
+- The skill names are saved. The CLI matches `--skill` against them, so a skill missing from its site's
+  index gets no command.
+- **No answer keeps what we knew.** A 404 is an answer and clears the index. A timeout, a 5xx, a 429 or a
+  403 is not, and the site is asked again the next day.
 
-Reading the CLI's parser (`skills@1.7.0`, `parseSource`), the only shape it
-accepts for a well-known source is an **absolute URL** — `npx skills add
-https://bun.sh/docs`. It then looks for the index under that URL's path first
-and the domain root second. We can build `https://{source}` but never a base
-path, and skills.sh's API returns `installUrl: null` for every well-known skill,
-so there is nothing to copy from upstream either.
+Each site is asked about once a week. A site whose skills are all gone is forgotten. Measured in Sep
+2026, 20 of 26 sites answered, covering 128 of 161 skills. The gaps are real: where there is no index,
+the site shows no command (`src/lib/install-commands.ts`).
 
-So `convex/wellKnown.ts` asks the domains directly, weekly, and records the
-answer in `wellKnownIndexes`:
+## Clearing pages
 
-- probe `.well-known/agent-skills/index.json` and `.../skills/index.json` (the
-  CLI's two paths, in its order) under the domain root, then under `/docs` and
-  `/skills`. The CLI accepts any base path and several sources use one:
-  mintlify.com publishes under `/docs`, and nothing in the skills.sh API records
-  that, so the only way to find it is to look. Those two bases recover four
-  domains and 19 skills; `/doc` and `/ai` recover none. The chosen base is built
-  from that fixed list, never from a response, because it ends up in a copyable
-  shell command;
-- a 200 only counts if it parses as JSON with a `skills` array — modelscope.cn
-  serves its SPA's HTML and skills.volces.com a JSON error envelope, both with
-  a 200, and a status-code-only check recorded both as installable;
-- store the `name` of every entry. The CLI matches `--skill` against those, so
-  a skill absent from its own domain's index gets no command either;
-- distinguish "answered, with nothing usable" from "never answered". A 404 is a
-  real answer and clears the row. A timeout, a TLS or DNS failure, a 5xx, a 429
-  or a CDN's 403 is not: the previous row and its `checkedAt` are left alone, so
-  one blip cannot cost a domain its commands until the next weekly run. A stale
-  `checkedAt` beside a live index is the signal that this happened.
+Pages are cached whole, so a job that changes what one shows has to clear it.
 
-Measured against production Sep 2026: **20 of 26 domains** answer, covering
-**128 of 161 well-known skills**. The gaps are real and the silence is the
-point. bun.sh's index is gone entirely (its skills.sh entry is stale),
-modelscope.cn serves its SPA at every path, and smithery.ai's index names one of
-the eight skills we list for it.
+- **Skill pages.** `queuePages` adds the page to `pending_purges`, in the same write as the change where
+  possible. `ClearPages` sends the queue to the site every 10 minutes, up to 1,600 pages a run. A page
+  leaves the queue only when the site accepted it and it didn't change again meanwhile. A new install
+  count doesn't queue a page: the browser loads counts separately, and otherwise every page would be
+  rebuilt every day.
+- **Home and listing pages.** `clearListings` clears them by two shared tags, twice in the daily run. A
+  failure is only logged, because they also expire by themselves.
+- **Category pages** have no tag. Only `pnpm purge:production` clears them early.
 
-Weekly rather than daily because the expensive half is a full walk of
-`skillSummaries` to find the ~26 well-known sources — there is no index that
-isolates them — while the cheap half (at most 26 x 3 bases x 2 paths = 156
-requests) watches files that publishers change on the order of months. A site skill added mid-week has no
-command until the job runs; `npx convex run wellKnown:refreshWellKnownIndexes`
-is the manual path.
+The tags are in `src/lib/cache-tags.ts`. The cache itself is described in
+[architecture.md](architecture.md).
 
-Readers: `src/lib/well-known-index.ts` (server functions behind cached pages) and
-`src/hooks/use-well-known-indexes.ts` (the selection bar, over the
-websocket). Both feed `src/lib/install-commands.ts`, where an absent entry means
-"render no command" everywhere.
+## Known gaps
+
+- **A skill given up on.** After three failed searches a skill on the leaderboard is looked for again
+  only when its count changes. Rare, and not fixed.
+- **A rename after we identified the repo** is noticed within about two weeks. Until then the old name
+  isn't a dead alias, so if it is off the leaderboard its count can be too high.
+- **A file that moved** is noticed when a fetch of it fails. The sweep doesn't queue one that is missing
+  from the file list, so that can take until the 30-day backstop.
+- **A small skill that becomes official** is exempt from the floor from then on, but it isn't queued for
+  a vector and categories until its file changes.
 
 ## Tuning constants
 
-| Constant                        | Value                                                                                   | Where                                     |
-| ------------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------- |
-| install floor                   | **removed** (was `MIN_INSTALLS = 50`)                                                   | `syncSkills` ingests the full leaderboard |
-| `HOLD_MIN_INSTALLS`             | 500 on first sight of a new source (held for review)                                    | `lib/sourceHold.ts`                       |
-| `SAME_DAY_ACCOUNTS`             | 5 accounts created on one day, first seen within `SAME_DAY_WINDOW_MS` (30 days)         | `lib/sourceHold.ts`                       |
-| `AI_MIN_INSTALLS`               | 500 (embedding + Jev tagging only; sync is unaffected)                                  | `lib/aiFloor.ts`                          |
-| `REFRESH_AFTER_MS`              | 7 days less an hour; 23h at `POPULAR_INSTALLS` (500) or more                            | `reconcile.ts`                            |
-| `MAX_REFRESH_PER_RUN`           | 5000 detail calls a day, oldest first                                                   | `reconcile.ts`                            |
-| `RECONCILE_PAGE`                | 150                                                                                     | `reconcile.ts`                            |
-| `DELIST_THRESHOLD_MS`           | 30 days                                                                                 | `skills.ts`                               |
-| `GITHUB_CONTENT_BACKSTOP_MS`    | 30 days: a GitHub file the sweep reports unchanged                                      | `skills.ts`                               |
-| `CONTENT_RETRY_MS`              | 20 hours: a file that failed once                                                       | `skills.ts`                               |
-| `GITHUB_ONLY_REFRESH_MS`        | 7 days: a GitHub-only skill's file, its proof of life                                   | `skills.ts`                               |
-| `WELL_KNOWN_CONTENT_REFRESH_MS` | 1 day: a site's skill                                                                   | `skills.ts`                               |
-| `MAX_DISCOVERY_FAILURES`        | 3                                                                                       | `devStats.ts`                             |
-| `RERESOLVE_TTL_MS`              | 14 days (re-check a resolved repo's identity at most this often)                        | `duplicates.ts`                           |
-| `RESTAMP_CAP`                   | 200 (max summaries re-stamped per repo)                                                 | `duplicates.ts`                           |
-| `CATALOG_MAX_ROWS`              | 150000 (catalog headroom; sizes every full-catalog continuation cap; warns if exceeded) | `lib/pagination.ts`                       |
-
-## Migration notes
-
-**`lastSeenInApi` + `isDelisted` are required** (not optional) on `skillSummaries`,
-and `by_isDelisted_lastSeenInApi` indexes them together. This lets the staleness
-scans read only the stale set (`eq("isDelisted", false).lt("lastSeenInApi", cutoff)`)
-instead of scanning the whole catalog and filtering in memory — and removes the
-`undefined` edge cases that made an indexed range risky (an `undefined` would
-otherwise be missed by `eq(false)` or wrongly swept in by an open `lt`).
-
-Tightening an optional field to required is a **two-phase** migration, because
-Convex validates the whole dataset on the deploy that tightens the schema:
-
-1. **Backfill first** (schema still optional): `backfillLastSeenInApi` and the
-   pre-existing `backfillIsDelistedFalse` (which covers both skills and summaries).
-   Idempotent; both reported 0 on prod — every row already had a value, since the
-   sole insert path sets them.
-2. **Then tighten** the schema + add the index + switch the scans, in the next
-   deploy. The required types now force every future insert to provide the
-   fields, so the invariant can't regress (there's one insert path:
-   `upsertSkillSummary`, which defaults `lastSeenInApi` to now and `isDelisted`
-   to false). Re-run order matters: never tighten before the backfill has run.
-
-When adding the next required field, follow the same backfill-then-tighten order.
-
-<a id="removed-min_installs"></a>
-
-### Removed: MIN_INSTALLS
-
-`syncSkills` used to drop leaderboard rows under 50 installs. Removed because (a)
-it barely filtered anything (~99% of leaderboard rows are 500+), and (b) it
-stranded existing rows that dropped below it (e.g. a renamed repo collapsing to
-~12 installs would freeze at its old inflated count). The sync now ingests the
-full leaderboard.
-
-Reason (a) stopped being true in Oct 2026, when the leaderboard grew to ~93k
-rows and most of the new ones sit well under 500. The sync floor was not
-brought back (reason (b) still holds); the cost was cut at the enrichment
-step instead, by `AI_MIN_INSTALLS`. See "Embedding & tagging install floor".
+| Constant               | Value                                      | Where                         |
+| ---------------------- | ------------------------------------------ | ----------------------------- |
+| `REFRESH_AFTER_MS`     | 7 days less an hour                        | `jobs/src/refresh-unseen.ts`  |
+| `POPULAR_INSTALLS`     | 500: refreshed after 23 hours              | `jobs/src/refresh-unseen.ts`  |
+| `MAX_REFRESH_PER_RUN`  | 25,000 calls a day, oldest first           | `jobs/src/refresh-unseen.ts`  |
+| `DELIST_AFTER_MS`      | 30 days                                    | `jobs/src/delist.ts`          |
+| `HOLD_MIN_INSTALLS`    | 500 on first sight of a source             | `shared/sourceHold.ts`        |
+| `SAME_DAY_ACCOUNTS`    | 5, first seen within 30 days               | `shared/sourceHold.ts`        |
+| ages in `markStale`    | 20 hours, 7 days, 30 days                  | `jobs/src/mark-stale.ts`      |
+| `AI_MIN_INSTALLS`      | 500: vectors and categories only           | `shared/aiFloor.ts`           |
+| `REFRESH_AFTER_MS`     | 7 days between audits                      | `jobs/src/audits.ts`          |
+| `CHECK_AGAIN_AFTER_MS` | 14 days between looks at a repo's identity | `jobs/src/repo-identities.ts` |
+| `KEEP_DAYS`            | 180 days of install history                | `jobs/src/prune-history.ts`   |
+| `MAX_WAIT_SECONDS`     | 3 hours of rate limits per part            | `jobs/src/steps.ts`           |

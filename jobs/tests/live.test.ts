@@ -9,6 +9,7 @@ import {
   MAX_REQUESTS,
   PAGES_PER_REQUEST,
 } from "../src/live";
+import { rebuildSearch } from "../src/rebuild-search";
 import {
   indexBatch,
   MAX_REFUSED,
@@ -53,7 +54,6 @@ async function add(skillId: string, columns: Record<string, unknown> = {}) {
   return meta.last_row_id;
 }
 
-// Ported from tests/page-revalidation.test.ts.
 describe("clearing pages on the site", () => {
   /** The site. Returns the bodies it was sent. */
   const site = (
@@ -354,6 +354,40 @@ describe("the search index", () => {
     });
     await expect(indexBatch(live, 0, older)).rejects.toThrow("newer run");
     expect(requests).toBe(1);
+  });
+
+  test("a rebuild drops the collection, makes it again and fills it", async () => {
+    await add("one");
+    const calls: string[] = [];
+    let exists = true;
+    let made: { fields: { name: string }[] } | undefined;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string, init: RequestInit) => {
+        const { pathname } = new URL(input);
+        const call = `${init.method} ${pathname}`;
+        calls.push(call);
+        if (call === "DELETE /collections/skills_test") exists = false;
+        if (call === "GET /collections/skills_test" && !exists) {
+          return new Response("Not found", { status: 404 });
+        }
+        if (call === "POST /collections") {
+          made = JSON.parse(init.body as string);
+        }
+        return Response.json({ success: true, num_deleted: 0 });
+      }),
+    );
+    await expect(rebuildSearch(env, step)).rejects.toThrow("LIVE_EFFECTS");
+    expect(calls).toEqual([]);
+    expect(await rebuildSearch(live, step)).toEqual({ indexed: 1, removed: 0 });
+    expect(calls).toEqual([
+      "DELETE /collections/skills_test",
+      "GET /collections/skills_test",
+      "POST /collections",
+      "POST /collections/skills_test/documents/import",
+      "DELETE /collections/skills_test/documents",
+    ]);
+    expect(made!.fields.map((f) => f.name)).toContain("installs");
   });
 
   test("before the switch the index isn't touched", async () => {

@@ -150,7 +150,6 @@ describe("the hourly lists", () => {
   });
 });
 
-// Ported from tests/curated-sync.test.ts.
 describe("official skills", () => {
   type Listed = [owner: string, skills: [source: string, slug: string][]];
   const curated = (...owners: Listed[]) =>
@@ -247,7 +246,6 @@ describe("official skills", () => {
   });
 });
 
-// Ported from tests/duplicates.test.ts.
 describe("which repo is which", () => {
   const now = Date.now();
   /** GitHub, by the name asked for. */

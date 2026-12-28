@@ -2,8 +2,8 @@ import {
   extractBodyContent,
   extractFrontmatterDescription,
   extractFrontmatterVersion,
-} from "../../convex/lib/skillMd";
-import { versionFileKey } from "../../convex/lib/versionFiles";
+} from "../../shared/skillMd";
+import { versionFileKey } from "../../shared/versionFiles";
 import type { Env } from "./env";
 import { queuePages } from "./queue-pages";
 import { MAX_FILE_BYTES } from "./raw-files";
@@ -37,8 +37,6 @@ const MAX_DESCRIPTION = 20_000;
 
 /**
  * Saves fetched SKILL.md files: the text, the version history and the raw file.
- * The port of Convex's `updateDescription`, `updateSkillFromDetail`,
- * `recordSkillVersion` and `markContentFetchFailed`.
  *
  * Files go to R2 before the database is written. Their key is their hash, so
  * repeating this after a failure stores nothing twice.

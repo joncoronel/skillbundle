@@ -1,11 +1,10 @@
 import type { WorkflowStep } from "cloudflare:workers";
 import { NonRetryableError } from "cloudflare:workflows";
 import {
-  assertSchemaMirror,
   deleteByFilter,
   importDocuments,
   type TypesenseSkillDoc,
-} from "../../convex/lib/typesense";
+} from "../../shared/typesense";
 import type { Env } from "./env";
 import { isLive } from "./live";
 import { RETRY, type Part } from "./steps";
@@ -20,8 +19,7 @@ const RUN_KEY = "search_run";
 export type SearchResult = { indexed: number; removed: number };
 
 /**
- * Makes the search index (Typesense) match the catalog. The port of Convex's
- * `syncCatalog`.
+ * Makes the search index (Typesense) match the catalog.
  *
  * Every live skill is sent with this run's start time. After that, whatever still
  * has an older time has left the catalog and is removed. A skill Typesense refused
@@ -65,7 +63,6 @@ export async function updateSearch(
  * stops.
  */
 export async function startRun(env: Env): Promise<number> {
-  assertSchemaMirror();
   const now = Date.now();
   await env.DB.prepare(
     `INSERT INTO app_state (key, value, updated_at) VALUES (?1, ?2, ?2)
@@ -106,7 +103,6 @@ type Row = {
   tags: string | null;
 };
 
-/** The same document as Convex's `buildSkillDoc`. */
 function documentOf(s: Row, syncedAt: number): TypesenseSkillDoc {
   const tags = s.tags ? (JSON.parse(s.tags) as string[]) : [];
   return {

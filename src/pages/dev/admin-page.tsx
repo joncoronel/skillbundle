@@ -5,7 +5,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { HOLD_DAYS } from "@convex/lib/sourceHold";
+import { HOLD_DAYS } from "@shared/sourceHold";
 import { Button } from "@/components/ui/cubby-ui/button";
 import {
   Card,
@@ -234,7 +234,7 @@ function HealthNumbers({ health }: { health: Health }) {
   );
 }
 
-/** New sources the sync is holding back (convex/lib/sourceHold.ts). */
+/** New sources the sync is holding back (shared/sourceHold.ts). */
 function HeldSources({
   overview: { held, alreadyListed, hasMore },
 }: {
@@ -269,8 +269,7 @@ function HeldSources({
           <div className="space-y-1 border-t border-border pt-3 text-sm">
             <p>
               Already in the catalog, from accounts created on the same day as a
-              batch. To take them down, block them
-              (convex/lib/blockedSources.ts).
+              batch. To take them down, block them (shared/blockedSources.ts).
             </p>
             <ul>
               {alreadyListed.map((s) => (

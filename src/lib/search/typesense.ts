@@ -11,7 +11,7 @@
  * here so the rest of the app stays engine-agnostic.
  */
 
-import type { TypesenseSkillDoc } from "@convex/lib/typesense";
+import type { TypesenseSkillDoc } from "@shared/typesense";
 
 // ---------------------------------------------------------------------------
 // Config
@@ -214,7 +214,7 @@ function buildFilterBy(filters: SkillFilters = {}): string | undefined {
   // Typesense SKIPS docs missing a filtered field, so this clause only
   // behaves once the collection schema carries isGitHubOnly and docs are
   // synced (see the deploy note on skillsCollectionSchema in
-  // convex/lib/typesense.ts). Default off adds no clause, so the baseline
+  // shared/typesense.ts). Default off adds no clause, so the baseline
   // view never depends on it.
   if (filters.hideGitHubOnly) clauses.push(`${field("isGitHubOnly")}:false`);
   if (filters.excludeBroken)

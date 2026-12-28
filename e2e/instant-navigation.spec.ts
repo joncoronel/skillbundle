@@ -42,7 +42,7 @@ const SHELL_TIMEOUT = 15_000;
 
 /**
  * The `/skills` pages are the only routes backed by Typesense rather than
- * Convex, so they are the only ones whose content depends on a secret the e2e
+ * the database, so they are the only ones whose content depends on a secret the e2e
  * job may not have. Unset => the client-navigation spec skips instead of
  * failing for a reason unrelated to the commit. The pages still RENDER without it (the
  * loaders return empty, see src/lib/category-skills.ts); what is missing is rows.
@@ -132,7 +132,7 @@ test.describe("initial load", () => {
   }) => {
     // History is server-rendered with the rest of the tab rather than fetched
     // by the section itself. It used to defer behind an IntersectionObserver
-    // and then open its own Convex subscription, which meant a second spinner
+    // and then fetch for itself, which meant a second spinner
     // after the page had already loaded, plus layout shift as the section grew
     // from empty, to spinner, to list.
     //
@@ -248,10 +248,6 @@ test.describe("client navigation", () => {
     await page.goto("/official");
 
     const wellKnown = page.locator('a[href^="/site/"]').first();
-    test.skip(
-      (await wellKnown.count()) === 0,
-      "no well-known publisher in the curated list",
-    );
     const href = await wellKnown.getAttribute("href");
     expect(href).toBeTruthy();
 

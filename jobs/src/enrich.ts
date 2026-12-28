@@ -1,5 +1,5 @@
 import type { WorkflowStep } from "cloudflare:workers";
-import { hasTypeSafeKey } from "../../convex/lib/jev";
+import { hasTypeSafeKey } from "../../shared/jev";
 import { dropBelowFloor, listWaiting } from "./ai-floor";
 import {
   AUDITS_PER_STEP,

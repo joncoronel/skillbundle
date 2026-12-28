@@ -1,8 +1,7 @@
 import { useMemo } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { useConvex } from "convex/react";
 import type { PopularPage } from "@/lib/catalog-types";
-import { fetchPopularPage } from "@/lib/live-queries";
+import { fetchPopular } from "@/server/live";
 import { Button } from "@/components/ui/cubby-ui/button";
 import { useInfiniteScrollSentinel } from "@/hooks/use-infinite-scroll-sentinel";
 import {
@@ -48,8 +47,6 @@ export function PopularList({ initialPage }: { initialPage: PopularPage }) {
 }
 
 function PopularInfiniteList({ initialPage }: { initialPage: PopularPage }) {
-  const convex = useConvex();
-
   const {
     data,
     fetchNextPage,
@@ -59,7 +56,7 @@ function PopularInfiniteList({ initialPage }: { initialPage: PopularPage }) {
   } = useInfiniteQuery({
     queryKey: ["skills", "popular"] as const,
     // Only ever asked for a later page: the first came with the home page.
-    queryFn: ({ pageParam }) => fetchPopularPage(convex, pageParam),
+    queryFn: ({ pageParam }) => fetchPopular({ data: pageParam ?? "" }),
     initialPageParam: null as string | null,
     initialData: {
       pages: [initialPage],

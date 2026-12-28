@@ -17,7 +17,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
  * That lead only applies once the user has scrolled the page. The home page's
  * sentinel starts ~1.9 viewports down, inside the lead, so an armed-on-mount
  * observer fetched page 2 on every visit, including every visitor who never
- * scrolls: a Convex read per page view to replace a server-cached first page
+ * scrolls: a request per page view to replace a server-cached first page
  * that was already enough. Before the first scroll the margin is zero, which
  * still covers a first page that ends on screen (a tall monitor): the list
  * would otherwise stall there with no scroll to arm it. The first scroll

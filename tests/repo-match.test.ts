@@ -2,8 +2,8 @@
  * Unit tests for src/lib/repo-match.ts — the shared repo-match predicate and its
  * canonical GitHub URL/slug parser.
  *
- * Pure functions — no Convex runtime needed. `extractRepoSlug` is THE parser
- * used by both the client and convex/recommendations.ts, so its edge cases
+ * Pure functions. `extractRepoSlug` is THE parser
+ * used by both the client and the server, so its edge cases
  * (query/fragment stripping order, look-alike hosts, path-unsafe segments)
  * are covered directly here rather than only indirectly through the gate.
  */

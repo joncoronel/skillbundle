@@ -1,20 +1,20 @@
 /**
  * Every cache tag in the app, in one place: the values pages send in their
- * `Cache-Tag` header (src/server/cache-headers.ts) and Convex purges through
- * `/api/revalidate` (src/routes/api/revalidate.ts).
+ * `Cache-Tag` header (src/server/cache-headers.ts) and the jobs Worker purges
+ * through `/api/revalidate` (src/routes/api/revalidate.ts).
  *
- * Deliberately dependency-free (no server-only import, no Convex imports) so
+ * Deliberately dependency-free (no server-only import) so
  * that the server functions, the routes and the `/api/revalidate` allowlist
  * can all import it without dragging a module graph along. `src/lib/skill-cache.ts`
  * has the reasoning behind the skill tags; this module is just the vocabulary.
  *
- * `convex/lib/revalidate.ts` and `convex/lib/pageRevalidation.ts` import from
- * here directly, so the two sides are one source of truth rather than a mirror.
+ * The jobs Worker imports from here directly (shared/revalidate.ts,
+ * jobs/src/queue-pages.ts), so the two sides are one source of truth rather than a mirror.
  * `tests/revalidate-route.test.ts` covers the route's half.
  */
 
 /**
- * The home page's popular rail, pinged by the sync cron.
+ * The home page's popular rail, cleared by the daily sync.
  *
  * Hot and Trending had tags here too, until those two moved to a client fetch
  * inside the leaderboard sheet (they render nowhere else, and the sheet starts
@@ -26,7 +26,7 @@ export const HOME_POPULAR_TAG = "home-popular";
 /**
  * The listing pages: org, repo, `/site/` and `/official` pages, and the
  * well-known index. They show install counts and filter on `isDelisted` and
- * the curated rollup. Churns catalog-wide every morning by design: syncSkills
+ * the curated rollup. Churns catalog-wide every morning by design: the sync
  * rewrites the whole leaderboard.
  *
  * Skill pages no longer carry it (Dec 2026, plans/010-skill-page-cache.md).
@@ -46,8 +46,8 @@ export type SiteTag = (typeof SITE_TAGS)[number];
  *
  * Cleared only when something that page shows actually changed: content,
  * description, name, the delisted / fetch-error / GitHub-only / curated flags,
- * versions, or an audit verdict. Convex queues it (convex/lib/pageRevalidation.ts)
- * and a cron drains the queue to `/api/revalidate`. Install counts are not in
+ * versions, or an audit verdict. The jobs Worker queues it
+ * (jobs/src/queue-pages.ts) and sends the queue to `/api/revalidate`. Install counts are not in
  * this list: the page loads them live in the browser.
  *
  * The 256-character cap dates from Next.js, which ignored longer tags. It is

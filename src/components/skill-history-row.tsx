@@ -200,7 +200,7 @@ export function HistoryRow({
    * Expanding immediately meant the panel animated open to a near-empty box and
    * then jumped, because three things still had to happen behind it: the
    * renderer chunk (~420 KB, deliberately code-split) had to download, both
-   * version blobs had to be fetched from Convex storage, and only then could the
+   * version blobs had to be fetched from storage, and only then could the
    * diff parse and highlight. The open animation finished long before any of
    * that, so the content arrived as a second, unannounced layout change.
    *
@@ -496,7 +496,7 @@ export function HistoryRow({
                     value={against?.versionId}
                     // Base UI resolves the trigger's display text from this map;
                     // without it `SelectValue` falls back to printing the raw
-                    // value, which here is a Convex document id.
+                    // value, which here is a row id.
                     items={rangeLabels}
                     onValueChange={(v) => {
                       if (typeof v === "string") void changeRange(v);

@@ -1,5 +1,5 @@
 /**
- * Guards indexSkillMds (convex/lib/github.ts), specifically the `shaByPath`
+ * Guards indexSkillMds (shared/github.ts), specifically the `shaByPath`
  * return that carries git blob SHAs out of a tree walk.
  *
  * Why this matters: `syncHash` can only be computed after DOWNLOADING a file, so
@@ -17,7 +17,7 @@
  * return cannot quietly perturb them.
  */
 import { test, expect } from "vitest";
-import { indexSkillMds } from "../convex/lib/github";
+import { indexSkillMds } from "../shared/github";
 
 const tree = [
   { type: "tree", path: "skills", sha: "treesha" },

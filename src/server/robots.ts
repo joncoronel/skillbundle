@@ -100,7 +100,7 @@ const DISALLOW = [
  * Crawler guidance. The site had none before this, which matters more here than
  * on a typical app: the catalog is ~16k skill pages, each one rendered on
  * demand, so an unguided crawl was a direct bill item on Vercel (ISR writes),
- * and every cache miss still costs Worker CPU and Convex reads.
+ * and every cache miss still costs Worker CPU and database reads.
  *
  * Deliberately still permissive on the catalog itself. Organic search is the
  * discovery path for this product, so `/[org]`, `/[org]/[repo]` and the skill

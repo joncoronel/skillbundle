@@ -9,7 +9,7 @@ import {
 
 /**
  * Pure text rules, so they test like `tests/sitemap-entries.test.ts` does — no
- * Convex deployment, no render.
+ * database, no render.
  *
  * The point of testing them at all is that every failure mode here is SILENT.
  * A title that quietly drops its publisher, or a description that reads "1

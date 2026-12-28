@@ -75,8 +75,7 @@ export function liveCacheHeaders(seconds = 3600): Record<string, string> {
  * Listings show install counts, which change every day, so they are fresh a
  * day, then served stale up to a week while the
  * Worker refreshes. They carry the catalog-wide `skill-sync` tag
- * (SKILL_SYNC_TAG), which Convex already pings after the daily sync, curated
- * refreshes and reconciles (convex/lib/revalidate.ts). One purge of that tag
+ * (SKILL_SYNC_TAG), which the daily sync clears (jobs/src/live.ts). One purge of that tag
  * clears every listing at once. Skill pages don't carry it: their install
  * counts load live.
  *

@@ -13,7 +13,7 @@ import { externalAuditDetailUrl } from "@/lib/skill-urls";
 
 // Verdict pill. "pass" is neutral on purpose, along with unknown statuses: the
 // auditors passed 3,841 of the malicious skills in the Dec 2026 campaign
-// (convex/lib/blockedSources.ts), so a pass means nothing was found, and green
+// (shared/blockedSources.ts), so a pass means nothing was found, and green
 // would say more than that.
 const STATUS_PILL: Record<string, string> = {
   warn: "bg-warning/15 text-warning-foreground border-warning-border",

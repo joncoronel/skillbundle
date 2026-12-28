@@ -3,8 +3,8 @@ import { createHmac } from "node:crypto";
 
 /**
  * The key the repo-match allowance is counted under: an HMAC of the
- * IP, so no address reaches Convex. Pseudonymous rather than anonymous, since
- * Convex also holds the secret.
+ * IP, so no address is stored. Pseudonymous rather than anonymous, since
+ * whoever holds the secret can check an address against it.
  *
  * The IP is CF-Connecting-IP (src/server/repo-match.ts). Not
  * X-Real-IP or X-Forwarded-For: on Workers the visitor sets both.

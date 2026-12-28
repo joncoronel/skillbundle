@@ -193,7 +193,7 @@ export function useCatalogSearchStatus({
     (onStoreChange: () => void) =>
       cache.subscribe((event) => {
         // Only catalog-search entries can change our snapshots — skip the
-        // app-wide churn (every Convex query event otherwise lands here and
+        // app-wide churn (every other query's event otherwise lands here and
         // forces a snapshot re-read).
         if (event.query.queryKey[0] !== "typesense-catalog") return;
         queueMicrotask(onStoreChange);

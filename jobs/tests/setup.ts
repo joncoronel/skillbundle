@@ -12,8 +12,7 @@ declare global {
       DAILY_SYNC: Workflow;
       CLEAR_PAGES: Workflow;
       HOURLY_LISTS: Workflow;
-      IMPORT_DATA: Workflow;
-      IMPORT_FILES: Workflow;
+      REBUILD_SEARCH: Workflow;
     }
   }
   type JobsEnv = Env;

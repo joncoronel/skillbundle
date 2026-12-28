@@ -3,11 +3,11 @@ import { cache } from "cloudflare:workers";
 import { secretsMatch } from "@/lib/shared-secret";
 import { isSkillPageTag, SITE_TAGS } from "@/lib/cache-tags";
 
-// Purges Workers Cache by tag. The Convex drain
-// (convex/lib/pageRevalidation.ts) calls it.
+// Purges Workers Cache by tag. The jobs Worker calls it
+// (jobs/src/live.ts).
 //
 // Purges are rate limited at the Free tier on every plan: 5 requests a
-// minute, burst 25, at most 100 tags each. The drain sends 200 tags a
+// minute, burst 25, at most 100 tags each. It sends 200 tags a
 // request, so this splits them into calls of 100, and caps a backlog at 8
 // requests (16 purges) per 10-minute tick to stay inside the burst.
 //
@@ -69,8 +69,8 @@ export const Route = createFileRoute("/api/revalidate")({
           const batch = toPurge.slice(i, i + TAGS_PER_PURGE);
           const result = await cache.purge({ tags: batch });
           if (!result.success) {
-            // Any non-2xx makes the drain keep the batch queued and retry it
-            // (convex/lib/revalidate.ts).
+            // Any non-2xx makes the jobs Worker keep the batch queued and
+            // retry it.
             return Response.json(
               { error: "purge_failed", errors: result.errors, purged: i },
               { status: 503 },

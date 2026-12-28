@@ -10,7 +10,7 @@ import {
   skillHref,
   sourceHref,
 } from "@/lib/skill-urls";
-import { CATEGORY_KEYS } from "@convex/lib/categories";
+import { CATEGORY_KEYS } from "@shared/categories";
 import { SERVER_FN_PATH } from "./server-fn-path";
 
 /** One `<url>` in a sitemap file. */
@@ -19,8 +19,8 @@ export type SitemapEntry = { url: string; lastModified?: Date };
 /**
  * Turns the flat skill list into the full URL set for `src/lib/sitemap-files.ts`.
  *
- * Pure and separate from the route so it can be unit-tested without a Convex
- * deployment (`tests/sitemap-entries.test.ts`) — the route itself is then just
+ * Pure and separate from the route so it can be unit-tested without a
+ * database (`tests/sitemap-entries.test.ts`) — the route itself is then just
  * "fetch rows, call this, done".
  *
  * ── Why the directory pages are derived, not queried ──────────────────────
@@ -161,7 +161,7 @@ const CATALOG_ROOT_PATHS = [
   // One per category. Derived from CATEGORY_KEYS rather than listed, so the
   // sitemap and the `/skills/$category` route (which 404s an unknown key) can
   // never disagree about which categories exist — adding a key to
-  // convex/lib/categories.ts submits its page without a second edit here.
+  // shared/categories.ts submits its page without a second edit here.
   ...CATEGORY_KEYS.map(categoryHref),
 ] as const;
 
@@ -208,15 +208,14 @@ function isRoutable(source: string, skillId: string): boolean {
  * unchanged — each would advertise a change that never happened, the failure
  * the fallback exists to avoid:
  *
- *   1. **Well-known sources.** They have no tree to walk, so
- *      `WELL_KNOWN_CONTENT_REFRESH_MS` re-fetches all ~170 of them DAILY
- *      (convex/skills.ts) and the unchanged-hash path still stamps
+ *   1. **Well-known sources.** They have no tree to walk, so they
+ *      are all re-fetched DAILY (jobs/src/mark-stale.ts) and an unchanged file still stamps
  *      `contentFetchedAt`. Their `lastmod` would tick every single day, and
  *      roll up onto every `/site/[source]` page with it. The 30-day
- *      `markStaleContent` backstop that makes this proxy sound applies only to
+ *      backstop that makes this proxy sound applies only to
  *      the GitHub branch.
- *   2. **Rows erroring right now.** `markContentFetchFailed` stamps
- *      `contentFetchedAt` on both of its branches, so a failed read looks
+ *   2. **Rows erroring right now.** A failed fetch stamps
+ *      `contentFetchedAt` too, so a failed read looks
  *      exactly like a successful one.
  *   3. **Rows that never had a SKILL.md URL.** Same stamp, and nothing was
  *      ever read.
@@ -235,9 +234,8 @@ function lastChangedAt(row: SitemapSkillRow): number | undefined {
  * sync walk was fixed (docs/skill-lifecycle.md "The sync walk").
  *
  * File 0 holds the site's own pages. Files 1+ each hold one range of source
- * names, `[fromSource, toSource)`. Each file reads only its own slice from
- * Convex (`listSitemapEntries` pages `by_source_skillId` over the range), so
- * the files together cost one catalog walk, not one walk each.
+ * names, `[fromSource, toSource)`. Each file reads only its own slice of the
+ * catalog.
  *
  * Splitting by source keeps a repo's page and an org's page in the same file as
  * their skills, so the directory roll-ups stay correct. A split point holds no

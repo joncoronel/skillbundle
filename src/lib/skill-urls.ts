@@ -1,4 +1,4 @@
-import type { CategoryKey } from "@convex/lib/categories";
+import type { CategoryKey } from "@shared/categories";
 
 /**
  * URL helpers for skill detail / source pages.
@@ -17,7 +17,7 @@ import type { CategoryKey } from "@convex/lib/categories";
  */
 
 /** "owner/repo" (GitHub) vs "domain.com" (well-known). Dots in the org
- *  segment indicate well-known. Mirrors the same check on the Convex side. */
+ *  segment indicate well-known. The same check as shared/source.ts. */
 export function isGitHubSource(source: string): boolean {
   const parts = source.split("/");
   return parts.length === 2 && !parts[0].includes(".");

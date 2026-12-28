@@ -3,13 +3,13 @@ import {
   CATEGORY_KEYS,
   categoryKeyFromSlug,
   isCategoryKey,
-} from "@convex/lib/categories";
+} from "@shared/categories";
 import { categoryHref, categorySlug } from "@/lib/skill-urls";
 
 /**
  * The slug rule is written twice on purpose — `categorySlug` in `lib/`, and
- * the `SLUG_TO_KEY` map in `convex/lib/categories.ts`, which the Convex
- * backend can reach and `lib/` imports would break. This file is what keeps
+ * the `SLUG_TO_KEY` map in `shared/categories.ts`, because
+ * skill-urls.ts imports that module. This file is what keeps
  * the copies honest.
  *
  * The failure it guards is nasty and silent: the sitemap builds its category

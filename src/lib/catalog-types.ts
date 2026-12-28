@@ -1,7 +1,4 @@
-/**
- * What the site's pages get from the database, whichever one answers
- * (src/lib/backend.ts). Only the fields the pages use.
- */
+/** What the site's pages get from the database. Only the fields the pages use. */
 
 /** A row in a list of skills. */
 export type SkillListRow = {

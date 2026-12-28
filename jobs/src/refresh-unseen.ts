@@ -5,7 +5,7 @@ import {
   SkillsApiNotFoundError,
   SkillsApiRateLimitError,
   withTransientRetry,
-} from "../../convex/lib/skillsApi";
+} from "../../shared/skillsApi";
 import { REFRESHABLE } from "../../src/server/d1/refreshable";
 import type { Env } from "./env";
 import { skillsAuth } from "./skills-auth";

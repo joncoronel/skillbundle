@@ -318,7 +318,7 @@ export function RepoHeaderView({ org, repo }: { org: string; repo: string }) {
       {/* The whole-repo command, which is what the CLI does when `--skill` is
           omitted: it lists every skill in the repo and asks which to install.
           It depends on the URL alone, so it resolves with the title instead of
-          waiting on Convex. `installCommand` is null only for a source that
+          waiting on the list. `installCommand` is null only for a source that
           cannot be a GitHub repo, which is a URL the list 404s on anyway. */}
       {installCommand && (
         <InstallCommandBlock command={installCommand} className="mb-8" />
@@ -376,7 +376,7 @@ export function SiteHeaderView({ source }: { source: string }) {
 }
 
 /** The site's install command, or the note saying why there is none. Needs
- *  the site's skills-index probe result (convex/wellKnown.ts). */
+ *  the site's skills-index probe result (shared/wellKnownProbe.ts). */
 export function SiteInstallCommandView({
   source,
   wellKnown,

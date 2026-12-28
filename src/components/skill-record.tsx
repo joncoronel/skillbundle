@@ -27,7 +27,7 @@ import {
   RECORD_CARD_SNAPSHOTS,
   useLiveInsights,
 } from "@/hooks/use-live-insights";
-import { CATEGORY_LABELS, type CategoryKey } from "@convex/lib/categories";
+import { CATEGORY_LABELS, type CategoryKey } from "@shared/categories";
 import { categoryHref } from "@/lib/skill-urls";
 
 /**

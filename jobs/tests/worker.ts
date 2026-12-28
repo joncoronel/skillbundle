@@ -1,6 +1,7 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 import type { Env } from "../src/env";
-import type { VectorRow } from "../import/format";
+
+type VectorRow = { id: string; values: number[] };
 
 export { default } from "../src/index";
 export * from "../src/index";

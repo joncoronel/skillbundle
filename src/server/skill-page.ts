@@ -30,7 +30,7 @@ function validateSkillRef(input: { source: string; skillId: string }) {
  * SKILL.md, which only the Overview shows: `getSkillDocument` below.
  *
  * `wellKnown` is the site's skills-index probe result, which decides whether a
- * well-known skill's Overview can show an install command (convex/wellKnown.ts
+ * well-known skill's Overview can show an install command (shared/wellKnownProbe.ts
  * explains why it can't be derived). Empty for GitHub sources. It lives as
  * long as the page (a week); the probe runs weekly, so that is fresh enough.
  *
@@ -91,7 +91,7 @@ export type SkillPageData = NonNullable<
  * this restores that.
  *
  * It reads the skill row itself, so an uncached Overview render reads it
- * twice (here and in `getSkillPage`): one extra Convex read, only for the
+ * twice (here and in `getSkillPage`): one extra read, only for the
  * Overview, against highlighting on every tab before.
  *
  * Cached like the page (same headers, same tag, so a purge clears it too),

@@ -1,8 +1,3 @@
-// @vitest-environment node
-//
-// Pure unit test over the skills.sh client's auth handling; no Convex VM, so it
-// opts out of the suite-wide edge-runtime.
-
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   getCurated,
@@ -11,7 +6,7 @@ import {
   SkillsApiNotFoundError,
   SkillsApiRateLimitError,
   type SkillsAuth,
-} from "../convex/lib/skillsApi";
+} from "../shared/skillsApi";
 
 const OIDC = "header.payload.signature";
 const KEY = "sk_live_test";

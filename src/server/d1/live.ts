@@ -1,4 +1,4 @@
-import { appDay } from "@convex/lib/appDay";
+import { appDay } from "@shared/appDay";
 import type {
   CompareInsights,
   LeaderboardRow,
@@ -11,13 +11,12 @@ import { POPULAR_ROWS } from "@/lib/list-sizes";
 import { LIST_COLUMNS, present, toListRow, type Raw } from "./catalog";
 import type { Database } from "./database";
 
-/** The numbers and lists the browser loads after a page has opened, from D1.
- *  catalog.ts says how these relate to the Convex functions named here. */
+/** The numbers and lists the browser loads after a page has opened, from D1. */
 
 const HISTORY_DAYS = 90;
 const DAY_MS = 86_400_000;
 
-/** `skills.getInsights`, always with all 90 days: a shorter answer would read as much
+/** A skill's count, rank and history, always with all 90 days: a shorter answer would read as much
  *  and be cached apart. */
 export async function getInsights(
   db: Database,
@@ -30,7 +29,7 @@ export async function getInsights(
   return { installs, installRank, snapshots };
 }
 
-/** `skills.getCompareInsights`. A skill we don't have is there with no history, so
+/** The same for several. A skill we don't have is there with no history, so
  *  every column gets an answer. */
 export async function getCompareInsights(
   db: Database,
@@ -117,7 +116,6 @@ function everyDay(
 export const isPopularCursor = (cursor: string) =>
   /^\d{1,15}:\d{1,15}$/.test(cursor);
 
-/** `skills.listPopularSkills`. */
 export async function listPopular(
   db: Database,
   cursor: string | null,
@@ -140,7 +138,7 @@ export async function listPopular(
   };
 }
 
-/** `leaderboards.listHot` and `listTrending`, best first. */
+/** Best first. */
 export async function listLeaderboard(
   db: Database,
   board: "hot" | "trending",

@@ -1,10 +1,10 @@
-import { CATEGORIES_VERSION, deriveTags } from "../../convex/lib/categories";
+import { CATEGORIES_VERSION, deriveTags } from "../../shared/categories";
 import {
   categorizeSkill,
   SKILL_CONTENT_CHARS,
   TaggingInputRejectedError,
   type SkillCategorization,
-} from "../../convex/lib/jev";
+} from "../../shared/jev";
 import type { Env } from "./env";
 import { queuePages } from "./queue-pages";
 import { eachOf } from "./steps";
@@ -34,7 +34,7 @@ type Row = {
   content_updated_at: number | null;
 };
 
-/** Has Jev pick each skill's categories. The port of convex/tags.ts. */
+/** Has Jev pick each skill's categories. */
 export async function tagSkills(
   env: Env,
   ids: number[],

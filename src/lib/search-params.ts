@@ -14,7 +14,7 @@ import {
   serializeSkillsParam,
   type SkillRef,
 } from "@/lib/compare";
-import { CATEGORY_KEYS } from "@convex/lib/categories";
+import { CATEGORY_KEYS } from "@shared/categories";
 import { CATEGORY_FILTER_KEY } from "@/lib/skill-urls";
 
 // Shared debounce duration for all search inputs. Picked

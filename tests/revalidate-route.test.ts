@@ -1,10 +1,3 @@
-// @vitest-environment node
-//
-// The rest of the suite runs in edge-runtime (see vitest.config.ts) because
-// convex-test needs it. This route uses `node:crypto`'s timingSafeEqual (via
-// src/lib/shared-secret.ts), which edge-runtime does not provide, so this file
-// opts into node.
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { purgeMock } = vi.hoisted(() => ({
@@ -106,11 +99,11 @@ describe("POST /api/revalidate", () => {
     // Spelled out rather than imported from src/lib/cache-tags.ts on purpose: the
     // route derives its allowlist from that module, so importing it here would
     // make this test tautological. This literal is the independent statement of
-    // what the route must accept. `convex/lib/revalidate.ts` takes its `SiteTag`
-    // union from the same module, so the Convex side is checked by the compiler
+    // what the route must accept. `shared/revalidate.ts` takes its `SiteTag`
+    // union from the same module, so the jobs side is checked by the compiler
     // and this covers the runtime half.
     //
-    // Worth keeping honest because the failure is silent: a tag Convex pings
+    // Worth keeping honest because the failure is silent: a tag the jobs Worker sends
     // that the route rejects returns 400, which revalidateSiteTag logs and
     // swallows, and the page quietly waits for its cache lifetime instead.
     const ALLOWED = ["home-popular", "skill-sync"];
@@ -171,7 +164,7 @@ describe("POST /api/revalidate", () => {
       expect(sizes).toEqual([100, 100, 50]);
     });
 
-    it("answers 503 when a purge fails, so Convex keeps the batch queued", async () => {
+    it("answers 503 when a purge fails, so the jobs Worker keeps the batch queued", async () => {
       purgeMock.mockImplementation(async () => ({
         success: false,
         errors: ["rate limited"],
@@ -187,7 +180,7 @@ describe("POST /api/revalidate", () => {
     });
 
     it("rejects the whole batch if one tag is not a skill page tag", async () => {
-      // All or nothing, so the Convex queue keeps the batch and retries it.
+      // All or nothing, so the queue keeps the batch and retries it.
       for (const bad of ["skill-sync", "home-popular", "skill:", "", 42]) {
         const res = await POST(post({ tags: [a, bad] }, SECRET));
         expect(res.status, String(bad)).toBe(400);

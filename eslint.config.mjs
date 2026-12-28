@@ -57,7 +57,7 @@ const eslintConfig = defineConfig([
     // registry (`npx shadcn add @bklit/...`). Third-party code we don't author:
     // its ref-during-render / animation patterns don't satisfy this repo's strict
     // React Compiler lint rules, the same way a node_module wouldn't. Treated like
-    // generated/vendored code (cf. convex/_generated) rather than linted here.
+    // generated/vendored code rather than linted here.
     "src/components/charts/**",
     // TanStack Router's generated route tree.
     "src/routeTree.gen.ts",

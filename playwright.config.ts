@@ -66,7 +66,10 @@ export default defineConfig({
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
-        command: `pnpm build:staging && pnpm preview --host 127.0.0.1 --port ${PORT} --strictPort`,
+        command: `node e2e/seed.mjs && pnpm build:staging && pnpm preview --host 127.0.0.1 --port ${PORT} --strictPort`,
+        // A local, made-up catalog instead of the staging database
+        // (cloudflare.config.ts).
+        env: { LOCAL_CATALOG: "1" },
         url: baseURL,
         reuseExistingServer: !process.env.CI,
         timeout: 300_000,

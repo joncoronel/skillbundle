@@ -4,9 +4,9 @@ import {
   SkillsApiNotFoundError,
   SkillsApiRateLimitError,
   withTransientRetry,
-} from "../../convex/lib/skillsApi";
+} from "../../shared/skillsApi";
 import { NonRetryableError } from "cloudflare:workflows";
-import { GitHubNoAnswerError } from "../../convex/lib/github";
+import { GitHubNoAnswerError } from "../../shared/github";
 import type { Env } from "./env";
 import { skillsAuth } from "./skills-auth";
 import { readRawFile } from "./raw-files";

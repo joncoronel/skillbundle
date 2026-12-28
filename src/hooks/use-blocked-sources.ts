@@ -6,7 +6,7 @@ const EMPTY: readonly string[] = [];
 
 /**
  * Which of these skills' sources are blocked as malicious
- * (convex/lib/blockedSources.ts). For skills held in this browser, whose saved
+ * (shared/blockedSources.ts). For skills held in this browser, whose saved
  * copy can predate the block.
  *
  * Asked of the server rather than importing the list, which is hundreds of

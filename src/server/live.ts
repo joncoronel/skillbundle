@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeaders } from "@tanstack/react-start/server";
-import { isBlockedSource } from "@convex/lib/blockedSources";
+import { isBlockedSource } from "@shared/blockedSources";
 import { MAX_COMPARE_SKILLS } from "@/lib/compare";
 import { MAX_SELECTED_SKILLS } from "@/lib/selection-core";
 import type { SkillRef } from "@/lib/catalog-types";
@@ -25,8 +25,7 @@ import { skillRef, text } from "./input";
 
 /**
  * What the browser asks for after a page has opened, as GET calls that Workers Cache
- * can answer. src/lib/live-queries.ts is how components use them. All but
- * `fetchBlockedSources` need a build that reads D1.
+ * can answer. src/lib/live-queries.ts is how components use them.
  *
  * Headers are set only once the data is in (src/server/listings.ts says why).
  */
@@ -115,7 +114,7 @@ export const fetchWellKnownIndexes = createServerFn({ method: "GET" })
   );
 
 /** Which of these sources are blocked. The list is in the code, so this needs no
- *  database, and works whichever one the build reads. */
+ *  database. */
 export const fetchBlockedSources = createServerFn({ method: "GET" })
   .validator(sourceList)
   .handler(async ({ data: sources }) => live(sources.filter(isBlockedSource)));

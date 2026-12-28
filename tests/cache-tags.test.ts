@@ -1,6 +1,6 @@
 /**
- * Skill page tags (src/lib/cache-tags.ts). Convex builds them to queue a clear
- * and the site builds them to tag the cache, so the function must be pure and
+ * Skill page tags (src/lib/cache-tags.ts). The jobs Worker builds them to queue a
+ * clear and the site builds them to tag the cache, so the function must be pure and
  * agree with the route's validator.
  */
 import { test, expect } from "vitest";

@@ -1,7 +1,7 @@
-/** One verdict from many audits (convex/lib/auditVerdict.ts). */
+/** One verdict from many audits (shared/auditVerdict.ts). */
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { worstVerdict } from "../convex/lib/auditVerdict";
-import type { V1AuditEntry } from "../convex/lib/skillsApi";
+import { worstVerdict } from "../shared/auditVerdict";
+import type { V1AuditEntry } from "../shared/skillsApi";
 
 beforeEach(() => {
   vi.spyOn(console, "warn").mockImplementation(() => {});

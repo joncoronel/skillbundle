@@ -45,15 +45,10 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     needs: test
-    # Secrets aren't exposed to fork PRs, so this would be a permanent red X on
-    # every outside contribution. Skip it there rather than reaching for
-    # pull_request_target, which would run fork code with our secrets.
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     env:
       # The staging build reads its public values from the environment (the
-      # VITE_ names; vite.config.mts). Point at a seeded dev deployment, never
-      # production.
-      VITE_CONVEX_URL: ${{ secrets.E2E_CONVEX_URL }}
+      # VITE_ names; vite.config.mts). Its database is a local one that
+      # e2e/seed.mjs fills, so nothing here needs an account.
       # The build requires an https origin; it only feeds canonical and
       # sitemap URLs, which the specs compare by path.
       VITE_SITE_URL: https://skillbundle.joncorone.workers.dev
@@ -61,72 +56,42 @@ jobs:
       VITE_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
       # Typesense backs search and the /skills category pages. Unset is a
       # supported state outside production: search reports itself unconfigured
-      # (src/lib/typesense-required.ts) and the category specs test.skip(). Set
-      # them to have those specs actually run. The search key is search-only
+      # (src/lib/typesense-required.ts) and the category spec skips itself, which
+      # is also what happens on a pull request from a fork. The search key is search-only
       # and ships to every browser already, so it is not a secret in the usual
       # sense.
       VITE_TYPESENSE_HOST: ${{ secrets.E2E_TYPESENSE_HOST }}
       VITE_TYPESENSE_SEARCH_KEY: ${{ secrets.E2E_TYPESENSE_SEARCH_KEY }}
       VITE_TYPESENSE_COLLECTION: ${{ secrets.E2E_TYPESENSE_COLLECTION }}
     steps:
-      # Everything below is gated on this. Without the E2E_* repository secrets
-      # the runner has no Convex address, the build fails its
-      # required-value check, and the job goes red for a reason that has
-      # nothing to do with the commit. Skipping keeps the workflow
-      # honest until the secrets are configured — see docs/architecture.md §15.
-      #
-      # The `secrets` context is not available in a job-level `if:`, which is
-      # why this is a step rather than a job condition. Secrets are read via
-      # `env` rather than interpolated into the script body.
-      - name: Check for E2E secrets
-        id: guard
-        env:
-          CONVEX_URL: ${{ secrets.E2E_CONVEX_URL }}
-          TYPESENSE_HOST: ${{ secrets.E2E_TYPESENSE_HOST }}
-        run: |
-          if [ -n "$CONVEX_URL" ]; then
-            echo "configured=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::notice title=Instant-navigation e2e skipped::Set the E2E_* repository secrets to enable these tests. See docs/architecture.md section 15."
-          fi
-          # Typesense is NOT part of the gate above: without it the build still
-          # succeeds and only the two /skills specs skip. That is the problem
-          # with it being silent, so say so loudly in the run summary. Without
-          # this line a green run means either "the category tests passed" or
-          # "the category tests never ran", and the two look identical from the
-          # Actions list.
-          if [ -z "$TYPESENSE_HOST" ]; then
-            echo "::warning title=Category e2e skipped::E2E_TYPESENSE_HOST is not set, so the Typesense-backed specs skipped."
-          fi
+      # Without this line a green run means either "the category test passed" or
+      # "the category test never ran", and the two look identical from the Actions
+      # list.
+      - name: Say so when the category test will skip
+        if: env.VITE_TYPESENSE_HOST == ''
+        run: echo "::warning title=Category e2e skipped::E2E_TYPESENSE_HOST is not set, so the Typesense-backed spec skips."
 
       - uses: actions/checkout@v4
-        if: steps.guard.outputs.configured == 'true'
 
       - uses: pnpm/action-setup@v4
-        if: steps.guard.outputs.configured == 'true'
 
       - uses: actions/setup-node@v4
-        if: steps.guard.outputs.configured == 'true'
         with:
           node-version: 24
           cache: pnpm
 
       - name: Install dependencies
-        if: steps.guard.outputs.configured == 'true'
         run: pnpm install --frozen-lockfile
 
       - name: Install Playwright browser
-        if: steps.guard.outputs.configured == 'true'
         run: pnpm exec playwright install --with-deps chromium
 
-      # playwright.config.ts's webServer runs `pnpm build:staging && pnpm preview`.
+      # playwright.config.ts's webServer fills the local database, builds and serves the app.
       - name: Run e2e
-        if: steps.guard.outputs.configured == 'true'
         run: pnpm e2e
 
       - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() && steps.guard.outputs.configured == 'true' }}
+        if: ${{ !cancelled() }}
         with:
           name: playwright-report
           path: playwright-report/

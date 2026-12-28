@@ -2,7 +2,7 @@
 
 Living checklist for reworking search onto a faceted engine (Typesense). Tracks
 **what we could add**, grounded in (a) the fields we actually have on
-`skillSummaries` and (b) what Typesense supports. Not a committed roadmap — a menu
+the `skills` table and (b) what Typesense supports. Not a committed roadmap — a menu
 
 - running decisions. Check items off as they ship; move settled questions out of
   "Open decisions."
@@ -14,25 +14,23 @@ Related: [TODO.md](../TODO.md) (the original "Search & discovery overhaul" note)
 
 ## Status
 
-- **Phase:** SHIPPED (v1, dev). Engine committed: **Typesense v29 self-hosted on
-  Railway** (persistent volume), queried **browser-direct with a search-only key**.
-- **Backend:** `convex/lib/typesense.ts` + `convex/typesense.ts` — daily
-  mark-and-sweep `syncCatalog`, chained off `reconcileUnseenSkills`' completion
-  (not a wall-clock cron) and guarded by a run lock so overlapping walks can't
-  cross-stamp and sweep live docs; full catalog mirrored (~15.5k non-delisted
-  docs). Dev collection `skills_dev` (TYPESENSE_COLLECTION is required outside
-  prod); prod uses `skills`. **Prod backend is set up:** prod Convex has
-  TYPESENSE_HOST / _ADMIN_API_KEY / CRONS_ENABLED (so the collection defaults to
-  `skills`), and the `skills` collection exists and is populated + kept fresh by
-  the daily cron. **The remaining merge gate is the FRONTEND env:** the browser
-  client needs `NEXT_PUBLIC_TYPESENSE_HOST` / `_SEARCH_KEY` / `_COLLECTION` set
-  in Vercel for Production AND Preview. Preview builds run `NODE_ENV=production`
-  and the deployed code searches Typesense, so if those vars are missing the
-  client throws and search errors — set them before/with the merge.
+- **Phase:** SHIPPED. Engine: **Typesense v29 self-hosted on Railway** (persistent
+  volume), queried **browser-direct with a search-only key**.
+- **Backend:** the jobs Worker's `jobs/src/search-index.ts`, at the end of the daily sync,
+  sends every listed skill and removes what left the catalog. The client and the fields are
+  in `shared/typesense.ts`. A change to the fields needs
+  `jobs/src/rebuild-search.ts`, because Typesense reads them only when a collection is
+  made. Collections: `skills` in production, `skills_dev` for local search (a leftover from
+  the Convex days, so its counts are old), and `skills_staging`, which doesn't exist yet.
+- **A new browser key,** if one is ever needed: `POST /keys` on Typesense with the admin
+  key and `{"actions": ["documents:search"], "collections": ["*"]}`. The value is shown
+  only once, and is safe to expose. It goes in `VITE_TYPESENSE_SEARCH_KEY`.
+- The rest of this file was written while the backend was Convex (until Dec 2026). Read
+  "Convex" in it as the database.
 - **Frontend:** `lib/search/typesense.ts` (browser client) +
   `hooks/use-catalog-search.ts` + the two-state home surface
   (`components/skill-explorer.tsx`). **Hybrid wiring chosen** (option 1 below):
-  default entry state stays on the cached Convex Popular page; any
+  default entry state stays on the cached Popular page; any
   query/filter/sort activates Typesense.
 
 ---

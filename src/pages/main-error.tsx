@@ -8,7 +8,7 @@ import { RouteErrorBody } from "@/components/route-error-body";
  * of hitting a dead page. src/lib/route-errors.tsx explains how.
  *
  * `retry` re-runs the route's loader rather than only clearing the boundary:
- * the realistic failure here is a Convex read throwing in a loader, and
+ * the realistic failure here is a database read throwing in a loader, and
  * clearing the boundary alone would re-render the same failed data.
  */
 export default function MainError({ retry }: { retry: () => Promise<void> }) {

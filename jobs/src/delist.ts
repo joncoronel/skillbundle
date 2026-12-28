@@ -1,4 +1,4 @@
-import { isBlockedSource } from "../../convex/lib/blockedSources";
+import { isBlockedSource } from "../../shared/blockedSources";
 import type { Env } from "./env";
 import { queuePages } from "./queue-pages";
 import { deleteVectors } from "./vectors";
@@ -40,7 +40,7 @@ export async function delistUnseen(
 
 /**
  * Takes down what the catalog still lists from blocked sources
- * (convex/lib/blockedSources.ts). Runs every day, so blocking a source is only
+ * (shared/blockedSources.ts). Runs every day, so blocking a source is only
  * adding it to that list and deploying. Call it until it returns 0.
  */
 export async function delistBlocked(env: Env, now: number): Promise<number> {

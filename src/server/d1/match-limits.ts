@@ -1,9 +1,9 @@
-import { MATCH_LIMITS, type MatchLimit } from "@convex/lib/matchLimits";
+import { MATCH_LIMITS, type MatchLimit } from "@shared/matchLimits";
 import type { Database } from "./database";
 
 /**
  * Repo matching's per-visitor limits, in D1. What they are is in
- * convex/lib/matchLimits.ts. jobs/src/match-cleanup.ts deletes the rows, hashed visitor
+ * shared/matchLimits.ts. jobs/src/match-cleanup.ts deletes the rows, hashed visitor
  * IPs included.
  */
 

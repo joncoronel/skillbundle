@@ -4,8 +4,7 @@ import { bindings, defineConfig, exports } from "cf/config";
 // don't load the sync code and a failing job can't take the site down. Both use
 // the same database.
 //
-// Staging has no schedules, so it runs only what is
-// started by hand: plans/012-move-off-convex.md.
+// Staging has no schedules, so it runs only what is started by hand.
 export default defineConfig((ctx) => {
   const production = ctx.mode === "production";
   /** UTC. */
@@ -18,8 +17,8 @@ export default defineConfig((ctx) => {
       compatibilityFlags: ["nodejs_compat"],
       workersDev: false,
       observability: { enabled: true },
-      // Counted over a whole Workflow run, and the default 10,000 is too few: the
-      // import copies well over 100,000 files, two requests each.
+      // Subrequests are counted over a whole Workflow run, and the default 10,000 is too
+      // few: the daily sync can ask about 25,000 skills one by one, and as many audits.
       // The docs give the CPU time per step in one place and per invocation in another.
       // At the default 30 seconds a light step ran out late in the first full sync, so
       // steps seem to share it. This is the most there is.
@@ -56,8 +55,8 @@ export default defineConfig((ctx) => {
       exports: {
         DailySync: exports.workflow({
           name: production ? "daily-sync-production" : "daily-sync",
-          // The most there is. A normal day takes 2,500, but the one after an import
-          // can pass the default 10,000, which would end the run partway.
+          // The most there is. A normal day takes 2,500, but one with a lot to catch
+          // up on can pass the default 10,000, which would end the run partway.
           limits: { steps: 25_000 },
           ...every("0 6 * * *"),
         }),
@@ -69,11 +68,9 @@ export default defineConfig((ctx) => {
           name: production ? "hourly-lists-production" : "hourly-lists",
           ...every("15 * * * *"),
         }),
-        ImportData: exports.workflow({
-          name: production ? "import-data-production" : "import-data",
-        }),
-        ImportFiles: exports.workflow({
-          name: production ? "import-files-production" : "import-files",
+        // By hand only (src/rebuild-search.ts).
+        RebuildSearch: exports.workflow({
+          name: production ? "rebuild-search-production" : "rebuild-search",
         }),
       },
     },

@@ -1,7 +1,7 @@
-import { AI_MIN_INSTALLS } from "../../convex/lib/aiFloor";
-import { appDay } from "../../convex/lib/appDay";
-import { isBlockedSource } from "../../convex/lib/blockedSources";
-import { isGitHubSource } from "../../convex/lib/source";
+import { AI_MIN_INSTALLS } from "../../shared/aiFloor";
+import { appDay } from "../../shared/appDay";
+import { isBlockedSource } from "../../shared/blockedSources";
+import { isGitHubSource } from "../../shared/source";
 import { skillPageTag } from "../../src/lib/cache-tags";
 import { holdNewSources } from "./source-hold";
 
@@ -74,7 +74,7 @@ type NewRow = {
 };
 
 /**
- * Writes one page of a feed. The port of Convex's `upsertSkillsBatch`.
+ * Writes one page of a feed.
  *
  * It reads what it needs, decides here, then writes everything in one
  * `db.batch()`, which D1 commits or rolls back as a whole. So a step that is
@@ -181,7 +181,7 @@ export async function upsertSkills(
       relisted.push({ id: row.id, isGitHub: Number(isGitHub) });
     }
     // Nothing else flags a skill whose file didn't change, and the workers
-    // cleared its flags while it was under the floor (convex/lib/aiFloor.ts).
+    // cleared its flags while it was under the floor (shared/aiFloor.ts).
     if (
       installsChanged &&
       row.installs < AI_MIN_INSTALLS &&

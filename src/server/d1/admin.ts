@@ -1,5 +1,5 @@
-import { isBlockedSource } from "@convex/lib/blockedSources";
-import { HOLD_MS, SAME_DAY_WINDOW_MS } from "@convex/lib/sourceHold";
+import { isBlockedSource } from "@shared/blockedSources";
+import { HOLD_MS, SAME_DAY_WINDOW_MS } from "@shared/sourceHold";
 import type { Database } from "./database";
 import { REFRESHABLE } from "./refreshable";
 
@@ -95,7 +95,8 @@ async function getHealth(db: Database, now: number): Promise<Health> {
                 AND (needs_discovery OR needs_content_fetch)) AS waitingForFile,
               sum(is_delisted = 0 AND is_github_only = 0
                 AND discovery_fail_count >= 3) AS noFile,
-              sum(is_delisted = 0 AND needs_audit) AS waitingForAudit,
+              sum(is_delisted = 0 AND is_duplicate = 0
+                AND needs_audit) AS waitingForAudit,
               sum(is_delisted = 0 AND needs_tagging) AS waitingForCategories,
               sum(is_delisted = 0 AND needs_embedding) AS waitingForVector,
               sum(last_seen_at < ?1 AND ${REFRESHABLE}) AS dropped

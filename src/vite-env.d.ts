@@ -5,9 +5,6 @@
 // they are typed as always present.
 interface ImportMetaEnv {
   readonly VITE_SITE_URL: string;
-  readonly VITE_CONVEX_URL: string;
-  /** Which database the pages read (src/lib/backend.ts). */
-  readonly VITE_BACKEND: "convex" | "d1";
   readonly VITE_TURNSTILE_SITE_KEY: string;
   // Empty outside production: analytics is off there.
   readonly VITE_OPENPANEL_CLIENT_ID?: string;

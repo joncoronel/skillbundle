@@ -56,7 +56,7 @@ export interface SkillData {
   /** True when the skill exists only on GitHub, not on the skills.sh API.
    *  Drives the "GitHub-only" badge. Clears automatically on adoption. */
   isGitHubOnly?: boolean;
-  // v1 API fields, denormalized onto skillSummaries.
+  // v1 API fields, from the skills.sh feeds.
   curatedOwner?: string;
   worstAuditStatus?: string;
   hotChange?: number;

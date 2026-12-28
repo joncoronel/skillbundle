@@ -1,5 +1,5 @@
-import { isBlockedSource } from "@convex/lib/blockedSources";
-import { isGitHubSource, isSameSource } from "@convex/lib/source";
+import { isBlockedSource } from "@shared/blockedSources";
+import { isGitHubSource, isSameSource } from "@shared/source";
 import type {
   CuratedOwner,
   OrgListing,
@@ -16,9 +16,7 @@ import type { Database } from "./database";
 
 /**
  * The reads behind the site's pages, from D1. The tables are
- * jobs/migrations/, and the jobs Worker fills them. Each has a Convex function it
- * stands in for, named in its comment, and a rule changed in one has to be
- * changed in the other until Convex is gone (plans/012-move-off-convex.md).
+ * jobs/migrations/, and the jobs Worker fills them.
  *
  * They take the database rather than importing it, so jobs/tests/site-reads.test.ts
  * can run them against a real local one.
@@ -34,7 +32,7 @@ type SqlValue<T> =
         ? NonNullable<T>
         : string);
 
-/** NULL becomes a missing field, as Convex leaves it out. */
+/** NULL becomes a missing field. */
 export function present<T>(value: T | null): T | undefined {
   return value ?? undefined;
 }
@@ -60,7 +58,7 @@ export function toListRow(row: Raw<SkillListRow>): SkillListRow {
   };
 }
 
-/** `skills.getBySourceAndSkillId`. A delisted skill still has its page. */
+/** One skill. A delisted skill still has its page. */
 export async function getSkill(
   db: Database,
   source: string,
@@ -102,7 +100,7 @@ export async function getSkill(
   };
 }
 
-/** `audits.getBySourceAndSkillId`. Null until the skill has been audited. */
+/** Its security verdicts. Null until the skill has been audited. */
 export async function getAudits(
   db: Database,
   source: string,
@@ -133,8 +131,8 @@ type CopyRow = {
   repoLiveName: string | null;
 };
 
-/** `duplicates.getSkillCopies`, which explains each rule. A `github_repo_id` of -1
- *  means GitHub has no such repo, and NULL that nobody has asked yet. */
+/** The same skill in other places: its repo's old and new names, and other repos with
+ *  the same file. A `github_repo_id` of -1 means GitHub has no such repo, and NULL that nobody has asked yet. */
 export async function getSkillCopies(
   db: Database,
   source: string,
@@ -212,6 +210,14 @@ export async function getSkillCopies(
   };
 }
 
+/**
+ * The most installed skill with this same name, when it belongs to someone else and is
+ * clearly the bigger one. The page mentions it so a copy that borrowed a well-known
+ * name doesn't pass for the original. It says nothing about which is genuine: installs
+ * can be faked, and a fake that outranks the original gets no line.
+ *
+ * It returns no count, because the page is cached for a week and counts move daily.
+ */
 async function findPopularNamesake(
   db: Database,
   source: string,
@@ -243,7 +249,7 @@ async function findPopularNamesake(
   return { source: top.source, skillId: top.skillId };
 }
 
-/** `skillVersions.listForSkill`: newest first. */
+/** Its version history, newest first. */
 export async function listVersions(
   db: Database,
   source: string,
@@ -300,7 +306,7 @@ export async function isFileListed(
   return results.some((s) => !isBlockedSource(s.source));
 }
 
-/** `skills.listBySource`, without the delisted ones: most installed first. */
+/** A source's skills, most installed first, without the delisted ones. */
 export async function listSourceSkills(
   db: Database,
   source: string,
@@ -316,7 +322,7 @@ export async function listSourceSkills(
   return results.map(toListRow);
 }
 
-/** `skills.listRepoAggregatesByOrg`. */
+/** An org's repos, most installed first. */
 export async function getOrgRepos(
   db: Database,
   org: string,
@@ -343,7 +349,7 @@ export async function getOrgRepos(
   };
 }
 
-/** `curated.listCuratedOwners`, by name. */
+/** The official publishers, by name. */
 export async function listCuratedOwners(db: Database): Promise<CuratedOwner[]> {
   const { results } = await db
     .prepare(
@@ -354,7 +360,7 @@ export async function listCuratedOwners(db: Database): Promise<CuratedOwner[]> {
   return results.sort((a, b) => a.owner.localeCompare(b.owner));
 }
 
-/** `wellKnown.wellKnownSkillNames`: only the sites that publish an index. */
+/** What each site's index lists: only the sites that publish an index. */
 export async function getWellKnownIndexes(
   db: Database,
   sources: readonly string[],
@@ -379,7 +385,7 @@ export async function getWellKnownIndexes(
   );
 }
 
-/** `skills.listSitemapEntries`, one whole range of sources at once. An undefined
+/** The sitemap's rows, one whole range of sources at once. An undefined
  *  end is open: any text sorts before a blob, so the empty one is past the last. */
 export async function listSitemapRows(
   db: Database,

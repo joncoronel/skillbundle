@@ -851,10 +851,8 @@ doing at the time:
   The part that actually settles it: there is no timer-free alternative. Skipping
   the ceremony on a fast load needs exactly the same "how long has this been
   loading" that the floor needs, so the choice is which behaviour a timer buys,
-  not whether to have one. Nor is a floor on the FETCH available, which would be
-  the tidier shape: Convex queries resolve through a `queryFn` installed
-  globally on the query client, so flooring one floors every query in the app —
-  and this result also feeds each column's rank, which has no reason to wait.
+  not whether to have one. Nor should the floor be on the FETCH, which would be
+  the tidier shape: this result also feeds each column's rank, which has no reason to wait.
   `PLACEHOLDER_FLOOR_MS` is 400 — about a third of a band crossing, enough with
   the label to register. Measured: client navigation 395ms of placeholder
   against ~1 frame before, cold load 617ms (the data was genuinely slower, so

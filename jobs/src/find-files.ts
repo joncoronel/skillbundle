@@ -3,7 +3,7 @@ import {
   planNamePlacements,
   planProbePlacements,
   type Placement,
-} from "../../convex/lib/discoveryPlacement";
+} from "../../shared/discoveryPlacement";
 import {
   fetchRepoTree,
   GitHubNoAnswerError,
@@ -13,7 +13,7 @@ import {
   parseSkillMdName,
   RATE_LIMITED,
   rawGitHubUrl,
-} from "../../convex/lib/github";
+} from "../../shared/github";
 import type { Env } from "./env";
 import { queuePages } from "./queue-pages";
 import { rawFileExists, readRawFile } from "./raw-files";
@@ -42,12 +42,11 @@ export async function listSourcesToSearch(env: Env): Promise<string[]> {
 }
 
 /**
- * Finds the SKILL.md of every waiting skill in one repo. The port of Convex's
- * `discoverSkillMdUrls`. Which file belongs to which skill is decided in
- * convex/lib/discoveryPlacement.ts, and docs/skill-lifecycle.md explains it.
+ * Finds the SKILL.md of every waiting skill in one repo. Which file belongs to which skill is decided in
+ * shared/discoveryPlacement.ts, and docs/skill-lifecycle.md explains it.
  *
- * Unlike there, no answer from GitHub leaves the skills waiting for the next
- * pass. It would otherwise be recorded as "no file" for skills that have one.
+ * No answer from GitHub leaves the skills waiting for the next pass. It would
+ * otherwise be recorded as "no file" for skills that have one.
  */
 export async function findFiles(env: Env, source: string): Promise<FindResult> {
   const { results: rows } = await env.DB.prepare(

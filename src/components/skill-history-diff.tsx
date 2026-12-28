@@ -149,9 +149,8 @@ function useDiffOptions() {
  * Fetches both versions' raw SKILL.md straight from storage and hands the two
  * strings to the renderer, which computes the diff client-side.
  *
- * Nothing routes content through a Convex function: queries return storage URLs
- * only, so a 15 KB file never crosses a serverless boundary and repeat views hit
- * the same cacheable URL.
+ * Each file has its own address by hash (src/routes/api/skill-file.$hash.ts), so repeat
+ * views come from the cache.
  *
  * `from` is always the OLDER side. See the `pair` comment in HistoryRow.
  */
