@@ -814,7 +814,7 @@ edits silently. Keep this list to exactly what is still local — everything tha
 gets upstreamed should be deleted from it, or the list becomes a to-do nobody
 trusts.
 
-**Currently two entries.** An earlier round of this list had nine; the other eight
+**Currently three entries.** An earlier round of this list had nine; the other eight
 were fixed upstream in cubby-ui and came back in the next `shadcn add`, which is
 the outcome to aim for. That round is worth copying: the Switch's `squash`
 variant, CopyButton's `display: contents` wrapper and the `sr-only` removal from
@@ -828,8 +828,9 @@ keeps its label while pending uses `disabled` and `aria-busy` instead of
 to upstream's `inverse`, which matches it in light mode and is near-white in
 dark mode.
 
-The late Dec 2026 update (Base UI 1.10, the rebuilt Drawer) retired nothing: both
-entries below were re-applied, and upstream had not touched either file. `shadcn
+The late Dec 2026 update (Base UI 1.10, the rebuilt Drawer) retired nothing: the
+TransitionPanel and skeleton entries were re-applied, and upstream had not touched
+either file. It added the Sheet entry. `shadcn
 add` does not delete files upstream removed, so three old Drawer hooks were
 deleted by hand.
 
@@ -875,6 +876,14 @@ shimmer` a `from { background-position-x: -100% }` and
   upstream. **Also re-apply** the `@media (prefers-reduced-motion: reduce)`
   rule that sets `.skeleton-shimmer { animation: none }`: upstream's skeleton
   has none, though its `shimmer.css` does.
+
+- **`sheet.tsx` — a non-modal Sheet leaves Android's back button alone.**
+  Upstream wraps every `SheetViewport` in `withCloseWatcher`, so back closes the
+  sheet instead of leaving the page. The selection bar is a non-modal Sheet that
+  stays open and refuses to close, so it swallowed back once after every tap.
+  **Re-apply by reading `modal` from `SheetConfigContext` in `SheetViewport` and
+  passing `render` through unwrapped when it is `false`.** Guarded by
+  `e2e/floating-bar-clearance.spec.ts`. Worth upstreaming, for Dialog too.
 
 ### Upstream to cubby-ui: three `tabs.tsx` motion bugs (Sep 2026)
 
@@ -997,7 +1006,7 @@ back.
   Charts' `zoomX` works correctly on the chart's time scale (verified: 31 bars → 9 → 72,
   with the tick cadence adapting per zoom level), but it "captures wheel input only while
   the plot control is focused", so the wheel does nothing until you click the chart first.
-  `ZoomXOptions` exposes no way to change that, and focusing its control on `pointerenter`
+  `ZoomXOptions` exposed no way to change that then, and focusing its control on `pointerenter`
   does not work — the control (`rect[tabindex="-1"]`) is not in the DOM at hover time.
   It also cost interaction smoothness: with `zoomX` mounted, the tooltip and the bars'
   hover dim both went visibly laggy under real pointer input. Do not trust a synthetic
@@ -1007,7 +1016,7 @@ back.
 
   The library has had that option since 0.18 (`zoomX` wheel activation: focus, modifier or
   always; installed since the Dec 2026 move to 1.6), so only the interaction cost is left to
-  re-check by hand. The alternative, if it never does, is a custom wheel
+  re-check by hand. The alternative, if that cost is still there, is a custom wheel
   handler: the range is already two day indices, so widening and narrowing it is
   arithmetic and needs none of `zoomX`'s scale inversion — and it adds no per-event
   listener to the plot.

@@ -162,10 +162,14 @@ function SheetViewport({
   render,
   ...props
 }: BaseSheet.Viewport.Props) {
+  const { modal } = React.useContext(SheetConfigContext);
   return (
     <BaseSheet.Viewport
       data-slot="sheet-viewport"
-      render={withCloseWatcher(render)}
+      // LOCAL DIVERGENCE: see TODO.md "Local cubby-ui divergences". Upstream
+      // takes Android's back button for every sheet. A non-modal one, like the
+      // selection bar, sits beside the page, so back stays with the page.
+      render={modal === false ? render : withCloseWatcher(render)}
       className={cn("fixed inset-0 overflow-hidden", className)}
       {...props}
     />
