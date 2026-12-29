@@ -174,7 +174,7 @@ Running text stops at 52 to 68 characters (`ch`). The SKILL.md stops at 74, set 
 
 **The No Tracking Rule.** Never set letter-spacing. Allo's optical size already tightens large text, and more on top made headings cramped. `--tracking-tight` is zero for this reason.
 
-**The Counting Rule.** Numbers that line up or change use `tabular-nums`, or NumberFlow.
+**The Counting Rule.** Numbers that line up or change use `tabular-nums`.
 
 ## Layout
 
@@ -265,7 +265,7 @@ Rows sit in one slab (`SkillList`): name, source and a line of description, then
 
 [docs/charts.md](docs/charts.md) has the full rules. Lines are ink, 3px and never overshoot. The newest day is a yellow dot with an ink ring. What each day added is soft ink bars that turn yellow under the pointer. Grid lines are dotted hairlines. An axis that does not start at zero has labels and no fill under its line.
 
-**The In Place Rule.** Numbers and labels change where they are, with NumberFlow and TextMorph. Pointing at a day changes the number above the chart, so nothing covers it. A tooltip only names a small icon.
+**The In Place Rule.** Numbers and labels change where they are, with TextMorph. Pointing at a day counts the number above the chart, so nothing covers it. The line follows the pointer with no animation. A tooltip only names a small icon.
 
 ## Do's and Don'ts
 

@@ -18,6 +18,12 @@
   outline: none;
 }
 
+/* The pointer's own line (glide.tsx) stands in for the library's, which is the keyboard's. */
+.chart-glide:not([data-gliding]) > .chart-glide-cursor,
+.chart-glide[data-gliding] .ts-chart__focus-layer {
+  display: none;
+}
+
 /* Lines draw from left to right the first time their numbers arrive. */
 @media (prefers-reduced-motion: no-preference) {
   .chart-draw .ts-chart__marks {

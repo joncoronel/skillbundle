@@ -4,16 +4,15 @@ import { focusGuideX } from "@tanstack/charts/focus/guide";
 import { scaleUtc } from "d3-scale";
 import { scaleLinear } from "@tanstack/charts/scales/linear";
 import { Chart } from "@tanstack/charts/react/core";
-import NumberFlow from "@number-flow/react";
 import type { SkillInsights } from "@/lib/catalog-types";
 import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@/components/ui/cubby-ui/toggle-group";
-import { TextMorph } from "@/components/ui/cubby-ui/text-morph/text-morph";
 import {
   dayLabelAt,
   dayLabelLong,
+  intFmt,
   seriesSummary,
 } from "@/components/skill-chart-shared";
 import {
@@ -24,11 +23,16 @@ import {
   chartMotion,
   CURSOR_MOTION,
   CURVE,
+  MARGIN,
   toDays,
   type RangeDays,
 } from "./kit";
 import { RangePicker } from "./range-picker";
+import { Glide } from "./glide";
+import { DayCaption, CountingNumber } from "./readout";
 import "./charts.css";
+
+const HEIGHT = 340;
 
 /** One line per skill, in column order. The columns' headings wear the same colours. */
 export const COMPARE_COLORS = [
@@ -47,6 +51,12 @@ type Mode = "total" | "growth";
 type Point = { key: string; day: string; date: Date; value: number };
 
 const DAY_MS = 86_400_000;
+
+const growthFmt = new Intl.NumberFormat("en-US", {
+  style: "percent",
+  signDisplay: "exceptZero",
+  maximumFractionDigits: 1,
+}).format;
 
 /**
  * Up to three skills' installs on one chart. "Growth" starts every line at zero percent,
@@ -101,20 +111,15 @@ export function CompareChart({ series }: { series: CompareSeries[] }) {
                   />
                   <span className="truncate">{s.name}</span>
                 </p>
-                <p className="mt-1 text-[1.625rem] leading-none font-bold">
+                <p className="mt-1 text-[1.625rem] leading-none font-bold tabular-nums">
                   {point ? (
-                    mode === "total" ? (
-                      <NumberFlow value={point.value} />
-                    ) : (
-                      <NumberFlow
-                        value={point.value / 100}
-                        format={{
-                          style: "percent",
-                          signDisplay: "exceptZero",
-                          maximumFractionDigits: 1,
-                        }}
-                      />
-                    )
+                    <CountingNumber
+                      value={
+                        mode === "total"
+                          ? intFmt(point.value)
+                          : growthFmt(point.value / 100)
+                      }
+                    />
                   ) : (
                     <span className="text-muted-foreground">No data</span>
                   )}
@@ -139,14 +144,17 @@ export function CompareChart({ series }: { series: CompareSeries[] }) {
         </div>
       </div>
       <p className="mt-3 text-sm text-muted-foreground">
-        <TextMorph
+        <DayCaption
+          isPointing={day !== null}
           value={
             day ? `On ${dayLabelLong(day)}` : `As of ${dayLabelLong(last)}`
           }
         />
       </p>
       <div className="chart-draw mt-4">
-        <Plot points={points} series={series} mode={mode} onDay={setDay} />
+        <Glide height={HEIGHT} lines={series.length}>
+          <Plot points={points} series={series} mode={mode} onDay={setDay} />
+        </Glide>
       </div>
     </div>
   );
@@ -251,7 +259,7 @@ const Plot = memo(function Plot({
           },
         },
       },
-      margin: { top: 14, right: 16, bottom: 38, left: 56 },
+      margin: MARGIN,
       theme: CHART_THEME,
       focus: "group-x" as const,
       maxFocusDistance: Number.POSITIVE_INFINITY,
@@ -276,7 +284,7 @@ const Plot = memo(function Plot({
       definition={definition}
       renderer={chartMotion}
       style={CHART_HOST_STYLE}
-      height={340}
+      height={HEIGHT}
       initialWidth={1000}
       ariaLabel={`Installs compared. ${series
         .map((s) => `${s.name} ${seriesSummary(s.snapshots)}`)

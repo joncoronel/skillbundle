@@ -1,12 +1,12 @@
 import { memo, useCallback, useMemo, useRef, useState } from "react";
-import NumberFlow from "@number-flow/react";
 import { barY, defineChart, dot, lineY } from "@tanstack/charts";
 import { focusGuideX } from "@tanstack/charts/focus/guide";
 import { scaleUtc } from "d3-scale";
 import { scaleLinear } from "@tanstack/charts/scales/linear";
 import { Chart } from "@tanstack/charts/react/core";
 import type { SkillInsights } from "@/lib/catalog-types";
-import { TextMorph } from "@/components/ui/cubby-ui/text-morph/text-morph";
+import { Glide } from "./glide";
+import { DayCaption, CountingNumber } from "./readout";
 import {
   dayLabel,
   dayLabelAt,
@@ -23,12 +23,15 @@ import {
   chartMotion,
   CURSOR_MOTION,
   CURVE,
+  MARGIN,
   toDays,
   type Day,
   type RangeDays,
 } from "./kit";
 import { RangePicker } from "./range-picker";
 import "./charts.css";
+
+const HEIGHT = 320;
 
 /**
  * A skill's installs over time: the running total as a line, and what each day added as
@@ -52,14 +55,15 @@ export function InstallChart({ insights }: { insights: SkillInsights }) {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div>
-          <p className="text-[clamp(2.5rem,6vw,3.75rem)] leading-none font-bold">
-            <NumberFlow value={total} />
+          <p className="text-[clamp(2.5rem,6vw,3.75rem)] leading-none font-bold tabular-nums">
+            <CountingNumber value={intFmt(total)} />
           </p>
           <p className="mt-2.5 text-sm text-muted-foreground">
             <span className="font-semibold text-foreground tabular-nums">
               +{intFmt(gained)}
             </span>{" "}
-            <TextMorph
+            <DayCaption
+              isPointing={picked !== null}
               value={
                 picked
                   ? `on ${dayLabelLong(picked.day)}`
@@ -71,7 +75,9 @@ export function InstallChart({ insights }: { insights: SkillInsights }) {
         <RangePicker value={range} onChange={setRange} recorded={days.length} />
       </div>
       <div className="chart-draw mt-6">
-        <Plot days={shown} anchor={latest.date} onPick={setPicked} />
+        <Glide height={HEIGHT} lines={1}>
+          <Plot days={shown} anchor={latest.date} onPick={setPicked} />
+        </Glide>
       </div>
       <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
         <span className="flex items-center gap-2">
@@ -209,7 +215,7 @@ const Plot = memo(function Plot({
           grid: false,
         },
       },
-      margin: { top: 14, right: 16, bottom: 38, left: 56 },
+      margin: MARGIN,
       theme: CHART_THEME,
       focus: "group-x" as const,
       maxFocusDistance: Number.POSITIVE_INFINITY,
@@ -234,7 +240,7 @@ const Plot = memo(function Plot({
       definition={definition}
       renderer={chartMotion}
       style={CHART_HOST_STYLE}
-      height={320}
+      height={HEIGHT}
       initialWidth={760}
       ariaLabel={`Installs ${seriesSummary(
         days.map((d) => ({ day: d.day, installs: d.total })),

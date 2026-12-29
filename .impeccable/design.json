@@ -431,7 +431,7 @@
       },
       {
         "name": "The Counting Rule",
-        "body": "Numbers that line up or change use `tabular-nums`, or NumberFlow.",
+        "body": "Numbers that line up or change use `tabular-nums`.",
         "section": "typography"
       },
       {
@@ -456,7 +456,7 @@
       },
       {
         "name": "The In Place Rule",
-        "body": "Numbers and labels change where they are, with NumberFlow and TextMorph. Pointing at a day changes the number above the chart, so nothing covers it. A tooltip only names a small icon.",
+        "body": "Numbers and labels change where they are, with TextMorph. Pointing at a day counts the number above the chart, so nothing covers it. The line follows the pointer with no animation. A tooltip only names a small icon.",
         "section": "components"
       }
     ],

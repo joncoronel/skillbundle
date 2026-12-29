@@ -12,7 +12,6 @@ import { FontaineTransform } from "fontaine";
 // deployed: docs/architecture.md.
 
 const root = fileURLToPath(new URL(".", import.meta.url));
-const shim = (name: string) => `${root}src/shims/${name}`;
 
 // The dev server's port. (3200 dates from when the Next dev server held 3000.)
 const DEV_PORT = 3200;
@@ -45,11 +44,6 @@ export default defineConfig(({ command, mode }) => {
   }
   return {
     resolve: {
-      alias: [
-        // number-flow's `esm-env/browser` says "browser" on the server, since
-        // Workers resolve with the browser condition; see the shim.
-        { find: /^esm-env\/browser$/, replacement: shim("esm-env-browser.ts") },
-      ],
       // `@/` (src/) and `@shared/` come from tsconfig.json's `paths`, the one
       // copy. AGENTS.md "Path aliases" says why `@/` must stay src/.
       tsconfigPaths: true,

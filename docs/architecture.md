@@ -825,15 +825,8 @@ What replaced the Next APIs the shared code was written against:
 | Analytics events      | `track()` in `src/lib/analytics.ts`, through the OpenPanel instance in `src/lib/openpanel.ts`                  |
 | Server-only files     | `import "@tanstack/react-start/server-only"`: a production build fails if browser code imports one (§17)       |
 
-Two small shims remain in `src/shims/`, wired in `vite.config.mts` or
-imported directly:
-
-- **`esm-env-browser.ts`**, aliased from `esm-env/browser`. number-flow uses
-  it to tell browser from server, and Workers resolve the `browser` export
-  condition, so on the server it said "browser". The shim checks for a real
-  DOM.
-- **`nuqs-adapter.tsx`**, our nuqs adapter for TanStack Router (§10),
-  imported by `src/providers.tsx`.
+One small shim remains in `src/shims/`: **`nuqs-adapter.tsx`**, our nuqs adapter for
+TanStack Router (§10), imported by `src/providers.tsx`.
 
 ---
 
@@ -966,7 +959,7 @@ src/
     page-head.ts og-meta.ts                 # head() builders
     plain-search.ts openpanel.ts turnstile.tsx
   pages/                    # page bodies, layouts, error bodies, not-found (§16)
-  shims/                    # esm-env-browser, nuqs-adapter (§16)
+  shims/                    # nuqs-adapter (§16)
   assets/                   # favicon, icon, apple-icon (served from (meta)/ routes)
 
 components/ lib/ hooks/     # shared code

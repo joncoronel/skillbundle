@@ -18,6 +18,9 @@ export const CHART_THEME = {
   palette: ["var(--foreground)"],
 } as const;
 
+/** Around the plot. `Glide` draws over the same area. */
+export const MARGIN = { top: 14, right: 16, bottom: 38, left: 56 } as const;
+
 /** The host's own text colour is what the axis labels use. */
 export const CHART_HOST_STYLE = {
   color: "var(--muted-foreground)",
@@ -34,9 +37,9 @@ export const chartMotion = motion({
   transition: { type: "spring", stiffness: 320, damping: 34, mass: 1 },
 });
 
-/** The cursor keeps up with the pointer, so it gets a stiffer spring. */
+/** The keyboard's cursor, which steps a day at a time. The pointer has `Glide`. */
 export const CURSOR_MOTION = {
-  transition: { type: "spring", stiffness: 700, damping: 50 },
+  transition: { type: "tween", duration: 0 },
 } as const;
 
 export const RANGES = [

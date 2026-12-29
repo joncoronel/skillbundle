@@ -21,13 +21,25 @@ and it moves quickly.
 
 - **No tooltip.** Pointing at a day changes the big numbers above the chart to that day's,
   and the caption to its date. So a chart needs a readout, and nothing ever covers it.
-- **The library owns the pointer and the keyboard.** `focusGuideX` draws the rule and the
-  dot. `focusRing` is off, or there would be two dots.
+- **The library picks the day, for the pointer and the keyboard.** `Glide` draws the
+  pointer's line and dots; `focusGuideX` draws the keyboard's. `focusRing` is off, or there
+  would be two dots.
 - **Yellow is the day that matters:** the newest, and the bar being pointed at. Lines are
   ink. Only the compare chart uses other colours, because telling lines apart is its job,
   and each column's heading wears its line's colour.
 
 ## Rules
+
+- **The pointer's line is ours, not the library's** (`glide.tsx`). It moves straight from
+  the pointer event, exactly under the pointer, with a dot riding each line. The library's
+  cursor jumps from day to day, and even with no duration each change of day cancels the
+  one before it: shaken side to side, it moved in 1 of 151 frames (Dec 2026). It is left
+  for the keyboard, where a day at a time is right. The library still picks the day.
+- **The number above a chart blends, it doesn't roll** (`readout.tsx`): TextMorph's default
+  with half the blur, on nearly every frame of a sweep. Tried and dropped: a roll with fades (old digits pile up into a smudge), one
+  roll at a time (it flickers and falls behind the date), `useDeferredValue` (a fast sweep
+  never lets it finish, so the number freezes), and NumberFlow (156 ms a frame at a quarter
+  of the CPU's speed). The date changes at once and morphs on the way back.
 
 - **The plot is its own memoised component.** A new render from the parent passes the
   chart new props, and that cuts the cursor's movement short. So the number above changes
