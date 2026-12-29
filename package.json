@@ -77,7 +77,7 @@
     "react-dom": "19.3.1",
     "react-resizable-panels": "^4.28.2",
     "rehype-harden": "^1.1.12",
-    "satori": "0.29.0",
+    "satori": "0.67.1",
     "shiki": "^4.8.2",
     "streamdown": "^2.8.4",
     "use-debounce": "^10.1.3"
