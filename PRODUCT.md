@@ -43,7 +43,7 @@ skills.sh already lists skills. What Skillpeep adds is what helps someone choose
 **Capabilities:**
 
 - Browse leaderboards (Popular / Trending / Hot), owner and repo catalog pages, and a curated `/official` directory.
-- Search over skill names and descriptions, with filters for publisher, official skills, install count, audit status, and skills whose install may fail.
+- Search over skill names, publishers and descriptions, with filters for publisher, official skills, install count, audit status, and skills whose install may fail.
 - GitHub repo analysis: paste a repo, get matched skills. Public repos only, 5 new matches a day per IP (a repo that can't be read doesn't count). The `shadcn-ui/ui` demo is always available.
 - Side-by-side skill comparison (`/compare`).
 - Quick look: any row opens in place to its description, audits, install trend and command.

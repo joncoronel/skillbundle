@@ -8,8 +8,10 @@ import {
   Cancel01Icon,
   GithubIcon,
   Search01Icon,
+  UserIcon,
 } from "@hugeicons/core-free-icons";
 import { Peep } from "@/components/peep";
+import { OfficialMark } from "@/components/skill-row";
 import { useExplorerState } from "@/components/explorer-state";
 import { Spinner } from "@/components/ui/spinner";
 import { Kbd } from "@/components/ui/cubby-ui/kbd";
@@ -22,9 +24,10 @@ import {
 import { focusSearch, useHomeScene } from "@/lib/home-scene";
 import { extractRepoSlug } from "@/lib/repo-match";
 import { renderHighlight } from "@/lib/search/highlight";
-import { searchSkills, type SkillHit } from "@/lib/search/typesense";
-import { skillHref } from "@/lib/skill-urls";
-import { cn, formatInstalls } from "@/lib/utils";
+import { isKnown, type PublisherHit } from "@/lib/search/publishers";
+import { searchSuggestions, type SkillHit } from "@/lib/search/typesense";
+import { ownerHref, skillHref } from "@/lib/skill-urls";
+import { cn, formatInstalls, plural } from "@/lib/utils";
 
 /** A pasted GitHub link asks for a repo match. A bare `owner/repo` could as well be a
  *  search for a publisher, so that one is only offered. */
@@ -33,6 +36,7 @@ const isRepoLink = (text: string) =>
 
 type Suggestion =
   | { kind: "skill"; id: string; hit: SkillHit }
+  | { kind: "publisher"; id: string; publisher: PublisherHit }
   | { kind: "repo"; id: "repo"; repo: string };
 
 const suggestionsKey = (query: string) => ["search-suggestions", query];
@@ -43,18 +47,17 @@ function useSuggestions(text: string, enabled: boolean) {
   const query = useDebouncedQueryValue(wanted, suggestionsKey);
   const result = useQuery({
     queryKey: suggestionsKey(query),
-    queryFn: ({ signal }) =>
-      searchSkills({
-        query,
-        sort: "installs",
-        filters: { hideForks: true },
-        perPage: 6,
-        signal,
-      }),
+    queryFn: ({ signal }) => searchSuggestions(query, signal),
     enabled: query !== "",
     ...SEARCH_RESULT_CACHE,
   });
-  const hits = wanted.trim() === "" ? [] : (result.data?.hits ?? []);
+  const found = wanted.trim() === "" ? undefined : result.data;
+  const publishers = (found?.publishers ?? []).map((publisher) => ({
+    kind: "publisher" as const,
+    // A skill's has a slash in it, so these can't be the same.
+    id: publisher.owner,
+    publisher,
+  }));
   const slug = extractRepoSlug(wanted);
   const items: Suggestion[] = [
     ...(slug
@@ -66,11 +69,13 @@ function useSuggestions(text: string, enabled: boolean) {
           },
         ]
       : []),
-    ...hits.map((hit) => ({
+    ...publishers.filter((p) => isKnown(p.publisher)),
+    ...(found?.hits ?? []).map((hit) => ({
       kind: "skill" as const,
       id: `${hit.source}/${hit.skillId}`,
       hit,
     })),
+    ...publishers.filter((p) => !isKnown(p.publisher)),
   ];
   return {
     items,
@@ -82,8 +87,8 @@ function useSuggestions(text: string, enabled: boolean) {
  * The search box, one object in two places: big in the middle of the home page, and in
  * the header everywhere else. `src/lib/scene.ts` glides it from one to the other.
  *
- * Over results it filters them as you type. Anywhere else it suggests skills, and Enter
- * goes to the results. A GitHub link gets skills matched to that repo instead.
+ * Over results it filters them as you type. Anywhere else it suggests skills and
+ * publishers, and Enter goes to the results. A GitHub link gets skills matched to that repo instead.
  */
 export function SearchBox({
   size,
@@ -208,10 +213,10 @@ export function SearchBox({
           </span>
           <Autocomplete.Input
             data-search-input=""
-            aria-label="Search skills, or paste a GitHub repo"
+            aria-label="Search skills and publishers, or paste a GitHub repo"
             aria-busy={loading || undefined}
             placeholder={
-              isHero ? "Search skills, or paste a repo" : "Search skills"
+              isHero ? "Skills, publishers or a repo" : "Skills or publishers"
             }
             enterKeyHint="search"
             autoCapitalize="none"
@@ -284,7 +289,10 @@ export function SearchBox({
                       }
                       setOpen(false);
                       void navigate({
-                        href: skillHref(item.hit.source, item.hit.skillId),
+                        href:
+                          item.kind === "publisher"
+                            ? ownerHref(item.publisher.owner)
+                            : skillHref(item.hit.source, item.hit.skillId),
                       });
                     }}
                     className="flex cursor-pointer items-center gap-3 rounded-[1.125rem] px-4 py-2.5 text-left outline-none data-highlighted:bg-muted"
@@ -301,6 +309,8 @@ export function SearchBox({
                           <span className="font-semibold">{item.repo}</span>
                         </span>
                       </>
+                    ) : item.kind === "publisher" ? (
+                      <PublisherLine publisher={item.publisher} />
                     ) : (
                       <>
                         <span className="min-w-0 flex-1">
@@ -333,5 +343,30 @@ export function SearchBox({
         </Autocomplete.Portal>
       </Autocomplete.Root>
     </div>
+  );
+}
+
+/** A publisher among the suggestions, which are mostly skills: so it says what it is. */
+function PublisherLine({ publisher }: { publisher: PublisherHit }) {
+  return (
+    <>
+      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-foreground/7">
+        <HugeiconsIcon icon={UserIcon} strokeWidth={2} className="size-4" />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-2">
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="truncate font-semibold">
+            {publisher.highlight
+              ? renderHighlight(publisher.highlight)
+              : publisher.owner}
+          </span>
+          {publisher.isOfficial && <OfficialMark owner={publisher.owner} />}
+        </span>
+        <span className="text-sm text-muted-foreground">Publisher</span>
+      </span>
+      <span className="text-sm text-muted-foreground tabular-nums">
+        {plural(publisher.skillCount, "skill")}
+      </span>
+    </>
   );
 }

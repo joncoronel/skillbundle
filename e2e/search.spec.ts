@@ -91,3 +91,40 @@ test("a row opens in place, and nothing else moves", async ({ page }) => {
   expect(await add.boundingBox()).toEqual(before);
   await expect(page).toHaveURL(/\/$/);
 });
+
+test("a publisher is suggested by a few letters of the name", async ({
+  page,
+}) => {
+  test.skip(!process.env.VITE_TYPESENSE_HOST, "VITE_TYPESENSE_HOST not set");
+  // A made-up answer: no skill, and one publisher the seeded catalog has.
+  await page.route("**/multi_search", (route) =>
+    route.fulfill({
+      json: {
+        results: [
+          { found: 0, page: 1, hits: [] },
+          {
+            found: 1,
+            page: 1,
+            grouped_hits: [
+              {
+                found: 12,
+                hits: [
+                  { document: { owner: "vercel-labs", installs: 4_000_000 } },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  await page.locator(box).fill("verc");
+  const offer = page.getByRole("option", { name: /vercel-labs/ });
+  await expect(offer).toContainText("Publisher");
+  await expect(offer).toContainText("12 skills");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/vercel-labs$/);
+});

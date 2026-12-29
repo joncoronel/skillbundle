@@ -12,6 +12,11 @@
  */
 
 import type { TypesenseSkillDoc } from "@shared/typesense";
+import {
+  likelyPublishers,
+  ownerPart,
+  type PublisherHit,
+} from "@/lib/search/publishers";
 
 // ---------------------------------------------------------------------------
 // Config
@@ -296,33 +301,45 @@ interface RawHighlight {
   value?: string;
 }
 
+interface RawHit {
+  // The wire document is the synced doc as indexed — syncedAt included,
+  // nameHighlight (a search-time construct) never present. SkillHit is
+  // built from it explicitly below.
+  document: TypesenseSkillDoc;
+  // Newer Typesense returns `highlight` (keyed by field); older, `highlights`
+  // (an array). We read whichever is present.
+  highlight?: Record<string, { value?: string }>;
+  highlights?: RawHighlight[];
+}
+
 interface RawSearchResponse {
   found: number;
   page: number;
-  hits?: Array<{
-    // The wire document is the synced doc as indexed — syncedAt included,
-    // nameHighlight (a search-time construct) never present. SkillHit is
-    // built from it explicitly below.
-    document: TypesenseSkillDoc;
-    // Newer Typesense returns `highlight` (keyed by field); older, `highlights`
-    // (an array). We read whichever is present.
-    highlight?: Record<string, { value?: string }>;
-    highlights?: RawHighlight[];
-  }>;
+  hits?: RawHit[];
+  /** Instead of `hits`, when `group_by` was asked for. */
+  grouped_hits?: Array<{ found?: number; hits: RawHit[] }>;
   facet_counts?: Array<{
     field_name: string;
     counts: Array<{ value: string; count: number }>;
   }>;
 }
 
-function readNameHighlight(h: {
-  highlight?: Record<string, { value?: string }>;
-  highlights?: RawHighlight[];
-}): string | undefined {
+function readHighlight(
+  h: RawHit,
+  of: "name" | "owner" = "name",
+): string | undefined {
   return (
-    h.highlight?.name?.value ??
-    h.highlights?.find((x) => x.field === "name")?.value
+    h.highlight?.[of]?.value ?? h.highlights?.find((x) => x.field === of)?.value
   );
+}
+
+/** A hit as rows take it. */
+function toSkillHit(h: RawHit): SkillHit {
+  // Strip the mark-and-sweep bookkeeping stamp so rows carry only the
+  // catalog fields SkillHit declares.
+  const { syncedAt, ...doc } = h.document;
+  void syncedAt;
+  return { ...doc, nameHighlight: readHighlight(h) };
 }
 
 /** Search parameters as a plain record — serializable to a GET query string
@@ -571,14 +588,90 @@ export async function searchSkills(
   return {
     found: raw.found,
     page: raw.page,
-    hits: (raw.hits ?? []).map((h) => {
-      // Strip the mark-and-sweep bookkeeping stamp so rows carry only the
-      // catalog fields SkillHit declares.
-      const { syncedAt, ...doc } = h.document;
-      void syncedAt;
-      return { ...doc, nameHighlight: readNameHighlight(h) };
-    }),
+    hits: (raw.hits ?? []).map(toSkillHit),
     facets,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Publishers
+// ---------------------------------------------------------------------------
+
+/**
+ * Publishers have no documents of their own, so this groups skills by who made them: one
+ * group each, led by their most installed skill. Unlike a skill search, which wants whole
+ * owner names, a few letters or a misspelling will do.
+ */
+const publisherParams = (text: string): TsParams => ({
+  q: ownerPart(text),
+  query_by: field("owner"),
+  prefix: "true",
+  num_typos: "1",
+  max_candidates: "1000",
+  group_by: field("owner"),
+  group_limit: "1",
+  per_page: "10",
+  sort_by: "installs:desc",
+  filter_by: buildFilterBy({ hideForks: true })!,
+  highlight_full_fields: "owner",
+});
+
+const toPublishers = (text: string, raw: RawSearchResponse) =>
+  likelyPublishers(
+    text,
+    (raw.grouped_hits ?? []).flatMap(
+      ({ found, hits: [top] }): PublisherHit[] =>
+        top?.document.owner
+          ? [
+              {
+                owner: top.document.owner,
+                highlight: readHighlight(top, "owner"),
+                skillCount: found ?? 1,
+                topInstalls: top.document.installs,
+                isOfficial: Boolean(top.document.curatedOwner),
+              },
+            ]
+          : [],
+    ),
+  );
+
+export async function searchPublishers(
+  text: string,
+  signal?: AbortSignal,
+): Promise<PublisherHit[]> {
+  if (!ownerPart(text)) return [];
+  const raw = await tsSearch(publisherParams(text), "publishers", signal);
+  return toPublishers(text, raw);
+}
+
+/** What the list under the search box offers. One request, so both parts come together.
+ *  Without the publishers it's still a list; without the skills it's an error. */
+export async function searchSuggestions(
+  text: string,
+  signal?: AbortSignal,
+): Promise<{ hits: SkillHit[]; publishers: PublisherHit[] }> {
+  const [skills, publishers] = await tsMultiSearch(
+    [
+      {
+        ...matchParams(text.trim()),
+        highlight_full_fields: "name",
+        per_page: "6",
+        sort_by: buildSortBy("installs", true),
+        filter_by: buildFilterBy({ hideForks: true })!,
+      },
+      ...(ownerPart(text) ? [publisherParams(text)] : []),
+    ],
+    "suggestions",
+    signal,
+  );
+  if (!skills || isSearchError(skills))
+    throw new Error(`Typesense suggestions: ${skills?.error ?? "no answer"}`);
+  return {
+    hits: (skills.hits ?? []).map(toSkillHit),
+    publishers:
+      publishers && !isSearchError(publishers)
+        ? toPublishers(text, publishers)
+        : [],
   };
 }
 

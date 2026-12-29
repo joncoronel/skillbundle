@@ -502,8 +502,11 @@ always in the header.
   change runs. **Never have two of one name on screen**, or the browser drops the whole
   transition. That is why the big box gives up its mark once it has scrolled away and
   the header shows its own.
-- Over results, typing filters them. Anywhere else it suggests skills, and Enter goes to
-  the results. A GitHub link is a repo match. A bare `owner/repo` could be a search for a
+- Over results, typing filters them. Anywhere else it suggests skills and publishers, and
+  Enter goes to the results, where publishers are on the line over the list. Publishers
+  have no documents in the search index: `searchPublishers` groups skills by owner, and
+  `src/lib/search/publishers.ts` decides which are likely meant, so "pdf" doesn't offer a
+  stranger called pdfnoodle. A GitHub link is a repo match. A bare `owner/repo` could be a search for a
   publisher, so that is only offered.
 
 ### Moving between pages

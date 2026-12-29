@@ -1,5 +1,7 @@
 import { Activity, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { UserIcon } from "@hugeicons/core-free-icons";
 import type { PopularPage } from "@/lib/catalog-types";
 import Link from "@/components/link";
 import {
@@ -18,13 +20,17 @@ import {
   useCatalogSearch,
   useCatalogSearchStatus,
 } from "@/hooks/use-catalog-search";
-import { useDebouncedQueryValue } from "@/hooks/use-debounced-query-value";
+import {
+  SEARCH_RESULT_CACHE,
+  useDebouncedQueryValue,
+} from "@/hooks/use-debounced-query-value";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useInfiniteScrollSentinel } from "@/hooks/use-infinite-scroll-sentinel";
 import { useForgetScene, useHomeScene, useSetHeroGone } from "@/lib/home-scene";
 import { hotQuery, trendingQuery } from "@/lib/live-queries";
-import { categoryHref } from "@/lib/skill-urls";
-import { cn } from "@/lib/utils";
+import { searchPublishers } from "@/lib/search/typesense";
+import { categoryHref, ownerHref } from "@/lib/skill-urls";
+import { cn, plural } from "@/lib/utils";
 import { fetchPopular } from "@/server/live";
 import { CATEGORY_LABELS, type CategoryKey } from "@shared/categories";
 
@@ -281,23 +287,67 @@ function Results({ popular }: { popular: PopularPage }) {
   );
 }
 
+/** The line over the results, with how many there are. Publishers who match go on it too,
+ *  so nothing moves when they come. */
 function ResultsShell({
   title,
+  query = "",
   children,
 }: {
   title: string | null;
+  query?: string;
   children: ReactNode;
 }) {
   return (
     <>
-      <p
-        role="status"
-        className="mb-3 min-h-5.5 px-3 text-sm text-muted-foreground tabular-nums"
-      >
-        {title}
-      </p>
+      <div className="mb-3 flex min-h-8 items-center gap-x-5 px-3 text-sm">
+        <p
+          role="status"
+          className="shrink-0 text-muted-foreground tabular-nums empty:hidden"
+        >
+          {title}
+        </p>
+        <PublisherMatches query={query} />
+      </div>
       {children}
     </>
+  );
+}
+
+/** The publishers a search is likely about, each a way to all of their skills. */
+function PublisherMatches({ query }: { query: string }) {
+  const { data } = useQuery({
+    queryKey: ["publisher-search", query],
+    queryFn: ({ signal }) => searchPublishers(query, signal),
+    enabled: query !== "",
+    ...SEARCH_RESULT_CACHE,
+  });
+  if (!data?.length) return null;
+  return (
+    <nav
+      aria-label="Publishers"
+      className="-my-1 flex min-w-0 [scrollbar-width:none] items-center gap-2 overflow-x-auto py-1 transition-opacity duration-200 motion-reduce:transition-none starting:opacity-0"
+    >
+      {data.map((p) => (
+        <Link
+          key={p.owner}
+          href={ownerHref(p.owner)}
+          className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-foreground/5 pr-3.5 pl-3 transition-[background-color,scale] duration-150 hover:bg-foreground/9 focus-visible:outline-2 focus-visible:outline-ring active:scale-97"
+        >
+          <HugeiconsIcon
+            icon={UserIcon}
+            strokeWidth={2.2}
+            className="size-3.5"
+          />
+          <span data-title={ownerHref(p.owner)} className="font-semibold">
+            {p.owner}
+          </span>
+          <span className="text-muted-foreground tabular-nums">
+            {plural(p.skillCount, "skill")}
+          </span>
+        </Link>
+      ))}
+    </nav>
   );
 }
 
@@ -333,7 +383,7 @@ function Hits({ query, isBehind }: { query: string; isBehind: boolean }) {
     );
   if (search.isInitialLoading)
     return (
-      <ResultsShell title={null}>
+      <ResultsShell title={null} query={query}>
         <SkillRowsSkeleton />
       </ResultsShell>
     );
@@ -363,33 +413,36 @@ function Hits({ query, isBehind }: { query: string; isBehind: boolean }) {
           </Button>
         </EmptyList>
       ) : search.hits.length === 0 ? (
-        <EmptyList
-          title={query ? `Nothing found for “${query}”` : "No skill fits those"}
-        >
-          {query && !searchDescriptions ? (
-            <>
-              <p>
-                This looked at names and publishers. The word could still be in
-                a description.
-              </p>
-              <Button
-                variant="secondary"
-                onClick={() => setParams({ searchDescriptions: true })}
-              >
-                Search descriptions too
+        <ResultsShell title={null} query={query}>
+          <EmptyList
+            title={query ? `No skill called “${query}”` : "No skill fits those"}
+          >
+            {query && !searchDescriptions ? (
+              <>
+                <p>
+                  This looked at names and publishers. The word could still be
+                  in a description.
+                </p>
+                <Button
+                  variant="secondary"
+                  onClick={() => setParams({ searchDescriptions: true })}
+                >
+                  Search descriptions too
+                </Button>
+              </>
+            ) : hasNarrowing ? (
+              <Button variant="secondary" onClick={clearSheetFilters}>
+                Clear the filters
               </Button>
-            </>
-          ) : hasNarrowing ? (
-            <Button variant="secondary" onClick={clearSheetFilters}>
-              Clear the filters
-            </Button>
-          ) : (
-            <p>Try a shorter word, or the name of a tool you use.</p>
-          )}
-        </EmptyList>
+            ) : (
+              <p>Try a shorter word, or the name of a tool you use.</p>
+            )}
+          </EmptyList>
+        </ResultsShell>
       ) : (
         <ResultsShell
           title={`${search.found.toLocaleString("en-US")} ${search.found === 1 ? "skill" : "skills"}`}
+          query={query}
         >
           <SkillList
             skills={search.hits}
