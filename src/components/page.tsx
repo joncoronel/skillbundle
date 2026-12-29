@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { useLocation } from "@tanstack/react-router";
 import Link from "@/components/link";
 import { SLAB } from "@/components/skill-row";
 import {
@@ -10,6 +11,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/cubby-ui/breadcrumbs";
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
+import { arrivingTitle } from "@/lib/page-transition";
 import { cn } from "@/lib/utils";
 
 /** The column every page but the skill page sits in. */
@@ -69,17 +71,33 @@ function Crumb({ children }: { children: ReactNode }) {
 /** A page's title and what it is, with what you can do to all of it on the right. */
 export function PageHeader({
   title,
+  path,
+  after,
   children,
   actions,
 }: {
   title: ReactNode;
+  /** The page's own path, when its title is the name on the links to it: the name then
+   *  travels between them (src/lib/page-transition.ts). */
+  path?: string;
+  /** The rest of the title, after that name. */
+  after?: string;
   children?: ReactNode;
   actions?: ReactNode;
 }) {
   return (
     <header className="mb-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
       <div className="min-w-0">
-        <h1 className="text-display wrap-anywhere">{title}</h1>
+        <h1 className="text-display wrap-anywhere">
+          {path ? (
+            <span data-title={path} className="inline-block max-w-full">
+              {title}
+            </span>
+          ) : (
+            title
+          )}
+          {after}
+        </h1>
         {children && (
           <div className="mt-3 max-w-[62ch] text-base text-muted-foreground">
             {children}
@@ -91,13 +109,38 @@ export function PageHeader({
   );
 }
 
-/** The same shape before its words are here. No h1: the real one hasn't arrived. */
-export function PageHeaderSkeleton({ lines = 1 }: { lines?: number }) {
+/** A page's title while the rest loads: the name that was clicked, or a bar without one.
+ *  Never an h1: that comes with the page. */
+export function TitleSkeleton({ after }: { after?: string }) {
+  const path = useLocation({ select: (l) => l.pathname });
+  const [title] = useState(() => arrivingTitle(path));
+  return (
+    <div className="text-display wrap-anywhere" aria-hidden="true">
+      {title ? (
+        <>
+          <span data-title={path} className="inline-block max-w-full">
+            {title}
+          </span>
+          {after}
+        </>
+      ) : (
+        <Skeleton className="my-[0.03em] h-[1em] w-80 max-w-full" />
+      )}
+    </div>
+  );
+}
+
+/** The same shape before its words are here. */
+export function PageHeaderSkeleton({
+  lines = 1,
+  after,
+}: {
+  lines?: number;
+  after?: string;
+}) {
   return (
     <div className="mb-8" aria-hidden="true">
-      <div className="text-display">
-        <Skeleton className="my-[0.03em] h-[1em] w-80 max-w-full" />
-      </div>
+      <TitleSkeleton after={after} />
       <div className="mt-3 max-w-[62ch] space-y-2 text-base">
         {Array.from({ length: lines }, (_, i) => (
           <Skeleton
@@ -132,7 +175,9 @@ export function LinkGrid({
             href={href}
             className="flex min-h-13 items-center justify-between gap-4 rounded-[1.125rem] px-4 py-3 transition-colors duration-150 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
           >
-            <span className="min-w-0 truncate font-semibold">{label}</span>
+            <span data-title={href} className="min-w-0 truncate font-semibold">
+              {label}
+            </span>
             <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
               {note}
             </span>

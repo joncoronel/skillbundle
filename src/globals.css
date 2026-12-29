@@ -679,6 +679,10 @@ html {
   animation-duration: 520ms;
   animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
 }
+/* Over the header, which is a layer of its own from page to page. */
+::view-transition-group(search) {
+  z-index: 1;
+}
 ::view-transition-group(peep) {
   z-index: 2;
 }
@@ -731,6 +735,57 @@ html {
 }
 ::view-transition-new(root) {
   animation: scene-in 320ms 90ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+/* From page to page (src/lib/page-transition.ts). The clicked name travels to the title,
+   the header and the selection bar hold still, and the rest changes around them. */
+[data-page-change] {
+  --page-shift: 8px;
+}
+[data-page-change="back"] {
+  --page-shift: -8px;
+}
+[data-page-change] [data-scene="header"] {
+  view-transition-name: header;
+}
+[data-page-change] [data-scene="bar"] {
+  view-transition-name: bar;
+}
+::view-transition-group(header),
+::view-transition-new(header),
+::view-transition-group(bar),
+::view-transition-new(bar) {
+  animation: none;
+}
+::view-transition-old(header),
+::view-transition-old(bar) {
+  display: none;
+}
+::view-transition-group(title),
+[data-page-change]::view-transition-group(search),
+[data-page-change]::view-transition-group(peep),
+[data-page-change]::view-transition-image-pair(search) {
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+::view-transition-old(title),
+::view-transition-new(title) {
+  /* A row's line is taller than a title's, so centre them on each other. */
+  inset-block: 0;
+  margin-block: auto;
+  animation-duration: 160ms;
+  animation-timing-function: ease-out;
+}
+[data-page-change]::view-transition-old(root) {
+  animation: scene-out 100ms ease-out both;
+}
+[data-page-change]::view-transition-new(root) {
+  animation: page-in 250ms 50ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--page-shift));
+  }
 }
 @keyframes scene-out {
   to {

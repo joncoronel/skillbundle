@@ -92,7 +92,9 @@ function Hero({ popular }: { popular: PopularPage }) {
                 href={categoryHref(key)}
                 className="block rounded-full bg-foreground/5 px-4 py-2 text-sm font-medium transition-[background-color,scale] duration-150 hover:bg-foreground/9 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-97"
               >
-                {CATEGORY_LABELS[key]}
+                <span data-title={categoryHref(key)} className="block">
+                  {CATEGORY_LABELS[key]}
+                </span>
               </Link>
             </li>
           ))}

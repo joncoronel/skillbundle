@@ -1,6 +1,6 @@
 import { useCallback, useEffect } from "react";
 import { atom, useAtomValue, useSetAtom } from "jotai";
-import { useLocation } from "@tanstack/react-router";
+import { useMatches } from "@tanstack/react-router";
 import { useExplorerState } from "@/components/explorer-state";
 import { changeScene } from "@/lib/scene";
 
@@ -16,7 +16,9 @@ const heroGoneAtom = atom(false);
 export const useSetHeroGone = () => useSetAtom(heroGoneAtom);
 
 export function useHomeScene() {
-  const isHome = useLocation({ select: (l) => l.pathname === "/" });
+  // The page on screen, not the address: that changes on the click, and the header would
+  // take the box before the home page has let go of it.
+  const isHome = useMatches({ select: (m) => m.at(-1)?.pathname === "/" });
   const { searchActive, isRepo, clearAll, setParams } = useExplorerState();
   const stay = useAtomValue(stayAtom);
   const heroGone = useAtomValue(heroGoneAtom);

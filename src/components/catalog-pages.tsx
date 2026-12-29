@@ -194,7 +194,9 @@ export function CategoryView({
       />
       <Trail crumbs={[["Categories", CATEGORIES_PATH]]} current={label} />
       <PageHeader
-        title={`${label} skills`}
+        title={label}
+        path={categoryHref(category)}
+        after=" skills"
         actions={skills.length > 0 && <AddAll skills={skills} />}
       >
         {blurb}
@@ -248,7 +250,7 @@ export function CategorySkeleton() {
   return (
     <>
       <Trail crumbs={[["Categories", CATEGORIES_PATH]]} current={null} />
-      <PageHeaderSkeleton lines={3} />
+      <PageHeaderSkeleton lines={3} after=" skills" />
       <div className="mb-3 h-5.5" />
       <SkillRowsSkeleton rows={10} />
     </>

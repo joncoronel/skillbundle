@@ -227,6 +227,7 @@ export const SkillRow = memo(function SkillRow({
             <span className="flex max-w-full min-w-0 items-center gap-2">
               <Link
                 href={skillHref(skill.source, skill.skillId)}
+                data-title={skillHref(skill.source, skill.skillId)}
                 className="pointer-events-auto relative z-1 line-clamp-2 rounded text-[1.0625rem] leading-snug font-semibold wrap-break-word underline-offset-3 hover:underline focus-visible:outline-2 focus-visible:outline-ring sm:block sm:truncate sm:leading-normal"
               >
                 {skill.nameHighlight

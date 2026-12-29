@@ -82,6 +82,7 @@ export function OrgView({
       <Trail current={org} />
       <PageHeader
         title={org}
+        path={ownerHref(org)}
         actions={
           <OutButton href={`https://github.com/${org}`} icon={GithubIcon}>
             GitHub
@@ -152,6 +153,7 @@ export function SourceView({
       <Trail crumbs={repo ? [[org, `/${org}`]] : []} current={repo ?? source} />
       <PageHeader
         title={repo ?? source}
+        path={sourceHref(source)}
         actions={
           <>
             <OutButton

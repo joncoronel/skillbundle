@@ -344,7 +344,8 @@ function Facts({
                   <span className="min-w-0">
                     <Link
                       href={skillHref(c.ref.source, c.ref.skillId)}
-                      className="block text-title wrap-anywhere underline-offset-4 hover:underline"
+                      data-title={skillHref(c.ref.source, c.ref.skillId)}
+                      className="block w-fit text-title wrap-anywhere underline-offset-4 hover:underline"
                     >
                       {c.name}
                     </Link>

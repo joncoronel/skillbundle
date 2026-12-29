@@ -1,28 +1,27 @@
 import { flushSync } from "react-dom";
 
+/** Marks on <html> while a change runs. globals.css names what travels by them. */
+export type SceneMarks = { sceneChange?: string; pageChange?: string };
+
+let undoLast: (() => void) | undefined;
+
+export const canAnimateScene = () =>
+  typeof document.startViewTransition === "function" &&
+  !matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 /**
- * Changes the page from one scene to another (the search box in the middle of the home
- * page, or up in the header), carrying the box and Peep across. What moves is marked
- * `data-scene` and named in globals.css. Browsers without view transitions, and people
- * who asked for less motion, get the change on its own.
- *
- * `after` runs once the new scene is in the page and before anyone sees it.
+ * Runs `update` in a view transition, with `marks` on <html> until it's over. `cleanUp`
+ * runs then too, or sooner if a newer change cuts this one short. Resolves when it's over.
  */
-export function changeScene(change: () => void, after?: () => void) {
-  const run = () => {
-    flushSync(change);
-    after?.();
-  };
-  if (
-    !document.startViewTransition ||
-    matchMedia("(prefers-reduced-motion: reduce)").matches
-  ) {
-    run();
-    return;
-  }
+export function runScene(
+  update: () => void | Promise<void>,
+  marks: SceneMarks,
+  cleanUp?: () => void,
+): Promise<void> {
+  undoLast?.();
   const root = document.documentElement;
-  root.dataset.sceneChange = "";
-  const scene = document.startViewTransition(run);
+  Object.assign(root.dataset, marks);
+  const scene = document.startViewTransition(update);
   // A newer change cuts this one short, which is fine.
   scene.ready.catch(() => {});
 
@@ -38,8 +37,31 @@ export function changeScene(change: () => void, after?: () => void) {
     under?.click();
   };
   addEventListener("click", pressed);
-  void scene.finished.finally(() => {
+  const undo = () => {
+    if (undoLast !== undo) return;
+    undoLast = undefined;
     removeEventListener("click", pressed);
     delete root.dataset.sceneChange;
-  });
+    delete root.dataset.pageChange;
+    cleanUp?.();
+  };
+  undoLast = undo;
+  return scene.finished.then(undo, undo);
+}
+
+/**
+ * Changes the page from one scene to another (the search box in the middle of the home
+ * page, or up in the header), carrying the box and Peep across. What moves is marked
+ * `data-scene` and named in globals.css. Browsers without view transitions, and people
+ * who asked for less motion, get the change on its own.
+ *
+ * `after` runs once the new scene is in the page and before anyone sees it.
+ */
+export function changeScene(change: () => void, after?: () => void) {
+  const run = () => {
+    flushSync(change);
+    after?.();
+  };
+  if (canAnimateScene()) void runScene(run, { sceneChange: "" });
+  else run();
 }

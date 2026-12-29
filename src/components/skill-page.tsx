@@ -18,7 +18,7 @@ import {
 } from "@/components/copy-command";
 import { DataErrorBoundary } from "@/components/data-error-boundary";
 import { JsonLd } from "@/components/json-ld";
-import { Trail } from "@/components/page";
+import { TitleSkeleton, Trail } from "@/components/page";
 import { Peep } from "@/components/peep";
 import { MIN_POINTS } from "@/components/skill-chart-shared";
 import { SkillChanges } from "@/components/skill-changes";
@@ -120,7 +120,12 @@ export function SkillPage({
             }
             current={skillId}
           />
-          <h1 className="text-display wrap-anywhere">{skill.name}</h1>
+          <h1
+            data-title={skillHref(source, skillId)}
+            className="w-fit max-w-full text-display wrap-anywhere"
+          >
+            {skill.name}
+          </h1>
           <p className="mt-2.5 flex items-center gap-1.5 text-base text-muted-foreground">
             by
             <Link
@@ -750,9 +755,7 @@ export function SkillPageSkeleton() {
       header={
         <>
           <Trail crumbs={[null, null]} current={null} />
-          <div className="text-display" aria-hidden="true">
-            <Skeleton className="my-[0.03em] h-[1em] w-72 max-w-full" />
-          </div>
+          <TitleSkeleton />
           <Skeleton className="mt-3 h-5 w-48" />
           <div className="mt-6 max-w-[68ch] space-y-2.5">
             <Skeleton className="h-4.5 w-full" />

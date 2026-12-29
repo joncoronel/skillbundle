@@ -5,6 +5,7 @@ import MainLayout from "@/pages/main-layout";
 import NotFound from "@/pages/not-found";
 import { DefaultRouteError } from "./lib/route-errors";
 import { routeTree } from "./routeTree.gen";
+import { setUpPageTransitions } from "./lib/page-transition";
 import { parsePlainSearch, stringifyPlainSearch } from "./lib/plain-search";
 
 export function getRouter() {
@@ -40,6 +41,7 @@ export function getRouter() {
   });
 
   setupRouterSsrQueryIntegration({ router, queryClient });
+  if (typeof document !== "undefined") setUpPageTransitions(router);
   return router;
 }
 

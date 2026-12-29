@@ -238,6 +238,10 @@ Two ink eyes on a yellow dome (`src/components/peep.tsx`). `look` points the eye
 
 **The One Object Rule.** The search box, and the Peep that travels with it, are each one object. A scene shows them in the middle or in the header, never both. The Peep in the footer or on an error page is a fixed mark and does not take part.
 
+### Page changes
+
+The name that was clicked travels to become the next page's title in 320ms, and goes back to its row on Back. Around it the old page fades in 100ms and the new one comes in over 250ms, 8px from below, or from above on Back. The header and the selection bar hold still. With reduced motion the page just changes. See `src/lib/page-transition.ts`.
+
 ### Buttons
 
 - **Primary:** ink with a near-white label, 36px tall, 40px on a phone. The main copy button is 48px and full width.

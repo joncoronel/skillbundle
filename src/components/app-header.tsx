@@ -50,7 +50,10 @@ export function AppHeader() {
   }, []);
 
   return (
-    <header className="sticky top-0 z-40 bg-background after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-linear-to-b after:from-background after:to-transparent">
+    <header
+      data-scene="header"
+      className="sticky top-0 z-40 bg-background after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-linear-to-b after:from-background after:to-transparent"
+    >
       <div className="mx-auto flex h-16 max-w-[84rem] items-center gap-3 px-4 sm:h-19 sm:gap-5 sm:px-8 lg:grid lg:grid-cols-[1fr_minmax(0,34rem)_1fr]">
         <Link
           href="/"

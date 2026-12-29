@@ -505,6 +505,32 @@ big and in the middle, with Peep (the logo) on it. Everywhere else both are in t
   the results. A GitHub link is a repo match. A bare `owner/repo` could be a search for a
   publisher, so that is only offered.
 
+### Moving between pages
+
+`src/lib/page-transition.ts` runs every move to another path in a view transition. The old
+page fades out, the new one comes in 8px from below (from above on Back), and the name that
+was clicked travels to become the page's title. Leaving or reaching the bare home page, the
+search box and Peep travel too. Changes to the address on one page (filters, the lists on
+home) don't animate, and nor does anything with reduced motion.
+
+- **A name that can travel has `data-title`, the path of its page.** It goes on links to a
+  page and on that page's own title, and both must say the same thing. Two of one path on
+  screen, or none, and the pages only fade.
+- **It covers the skeleton as well as the page.** A click without a hover first usually
+  shows the skeleton, so that is where the title travels to: `TitleSkeleton`
+  (`src/components/page.tsx`) shows the clicked name at once. The router's own
+  `defaultViewTransition` only covers the page, when the clicked name has already gone.
+- **It wraps two of the router's methods,** `startViewTransition` and `startTransition`.
+  The second isn't meant for this, and React's `<ViewTransition>` can't replace it: the
+  router's store updates outside React transitions, which is all that component animates. If
+  a router update changes either, pages still change but stop animating, and
+  `e2e/page-transitions.spec.ts` fails.
+- **A page that arrives while its title is travelling waits for it to land** (320ms from
+  the start at most). The browser drops the whole transition if a travelling element is
+  removed.
+- The header and the selection bar are layers of their own, so they stay still. The header
+  decides about its search box by the page on screen, not the address, which changes first.
+
 ---
 
 ## 7. The selection
@@ -955,6 +981,7 @@ src/
     route-errors.tsx        # DefaultRouteError (router default), RootRouteError (§14)
     skill-routes.tsx        # everything both skill URL shapes share
     home-scene.ts scene.ts  # where the search box is, and how it gets there (§6)
+    page-transition.ts      # how one page turns into the next (§6)
     skill-page-query.ts listing-queries.ts catalog-queries.ts   # queryOptions per server function
     page-head.ts og-meta.ts                 # head() builders
     plain-search.ts openpanel.ts turnstile.tsx
