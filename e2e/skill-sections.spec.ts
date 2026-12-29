@@ -36,3 +36,30 @@ test("dragging the lens moves the page", async ({ page }) => {
   // A drag isn't a click.
   expect(new URL(page.url()).hash).toBe("");
 });
+
+test("the install command is one line, and pointing at it shows the end", async ({
+  page,
+}) => {
+  const line = page
+    .getByRole("complementary", { name: "Install" })
+    .locator("[data-slot=scroll-area-viewport]");
+  const box = await line.boundingBox();
+  expect(box!.height).toBeLessThan(60);
+  const hidden = () =>
+    line.evaluate((el) => el.scrollWidth - el.clientWidth - el.scrollLeft);
+  expect(await hidden()).toBeGreaterThan(20);
+  await line.hover();
+  await expect.poll(hidden).toBeLessThanOrEqual(1);
+});
+
+test("the install card doesn't move when the page starts to scroll", async ({
+  page,
+}) => {
+  const card = page
+    .getByRole("complementary", { name: "Install" })
+    .locator(":scope > div");
+  const start = await card.boundingBox();
+  await page.evaluate(() => scrollTo({ top: 200, behavior: "instant" }));
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(200);
+  expect((await card.boundingBox())!.y).toBe(start!.y);
+});

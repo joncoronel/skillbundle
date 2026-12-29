@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Copy01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/cubby-ui/button";
+import { ScrollArea } from "@/components/ui/cubby-ui/scroll-area/scroll-area";
 import { TextMorph } from "@/components/ui/cubby-ui/text-morph/text-morph";
 import { useCopyToClipboard } from "@/components/ui/cubby-ui/copy-button/hooks/use-copy-to-clipboard";
 import type { UncoveredReason } from "@/lib/install-commands";
@@ -76,15 +77,47 @@ export function CopyTextButton({
 
 const SURFACE = "flex min-h-13 items-center rounded-2xl bg-muted";
 
-/** A command that breaks between its words when it has to, so "--skill" isn't cut at its
- *  dashes. */
-export function CommandWords({ command }: { command: string }) {
-  return command.split(" ").map((word, i) => (
-    <span key={i}>
-      {i > 0 && " "}
-      <span className="inline-block max-w-full">{word}</span>
-    </span>
-  ));
+/**
+ * A command on one line, as in a terminal. A long one fades out at the edge and scrolls.
+ * Its last word is the skill's name, and a mouse has no easy way to scroll sideways, so
+ * pointing at it slides it along to the end.
+ */
+export function CommandLine({
+  command,
+  className,
+}: {
+  command: string;
+  className?: string;
+}) {
+  const viewport = useRef<HTMLDivElement | null>(null);
+  const slideTo = (left: number) => {
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    viewport.current?.scrollTo({ left, behavior: reduced ? "auto" : "smooth" });
+  };
+  return (
+    <ScrollArea
+      fadeEdges="x"
+      hideScrollbar
+      contentMinWidth="fit-content"
+      // Or the page wouldn't scroll with the pointer over it.
+      overscrollBehavior="auto"
+      viewportRef={(el) => {
+        viewport.current = el;
+      }}
+      onPointerEnter={(e) => {
+        if (e.pointerType === "mouse")
+          slideTo(viewport.current?.scrollWidth ?? 0);
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType === "mouse") slideTo(0);
+      }}
+      className={cn("h-auto min-w-0 rounded-2xl", className)}
+    >
+      <pre className="w-max px-4 py-3.5 font-mono text-[0.8125rem] leading-5">
+        {command}
+      </pre>
+    </ScrollArea>
+  );
 }
 
 /** An install command with its copy button. */
@@ -99,13 +132,7 @@ export function CopyCommand({
 }) {
   return (
     <div className={cn(SURFACE, "gap-2 pr-1.5", className)}>
-      {/* Focusable, so a long command can be scrolled with the keyboard. */}
-      <pre
-        tabIndex={0}
-        className="min-w-0 flex-1 [scrollbar-width:none] overflow-x-auto rounded-2xl py-3.5 pl-4 font-mono text-[0.8125rem] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:wrap-anywhere max-sm:whitespace-pre-wrap"
-      >
-        <CommandWords command={command} />
-      </pre>
+      <CommandLine command={command} className="flex-1" />
       <CopyTextButton
         text={command}
         accessibleName="Copy the install command"

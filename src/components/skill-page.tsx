@@ -17,7 +17,7 @@ import {
 } from "@/components/audit-status";
 import { InstallChart } from "@/components/charts/install-chart";
 import {
-  CommandWords,
+  CommandLine,
   CopyTextButton,
   NoCommand,
 } from "@/components/copy-command";
@@ -190,10 +190,9 @@ export function SkillPage({
           >
             <Fact label="Security">
               {audits?.length ? (
-                <AuditPill
-                  status={worstAuditStatus(audits)}
-                  className="-my-1"
-                />
+                <span data-pill="" className="-my-1 flex">
+                  <AuditPill status={worstAuditStatus(audits)} />
+                </span>
               ) : (
                 "Not audited"
               )}
@@ -299,7 +298,13 @@ function Layout({
         aria-label="Install"
         className="mt-8 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0"
       >
-        <div className="lg:sticky lg:top-25">{aside}</div>
+        {/* Sticks where it starts: the header plus this layout's top padding, or it slides
+            up a little on the first scroll. While Peep is up it's in front of the header,
+            whose soft edge would fade Peep's head, and only then: at the end of the page
+            the card scrolls away under the header. */}
+        <div className="transition-[z-index] delay-350 duration-0 has-data-peeping:delay-0 lg:sticky lg:top-27 lg:z-0 lg:has-data-peeping:z-41">
+          {aside}
+        </div>
       </aside>
       <div className="mt-8 grid min-w-0 content-start gap-11 lg:mt-9">
         {children}
@@ -357,12 +362,14 @@ function InstallCard({
     <div className="relative">
       <div
         aria-hidden="true"
-        className="absolute right-8 bottom-full h-9 overflow-hidden"
+        data-peeping={copied || undefined}
+        // As tall as the gap under the header, so Peep doesn't come up over it.
+        className="absolute right-8 bottom-full h-8 overflow-hidden"
       >
         <Peep
           happy
           className={cn(
-            "h-9 transition-transform duration-350 ease-[cubic-bezier(.34,1.4,.5,1)] motion-reduce:transition-none",
+            "h-8 transition-transform duration-350 ease-[cubic-bezier(.34,1.4,.5,1)] motion-reduce:transition-none",
             !copied && "translate-y-full",
           )}
         />
@@ -370,12 +377,7 @@ function InstallCard({
       <div className={cn(SLAB, "relative p-3.5")}>
         {command ? (
           <>
-            <pre
-              tabIndex={0}
-              className="rounded-2xl bg-muted px-4 py-3.5 font-mono text-[0.8125rem] leading-relaxed wrap-anywhere whitespace-pre-wrap focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              <CommandWords command={command} />
-            </pre>
+            <CommandLine command={command} className="bg-muted" />
             <CopyTextButton
               text={command}
               label="Copy install command"
@@ -432,7 +434,7 @@ function AddToList(skill: { source: string; skillId: string; name: string }) {
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-6">
+    <div className="flex items-baseline justify-between gap-6 has-data-pill:items-center">
       <dt className="shrink-0 text-muted-foreground">{label}</dt>
       <dd className="min-w-0 text-right font-medium">{children}</dd>
     </div>
@@ -831,7 +833,7 @@ export function SkillPageSkeleton() {
       }
       aside={
         <div className={cn(SLAB, "p-3.5")} aria-hidden="true">
-          <Skeleton className="h-18 w-full rounded-2xl" />
+          <Skeleton className="h-12 w-full rounded-2xl" />
           <Skeleton className="mt-2 h-11 w-full rounded-2xl" />
           <div className="mt-2 grid grid-cols-2 gap-2">
             <Skeleton className="h-10 rounded-2xl sm:h-9" />
