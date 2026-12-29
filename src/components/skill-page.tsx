@@ -617,7 +617,7 @@ function Audit({ audit, href }: { audit: SkillAudits[number]; href: string }) {
   return (
     <li>
       <details className="group/audit">
-        <summary className="-mx-3 grid cursor-pointer list-none grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 rounded-xl px-3 py-3 text-sm transition-colors hover:bg-foreground/4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:grid-cols-[auto_11rem_minmax(0,1fr)_auto] [&::-webkit-details-marker]:hidden">
+        <summary className="-mx-3 grid cursor-pointer list-none grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 rounded-xl px-3 py-3 text-sm hover:bg-foreground/4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:grid-cols-[auto_11rem_minmax(0,1fr)_auto] [&::-webkit-details-marker]:hidden">
           <AuditIcon status={audit.status} />
           <h3 className="font-semibold">{audit.provider}</h3>
           <span className="truncate text-muted-foreground transition-opacity duration-150 group-open/audit:opacity-0 max-sm:hidden">
@@ -753,7 +753,7 @@ function Copies({
               ) : (
                 <Link
                   href={skillHref(p.source, p.skillId)}
-                  className="block rounded-2xl transition-colors hover:bg-foreground/4 focus-visible:outline-2 focus-visible:outline-ring"
+                  className="block rounded-2xl hover:bg-foreground/4 focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   {row}
                 </Link>

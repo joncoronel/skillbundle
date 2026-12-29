@@ -119,10 +119,7 @@ function Edit({
   if (!pair) return <li className={row}>{line}</li>;
   return (
     <li
-      className={cn(
-        "rounded-2xl transition-colors duration-150",
-        isOpen ? "bg-muted" : "hover:bg-muted/70",
-      )}
+      className={cn("rounded-2xl", isOpen ? "bg-muted" : "hover:bg-muted/70")}
     >
       <button
         type="button"

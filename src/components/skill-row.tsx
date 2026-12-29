@@ -215,7 +215,7 @@ export const SkillRow = memo(function SkillRow({
   return (
     <li
       className={cn(
-        "group/row relative rounded-[1.25rem] transition-colors duration-150",
+        "group/row relative rounded-[1.25rem]",
         isOpen ? "bg-muted" : "hover:bg-muted/70",
         // Rows off screen cost nothing until they're scrolled to. The length is a
         // guess for rows never drawn yet: one line of text, or two on a phone.

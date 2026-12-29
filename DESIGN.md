@@ -266,9 +266,8 @@ Rows sit in one slab (`SkillList`): name, source and a line of description, then
 - **Audits:** a sentence with the overall verdict, then a line per auditor, the worst first. A line opens to the rest of what it said.
 - **The lens:** beside a skill page, the page's sections are listed as a faded miniature, each with a small picture drawn from its own data: the install curve and the auditors' verdicts. A white lens holds the sections that are on screen, and what is under it is in full colour. It rests on whole rows only, one or several, never part of one. To move on, its front edge goes first (240ms) and its back edge follows, so it stretches and lets go. It can be dragged to move the page. A picture draws itself once when the lens takes it in. Not shown below `lg`.
 
-### Changes and your list
+### Your list
 
-- **Changes:** every version is a dot on one line, oldest on the left. Hollow is an edit, filled ink is one that changed the description, and the current one is larger and yellow inside an ink ring. Stepping changes the one date, label and diff below it. The old diff stays, dimmed, until the next is ready.
 - **Your list:** a bar at the bottom: a lifted slab from `sm`, a full-width drawer on a phone. The count is ink on yellow and grows a little when something is added. It opens upwards to the skills, and clearing can be undone.
 
 ### Charts
@@ -293,4 +292,5 @@ Rows sit in one slab (`SkillList`): name, source and a line of description, then
 - **Don't** set letter-spacing, or use the mono for anything but commands, code and diffs.
 - **Don't** give categories colours. The compare chart's two extra colours are for telling lines apart.
 - **Don't** print a relative date or the current year from the clock in server-rendered output.
+- **Don't** fade a list row's hover fill. It changes at once, or the highlight trails the pointer down the list.
 - **Don't** name a second search box with `data-scene` while another is on screen, or send Peep across the page.

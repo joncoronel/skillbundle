@@ -173,7 +173,7 @@ export function LinkGrid({
         <li key={key} className="min-w-0">
           <Link
             href={href}
-            className="flex min-h-13 items-center justify-between gap-4 rounded-[1.125rem] px-4 py-3 transition-colors duration-150 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+            className="flex min-h-13 items-center justify-between gap-4 rounded-[1.125rem] px-4 py-3 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
           >
             <span data-title={href} className="min-w-0 truncate font-semibold">
               {label}

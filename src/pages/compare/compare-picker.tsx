@@ -225,7 +225,7 @@ function Choice({
   onToggle: () => void;
 }) {
   return (
-    <li className="group/choice relative flex items-center gap-3 rounded-[1.25rem] px-3 py-3 transition-colors duration-150 not-has-disabled:hover:bg-muted/70 sm:px-4">
+    <li className="group/choice relative flex items-center gap-3 rounded-[1.25rem] px-3 py-3 not-has-disabled:hover:bg-muted/70 sm:px-4">
       {/* Under the words, which stay readable on their own: the whole row is the button. */}
       <button
         type="button"
