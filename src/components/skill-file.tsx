@@ -6,7 +6,11 @@ import {
   ArrowUpRight01Icon,
 } from "@hugeicons/core-free-icons";
 import type { SkillDetail, SkillVersion } from "@/lib/catalog-types";
-import { diffViewerQuery, FileHistory } from "@/components/file-history";
+import {
+  diffViewerQuery,
+  FileHistory,
+  type AskedChange,
+} from "@/components/file-history";
 import { MarkdownContent } from "@/components/markdown-content";
 import { SLAB } from "@/components/skill-row";
 import { Button } from "@/components/ui/cubby-ui/button";
@@ -38,14 +42,22 @@ const FOLD_OVER = 2800;
 export function SkillFile({
   skill,
   versions,
+  asked,
   highlighted,
 }: {
   skill: SkillDetail;
   /** Newest first. */
   versions: SkillVersion[];
+  /** A change to show, from the chart's marks. */
+  asked: AskedChange | null;
   highlighted?: PreHighlightedCode;
 }) {
   const [showsChanges, setShowsChanges] = useState(false);
+  const [answered, setAnswered] = useState(asked);
+  if (asked !== answered) {
+    setAnswered(asked);
+    setShowsChanges(true);
+  }
   const [isOpen, setOpen] = useState((skill.content?.length ?? 0) <= FOLD_OVER);
   const open = useCallback(() => setOpen(true), []);
   const queryClient = useQueryClient();
@@ -203,7 +215,7 @@ export function SkillFile({
       </div>
       {showsChanges && (
         <div className="transition-[opacity,translate] duration-250 ease-out-cubic motion-reduce:transition-none starting:translate-y-2 starting:opacity-0">
-          <FileHistory versions={versions} />
+          <FileHistory versions={versions} asked={asked} />
         </div>
       )}
     </section>

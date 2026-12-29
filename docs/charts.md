@@ -4,6 +4,7 @@ Three charts, all on **TanStack Charts** (`@tanstack/charts`), in `src/component
 
 - `install-chart.tsx`: a skill's installs, on its page. The running total is a line, and
   what each day added is bars under it.
+  A dot on the date line marks each day the skill's file changed.
 - `compare-chart.tsx`: up to three skills, one line each, as installs or as growth.
 - `spark.tsx`: the shape of three months, in Quick look.
 
@@ -55,6 +56,18 @@ and it moves quickly.
   counts that never fell.
 - **Work out `gained` before cutting the range** (`toDays`), or the first day shown has
   nothing to be compared with and reads as none.
+- **Bars leave out the first day of a range.** It is the day the range is counted from, so
+  what it added isn't in the total above. A day that added nothing gets a flat line, so it
+  can't be taken for a day we missed. Bars fill 80% of their day at every range (the
+  library's own sizing): capped at 22px, a week looked unfinished.
+- **The marks for file changes are ours, laid over the chart** (`ChangeMarks`), because each
+  is a button that opens that change. They take their place from the same dates and
+  `MARGIN` as the plot, in CSS, so nothing is measured. They aren't in the tab order: a
+  skill can have dozens, and the list of changes has them all.
+- **Old axis labels go before new ones come** (`TICK_LABELS`), and what sits on a line
+  (the dot at its end) jumps to a new range with it.
+- **An axis label must say where its tick is** (`axisCounts`). Being different from the
+  others isn't enough: 1.4M and 1.6M once read 1M and 2M.
 - **A series starts at its first recorded day.** Filling in the days before it claims we
   measured something.
 
@@ -76,5 +89,8 @@ and it moves quickly.
   stretched until it's measured.
 - **`touch-action: pan-y`** on the host (`CHART_HOST_STYLE`), or the page scrolls when a
   finger moves along the chart.
+- **Don't set `opacity` on the chart's text in CSS.** The library fades labels with that
+  attribute, and CSS beats it: old labels stay solid under the new ones until they're
+  removed. `fill-opacity` is the one that makes them too faint.
 - **Grid lines come out at 11% of the border colour**, which is invisible. charts.css
   sets that back.

@@ -24,6 +24,7 @@ import {
   CURSOR_MOTION,
   CURVE,
   MARGIN,
+  TICK_LABELS,
   toDays,
   type RangeDays,
 } from "./kit";
@@ -212,6 +213,8 @@ const Plot = memo(function Plot({
             fill: "var(--card)",
             stroke: color(p.key),
             strokeWidth: 3,
+            // The lines jump to a new range, so the dots at their ends do too.
+            motion: ({ phase }) => (phase === "update" ? undefined : false),
           }),
         ),
         focusGuideX(points, {
@@ -239,7 +242,7 @@ const Plot = memo(function Plot({
               format: dayLabelAt,
               values: calendarTicks(start, end, end, width < 480 ? 3 : 6),
             },
-            tickLabels: { fontSize: 13 },
+            tickLabels: { ...TICK_LABELS, fontSize: 13 },
           },
         },
         y: {
@@ -255,7 +258,7 @@ const Plot = memo(function Plot({
               format:
                 mode === "total" ? axisCounts(ticks) : (n: number) => `${n}%`,
             },
-            tickLabels: { fontSize: 13 },
+            tickLabels: { ...TICK_LABELS, fontSize: 13 },
           },
         },
       },

@@ -8,7 +8,11 @@ import {
   GitCompareIcon,
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
-import type { SkillAudits, SkillDetail } from "@/lib/catalog-types";
+import type {
+  SkillAudits,
+  SkillDetail,
+  SkillVersion,
+} from "@/lib/catalog-types";
 import Link from "@/components/link";
 import {
   AuditIcon,
@@ -22,6 +26,7 @@ import {
   NoCommand,
 } from "@/components/copy-command";
 import { DataErrorBoundary } from "@/components/data-error-boundary";
+import type { AskedChange } from "@/components/file-history";
 import { JsonLd } from "@/components/json-ld";
 import { TitleSkeleton, Trail } from "@/components/page";
 import { Peep } from "@/components/peep";
@@ -86,6 +91,7 @@ export function SkillPage({
 }) {
   const { skill, audits, relations, stars, wellKnown } = data;
   const { copies, versions } = relations;
+  const [asked, setAsked] = useState<AskedChange | null>(null);
   const isGitHub = isGitHubSource(source);
   const [org, repo] = source.split("/");
   const externalUrl = isGitHub
@@ -242,6 +248,7 @@ export function SkillPage({
         <SkillFile
           skill={skill}
           versions={versions}
+          asked={asked}
           highlighted={highlighted}
         />
       </DataErrorBoundary>
@@ -260,7 +267,12 @@ export function SkillPage({
           title="Installs"
           className="[--card:var(--background)]"
         >
-          <Installs source={source} skillId={skillId} />
+          <Installs
+            source={source}
+            skillId={skillId}
+            versions={versions}
+            onOpenChange={(versionId) => setAsked({ versionId })}
+          />
         </Section>
       )}
       <Similar source={source} skillId={skillId} />
@@ -497,7 +509,17 @@ function Notes({
 
 const CHART_HEIGHT = "min-h-[22.25rem]";
 
-function Installs({ source, skillId }: { source: string; skillId: string }) {
+function Installs({
+  source,
+  skillId,
+  versions,
+  onOpenChange,
+}: {
+  source: string;
+  skillId: string;
+  versions: SkillVersion[];
+  onOpenChange: (versionId: string) => void;
+}) {
   const { data, failed } = useLiveInsights(source, skillId);
   if (failed)
     return (
@@ -527,7 +549,11 @@ function Installs({ source, skillId }: { source: string; skillId: string }) {
     );
   return (
     <div className={CHART_HEIGHT}>
-      <InstallChart insights={data} />
+      <InstallChart
+        insights={data}
+        versions={versions}
+        onOpenChange={onOpenChange}
+      />
     </div>
   );
 }

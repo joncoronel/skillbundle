@@ -272,7 +272,7 @@ Rows sit in one slab (`SkillList`): name, source and a line of description, then
 
 ### Charts
 
-[docs/charts.md](docs/charts.md) has the full rules. Lines are ink, 3px and never overshoot. The newest day is a yellow dot with an ink ring. What each day added is soft ink bars that turn yellow under the pointer. Grid lines are dotted hairlines. An axis that does not start at zero has labels and no fill under its line.
+[docs/charts.md](docs/charts.md) has the full rules. Lines are ink, 3px and never overshoot. The newest day is a yellow dot with an ink ring. A small ink dot under the bars marks a day the skill's file changed, and opens that change. What each day added is soft ink bars that turn yellow under the pointer. Grid lines are dotted hairlines. An axis that does not start at zero has labels and no fill under its line.
 
 **The In Place Rule.** Numbers and labels change where they are, with TextMorph. Pointing at a day counts the number above the chart, so nothing covers it. The line follows the pointer with no animation. A tooltip only names a small icon.
 

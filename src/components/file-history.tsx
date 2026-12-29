@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
@@ -10,6 +10,8 @@ import {
 import { Button } from "@/components/ui/cubby-ui/button";
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
 import { cn, formatDate } from "@/lib/utils";
+
+export type AskedChange = { versionId: string };
 
 /** How many are listed at first, and how many more each time. */
 const FIRST = 5;
@@ -28,11 +30,40 @@ export const diffViewerQuery = queryOptions({
  * One opens in place to show what. The newest is open from the start, so it's plain what
  * the list is for.
  */
-export function FileHistory({ versions }: { versions: SkillVersion[] }) {
+export function FileHistory({
+  versions,
+  asked,
+}: {
+  versions: SkillVersion[];
+  /** One to open and go to. A new object each time, so the same one can be asked for
+   *  again. */
+  asked: AskedChange | null;
+}) {
   const [count, setCount] = useState(FIRST);
+  // Only the one asked for, or the newest would load above it and push it away.
   const [open, setOpen] = useState<ReadonlySet<string>>(
-    () => new Set([versions[0].versionId]),
+    () => new Set([asked?.versionId ?? versions[0].versionId]),
   );
+  const [answered, setAnswered] = useState<AskedChange | null>(null);
+  if (asked && asked !== answered) {
+    setAnswered(asked);
+    setOpen((now) => new Set(now).add(asked.versionId));
+    const at = versions.findIndex((v) => v.versionId === asked.versionId);
+    if (at >= count) setCount(at + 1);
+  }
+  const list = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    if (!asked) return;
+    const row = list.current?.querySelector<HTMLElement>(
+      `[data-version="${asked.versionId}"]`,
+    );
+    row?.scrollIntoView({
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+    });
+    row?.querySelector("button")?.focus({ preventScroll: true });
+  }, [asked]);
   const toggle = (id: string) =>
     setOpen((now) => {
       const next = new Set(now);
@@ -42,7 +73,7 @@ export function FileHistory({ versions }: { versions: SkillVersion[] }) {
   const left = versions.length - count;
   return (
     <>
-      <ul className="-mx-3">
+      <ul ref={list} className="-mx-3">
         {versions.slice(0, count).map((version, i) => (
           <Edit
             key={version.versionId}
@@ -119,7 +150,11 @@ function Edit({
   if (!pair) return <li className={row}>{line}</li>;
   return (
     <li
-      className={cn("rounded-2xl", isOpen ? "bg-muted" : "hover:bg-muted/70")}
+      data-version={version.versionId}
+      className={cn(
+        "scroll-mt-28 rounded-2xl",
+        isOpen ? "bg-muted" : "hover:bg-muted/70",
+      )}
     >
       <button
         type="button"

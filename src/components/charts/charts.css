@@ -7,9 +7,9 @@
   stroke-linecap: round;
 }
 
-/* Nor may the labels be faded: that takes them under 4.5:1. */
+/* Nor may the labels be faded: that takes them under 4.5:1. Their `opacity` is left alone,
+   because it is how old ones go away when the range changes. */
 .ts-chart-host svg text {
-  opacity: 1;
   fill-opacity: 1;
 }
 

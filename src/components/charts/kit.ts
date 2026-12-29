@@ -42,6 +42,21 @@ export const CURSOR_MOTION = {
   transition: { type: "tween", duration: 0 },
 } as const;
 
+/** When the axis changes, the old labels are gone before the new ones come. They land on
+ *  each other otherwise, and two numbers at once can't be read. */
+export const TICK_LABELS = {
+  fontSize: 12,
+  motion: ({ phase }: { phase: "enter" | "update" | "exit" }) =>
+    phase === "exit"
+      ? { transition: { type: "tween" as const, duration: 60 } }
+      : phase === "enter"
+        ? {
+            delay: 60,
+            transition: { type: "tween" as const, duration: 160 },
+          }
+        : undefined,
+};
+
 export const RANGES = [
   { days: 7, label: "7 days" },
   { days: 30, label: "30 days" },
@@ -68,26 +83,30 @@ export function toDays(snapshots: SkillInsights["snapshots"]): Day[] {
   }));
 }
 
-/** Install counts short enough for an axis, with as many digits as it takes to tell
- *  neighbouring ticks apart. */
+/** Install counts short enough for an axis, with as many digits as it takes to say what
+ *  each tick is. Being different from the others isn't enough: ticks at 1.4M and 1.6M
+ *  would read 1M and 2M. */
 export function axisCounts(ticks: readonly number[]): (n: number) => string {
-  const short = (n: number, digits: number) => {
-    const [value, unit] =
-      n >= 1_000_000
-        ? [n / 1_000_000, "M"]
-        : n >= 1_000
-          ? [n / 1_000, "K"]
-          : [n, ""];
+  const split = (n: number) =>
+    n >= 1_000_000
+      ? ([n / 1_000_000, "M"] as const)
+      : n >= 1_000
+        ? ([n / 1_000, "K"] as const)
+        : ([n, ""] as const);
+  const digits =
+    [0, 1, 2].find((d) =>
+      ticks.every((t) => {
+        const [value] = split(t);
+        return Math.abs(Number(value.toFixed(d)) - value) < 1e-6;
+      }),
+    ) ?? 3;
+  return (n) => {
+    const [value, unit] = split(n);
     return `${Number(value.toFixed(digits))}${unit}`;
   };
-  for (const digits of [0, 1, 2]) {
-    const labels = ticks.map((t) => short(t, digits));
-    if (new Set(labels).size === labels.length) return (n) => short(n, digits);
-  }
-  return (n) => short(n, 3);
 }
 
-const DAY_MS = 86_400_000;
+export const DAY_MS = 86_400_000;
 
 /**
  * Day steps a date axis is allowed to tick on. Whole weeks above a fortnight,

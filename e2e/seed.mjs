@@ -136,7 +136,8 @@ SKILLS.forEach((row, i) => {
         },
       ]),
     }),
-    ...[30, 20, 10].map((ago) =>
+    // 14 and 7 are the days a skill with three versions changed, below.
+    ...[30, 20, 14, 10, 7].map((ago) =>
       insert("install_history", {
         skill: id,
         day: new Date(now - ago * DAY).toISOString().slice(0, 10),

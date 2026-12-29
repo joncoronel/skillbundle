@@ -78,6 +78,32 @@ test.describe("a skill's changes", () => {
     await expect(oldest.getByRole("button")).toHaveCount(0);
   });
 
+  test("are marked on the installs chart, and a mark opens its change", async ({
+    page,
+  }) => {
+    await page.goto(HISTORY_SKILL_PATH, { waitUntil: "networkidle" });
+    await page.locator("#stats").scrollIntoViewIfNeeded();
+    // Two edits. The first copy we saw isn't one.
+    const marks = page.getByRole("button", { name: /^The file changed on/ });
+    await expect(marks).toHaveCount(2);
+    await marks.first().hover();
+    await expect(page.locator("#stats")).toContainText(
+      "click to see what changed",
+    );
+
+    await marks.first().click();
+    const middle = edits(page).nth(1);
+    await expect(middle).toContainText("Version 1.1.0");
+    await expect(middle).toBeInViewport();
+    await expect(middle.getByRole("button")).toBeFocused();
+    await expect.poll(() => addedLines(middle)).toContain("Check the contrast");
+    // Only that one, or the one above would load and push it away.
+    await expect(edits(page).nth(0).getByRole("button")).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+  });
+
   test("open from the old tab's address", async ({ page }) => {
     await page.goto(`${HISTORY_SKILL_PATH}#history`);
     await expect(edits(page)).toHaveCount(3);

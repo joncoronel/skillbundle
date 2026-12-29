@@ -42,12 +42,16 @@ export function Glide({
     const chart = event.currentTarget.querySelector("svg.ts-chart");
     if (!chart) return;
     const box = chart.getBoundingClientRect();
-    const x = Math.min(
-      Math.max(event.clientX - box.left, MARGIN.left),
-      box.width - MARGIN.right,
-    );
     const paths = chart.querySelectorAll<SVGPathElement>(
       ".ts-chart__line path",
+    );
+    // As far as the lines go: there can be room for a bar after them.
+    const end = Math.max(
+      ...[...paths].map((p) => p.getPointAtLength(p.getTotalLength()).x),
+    );
+    const x = Math.min(
+      Math.max(event.clientX - box.left, MARGIN.left),
+      Math.min(end, box.width - MARGIN.right),
     );
     rule.current?.setAttribute("transform", `translate(${x} 0)`);
     dots.current.forEach((dot, i) => {
