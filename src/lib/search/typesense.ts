@@ -119,7 +119,7 @@ export interface SkillSearchResult {
 
 /**
  * The filtered-to-empty verdict (see SkillSearchResult.hiddenByFilters). It
- * snapshots the state it was computed FOR: under keepPreviousData a previous
+ * snapshots the state it was computed FOR: while the old rows are held a previous
  * key's verdict renders (dimmed) while the live query/filter props are
  * already ahead of it, so empty-state copy built from live state would
  * describe a state this verdict knows nothing about. Build the copy from
@@ -567,7 +567,7 @@ export async function searchSkills(
           count: hiddenCount,
           // Snapshot the state the verdict was computed FOR — the empty state
           // renders these even when it's a previous key's data showing dimmed
-          // under keepPreviousData (see HiddenByFilters).
+          // while the old rows are held (see HiddenByFilters).
           query,
           officialOnly:
             narrowingKeys.length === 1 && narrowingKeys[0] === "officialOnly",

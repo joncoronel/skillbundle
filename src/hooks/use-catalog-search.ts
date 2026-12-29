@@ -12,7 +12,7 @@ import {
   type SkillSearchResult,
   type SkillSort,
 } from "@/lib/search/typesense";
-import { SEARCH_RESULT_CACHE } from "@/hooks/use-debounced-query-value";
+import { searchResultCache } from "@/hooks/use-debounced-query-value";
 
 const PER_PAGE = 30;
 
@@ -98,7 +98,7 @@ export function useCatalogSearch({
     // Keep the previous result set mounted while a refinement fetches (so
     // typing "auth" → "authe" dims the old rows instead of flashing empty),
     // plus the shared stale/gc policy.
-    ...SEARCH_RESULT_CACHE,
+    ...searchResultCache(effectiveQuery),
   });
 
   const hits: SkillHit[] = useMemo(
@@ -117,7 +117,7 @@ export function useCatalogSearch({
      *  signal in that state; render the filtered-to-empty state from the
      *  verdict's own snapshot fields (see SkillSearchResult.hiddenByFilters). */
     hiddenByFilters: firstPage?.hiddenByFilters,
-    /** Showing a PREVIOUS state's rows while this key fetches (keepPreviousData)
+    /** Showing a PREVIOUS state's rows while this key fetches (searchResultCache)
      *  — drives the loading dim. Deliberately NOT `isFetching`: a background
      *  revalidation of the current key (window refocus after staleTime) must
      *  never dim already-correct rows — the house derived-loading rule. Cold
@@ -165,12 +165,12 @@ type CatalogData = InfiniteData<SkillSearchResult>;
  *   (fetch in flight). Cached retypes are never pending. Drives the input
  *   spinner.
  * - `settled` — the results view has something to render (data for the
- *   effective key, or — via keepPreviousData — anything earlier in this
+ *   effective key, or — via searchResultCache — anything earlier in this
  *   active session). Until then the parent keeps the Popular list up, dimmed,
  *   as filler. Session-scoped state, adjusted during render (the React
  *   "adjusting state when props change" pattern — no effects).
  * - `facets` — the effective entry's first-page facet counts, held across
- *   refinements (matching the rows, which keepPreviousData also holds).
+ *   refinements (matching the rows, which searchResultCache also holds).
  */
 export function useCatalogSearchStatus({
   trimmedQuery,
@@ -242,7 +242,7 @@ export function useCatalogSearchStatus({
   );
   const hasEffectiveData = effectiveFacets !== undefined;
 
-  // Session-scoped "has rendered results at least once": keepPreviousData
+  // Session-scoped "has rendered results at least once": searchResultCache
   // means the results view keeps earlier rows through refinements, so once
   // settled it stays settled until search deactivates (view unmounts).
   const [sessionSettled, setSessionSettled] = useState(false);

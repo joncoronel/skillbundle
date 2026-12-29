@@ -18,7 +18,7 @@ import { Kbd } from "@/components/ui/cubby-ui/kbd";
 import { Button } from "@/components/ui/cubby-ui/button";
 import {
   deriveInputLoading,
-  SEARCH_RESULT_CACHE,
+  searchResultCache,
   useDebouncedQueryValue,
 } from "@/hooks/use-debounced-query-value";
 import { focusSearch, useHomeScene } from "@/lib/home-scene";
@@ -49,7 +49,8 @@ function useSuggestions(text: string, enabled: boolean) {
     queryKey: suggestionsKey(query),
     queryFn: ({ signal }) => searchSuggestions(query, signal),
     enabled: query !== "",
-    ...SEARCH_RESULT_CACHE,
+    initialData: query === "" ? { hits: [], publishers: [] } : undefined,
+    ...searchResultCache(query),
   });
   const found = wanted.trim() === "" ? undefined : result.data;
   const publishers = (found?.publishers ?? []).map((publisher) => ({
@@ -99,7 +100,8 @@ export function SearchBox({
 }) {
   const navigate = useNavigate();
   const { textQuery, repoUrl, isRepo, setParams } = useExplorerState();
-  const { isHome, inResults, heroGone, toResults, toHero } = useHomeScene();
+  const { isHome, inResults, heroGone, toResults, toHero, stayInResults } =
+    useHomeScene();
   const isHero = size === "hero";
   const isLive = inResults;
 
@@ -144,7 +146,9 @@ export function SearchBox({
 
   function type(text: string) {
     setDraft(text);
-    if (!isLive || isRepoLink(text)) return;
+    if (!isLive) return;
+    stayInResults();
+    if (isRepoLink(text)) return;
     // A repo's link is edited in peace until Enter, or until it's gone.
     if (isRepo && text !== "") return;
     setSeen(text);

@@ -19,6 +19,7 @@ import { ItemCount } from "@/components/item-count";
 import type { ControlSurface } from "@/components/catalog-controls";
 import {
   deriveInputLoading,
+  isRefinement,
   useDebouncedQueryValue,
 } from "@/hooks/use-debounced-query-value";
 import { useFacetScope } from "@/components/explorer-state";
@@ -82,17 +83,14 @@ export function PublisherSelect({
       }),
     enabled: effectiveQuery.length > 0,
     // Keep the previous rows (dimmed) only for a related search ("a" → "ab"
-    // or back) over the same scope. This observer outlives a cleared input,
-    // so plain keepPreviousData showed "a"'s rows under an unrelated "b".
-    // `previousQuery` is the last query that had data.
+    // or back) over the same scope. `initialData` makes a cleared input forget
+    // them (see searchResultCache).
+    initialData: effectiveQuery === "" ? [] : undefined,
     placeholderData: (previous, previousQuery) => {
       const before = previousQuery?.queryKey[1];
       const related =
         typeof before === "string" &&
-        before.length > 0 &&
-        effectiveQuery.length > 0 &&
-        (effectiveQuery.startsWith(before) ||
-          before.startsWith(effectiveQuery)) &&
+        isRefinement(effectiveQuery, before) &&
         hashKey([previousQuery?.queryKey[2]]) === hashKey([scope]);
       return related ? previous : undefined;
     },

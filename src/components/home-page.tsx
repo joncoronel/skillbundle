@@ -21,7 +21,7 @@ import {
   useCatalogSearchStatus,
 } from "@/hooks/use-catalog-search";
 import {
-  SEARCH_RESULT_CACHE,
+  searchResultCache,
   useDebouncedQueryValue,
 } from "@/hooks/use-debounced-query-value";
 import { useHydrated } from "@/hooks/use-hydrated";
@@ -259,8 +259,10 @@ function Results({ popular }: { popular: PopularPage }) {
     searchDescriptions,
     active: searchActive,
   });
-  // Until there is a real search, "" would fetch the whole catalog.
-  const isAsking = searchActive && (query !== "" || anyFilter);
+  // Until there is a real search, "" would fetch the whole catalog. With filters on, ""
+  // is a search of its own, but not while there's text on its way.
+  const isAsking =
+    searchActive && (query !== "" || (anyFilter && trimmedQuery === ""));
   const isHydrated = useHydrated();
   const isWaiting = searchActive && !(isAsking && isHydrated);
 
@@ -320,7 +322,7 @@ function PublisherMatches({ query }: { query: string }) {
     queryKey: ["publisher-search", query],
     queryFn: ({ signal }) => searchPublishers(query, signal),
     enabled: query !== "",
-    ...SEARCH_RESULT_CACHE,
+    ...searchResultCache(query),
   });
   if (!data?.length) return null;
   return (

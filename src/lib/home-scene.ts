@@ -54,7 +54,17 @@ export function useHomeScene() {
     [clearAll, setStay],
   );
 
-  return { isHome, inResults, heroGone: isHome && heroGone, toResults, toHero };
+  /** For results opened from a link: emptying the box there mustn't leave them either. */
+  const stayInResults = useCallback(() => setStay(true), [setStay]);
+
+  return {
+    isHome,
+    inResults,
+    heroGone: isHome && heroGone,
+    toResults,
+    toHero,
+    stayInResults,
+  };
 }
 
 /** Leaving the home page, or going back to a bare address, forgets the results. */

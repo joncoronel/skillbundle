@@ -3,12 +3,14 @@ import { searchSkills, type SkillSearchResult } from "@/lib/search/typesense";
 import {
   deriveInputLoading,
   useDebouncedQueryValue,
-  SEARCH_RESULT_CACHE,
+  searchResultCache,
 } from "@/hooks/use-debounced-query-value";
 
 // The pickers show a flat, non-paginated list — one page, capped here. Deep
 // results past this are reachable by typing a tighter query.
 const PICKER_RESULTS = 50;
+
+const NOTHING: SkillSearchResult = { hits: [], found: 0, page: 1, facets: {} };
 
 /**
  * Query options for the picker's skill search, shared between the sheet-level
@@ -32,7 +34,8 @@ export function skillPickerSearchOptions(query: string) {
         perPage: PICKER_RESULTS,
         signal,
       }),
-    ...SEARCH_RESULT_CACHE,
+    initialData: query === "" ? NOTHING : undefined,
+    ...searchResultCache(query),
   };
 }
 

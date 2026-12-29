@@ -121,7 +121,7 @@ export function ComparePickerSheet({
           <p role="status" className="px-2 text-sm text-muted-foreground">
             {isFull
               ? "That’s all three. Remove one to swap it."
-              : effectiveQuery
+              : text.trim()
                 ? "Best matches"
                 : "Popular skills"}
             <span className="sr-only">
@@ -130,7 +130,10 @@ export function ComparePickerSheet({
           </p>
         </SheetHeader>
         <SheetBody className="px-2 sm:px-4">
-          <Choices query={effectiveQuery}>
+          <Choices
+            query={effectiveQuery}
+            isStarting={text.trim() !== "" && effectiveQuery === ""}
+          >
             {(skills) =>
               skills.map((skill) => {
                 const isPicked = picked.has(skillKey(skill));
@@ -279,9 +282,12 @@ function Choice({
  *  which is already loaded when coming from there. */
 function Choices({
   query,
+  isStarting,
   children,
 }: {
   query: string;
+  /** A new search is typed and not asked for yet. */
+  isStarting: boolean;
   children: (skills: readonly SkillData[]) => ReactNode;
 }) {
   const popular = useQuery({ ...homePopularQuery(), enabled: !query });
@@ -294,7 +300,7 @@ function Choices({
   const skills: readonly SkillData[] =
     (query ? search.data?.hits : popular.data?.page) ?? [];
 
-  if (isPending) return <ChoicesSkeleton />;
+  if (isStarting || isPending) return <ChoicesSkeleton />;
   if (isLoadingError)
     return (
       <Note>

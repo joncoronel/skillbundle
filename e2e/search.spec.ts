@@ -128,3 +128,60 @@ test("a publisher is suggested by a few letters of the name", async ({
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/vercel-labs$/);
 });
+
+test("a new search doesn't show the last one's results", async ({ page }) => {
+  test.skip(!process.env.VITE_TYPESENSE_HOST, "VITE_TYPESENSE_HOST not set");
+  // Each search finds one skill, named after it. "second" is held until it's let go.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/multi_search", async (route) => {
+    const { searches } = route.request().postDataJSON() as {
+      searches: { q: string; group_by?: string }[];
+    };
+    if (searches.some((s) => s.q.startsWith("second"))) await held;
+    const answer = ({ q, group_by }: { q: string; group_by?: string }) =>
+      group_by
+        ? { found: 0, page: 1, grouped_hits: [] }
+        : {
+            found: 1,
+            page: 1,
+            facet_counts: [],
+            hits: [
+              {
+                document: {
+                  id: q,
+                  name: `${q}-skill`,
+                  source: "acme/skills",
+                  owner: "acme",
+                  skillId: q,
+                  installs: 5,
+                },
+              },
+            ],
+          };
+    await route.fulfill({ json: { results: searches.map(answer) } });
+  });
+  const option = page.getByRole("option");
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  await page.locator(box).fill("first");
+  await expect(option).toContainText(["first-skill"]);
+
+  await page.locator(box).fill("");
+  await page.locator(box).fill("second");
+  // Long enough for the old ones to have come back.
+  await page.waitForTimeout(500);
+  await expect(option).toHaveCount(0);
+  release();
+  await expect(option).toContainText(["second-skill"]);
+});
+
+test("emptying a search opened from a link stays on the results", async ({
+  page,
+}) => {
+  await page.goto("/?q=find");
+  await page.waitForLoadState("networkidle");
+  await page.locator(box).fill("");
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator(`header ${box}`)).toBeFocused();
+});
