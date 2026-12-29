@@ -1,8 +1,8 @@
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 import { defineConfig } from "vitest/config";
 
-const path = (p: string) => fileURLToPath(new URL(p, import.meta.url));
+const path = (p: string) => resolve(import.meta.dirname, p);
 
 // Runs in workerd against a real local D1, so SQL is tested as D1 runs it.
 // Bindings are written out here rather than read from cloudflare.config.ts, so

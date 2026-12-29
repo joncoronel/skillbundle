@@ -11,6 +11,8 @@ import globals from "globals";
 // plugin: React's recommended rules, React Hooks' (with the React Compiler
 // rules), the same jsx-a11y and import picks, and typescript-eslint's
 // recommended rules. Same plugin versions, so the same findings.
+// eslint-plugin-react-hooks is pinned to 7.0.1 for that reason: 7.1 reports new
+// errors in use-media-query.ts and in vendored cubby-ui files.
 const eslintConfig = defineConfig([
   {
     name: "skillbundle/react",

@@ -946,6 +946,16 @@ back.
 
 ## Parked decisions (context lives elsewhere)
 
+- **ESLint 10 and Node 26 types** — held back in the Dec 2026 upgrade, when everything else
+  moved to its latest major. `eslint-plugin-react`, `eslint-plugin-import` and
+  `eslint-plugin-jsx-a11y` support ESLint 9 at most. `@types/node` stays on 24 because CI
+  runs Node 24.
+
+- **Two TypeScripts are installed on purpose** — `tsc` is 7.1 (`@typescript/native`), and the
+  package named `typescript` is 6.0, only because `typescript-eslint` still loads the old API
+  and refuses to start without it. Once typescript-eslint/typescript-eslint issue 13496 ships,
+  drop the alias and install `typescript` 7 alone.
+
 - **Two refactors from PR #62's panel review (findings 32 and 14)** — both
   considered and declined, Aug 2026. Recorded so a re-run of the review does not
   re-propose them.
@@ -995,8 +1005,9 @@ back.
   28ms apart, and reported no difference at all, because that input rate never provoked
   the per-event cost that a real mouse at 60-125Hz does. Verify by hand.
 
-  Revisit if the library adds an option to capture the wheel on hover, and re-check the
-  interaction cost by hand if so. The alternative, if it never does, is a custom wheel
+  The library has had that option since 0.18 (`zoomX` wheel activation: focus, modifier or
+  always; installed since the Dec 2026 move to 1.6), so only the interaction cost is left to
+  re-check by hand. The alternative, if it never does, is a custom wheel
   handler: the range is already two day indices, so widening and narrowing it is
   arithmetic and needs none of `zoomX`'s scale inversion — and it adds no per-event
   listener to the plot.
