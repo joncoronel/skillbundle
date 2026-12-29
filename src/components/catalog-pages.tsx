@@ -4,8 +4,11 @@ import Link from "@/components/link";
 import { AddAll } from "@/components/add-all";
 import { JsonLd } from "@/components/json-ld";
 import {
-  LinkGrid,
-  LinkGridSkeleton,
+  LinkColumns,
+  LinkColumnsSkeleton,
+  LinkIndex,
+  LinkIndexSkeleton,
+  LinkList,
   PageHeader,
   PageHeaderSkeleton,
   Trail,
@@ -65,6 +68,8 @@ export function PublishersView({ owners }: { owners: CuratedOwner[] }) {
     );
   const wanted = text.trim().toLowerCase();
   const shown = owners.filter((o) => o.owner.toLowerCase().includes(wanted));
+  // Letters are for finding your way in a long list. A few would be lost in the columns.
+  const Links = shown.length > 8 ? LinkIndex : LinkList;
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -87,7 +92,7 @@ export function PublishersView({ owners }: { owners: CuratedOwner[] }) {
       {shown.length === 0 ? (
         <EmptyList title={`No publisher called “${text.trim()}”`} />
       ) : (
-        <LinkGrid
+        <Links
           items={shown.map((o) => ({
             key: o.owner,
             href: ownerHref(o.owner),
@@ -104,7 +109,7 @@ export function PublishersSkeleton() {
   return (
     <>
       <div className="mb-4 h-10 sm:h-9" />
-      <LinkGridSkeleton count={24} />
+      <LinkIndexSkeleton />
     </>
   );
 }
@@ -146,7 +151,7 @@ export function CategoryGridView({
           "Agent skill categories",
         )}
       />
-      <LinkGrid
+      <LinkColumns
         items={ordered.map((key) => ({
           key,
           href: categoryHref(key),
@@ -164,7 +169,7 @@ export function CategoryGridView({
 }
 
 export function CategoryGridSkeleton() {
-  return <LinkGridSkeleton count={CATEGORY_KEYS.length} />;
+  return <LinkColumnsSkeleton count={CATEGORY_KEYS.length} />;
 }
 
 // ── /skills/[category] ────────────────────────────────────────────────────

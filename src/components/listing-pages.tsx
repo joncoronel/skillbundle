@@ -8,8 +8,8 @@ import {
 } from "@/components/copy-command";
 import { JsonLd } from "@/components/json-ld";
 import {
-  LinkGrid,
-  LinkGridSkeleton,
+  LinkList,
+  LinkListSkeleton,
   PageHeader,
   PageHeaderSkeleton,
   Trail,
@@ -93,8 +93,7 @@ export function OrgView({
         {plural(repos.length, "repository", "repositories")}, installed{" "}
         {formatInstalls(totalInstalls)} times
       </PageHeader>
-      <LinkGrid
-        columns={2}
+      <LinkList
         items={repos.map((r) => ({
           key: r.source,
           href: `/${r.source}`,
@@ -102,7 +101,7 @@ export function OrgView({
           note: (
             <>
               {plural(r.skillCount, "skill")}
-              <span className="ml-4 inline-block min-w-12 text-right font-semibold text-foreground">
+              <span className="ml-4 inline-block min-w-14 text-right font-semibold text-foreground">
                 {formatInstalls(r.totalInstalls)}
                 <span className="sr-only"> installs</span>
               </span>
@@ -119,7 +118,7 @@ export function OrgSkeleton() {
     <>
       <Trail current={null} />
       <PageHeaderSkeleton />
-      <LinkGridSkeleton count={8} columns={2} />
+      <LinkListSkeleton count={8} />
     </>
   );
 }

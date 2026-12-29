@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { useLocation } from "@tanstack/react-router";
 import Link from "@/components/link";
 import { SLAB } from "@/components/skill-row";
@@ -153,64 +153,148 @@ export function PageHeaderSkeleton({
   );
 }
 
-/** Names with a number each, in columns: categories, publishers, an org's repos. */
-export function LinkGrid({
-  items,
-  columns = 3,
-}: {
-  items: { key: string; href: string; label: ReactNode; note: ReactNode }[];
-  columns?: 2 | 3;
-}) {
+type LinkItem = {
+  key: string;
+  href: string;
+  label: ReactNode;
+  note: ReactNode;
+};
+
+/** A name and its number, all of it a link. */
+function LinkRow({ href, label, note }: LinkItem) {
   return (
-    <ul
-      className={cn(
-        SLAB,
-        "grid gap-x-2 p-2 sm:grid-cols-2",
-        columns === 3 && "lg:grid-cols-3",
-      )}
-    >
-      {items.map(({ key, href, label, note }) => (
-        <li key={key} className="min-w-0">
-          <Link
-            href={href}
-            className="flex min-h-13 items-center justify-between gap-4 rounded-[1.125rem] px-4 py-3 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-          >
-            <span data-title={href} className="min-w-0 truncate font-semibold">
-              {label}
-            </span>
-            <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
-              {note}
-            </span>
-          </Link>
-        </li>
+    <li className="min-w-0">
+      <Link
+        href={href}
+        className="flex min-h-13 items-center justify-between gap-4 rounded-[1.125rem] px-4 py-3 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      >
+        <span data-title={href} className="min-w-0 truncate font-semibold">
+          {label}
+        </span>
+        <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
+          {note}
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+/** A `LinkRow` while it loads. */
+const RowSkeleton = ({ index }: { index: number }) => (
+  <div className="flex min-h-13 items-center justify-between gap-4 px-4">
+    <Skeleton className={cn("h-4", ["w-28", "w-36", "w-24"][index % 3])} />
+    <Skeleton className="h-3.5 w-10" />
+  </div>
+);
+
+const times = (count: number) => Array.from({ length: count }, (_, i) => i);
+
+/** A ranking of any length, one to a line: an org's repos. */
+export function LinkList({ items }: { items: LinkItem[] }) {
+  return (
+    <ul className={cn(SLAB, "p-2")}>
+      {items.map((item) => (
+        <LinkRow {...item} key={item.key} />
       ))}
     </ul>
   );
 }
 
-export function LinkGridSkeleton({
-  count,
-  columns = 3,
-}: {
-  count: number;
-  columns?: 2 | 3;
-}) {
+export function LinkListSkeleton({ count }: { count: number }) {
+  return (
+    <div aria-hidden="true" className={cn(SLAB, "p-2")}>
+      {times(count).map((i) => (
+        <RowSkeleton key={i} index={i} />
+      ))}
+    </div>
+  );
+}
+
+/** Read down each column and then the next, so a ranking runs the way the eye does. */
+const COLUMNS =
+  "grid gap-x-2 p-2 sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-[repeat(var(--rows-in-2),auto)] lg:grid-cols-3 lg:grid-rows-[repeat(var(--rows-in-3),auto)]";
+
+const rowsFor = (count: number) =>
+  ({
+    "--rows-in-2": Math.ceil(count / 2),
+    "--rows-in-3": Math.ceil(count / 3),
+  }) as CSSProperties;
+
+/** A ranking short enough for its columns to fit on a screen: the categories. */
+export function LinkColumns({ items }: { items: LinkItem[] }) {
+  return (
+    <ul className={cn(SLAB, COLUMNS)} style={rowsFor(items.length)}>
+      {items.map((item) => (
+        <LinkRow {...item} key={item.key} />
+      ))}
+    </ul>
+  );
+}
+
+export function LinkColumnsSkeleton({ count }: { count: number }) {
   return (
     <div
       aria-hidden="true"
-      className={cn(
-        SLAB,
-        "grid gap-x-2 p-2 sm:grid-cols-2",
-        columns === 3 && "lg:grid-cols-3",
-      )}
+      className={cn(SLAB, COLUMNS)}
+      style={rowsFor(count)}
     >
-      {Array.from({ length: count }, (_, i) => (
-        <div
-          key={i}
-          className="flex min-h-13 items-center justify-between gap-4 px-4"
+      {times(count).map((i) => (
+        <RowSkeleton key={i} index={i} />
+      ))}
+    </div>
+  );
+}
+
+const LETTER =
+  "grid grid-cols-[1.75rem_minmax(0,1fr)] sm:grid-cols-[2.5rem_minmax(0,1fr)]";
+const IN_LETTER = "grid gap-x-2 sm:grid-cols-2 lg:grid-cols-3";
+
+/** A long A to Z, by first letter: the publishers. `items` come in order, and their keys
+ *  are their names. */
+export function LinkIndex({ items }: { items: LinkItem[] }) {
+  const letters = new Map<string, LinkItem[]>();
+  for (const item of items) {
+    const letter = /^[a-z]/i.test(item.key) ? item.key[0].toUpperCase() : "#";
+    letters.set(letter, [...(letters.get(letter) ?? []), item]);
+  }
+  return (
+    <div className={cn(SLAB, "space-y-2 p-2 pl-4 sm:pl-6")}>
+      {[...letters].map(([letter, group]) => (
+        <section
+          key={letter}
+          aria-labelledby={`letter-${letter}`}
+          className={LETTER}
         >
-          <Skeleton className={cn("h-4", ["w-28", "w-36", "w-24"][i % 3])} />
-          <Skeleton className="h-3.5 w-10" />
+          <h2
+            id={`letter-${letter}`}
+            className="flex h-13 items-center font-bold text-muted-foreground"
+          >
+            {letter}
+          </h2>
+          <ul className={IN_LETTER}>
+            {group.map((item) => (
+              <LinkRow {...item} key={item.key} />
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+export function LinkIndexSkeleton() {
+  return (
+    <div aria-hidden="true" className={cn(SLAB, "space-y-2 p-2 pl-4 sm:pl-6")}>
+      {[10, 6, 11].map((count, letter) => (
+        <div key={letter} className={LETTER}>
+          <div className="flex h-13 items-center">
+            <Skeleton className="size-4" />
+          </div>
+          <div className={IN_LETTER}>
+            {times(count).map((i) => (
+              <RowSkeleton key={i} index={i} />
+            ))}
+          </div>
         </div>
       ))}
     </div>

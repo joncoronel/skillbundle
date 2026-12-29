@@ -182,6 +182,7 @@ A skill's page is dense where the others are lists, so everything in it is a ste
 
 ## Layout
 
+- **Lists of links** follow their order. A ranking of any length is one to a line (a publisher's repos). A ranking that fits on a screen may take columns, read downwards (categories). A long A to Z is grouped by letter (publishers). Never a grid that has to be read in zigzags, or one that leaves a lone item in half a box.
 - **Browse pages** sit in one column, 68rem wide (`PAGE_WIDTH`), with 16px gutters and 24px from `sm`.
 - **The home search** is 48rem wide and centred, with the catalog slab under it.
 - **The skill page** is 72rem wide: the text on the left, a 20rem install card on the right that stays in view from `lg`. On a phone the card comes after the description. The file comes first and is the only sheet. Security, installs and copies are set straight on the housing, lined up with the text on that sheet, 44px apart. Similar skills are a list, on a slab like any other.
