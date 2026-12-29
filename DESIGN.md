@@ -235,9 +235,9 @@ Two ink eyes on a yellow dome (`src/components/peep.tsx`). `look` points the eye
 
 ### Search box
 
-- **Big:** 76px tall, 64px on a phone. Slab radius, lift shadow, 20px text, an ink Search button inside.
+- **Big:** 76px tall, 64px on a phone. Slab radius, lift shadow, 20px text, a 56px ink Search button inside whose corners follow the box's. No `/` hint: that is for the header's box.
 - **Header:** 44px tall, inset radius, slab shadow.
-- **States:** an ink outline 2px off while focused. The icon turns into a spinner, or GitHub's mark for a pasted repo link. The button then says Match. `/` focuses the box.
+- **States:** an ink outline 2px off while focused. The icon turns into a spinner, or GitHub's mark for a pasted repo link. The button then says Match. `/` focuses the box. Suggestions open below it, and get shorter before they'd cover the headline.
 - **Travel:** `changeScene` (`src/lib/scene.ts`) carries the box in a 520ms view transition. The Peep on it stays where it is and ducks behind the edge in 70ms, and comes up again once the box is back. The header holds still and the rest of the page fades. With reduced motion it just changes.
 
 **The One Object Rule.** The search box is one object. A scene shows it in the middle or in the header, never both, and it is the only thing that crosses the page. The logo stays in the header on every page. The Peep on the big box is the character, not the logo, and never leaves the box.

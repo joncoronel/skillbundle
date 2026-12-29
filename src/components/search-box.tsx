@@ -164,7 +164,7 @@ export function SearchBox({
       {isHero && (
         <div
           data-scene="peep"
-          className="flex h-10 items-end justify-end overflow-hidden pr-24 sm:h-12 sm:pr-28"
+          className="flex h-10 items-end justify-end overflow-hidden pr-24 sm:h-12 sm:pr-32"
         >
           <Peep look={look} className="h-9 sm:h-11" />
         </div>
@@ -191,7 +191,7 @@ export function SearchBox({
           className={cn(
             "relative flex w-full items-center bg-surface-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-foreground/80",
             isHero
-              ? "h-16 gap-3 rounded-[1.375rem] pr-2 pl-5 shadow-lift sm:h-19 sm:gap-4 sm:rounded-slab sm:pr-3 sm:pl-6.5"
+              ? "h-16 gap-3 rounded-[1.375rem] pr-2 pl-5 shadow-lift sm:h-19 sm:gap-4 sm:rounded-slab sm:pr-2.5 sm:pl-6.5"
               : "h-11 gap-2.5 rounded-2xl pr-1.5 pl-4 shadow-slab",
           )}
         >
@@ -203,7 +203,7 @@ export function SearchBox({
             )}
           >
             {loading ? (
-              <Spinner size="xs" />
+              <Spinner size="xs" className="size-full" />
             ) : (
               <HugeiconsIcon
                 key={repoLink ? "repo" : "search"}
@@ -238,8 +238,9 @@ export function SearchBox({
           {draft ? (
             <Button
               variant="ghost"
-              size={isHero ? "icon" : "icon_sm"}
+              size={isHero ? "icon_lg" : "icon_sm"}
               aria-label="Clear search"
+              className={cn(isHero && "rounded-full")}
               onClick={() => {
                 type("");
                 focusSearch();
@@ -248,7 +249,12 @@ export function SearchBox({
               <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2.2} />
             </Button>
           ) : (
-            <Kbd className="mr-1.5 max-sm:hidden pointer-coarse:hidden">/</Kbd>
+            // Not in the big box, which nobody needs a shortcut to find.
+            !isHero && (
+              <Kbd className="mr-1.5 max-sm:hidden pointer-coarse:hidden">
+                /
+              </Kbd>
+            )
           )}
           {isHero ? (
             <Button
@@ -258,7 +264,9 @@ export function SearchBox({
               onPointerLeave={() => setAiming(false)}
               onFocus={() => setAiming(true)}
               onBlur={() => setAiming(false)}
-              className="h-12 rounded-2xl px-3.5 text-base font-semibold sm:h-13 sm:rounded-[1.0625rem] sm:px-6 sm:text-[1.0625rem] sm:not-pointer-coarse:h-13"
+              // Its corners are the box's less the gap between them, so the two curves
+              // run side by side.
+              className="h-12 rounded-[0.875rem] px-3.5 text-base font-semibold sm:h-14 sm:rounded-[1rem] sm:px-7 sm:text-lg sm:not-pointer-coarse:h-14"
             >
               <span className="max-sm:sr-only">
                 {repoLink ? "Match" : "Search"}
@@ -283,10 +291,17 @@ export function SearchBox({
           <Autocomplete.Positioner
             anchor={box}
             sideOffset={8}
+            // Below the box and shorter if it must be, or it covers the headline on a
+            // laptop. On touch it may go above: the keyboard can take all the room below.
+            collisionAvoidance={
+              open && matchMedia("(pointer: fine)").matches
+                ? { side: "none" }
+                : undefined
+            }
             className="z-50 w-(--anchor-width) outline-none"
           >
             <Autocomplete.Popup className="origin-top rounded-slab bg-surface-3 p-2 shadow-lift transition-[opacity,translate] duration-150 ease-out-cubic outline-none data-ending-style:opacity-0 data-starting-style:-translate-y-1 data-starting-style:opacity-0 motion-reduce:transition-none">
-              <Autocomplete.List className="max-h-[min(26rem,var(--available-height))] overflow-y-auto">
+              <Autocomplete.List className="max-h-[min(26rem,calc(var(--available-height)-1rem))] overflow-y-auto">
                 {(item: Suggestion) => (
                   <Autocomplete.Item
                     key={item.id}
