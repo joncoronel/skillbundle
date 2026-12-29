@@ -828,6 +828,11 @@ keeps its label while pending uses `disabled` and `aria-busy` instead of
 to upstream's `inverse`, which matches it in light mode and is near-white in
 dark mode.
 
+The late Dec 2026 update (Base UI 1.10, the rebuilt Drawer) retired nothing: both
+entries below were re-applied, and upstream had not touched either file. `shadcn
+add` does not delete files upstream removed, so three old Drawer hooks were
+deleted by hand.
+
 - **`transition-panel.tsx` — `@starting-style` is gated on `hasActivated`, not
   on a mount effect.** Upstream holds a separate `mounted` flag, flipped in a
   `useEffect` deferred through one `requestAnimationFrame`. That defers around

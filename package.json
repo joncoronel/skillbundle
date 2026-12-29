@@ -30,7 +30,7 @@
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test"
   },
   "dependencies": {
-    "@base-ui/react": "^1.9.0",
+    "@base-ui/react": "^1.10.0",
     "@conform-to/react": "^1.21.1",
     "@hugeicons/core-free-icons": "^4.4.0",
     "@hugeicons/react": "^1.1.10",
@@ -63,6 +63,7 @@
     "jose": "^6.3.1",
     "jotai": "^2.19.1",
     "lucide-react": "^0.563.0",
+    "match-sorter": "^8.4.8",
     "mdast-util-from-markdown": "^2.0.2",
     "mdast-util-gfm": "^3.1.0",
     "micromark-extension-gfm": "^3.0.0",
