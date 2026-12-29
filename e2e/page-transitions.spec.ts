@@ -66,6 +66,8 @@ test("the search box travels between home and the header", async ({ page }) => {
   await expect
     .poll(() => seen(page))
     .toContain("::view-transition-group(search)");
+  // Its button rides along, and doesn't pop in afterwards.
+  expect(await seen(page)).toContain("::view-transition-group(go)");
   // Only the box. Peep ducks behind it, and the logo was in the header all along.
   expect(await seen(page)).not.toContain("::view-transition-group(peep)");
 });
@@ -88,4 +90,36 @@ test("with less motion, pages only change", async ({ page }) => {
   await row(page).click();
   await expect(page.locator("h1")).toHaveText("find-skills");
   expect(await seen(page)).not.toContain(PAGE);
+});
+
+test("the search box lands with its shadow already on", async ({ page }) => {
+  await page.goto("/skills");
+  await page.waitForLoadState("networkidle");
+  // Every shadow the big box has while it's still, from the first frame it's there.
+  await page.evaluate(() => {
+    const shadows = new Set<string>();
+    Object.assign(window, { shadows });
+    const look = () => {
+      const box = document.querySelector("main [data-scene=search]");
+      if (box && !document.documentElement.matches(":active-view-transition"))
+        shadows.add(getComputedStyle(box).boxShadow);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await watch(page);
+  await page.getByRole("banner").locator('a[href="/"]').first().click();
+  await expect
+    .poll(() => seen(page))
+    .toContain("::view-transition-group(search)");
+  // Its button rides along, and doesn't pop in afterwards.
+  expect(await seen(page)).toContain("::view-transition-group(go)");
+  const shadows = () =>
+    page.evaluate(() => [
+      ...(window as unknown as { shadows: Set<string> }).shadows,
+    ]);
+  await expect.poll(async () => (await shadows()).length).toBeGreaterThan(0);
+  // Longer than the fade it used to have.
+  await page.waitForTimeout(400);
+  expect(await shadows()).toHaveLength(1);
 });

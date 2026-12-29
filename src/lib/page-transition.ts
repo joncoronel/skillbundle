@@ -53,7 +53,7 @@ const name = (el: HTMLElement) => {
 
 /** The big search box, when it's in view (src/components/search-box.tsx). */
 const heroBox = () => {
-  const go = document.querySelector("[data-scene=go]");
+  const go = document.querySelector("main [data-scene=go]");
   return go !== null && isOnScreen(go);
 };
 

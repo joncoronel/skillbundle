@@ -186,8 +186,10 @@ export function SearchBox({
           role="search"
           onSubmit={submit}
           data-scene={isHero && heroGone ? undefined : "search"}
+          // No transition on the shadow: it's off while the box travels (globals.css),
+          // and would fade back in from nothing on landing.
           className={cn(
-            "relative flex w-full items-center bg-surface-3 transition-shadow duration-200 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-foreground/80",
+            "relative flex w-full items-center bg-surface-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-foreground/80",
             isHero
               ? "h-16 gap-3 rounded-[1.375rem] pr-2 pl-5 shadow-lift sm:h-19 sm:gap-4 sm:rounded-slab sm:pr-3 sm:pl-6.5"
               : "h-11 gap-2.5 rounded-2xl pr-1.5 pl-4 shadow-slab",
@@ -248,7 +250,7 @@ export function SearchBox({
           ) : (
             <Kbd className="mr-1.5 max-sm:hidden pointer-coarse:hidden">/</Kbd>
           )}
-          {isHero && (
+          {isHero ? (
             <Button
               type="submit"
               data-scene={heroGone ? undefined : "go"}
@@ -267,6 +269,13 @@ export function SearchBox({
                 className="size-5 sm:hidden"
               />
             </Button>
+          ) : (
+            // Where the big box's button comes from and goes to (globals.css).
+            <span
+              aria-hidden="true"
+              data-scene="go"
+              className="pointer-events-none absolute inset-y-1.5 right-1.5 w-12"
+            />
           )}
         </form>
 
