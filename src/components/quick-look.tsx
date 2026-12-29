@@ -44,10 +44,12 @@ export function QuickLook({
       role="region"
       aria-label={`${skill.name}, quick look`}
       className={cn(
-        "grid transition-[grid-template-rows,visibility,opacity] duration-300 ease-[cubic-bezier(.32,.72,0,1)] motion-reduce:transition-none",
+        "grid transition-[grid-template-rows,visibility,opacity,margin] duration-300 ease-[cubic-bezier(.32,.72,0,1)] motion-reduce:transition-none",
         isOpen
           ? "visible grid-rows-[1fr] opacity-100"
           : "invisible grid-rows-[0fr] opacity-0",
+        // Up over the row's own line of description, which it takes the place of.
+        isOpen && skill.description && "sm:-mt-6",
       )}
     >
       <div className="min-h-0 overflow-hidden">
@@ -74,7 +76,7 @@ function Look({ skill }: { skill: SkillData }) {
         <p className="line-clamp-5 max-w-[68ch] text-sm leading-relaxed">
           {skill.description ?? "This skill has no description."}
         </p>
-        <div className="mt-4 mb-5 flex min-h-7 flex-wrap items-center gap-x-2 gap-y-2">
+        <div className="mt-4 mb-5 flex min-h-16 flex-wrap content-start items-center gap-2 sm:min-h-7">
           {audits.isPending ? (
             <Skeleton className="h-7 w-64 rounded-full" />
           ) : audits.data?.length ? (
@@ -107,7 +109,7 @@ function Look({ skill }: { skill: SkillData }) {
         </div>
       </div>
 
-      <div className="flex min-w-0 flex-col justify-between gap-4">
+      <div className="flex min-w-0 flex-col justify-between gap-4 lg:pt-4">
         <div>
           <p className="flex min-h-5 items-baseline justify-between gap-4 text-sm">
             <span className="text-muted-foreground">Last 7 days</span>

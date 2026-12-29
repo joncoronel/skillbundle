@@ -66,7 +66,7 @@ test("a GitHub link asks for a repo match", async ({ page }) => {
   await expect(page).toHaveURL(/mode=repo/);
 });
 
-test("a row opens in place, one at a time", async ({ page }) => {
+test("a row opens in place, and nothing else moves", async ({ page }) => {
   await page.goto("/");
   await page.waitForLoadState("networkidle");
   const looks = page.getByRole("button", { name: /^Quick look at / });
@@ -77,8 +77,17 @@ test("a row opens in place, one at a time", async ({ page }) => {
       .getByRole("region", { name: /find-skills/ })
       .getByText("npx skills add vercel-labs/skills --skill find-skills"),
   ).toBeVisible();
+
+  // The next row down: neither it nor its button may move when it opens.
+  const add = page.getByRole("button", { name: /^Add / }).nth(1);
+  // Scrolled to first, or the click below does it and that counts as moving.
+  await add.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await page.waitForTimeout(500);
+  const before = await add.boundingBox();
   await looks.nth(1).click();
-  await expect(looks.nth(0)).toHaveAttribute("aria-expanded", "false");
   await expect(looks.nth(1)).toHaveAttribute("aria-expanded", "true");
+  await expect(looks.nth(0)).toHaveAttribute("aria-expanded", "true");
+  await page.waitForTimeout(500);
+  expect(await add.boundingBox()).toEqual(before);
   await expect(page).toHaveURL(/\/$/);
 });

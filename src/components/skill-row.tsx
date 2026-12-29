@@ -246,9 +246,16 @@ export const SkillRow = memo(function SkillRow({
               </span>
             )}
           </p>
-          {skill.description && !isOpen && (
-            // Quick look has all of it.
-            <p className="mt-0.5 truncate text-sm text-muted-foreground max-sm:hidden">
+          {skill.description && (
+            // Quick look says all of it, in this same place. So the line only stops
+            // showing: taking it away would move the rest of the row.
+            <p
+              aria-hidden={isOpen || undefined}
+              className={cn(
+                "mt-0.5 truncate text-sm text-muted-foreground transition-opacity duration-150 max-sm:hidden",
+                isOpen && "opacity-0",
+              )}
+            >
               {skill.description}
             </p>
           )}

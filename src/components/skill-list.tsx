@@ -10,7 +10,10 @@ import { Button } from "@/components/ui/cubby-ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 
-/** Rows of skills on a white slab, with one Quick look open at a time. */
+/**
+ * Rows of skills on a white slab. A Quick look stays open until it's closed: closing one
+ * when another opens would pull the row just clicked up from under the pointer.
+ */
 export function SkillList({
   skills,
   board,
@@ -23,9 +26,14 @@ export function SkillList({
   /** Under the rows, on the same slab: what loads the next ones. */
   footer?: ReactNode;
 }) {
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const toggle = useCallback(
-    (key: string) => setOpen((now) => (now === key ? null : key)),
+    (key: string) =>
+      setOpen((now) => {
+        const next = new Set(now);
+        if (!next.delete(key)) next.add(key);
+        return next;
+      }),
     [],
   );
   return (
@@ -39,7 +47,7 @@ export function SkillList({
               skill={skill}
               board={board}
               hideSource={hideSource}
-              isOpen={open === key}
+              isOpen={open.has(key)}
               onToggle={toggle}
             />
           );
