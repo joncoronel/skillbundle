@@ -247,7 +247,7 @@ A skill's version list is part of `getSkillPage`,
 cached with the page, rather than a request from the browser for a section most readers never scroll to. Deferring keeps the cost and adds
 a loading phase. Work that is genuinely per-interaction stays lazy: the diff
 viewer only loads when someone asks what changed
-(`src/components/skill-changes.tsx`).
+(`src/components/file-history.tsx`).
 
 Code blocks in SKILL.md are highlighted on the server (`src/server/
 highlight-html.ts`) and sent as one HTML string per block, which

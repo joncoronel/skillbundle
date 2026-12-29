@@ -3,13 +3,18 @@ import { useQuery } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Add01Icon,
+  ArrowDown01Icon,
   ArrowUpRight01Icon,
   GitCompareIcon,
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import type { SkillAudits, SkillDetail } from "@/lib/catalog-types";
 import Link from "@/components/link";
-import { AuditPill, worstAuditStatus } from "@/components/audit-status";
+import {
+  AuditIcon,
+  AuditPill,
+  worstAuditStatus,
+} from "@/components/audit-status";
 import { InstallChart } from "@/components/charts/install-chart";
 import {
   CommandWords,
@@ -21,12 +26,10 @@ import { JsonLd } from "@/components/json-ld";
 import { TitleSkeleton, Trail } from "@/components/page";
 import { Peep } from "@/components/peep";
 import { MIN_POINTS } from "@/components/skill-chart-shared";
-import { SkillChanges } from "@/components/skill-changes";
 import { SkillFile } from "@/components/skill-file";
 import { SkillList } from "@/components/skill-list";
 import { OfficialMark, SkillRowsSkeleton, SLAB } from "@/components/skill-row";
 import {
-  ChangesMini,
   CopiesMini,
   FileMini,
   InstallsMini,
@@ -60,9 +63,9 @@ import type { SkillPageData } from "@/server/skill-page";
 import { CATEGORY_LABELS, isCategoryKey } from "@shared/categories";
 
 /**
- * A skill's page, all of it: what it is and its command, then its installs, its
- * security audits, how it has changed, the file itself, skills like it, and where else it is
- * published. The old tabs' addresses redirect to `#stats`, `#security`, `#history`
+ * A skill's page, all of it: what it is and its command, then the file itself with its
+ * history, its security audits, its installs, skills like it, and where else it is
+ * published. The file is the one sheet; the rest is set straight on the page. The old tabs' addresses redirect to `#stats`, `#security`, `#history`
  * and `#copies` (src/server.ts), so those ids stay.
  *
  * It renders on the server and is cached for a week, so nothing here may depend on the
@@ -93,6 +96,12 @@ export function SkillPage({
   const places = copyCount(copies);
 
   const sections: SectionLink[] = [
+    { id: "file", label: "The skill file", mini: <FileMini /> },
+    {
+      id: "security",
+      label: "Security",
+      mini: <SecurityMini audits={audits} />,
+    },
     ...(skill.isGitHubOnly
       ? []
       : [
@@ -102,17 +111,6 @@ export function SkillPage({
             mini: <InstallsMini source={source} skillId={skillId} />,
           },
         ]),
-    {
-      id: "security",
-      label: "Security",
-      mini: <SecurityMini audits={audits} />,
-    },
-    {
-      id: "history",
-      label: "Changes",
-      mini: <ChangesMini count={versions.length} />,
-    },
-    { id: "file", label: "The skill file", mini: <FileMini /> },
     { id: "similar", label: "Similar skills", mini: <SimilarMini /> },
     ...(places > 0
       ? [{ id: "copies", label: "Copies", mini: <CopiesMini count={places} /> }]
@@ -241,11 +239,13 @@ export function SkillPage({
         </>
       }
     >
-      {!skill.isGitHubOnly && (
-        <Section id="stats" title="Installs">
-          <Installs source={source} skillId={skillId} />
-        </Section>
-      )}
+      <DataErrorBoundary label="this skill's file">
+        <SkillFile
+          skill={skill}
+          versions={versions}
+          highlighted={highlighted}
+        />
+      </DataErrorBoundary>
       <Section id="security" title="Security">
         <Security
           source={source}
@@ -254,14 +254,16 @@ export function SkillPage({
           isGitHubOnly={skill.isGitHubOnly ?? false}
         />
       </Section>
-      <Section id="history" title="Changes">
-        <SkillChanges versions={versions} />
-      </Section>
-      <Section id="file" title="The skill file">
-        <DataErrorBoundary label="this skill's file">
-          <SkillFile skill={skill} highlighted={highlighted} />
-        </DataErrorBoundary>
-      </Section>
+      {!skill.isGitHubOnly && (
+        // The chart's marks are ringed in what's behind them, and that isn't a slab here.
+        <Section
+          id="stats"
+          title="Installs"
+          className="[--card:var(--background)]"
+        >
+          <Installs source={source} skillId={skillId} />
+        </Section>
+      )}
       <Similar source={source} skillId={skillId} />
       {places > 0 && (
         <Section id="copies" title="Copies">
@@ -299,29 +301,32 @@ function Layout({
       >
         <div className="lg:sticky lg:top-25">{aside}</div>
       </aside>
-      <div className="mt-5 grid min-w-0 content-start gap-3 lg:mt-7">
+      <div className="mt-8 grid min-w-0 content-start gap-11 lg:mt-9">
         {children}
       </div>
     </div>
   );
 }
 
+/** Lined up with the text on the file's sheet, not with its edge. */
 function Section({
   id,
   title,
+  className,
   children,
 }: {
   id: string;
   title: string;
+  className?: string;
   children: ReactNode;
 }) {
   return (
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className={cn(SLAB, "min-w-0 scroll-mt-24 p-5 sm:p-6")}
+      className={cn("min-w-0 scroll-mt-26 px-5 sm:px-6", className)}
     >
-      <h2 id={`${id}-title`} className="mb-4 text-title">
+      <h2 id={`${id}-title`} className="mb-3 text-title">
         {title}
       </h2>
       {children}
@@ -555,67 +560,99 @@ function Security({
         Read its file before you install it.
       </p>
     );
+  // What somebody found comes first.
+  const ranked = audits.toSorted((a, b) => badness(b) - badness(a));
   return (
     <>
-      <p className="-mt-2 mb-5 max-w-[62ch] text-sm text-muted-foreground">
-        From skills.sh’s audit partners. No issues found means only that: nobody
-        found one.
-      </p>
-      <ul className="divide-y divide-border">
-        {audits.map((audit) => {
-          const day = Date.parse(audit.auditedAt);
-          // NO_CODE is there when it found nothing to list.
-          const noticed = (audit.categories ?? []).filter(
-            (c) => c !== "NO_CODE",
-          );
-          // The risk has its own place, so it isn't said twice.
-          const summary = (
-            audit.riskLevel
-              ? audit.summary.replace(
-                  /^\s*risk:\s*[a-z]+\b\s*[·•\-–:]?\s*/i,
-                  "",
-                )
-              : audit.summary
-          ).trim();
-          return (
-            <li
-              key={audit.slug}
-              className="grid gap-x-6 gap-y-2 py-4 first:pt-0 last:pb-0 md:grid-cols-[11rem_minmax(0,1fr)]"
-            >
-              <div>
-                <h3 className="text-sm font-semibold">{audit.provider}</h3>
-                <AuditPill status={audit.status} className="mt-1.5" />
-              </div>
-              <div className="text-sm">
-                {summary && (
-                  <p className="max-w-[62ch] leading-relaxed">{summary}</p>
-                )}
-                {noticed.length > 0 && (
-                  <p className="mt-1.5 text-muted-foreground">
-                    It noticed: {noticed.map(inWords).join(", ")}
-                  </p>
-                )}
-                <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-muted-foreground">
-                  {audit.riskLevel && (
-                    <span>{riskInWords(audit.riskLevel)}</span>
-                  )}
-                  {!Number.isNaN(day) && <span>{formatDate(day)}</span>}
-                  <a
-                    href={externalAuditDetailUrl(source, skillId, audit.slug)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`${audit.provider}'s full report`}
-                    className="font-medium text-foreground underline underline-offset-3"
-                  >
-                    Full report
-                  </a>
-                </p>
-              </div>
-            </li>
-          );
-        })}
+      <p className="max-w-[62ch]">{verdictInWords(audits)}</p>
+      <ul className="mt-4 divide-y divide-border border-y border-border">
+        {ranked.map((audit) => (
+          <Audit
+            key={audit.slug}
+            audit={audit}
+            href={externalAuditDetailUrl(source, skillId, audit.slug)}
+          />
+        ))}
       </ul>
     </>
+  );
+}
+
+const badness = ({ status }: SkillAudits[number]) =>
+  ["unknown", "pass", "warn", "fail"].indexOf(status);
+
+/** All of them in a sentence. Never better than "found nothing": auditors have passed
+ *  thousands of malicious skills. */
+function verdictInWords(audits: SkillAudits) {
+  const count = (status: string) =>
+    audits.filter((a) => a.status === status).length;
+  const [failed, warned, passed] = [
+    count("fail"),
+    count("warn"),
+    count("pass"),
+  ];
+  const of = `of ${plural(audits.length, "auditor")}`;
+  if (failed && warned)
+    return `${failed} ${of} failed this skill, and ${warned} raised a warning.`;
+  if (failed) return `${failed} ${of} failed this skill.`;
+  if (warned) return `${warned} ${of} raised a warning.`;
+  if (passed)
+    return `${passed} ${of} looked and found nothing. That isn’t a promise that it’s safe.`;
+  return "Its auditors haven’t reached a verdict.";
+}
+
+/** One auditor on one line, and the rest of what it said when that's opened. */
+function Audit({ audit, href }: { audit: SkillAudits[number]; href: string }) {
+  const day = Date.parse(audit.auditedAt);
+  // NO_CODE is there when it found nothing to list.
+  const noticed = (audit.categories ?? []).filter((c) => c !== "NO_CODE");
+  // The risk has its own place, so it isn't said twice.
+  const summary = (
+    audit.riskLevel
+      ? audit.summary.replace(/^\s*risk:\s*[a-z]+\b\s*[·•\-–:]?\s*/i, "")
+      : audit.summary
+  ).trim();
+  return (
+    <li>
+      <details className="group/audit">
+        <summary className="-mx-3 grid cursor-pointer list-none grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 rounded-xl px-3 py-3 text-sm transition-colors hover:bg-foreground/4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:grid-cols-[auto_11rem_minmax(0,1fr)_auto] [&::-webkit-details-marker]:hidden">
+          <AuditIcon status={audit.status} />
+          <h3 className="font-semibold">{audit.provider}</h3>
+          <span className="truncate text-muted-foreground transition-opacity duration-150 group-open/audit:opacity-0 max-sm:hidden">
+            {summary || (audit.riskLevel && riskInWords(audit.riskLevel))}
+          </span>
+          <HugeiconsIcon
+            icon={ArrowDown01Icon}
+            strokeWidth={2.2}
+            className="size-4 text-muted-foreground transition-[rotate] duration-200 ease-out-cubic group-open/audit:rotate-180 motion-reduce:transition-none"
+          />
+        </summary>
+        <div className="pb-5 pl-7.5 text-sm">
+          <AuditPill status={audit.status} isRaised className="-ml-2" />
+          {summary && (
+            <p className="mt-2.5 max-w-[66ch] leading-relaxed">{summary}</p>
+          )}
+          {noticed.length > 0 && (
+            <p className="mt-1.5 max-w-[66ch] text-muted-foreground">
+              It noticed: {noticed.map(inWords).join(", ")}
+            </p>
+          )}
+          <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-muted-foreground">
+            {audit.riskLevel && <span>{riskInWords(audit.riskLevel)}</span>}
+            {!Number.isNaN(day) && <span>{formatDate(day)}</span>}
+            <a
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${audit.provider}'s full report`}
+              className="font-medium text-foreground underline underline-offset-3"
+            >
+              Full report
+            </a>
+          </p>
+        </div>
+      </details>
+    </li>
   );
 }
 
@@ -668,7 +705,7 @@ function Copies({
       : places.filter((p, i) => i < COPIES_SHOWN || isThis(p));
   return (
     <>
-      <p className="-mt-2 mb-4 max-w-[62ch] text-sm text-muted-foreground">
+      <p className="-mt-1.5 mb-3 max-w-[62ch] text-sm text-muted-foreground">
         The same file is in {plural(places.length, "place")}, and each counts
         its own installs.
       </p>
@@ -689,7 +726,7 @@ function Copies({
               </span>
               <span
                 aria-hidden="true"
-                className="order-last col-span-2 h-2.5 overflow-hidden rounded-full bg-muted sm:order-none sm:col-span-1"
+                className="order-last col-span-2 h-2.5 overflow-hidden rounded-full bg-foreground/8 sm:order-none sm:col-span-1"
               >
                 <span
                   className={cn(
@@ -714,7 +751,7 @@ function Copies({
               ) : (
                 <Link
                   href={skillHref(p.source, p.skillId)}
-                  className="block rounded-2xl transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+                  className="block rounded-2xl transition-colors hover:bg-foreground/4 focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   {row}
                 </Link>
@@ -743,9 +780,9 @@ function Similar({ source, skillId }: { source: string; skillId: string }) {
     <section
       id="similar"
       aria-labelledby="similar-title"
-      className="my-4 scroll-mt-24"
+      className="scroll-mt-26"
     >
-      <div className="mb-3 flex items-baseline justify-between gap-6 px-2 sm:px-3">
+      <div className="mb-3 flex items-baseline justify-between gap-6 px-5 sm:px-6">
         <h2 id="similar-title" className="text-title">
           Similar skills
         </h2>
@@ -768,7 +805,7 @@ function Similar({ source, skillId }: { source: string; skillId: string }) {
       ) : data?.length ? (
         <SkillList skills={data} />
       ) : (
-        <p className="px-3 text-sm text-muted-foreground">
+        <p className="px-5 text-sm text-muted-foreground sm:px-6">
           We haven’t found another skill like this one.
         </p>
       )}
@@ -808,14 +845,17 @@ export function SkillPageSkeleton() {
         </div>
       }
     >
-      <Section id="stats" title="Installs">
-        <div className={CHART_HEIGHT}>
-          <Skeleton className="h-10 w-44" />
-          <Skeleton className="mt-3 h-4 w-40" />
+      <div className={cn(SLAB, "p-5 sm:p-6")} aria-hidden="true">
+        <Skeleton className="h-8 w-56" />
+        <div className="mt-6 h-108 space-y-3">
+          <Skeleton className="mb-5 h-5 w-52" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-3/5" />
         </div>
-      </Section>
+      </div>
       <Section id="security" title="Security">
-        <Skeleton className="h-28 w-full" />
+        <Skeleton className="h-44 w-full" />
       </Section>
     </Layout>
   );

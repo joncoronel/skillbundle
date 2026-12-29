@@ -13,10 +13,10 @@ test.beforeEach(async ({ page }) => {
 
 test("a section's link goes to it", async ({ page }) => {
   const list = page.getByRole("navigation", { name: "On this page" });
-  await list.getByRole("link", { name: "Changes" }).click();
-  await expect(page).toHaveURL(/#history$/);
-  await expect(page.locator("#history")).toBeInViewport();
-  await expect(list.getByRole("link", { name: "Changes" })).toHaveAttribute(
+  await list.getByRole("link", { name: "Installs" }).click();
+  await expect(page).toHaveURL(/#stats$/);
+  await expect(page.locator("#stats")).toBeInViewport();
+  await expect(list.getByRole("link", { name: "Installs" })).toHaveAttribute(
     "aria-current",
     "location",
   );

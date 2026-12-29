@@ -1,6 +1,6 @@
 /**
  * The diff viewer. In a file of its own so it loads only when a diff is asked for
- * (src/components/skill-changes.tsx): `@pierre/diffs` brings all of Shiki with it.
+ * (src/components/file-history.tsx): `@pierre/diffs` brings all of Shiki with it.
  */
 
 import { useMemo, type CSSProperties } from "react";
@@ -15,6 +15,7 @@ import {
 
 import { LiveStatus } from "@/components/ui/live-status";
 import { Spinner } from "@/components/ui/spinner";
+import { plural } from "@/lib/utils";
 
 /**
  * Shiki themes match the app's own code blocks (see
@@ -61,8 +62,8 @@ const DIFF_OPTIONS = {
    *  only `unsafeCSS` outranks that. */
   unsafeCSS: [
     ":host {",
-    "  --diffs-dark-bg: var(--muted);",
-    "  --diffs-light-bg: var(--muted);",
+    "  --diffs-dark-bg: var(--card);",
+    "  --diffs-light-bg: var(--card);",
     "  --diffs-bg-separator: var(--secondary);",
     "}",
   ].join("\n"),
@@ -112,6 +113,23 @@ function useDiffOptions() {
     [resolvedTheme],
   );
 }
+/** What an edit came to, in a few words. An edited line is one added and one removed.
+ *  Plenty of edits only raise the version, and that's worth telling from a real one. */
+export function changeInWords(before: string, after: string): string {
+  const withoutVersion = (file: string) =>
+    file.replace(/^\s*version:.*$/m, "").trim();
+  if (withoutVersion(before) === withoutVersion(after))
+    return "Version number only";
+  const { hunks } = parseDiffFromFile(
+    { name: "SKILL.md", contents: before },
+    { name: "SKILL.md", contents: after },
+  );
+  const added = hunks.reduce((n, h) => n + h.additionLines, 0);
+  const removed = hunks.reduce((n, h) => n + h.deletionLines, 0);
+  if (!added) return `${plural(removed, "line")} removed`;
+  return `${plural(added, "line")} added${removed ? `, ${removed} removed` : ""}`;
+}
+
 /**
  * Fetches both versions' raw SKILL.md straight from storage and hands the two
  * strings to the renderer, which computes the diff client-side.
@@ -124,7 +142,7 @@ function useDiffOptions() {
 export function VersionDiff({ from, to }: DiffPair) {
   // Before the early returns below — hooks cannot be conditional.
   const diffOptions = useDiffOptions();
-  // Fetched before this mounts, so it is there at once (skill-changes.tsx).
+  // Fetched before this mounts, so it is there at once (file-history.tsx).
   const { data, isPending, isError } = useQuery(
     versionDiffQueryOptions({ from, to }),
   );
@@ -200,8 +218,8 @@ export function VersionDiff({ from, to }: DiffPair) {
               console error. CodeView owns its rendering surface. */}
           {/* The height cap and the scroll have to be on one element, or opening a folded
               part pushes lines out of reach. */}
-          <div className="overflow-hidden rounded-2xl bg-muted">
-            <div className="max-h-[34rem] overflow-y-auto">
+          <div className="overflow-hidden rounded-xl bg-card">
+            <div className="max-h-[26rem] overflow-y-auto">
               {/* `items` is memoised alongside the diff — see above. A fresh array
                   literal here re-entered the highlight pipeline on every render even
                   when the diff itself was unchanged. */}

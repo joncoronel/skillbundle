@@ -184,7 +184,7 @@ A skill's page is dense where the others are lists, so everything in it is a ste
 
 - **Browse pages** sit in one column, 68rem wide (`PAGE_WIDTH`), with 16px gutters and 24px from `sm`.
 - **The home search** is 48rem wide and centred, with the catalog slab under it.
-- **The skill page** is 72rem wide: sections on the left, a 20rem install card on the right that stays in view from `lg`. On a phone the card comes after the description. Sections are 12px apart.
+- **The skill page** is 72rem wide: the text on the left, a 20rem install card on the right that stays in view from `lg`. On a phone the card comes after the description. The file comes first and is the only sheet. Security, installs and copies are set straight on the housing, lined up with the text on that sheet, 44px apart. Similar skills are a list, on a slab like any other.
 - **The header** is 64px tall, 76px from `sm`, and 84rem wide. It sticks, in the page's own colour, and content fades out under it over 16px. Anchors use `scroll-mt-24` to clear it.
 - **Slab padding** follows what is inside: 8px around a list of rows, 14px around the install card, 20px around a section and 24px from `sm`.
 - **A slab's outside heading** is inset 8px, 12px from `sm`, to sit over the rows and not over the corner.
@@ -262,7 +262,9 @@ Rows sit in one slab (`SkillList`): name, source and a line of description, then
 - **Slab:** `SLAB` (`src/components/skill-row.tsx`) is white, 26px corners and the slab shadow. It is the only card.
 - **Category chips:** full round, ink at 5% on the housing and 9% on hover.
 - **Audit pills:** an icon and the auditor's name or the verdict. They turn white on a well.
-- **The lens:** beside a skill page, the page's sections are listed as a faded miniature, each with a small picture drawn from its own data: the install curve, the auditors' verdicts, a dot per version. A white lens holds the sections that are on screen, and what is under it is in full colour. It rests on whole rows only, one or several, never part of one. To move on, its front edge goes first (240ms) and its back edge follows, so it stretches and lets go. It can be dragged to move the page. A picture draws itself once when the lens takes it in. Not shown below `lg`.
+- **The file's sheet:** a switch at its top left goes between the file and its changes, and says how many there are. Changes are a list, newest first and already open: the date, the version, and how much changed in words ("40 lines added, 63 removed", "Version number only"). A row opens in place to a well holding the diff. A control this close to the content has to explain itself: a draggable timeline here looked good and nobody could tell what it was.
+- **Audits:** a sentence with the overall verdict, then a line per auditor, the worst first. A line opens to the rest of what it said.
+- **The lens:** beside a skill page, the page's sections are listed as a faded miniature, each with a small picture drawn from its own data: the install curve and the auditors' verdicts. A white lens holds the sections that are on screen, and what is under it is in full colour. It rests on whole rows only, one or several, never part of one. To move on, its front edge goes first (240ms) and its back edge follows, so it stretches and lets go. It can be dragged to move the page. A picture draws itself once when the lens takes it in. Not shown below `lg`.
 
 ### Changes and your list
 

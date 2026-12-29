@@ -96,8 +96,6 @@ export type SkillVersion = {
   changedAt: number;
   frontmatterVersion?: string;
   previousFrontmatterVersion?: string;
-  descriptionBefore?: string;
-  descriptionAfter?: string;
   descriptionChanged: boolean;
   /** A starting point rather than an edit. */
   isBaseline: boolean;

@@ -1,22 +1,23 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { HISTORY_SKILL_PATH } from "./fixtures";
 
 /**
- * The Changes part of a skill's page: a strip of versions with one diff under it.
+ * The changes on a skill's file: a switch from the file to a list of its edits, each
+ * opening to what it changed.
  *
- * The seeded skill has three (e2e/seed.mjs): 1.0.0, 1.1.0 which adds "Check the contrast
- * first.", and 2.0.0 which adds "Then check the spacing.". So these can tell which way
- * round a diff is, which would look normal and be wrong the other way.
+ * The seeded skill has three versions (e2e/seed.mjs): 1.0.0, 1.1.0 which adds "Check the
+ * contrast first.", and 2.0.0 which adds "Then check the spacing.". So these can tell
+ * which way round a diff is, which would look normal and be wrong the other way.
  */
 
 /** What only a diff needs: its viewer, and the versions' files. */
 const DIFF_REQUEST = /\/api\/skill-file\/|\/assets\/skill-history-diff-/;
 
-/** The lines the diff marks as added. It draws in a shadow root, a moment after it
+/** The lines an edit's diff marks as added. It draws in a shadow root, a moment after it
  *  mounts. */
-const addedLines = (page: Page) =>
-  page.locator("#history").evaluate((section) => {
-    const host = [...section.querySelectorAll("*")].find((n) => n.shadowRoot);
+const addedLines = (edit: Locator) =>
+  edit.evaluate((row) => {
+    const host = [...row.querySelectorAll("*")].find((n) => n.shadowRoot);
     return [
       ...(host?.shadowRoot?.querySelectorAll(
         "[data-line-type='change-addition'], [data-line-type='addition']",
@@ -26,48 +27,59 @@ const addedLines = (page: Page) =>
       .join("\n");
   });
 
-test.describe("skill changes", () => {
-  test("fetch nothing until a diff is asked for", async ({ page }) => {
+const edits = (page: Page) =>
+  page.locator("#file li").filter({ hasText: /20\d\d/ });
+/** The file itself, as against its changes. */
+const text = (page: Page) => page.locator("#file .prose");
+
+test.describe("a skill's changes", () => {
+  test("are fetched when they're asked for, and the file comes back", async ({
+    page,
+  }) => {
     const asked: string[] = [];
     page.on("request", (r) => {
       if (DIFF_REQUEST.test(r.url())) asked.push(r.url());
     });
     await page.goto(HISTORY_SKILL_PATH, { waitUntil: "networkidle" });
-    const history = page.locator("#history");
-    await history.getByRole("button", { name: "Older version" }).click();
-    await expect(history).toContainText("Version 1.1.0");
+    await expect(text(page)).toBeVisible();
     expect(asked).toEqual([]);
+
+    await page.getByRole("button", { name: "2 changes" }).click();
+    await expect(text(page)).toBeHidden();
+    await expect(edits(page)).toHaveCount(3);
+    await page.getByRole("button", { name: "The skill file" }).click();
+    await expect(text(page)).toBeVisible();
   });
 
-  test("show what each version added, newest first", async ({ page }) => {
+  test("open to what each one added, the newest already open", async ({
+    page,
+  }) => {
     await page.goto(HISTORY_SKILL_PATH, { waitUntil: "networkidle" });
-    const history = page.locator("#history");
-    const older = history.getByRole("button", { name: "Older version" });
-    await expect(
-      history.getByRole("button", { name: "Newer version" }),
-    ).toBeDisabled();
+    await page.getByRole("button", { name: "2 changes" }).click();
+    const [newest, middle, oldest] = [0, 1, 2].map((i) => edits(page).nth(i));
+    await expect(newest).toContainText("Version 2.0.0");
+    await expect(newest).toContainText(/\d lines? added/);
+    await expect.poll(() => addedLines(newest)).toContain("check the spacing");
+    expect(await addedLines(newest)).not.toContain("Check the contrast");
 
-    await history.getByRole("button", { name: "Show what changed" }).click();
-    await expect.poll(() => addedLines(page)).toContain("check the spacing");
-    expect(await addedLines(page)).not.toContain("Check the contrast");
+    await middle.getByRole("button").click();
+    await expect.poll(() => addedLines(middle)).toContain("Check the contrast");
+    expect(await addedLines(middle)).not.toContain("check the spacing");
 
-    await older.click();
-    await expect.poll(() => addedLines(page)).toContain("Check the contrast");
-    expect(await addedLines(page)).not.toContain("check the spacing");
+    // Closing folds it away, and doesn't empty it first.
+    await middle.getByRole("button").click();
+    await expect(middle.getByRole("button")).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    expect(await addedLines(middle)).toContain("Check the contrast");
 
-    // From 1.1.0 to now is the newest edit again.
-    await history.getByRole("button", { name: "Everything since" }).click();
-    await expect.poll(() => addedLines(page)).toContain("check the spacing");
+    await expect(oldest).toContainText("First time we saw it");
+    await expect(oldest.getByRole("button")).toHaveCount(0);
   });
 
-  test("the oldest has nothing before it", async ({ page }) => {
-    await page.goto(HISTORY_SKILL_PATH, { waitUntil: "networkidle" });
-    const history = page.locator("#history");
-    await history.getByRole("button", { name: "Show what changed" }).click();
-    const older = history.getByRole("button", { name: "Older version" });
-    await older.click();
-    await older.click();
-    await expect(older).toBeDisabled();
-    await expect(history.getByText("the oldest copy we have")).toBeVisible();
+  test("open from the old tab's address", async ({ page }) => {
+    await page.goto(`${HISTORY_SKILL_PATH}#history`);
+    await expect(edits(page)).toHaveCount(3);
   });
 });

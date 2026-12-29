@@ -263,8 +263,6 @@ export async function listVersions(
       `SELECT v.id, changed_at AS changedAt, file_hash AS fileHash,
               frontmatter_version AS frontmatterVersion,
               previous_frontmatter_version AS previousFrontmatterVersion,
-              description_before AS descriptionBefore,
-              description_after AS descriptionAfter,
               description_changed AS descriptionChanged,
               is_baseline AS isBaseline
        FROM skill_versions v JOIN skills s ON s.id = v.skill
@@ -283,8 +281,6 @@ export async function listVersions(
     changedAt: row.changedAt,
     frontmatterVersion: present(row.frontmatterVersion),
     previousFrontmatterVersion: present(row.previousFrontmatterVersion),
-    descriptionBefore: present(row.descriptionBefore),
-    descriptionAfter: present(row.descriptionAfter),
     descriptionChanged: row.descriptionChanged === 1,
     isBaseline: row.isBaseline === 1,
     // src/routes/api/skill-file.$hash.ts

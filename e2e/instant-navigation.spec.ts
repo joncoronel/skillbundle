@@ -102,14 +102,14 @@ test.describe("initial load", () => {
   }) => {
     await instant(page, async () => {
       await page.goto(GITHUB_SKILL_PATH);
-      for (const title of ["Installs", "Security", "Changes", "The skill file"])
+      for (const title of ["The skill file", "Security", "Installs"])
         await expect(page.getByRole("heading", { name: title })).toBeVisible();
       await expect(
         page.getByRole("button", { name: "Copy install command" }),
       ).toBeVisible();
-      // The versions come with the page. Only a diff is fetched later.
+      // How many changes comes with the page. Only a diff is fetched later.
       await expect(page.locator("#history")).toContainText(
-        /Nothing has changed since|changes? since/,
+        /No changes since|\d changes?/,
       );
     });
   });

@@ -377,7 +377,7 @@ move is to put the verdict on the Overview, not to re-open the tab.
 make expanding a history row instant instead of a load.
 
 The 420 KB is currently code-split and only downloads when someone asks what changed
-(`loadDiffView` in `src/components/skill-changes.tsx`). Measured against a
+(`diffViewerQuery` in `src/components/file-history.tsx`). Measured against a
 production build, it is absent from the skill page's initial load — so this is
 about making the _interaction_ free, not fixing a regression.
 

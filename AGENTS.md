@@ -138,7 +138,7 @@ This is a high-level map. The detailed, authoritative guides are:
   - **A section that's expensive on the client usually belongs on the server,
     not behind a deferral.** Deferring keeps the cost and adds a loading
     phase. Only genuinely per-interaction work (e.g. the diff in
-    `src/components/skill-changes.tsx`) should stay lazy.
+    `src/components/file-history.tsx`) should stay lazy.
 - **[docs/tanstack-start-migration.md](docs/tanstack-start-migration.md)** —
   the move from Next.js on Vercel to this app (Dec 2026): what was measured,
   the switch, and what was decided along the way. History, not a guide.

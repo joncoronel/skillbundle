@@ -69,40 +69,6 @@ export function SecurityMini({ audits }: { audits: SkillAudits | null }) {
   );
 }
 
-/** A dot per version on a line, up to five, the current one in yellow. */
-export function ChangesMini({ count }: { count: number }) {
-  const dots = Math.min(Math.max(count, 1), 5);
-  const gap = 11;
-  const start = W - 6 - (dots - 1) * gap;
-  return (
-    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="block">
-      {dots > 1 && (
-        <path
-          d={`M${start} 10H${W - 6}`}
-          pathLength={1}
-          stroke="currentColor"
-          strokeWidth="1.75"
-          className="mini-draw"
-        />
-      )}
-      {Array.from({ length: dots }, (_, i) => (
-        <circle
-          key={i}
-          cx={start + i * gap}
-          cy="10"
-          r={i === dots - 1 ? 3.5 : 2.5}
-          style={{ "--i": i } as never}
-          className={
-            i === dots - 1
-              ? "mini-rise fill-yolk stroke-foreground stroke-[1.75]"
-              : "mini-rise fill-current"
-          }
-        />
-      ))}
-    </svg>
-  );
-}
-
 /** Lines of text under a heading. */
 export function FileMini() {
   return (

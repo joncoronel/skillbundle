@@ -846,6 +846,23 @@ html {
   font-size: 1rem;
 }
 
+/* An auditor's row opens instead of appearing, where the browser can. */
+@media (prefers-reduced-motion: no-preference) {
+  details {
+    interpolate-size: allow-keywords;
+  }
+  details::details-content {
+    height: 0;
+    overflow: clip;
+    transition:
+      height 240ms cubic-bezier(0.32, 0.72, 0, 1),
+      content-visibility 240ms allow-discrete;
+  }
+  details[open]::details-content {
+    height: auto;
+  }
+}
+
 /* The list beside a skill's page (src/components/skill-sections.tsx). The lens is cut with
    clip-path, so its shadow has to follow the cut. */
 .lens-lift {
