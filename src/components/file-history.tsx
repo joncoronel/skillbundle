@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
@@ -137,10 +137,11 @@ function Edit({
         .join(", ");
   const line = (
     <>
-      <span className="w-26 shrink-0 font-semibold tabular-nums">
+      {/* On a phone it and the arrow are the first line, and the rest is the second. */}
+      <span className="w-26 shrink-0 font-semibold tabular-nums max-sm:flex-1 max-sm:basis-[calc(100%-2rem)]">
         {formatDate(version.changedAt)}
       </span>
-      <span className="min-w-0 flex-1 truncate text-muted-foreground max-sm:order-last max-sm:basis-full">
+      <span className="min-w-0 flex-1 truncate text-muted-foreground max-sm:order-last max-sm:flex-initial empty:max-sm:hidden">
         {about}
       </span>
     </>
@@ -167,7 +168,8 @@ function Edit({
         )}
       >
         {line}
-        <span className="ml-auto text-muted-foreground tabular-nums">
+        {/* Its line is kept on a phone, because the words come later. */}
+        <span className="ml-auto text-muted-foreground tabular-nums max-sm:order-last max-sm:ml-0 max-sm:min-h-[1lh]">
           {viewer && <Size pair={pair} inWords={viewer.changeInWords} />}
         </span>
         <HugeiconsIcon
@@ -188,21 +190,74 @@ function Edit({
             : "invisible grid-rows-[0fr] opacity-0",
         )}
       >
-        <div className="min-h-0 min-w-0 overflow-hidden">
-          <div className="px-2 pb-2">
-            {isError ? (
-              <p className="px-1 pb-2 text-sm">
-                The comparison didn’t load. Reload the page to try again.
-              </p>
-            ) : !viewer ? (
-              <Skeleton className="h-60 w-full" />
-            ) : (
-              wasOpened && <viewer.VersionDiff from={pair.from} to={pair.to} />
-            )}
-          </div>
+        <div className="min-h-0 min-w-0 overflow-hidden px-2">
+          {wasOpened && (
+            <Comparison>
+              {isError ? (
+                <p className="px-1 py-4 text-sm">
+                  The comparison didn’t load. Reload the page to try again.
+                </p>
+              ) : (
+                viewer && <viewer.VersionDiff from={pair.from} to={pair.to} />
+              )}
+            </Comparison>
+          )}
         </div>
       </div>
     </li>
+  );
+}
+
+/** What the viewer is tall before it has drawn anything. */
+const UNDRAWN = 40;
+
+/**
+ * Holds a comparison's place until it's on screen, then goes to its height once.
+ *
+ * It arrives in steps (the viewer, the two files, then the viewer drawing them a moment
+ * after it mounts), and each used to have a height of its own, so the page jumped at
+ * every one. Now only something drawn counts, and what's under it moves once.
+ */
+function Comparison({ children }: { children: ReactNode }) {
+  const content = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) =>
+      setHeight(entry.borderBoxSize[0].blockSize),
+    );
+    observer.observe(content.current!);
+    return () => observer.disconnect();
+  }, []);
+  const isDrawn = height > UNDRAWN;
+  return (
+    <div
+      aria-busy={!isDrawn}
+      className="relative h-80 overflow-hidden transition-[height] duration-300 ease-[cubic-bezier(.32,.72,0,1)] motion-reduce:transition-none"
+      style={isDrawn ? { height } : undefined}
+    >
+      <div
+        aria-hidden="true"
+        className={cn(
+          "absolute inset-x-0 top-0 bottom-2 space-y-3 rounded-xl bg-card p-4 transition-opacity duration-200 motion-reduce:transition-none",
+          isDrawn && "opacity-0",
+        )}
+      >
+        {["w-24", "w-2/5", "w-full", "w-4/5", "w-full", "w-3/5"].map(
+          (width, i) => (
+            <Skeleton key={i} className={cn("h-3.5", width)} />
+          ),
+        )}
+      </div>
+      <div
+        ref={content}
+        className={cn(
+          "relative pb-2 transition-opacity duration-200 motion-reduce:transition-none",
+          !isDrawn && "opacity-0",
+        )}
+      >
+        {children}
+      </div>
+    </div>
   );
 }
 

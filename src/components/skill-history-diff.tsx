@@ -14,7 +14,6 @@ import {
 } from "./skill-history-diff-query";
 
 import { LiveStatus } from "@/components/ui/live-status";
-import { Spinner } from "@/components/ui/spinner";
 import { plural } from "@/lib/utils";
 
 /**
@@ -187,8 +186,8 @@ export function VersionDiff({ from, to }: DiffPair) {
    *
    * Its pending branch is empty on purpose. This component mounts when the
    * panel opens, so whatever the region holds on that first render is silent
-   * anyway, and "Loading diff" there only duplicated the visible block. The
-   * trigger carries `aria-busy` for the wait; this region owns the outcome.
+   * anyway. The panel carries `aria-busy` for the wait; this region owns the
+   * outcome.
    */
   return (
     <>
@@ -199,12 +198,8 @@ export function VersionDiff({ from, to }: DiffPair) {
             ? "The diff could not be loaded"
             : "Diff ready"}
       </LiveStatus>
-      {isPending ? (
-        <div className="flex items-center gap-3 py-4 text-sm text-muted-foreground">
-          <Spinner size="xs" />
-          Loading diff
-        </div>
-      ) : isError || !data || !fileDiff ? (
+      {/* While it waits, its place is held outside (file-history.tsx). */}
+      {isPending ? null : isError || !data || !fileDiff ? (
         <p className="py-4 text-sm text-muted-foreground">
           This version&apos;s file could not be loaded, so there is no diff to
           show. The change itself is still recorded above.

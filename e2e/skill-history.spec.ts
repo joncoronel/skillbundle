@@ -104,6 +104,37 @@ test.describe("a skill's changes", () => {
     );
   });
 
+  test("hold one height until the comparison is there", async ({ page }) => {
+    await page.route(DIFF_REQUEST, async (route) => {
+      await new Promise((done) => setTimeout(done, 400));
+      await route.continue();
+    });
+    await page.goto(HISTORY_SKILL_PATH, { waitUntil: "networkidle" });
+    // Every height the list has until lines are drawn.
+    await page.evaluate(() => {
+      const heights = new Set<number>();
+      Object.assign(window, { heights });
+      const look = () => {
+        const list = document.querySelector("#file ul:has([data-version])");
+        const isDrawn = [...(list?.querySelectorAll("*") ?? [])].some((n) =>
+          n.shadowRoot?.querySelector("[data-line-type]"),
+        );
+        if (list) heights.add(Math.round(list.getBoundingClientRect().height));
+        if (!isDrawn) requestAnimationFrame(look);
+      };
+      look();
+    });
+    await page.getByRole("button", { name: "2 changes" }).click();
+    await expect
+      .poll(() => addedLines(edits(page).nth(0)))
+      .toContain("check the spacing");
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { heights: Set<number> }).heights.size,
+      ),
+    ).toBe(1);
+  });
+
   test("open from the old tab's address", async ({ page }) => {
     await page.goto(`${HISTORY_SKILL_PATH}#history`);
     await expect(edits(page)).toHaveCount(3);

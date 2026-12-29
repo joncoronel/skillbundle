@@ -11,6 +11,7 @@ import {
   FileHistory,
   type AskedChange,
 } from "@/components/file-history";
+import { versionDiffQueryOptions } from "@/components/skill-history-diff-query";
 import { MarkdownContent } from "@/components/markdown-content";
 import { SLAB } from "@/components/skill-row";
 import { Button } from "@/components/ui/cubby-ui/button";
@@ -105,9 +106,15 @@ export function SkillFile({
             <ToggleGroupItem
               value="changes"
               // There by the time it's pressed.
-              onPointerEnter={() =>
-                void queryClient.prefetchQuery(diffViewerQuery)
-              }
+              onPointerEnter={() => {
+                void queryClient.prefetchQuery(diffViewerQuery);
+                void queryClient.prefetchQuery(
+                  versionDiffQueryOptions({
+                    from: versions[1],
+                    to: versions[0],
+                  }),
+                );
+              }}
             >
               {versions.length >= SKILL_VERSION_LIMIT
                 ? `${changes}+ changes`
