@@ -993,14 +993,47 @@ html {
 }
 
 /* Peep's eyes. They blink on their own now and then, and that is all they do unasked. */
-@keyframes peep-blink {
-  0%,
-  96%,
-  100% {
-    transform: scaleY(1);
+/* One drawing at a time: open, half shut, shut, half shut, open (peep.tsx). */
+@keyframes peep-open {
+  0% {
+    opacity: 1;
   }
-  98% {
-    transform: scaleY(0.08);
+  97% {
+    opacity: 0;
+  }
+  99.4%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes peep-half {
+  0% {
+    opacity: 0;
+  }
+  97% {
+    opacity: 1;
+  }
+  97.6% {
+    opacity: 0;
+  }
+  98.8% {
+    opacity: 1;
+  }
+  99.4%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes peep-shut {
+  0% {
+    opacity: 0;
+  }
+  97.6% {
+    opacity: 1;
+  }
+  98.8%,
+  100% {
+    opacity: 0;
   }
 }
 @keyframes peep-reading {
@@ -1021,8 +1054,14 @@ html {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .peep-lids {
-    animation: peep-blink 6.5s 1.2s infinite;
+  .peep-open {
+    animation: peep-open 6.5s 1.2s infinite step-end;
+  }
+  .peep-half {
+    animation: peep-half 6.5s 1.2s infinite step-end;
+  }
+  .peep-shut {
+    animation: peep-shut 6.5s 1.2s infinite step-end;
   }
   .peep-reading {
     animation: peep-reading 1.6s infinite linear;

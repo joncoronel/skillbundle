@@ -231,7 +231,7 @@ Cubby UI's toggle group is changed: `--toggle-group-inner-radius` is as round as
 
 ### Peep
 
-Two ink eyes on a yellow dome (`src/components/peep.tsx`). `look` points the eyes, `happy` closes them, `isReading` moves them along lines of text. On the search box they follow the text as it is typed, and look at the Search button when it is about to be used. Unasked, Peep only blinks. It comes up from behind the install card when the command is copied, and reads while a repo is being matched. It stands on a short ink bar on the not-found and error pages.
+Two ink eyes on a yellow dome (`src/components/peep.tsx`). `look` points the eyes, `happy` closes them, `isReading` moves them along lines of text. On the search box they follow the text as it is typed, and look at the Search button when it is about to be used. Unasked, Peep only blinks, in three drawings and never by squashing the eyes, which left them blurry. It comes up from behind the install card when the command is copied, and reads while a repo is being matched. It stands on a short ink bar on the not-found and error pages.
 
 ### Search box
 

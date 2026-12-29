@@ -1,5 +1,8 @@
 import { cn } from "@/lib/utils";
 
+/** The left edge of each. */
+const EYES = [13.75, 27.75];
+
 /**
  * Peep, the logo: two eyes over an edge. Always sits on something (the search box, the
  * wordmark's baseline, a panel), because its flat bottom is where it goes behind it.
@@ -36,26 +39,53 @@ export function Peep({
       >
         <g
           className={cn(
-            "peep-lids origin-[25px_20px] transition-opacity duration-100",
+            "transition-opacity duration-100",
             happy && "opacity-0",
           )}
         >
-          {[13.75, 27.75].map((left) => (
-            <g key={left}>
-              <rect
-                x={left}
-                y="13"
-                width="8.5"
-                height="14"
-                rx="4.25"
-                className="fill-yolk-foreground"
-              />
-              <circle
-                cx={left + 4.25 + x * 1.6}
-                cy={17.5 + y * 1.6}
-                r="1.9"
-                fill="#fff"
-              />
+          <g className="peep-open">
+            {EYES.map((left) => (
+              <g key={left}>
+                <rect
+                  x={left}
+                  y="13"
+                  width="8.5"
+                  height="14"
+                  rx="4.25"
+                  className="fill-yolk-foreground"
+                />
+                <circle
+                  cx={left + 4.25 + x * 1.6}
+                  cy={17.5 + y * 1.6}
+                  r="1.9"
+                  fill="#fff"
+                />
+              </g>
+            ))}
+          </g>
+          {/* A blink is these drawings in turn (globals.css). Squashing the eyes left
+              them blurry afterwards: the browser kept the picture it made of them
+              squashed, and stretched it. */}
+          {(
+            [
+              ["peep-half", 6],
+              ["peep-shut", 2],
+            ] as const
+          ).map(([name, height]) => (
+            <g
+              key={name}
+              className={cn(name, "fill-yolk-foreground opacity-0")}
+            >
+              {EYES.map((left) => (
+                <rect
+                  key={left}
+                  x={left}
+                  y={20.5 - height / 2}
+                  width="8.5"
+                  height={height}
+                  rx={height / 2}
+                />
+              ))}
             </g>
           ))}
         </g>
