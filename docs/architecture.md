@@ -4,7 +4,7 @@ How the app is built: TanStack Start on Cloudflare Workers, with Cloudflare's D1
 the database. The site is public and has no accounts; Cloudflare
 Access guards the one admin page, `/dev`.
 
-> This guide describes the app as it runs now. Until Dec 9 2026 SkillBundle
+> This guide describes the app as it runs now. Until Dec 9 2026 Skillpeep
 > was a Next.js app on Vercel; why it moved, what was measured and how the
 > port went are in docs/tanstack-start-migration.md. History appears here
 > only where it explains a decision. Accounts, billing and bundles were removed
@@ -103,8 +103,8 @@ the frame, so a desktop browser cannot show it. Moving the URL write after the
 paint fixed it (157-161ms and 144ms), but only by patching
 `window.history.pushState` underneath the router's history and reading its
 private state, so that was dropped. The old Next.js app had the same hold.
-The skill tabs navigate with `replace` (`src/components/skill-tabs.tsx`),
-which avoids the hold where it hurt most and keeps tab switches out of Back.
+The home page's search writes with `push` once, when it leaves the big box, and with
+`replace` for everything typed after that.
 
 ### Route inventory
 
@@ -243,11 +243,11 @@ A cached page is shown to everyone until it is purged or expires. So:
 
 ### Expensive on the client usually means move it to the server
 
-The History tab's version list is part of `getSkillPage`,
+A skill's version list is part of `getSkillPage`,
 cached with the page, rather than a request from the browser for a section most readers never scroll to. Deferring keeps the cost and adds
 a loading phase. Work that is genuinely per-interaction stays lazy: the diff
-viewer in `src/components/skill-history-row.tsx` only loads when a row is
-expanded.
+viewer only loads when someone asks what changed
+(`src/components/skill-changes.tsx`).
 
 Code blocks in SKILL.md are highlighted on the server (`src/server/
 highlight-html.ts`) and sent as one HTML string per block, which
@@ -339,21 +339,10 @@ the loader runs (`defaultPendingMs: 0`). Every route with a loader has one,
 except home, whose first-page data is usually already in the React Query
 cache. A hard load never shows it: the server renders the real page.
 
-Two things about nested routes:
-
-- **While a layout's loader runs, TanStack shows only the layout's
-  `pendingComponent`,** not the child route's. On skill pages the layout
-  (masthead) and the tab share one data call, so `SkillLayoutPending`
-  (`src/lib/skill-routes.tsx`) draws the masthead skeleton **and** the tab
-  body's skeleton, picked from the destination URL. Without that, clicking
-  into a skill showed the masthead skeleton above an empty body.
-- **Switching tabs fetches nothing.** The layout, the Overview and every tab
-  read the same React Query entry (`skillPageQuery`), so a tab change renders
-  at once. The one exception is the highlighted SKILL.md, which only the
-  Overview shows: `skillDocumentQuery` (`getSkillDocument`), its own cached
-  call, so a tab's page never runs the highlighter. Each tab URL is its own
-  page in Workers Cache, built separately when first requested, and crawlers
-  request every one; before the split each of them highlighted the document.
+A skill's page is one route per URL shape, and both use `src/lib/skill-routes.tsx`. Its
+loader makes two calls at once: `skillPageQuery`, and `skillDocumentQuery` for the
+highlighted SKILL.md. (Until Dec 2026 a skill was five pages under a shared layout, and
+the second call existed so the other four didn't run the highlighter.)
 
 **Wrap every `pendingComponent` in `withPendingScrollReset`**
 (`src/lib/pending-scroll.tsx`). The router scrolls to the top only on
@@ -371,8 +360,8 @@ instantly, not that it looks like the page. A stale skeleton reads to users
 as one skeleton being replaced by a second, different one.
 
 - Most skeletons are exported beside the view they stand in for
-  (`OrgHeaderSkeleton` in `src/components/listing-pages.tsx`, the tab skeletons
-  beside each tab), so a change to one sits next to the other.
+  (`SkillPageSkeleton` in `src/components/skill-page.tsx`), so a change to one sits next
+  to the other.
 - **Wrap the type scale, don't hardcode heights.** A bar inside
   `<div className="text-4xl md:text-5xl"><Skeleton className="h-[1em]" /></div>`
   tracks the real line box at every breakpoint.
@@ -387,8 +376,7 @@ during the prerender. Here the server renders with the real URL, our nuqs
 adapter reads it synchronously, and `useLocation` reads the router's store,
 so URL reads never suspend and those boundaries are gone (Dec 2026). Don't add
 one around a URL reader: its fallback would never show. A `<Suspense>` is for
-something that really suspends, like the `lazy()` markdown renderer in
-`src/components/skill-detail-sheet.tsx`.
+something that really suspends.
 
 ---
 
@@ -430,6 +418,12 @@ app runs. Without that, `/pricing` would match the `/$org` route and look for a
 GitHub org of that name. Their names stay in `RESERVED_ROOT_SEGMENTS`
 (`src/lib/sitemap-entries.ts`).
 
+A skill's old tabs (`/history`, `/stats`, `/security`, `/copies` under its page) answer a
+301 to that part of the one page, `#history` and so on. Only a fourth path segment
+counts, because a skill can itself be called `security`. robots.txt still blocks them
+(`OLD_SKILL_TABS` in `src/lib/skill-urls.ts`), so crawlers don't ask for each skill five
+times.
+
 ---
 
 ## 5. Router and providers
@@ -449,7 +443,9 @@ src/routes/__root.tsx   (shellComponent: <html>, <head> with HeadContent, fonts,
                       ├─ {routes}
                       └─ <TurnstileHost />   (§1, repo match)
 
-src/routes/_main.tsx  └─ src/pages/main-layout.tsx (header, <main>, footer, GlobalSelectionBar)
+src/routes/_main.tsx  └─ src/pages/main-layout.tsx
+     └─ ExplorerStateProvider (the search in the address: the header and the home page share it)
+          └─ header, <main>, footer, GlobalSelectionBar
 ```
 
 Notes:
@@ -492,9 +488,28 @@ selection bar.
 
 ---
 
+### The search box and its two scenes
+
+The site has one search box, `src/components/search-box.tsx`. On the bare home page it is
+big and in the middle, with Peep (the logo) on it. Everywhere else both are in the header.
+
+- `src/lib/home-scene.ts` decides which. The results show when the address has a search,
+  a filter or a repo, and also after getting there once, so emptying the box to type
+  something else doesn't throw you back. The logo, Escape in an empty box, and Back do.
+- `changeScene` (`src/lib/scene.ts`) makes the change in a view transition. What travels
+  is marked `data-scene="search"` or `"peep"`, and globals.css names those only while a
+  change runs. **Never have two of one name on screen**, or the browser drops the whole
+  transition. That is why the big box gives up its mark once it has scrolled away and
+  the header shows its own.
+- Over results, typing filters them. Anywhere else it suggests skills, and Enter goes to
+  the results. A GitHub link is a repo match. A bare `owner/repo` could be a search for a
+  publisher, so that is only offered.
+
+---
+
 ## 7. The selection
 
-Ticking a skill's checkbox adds it to a selection kept in this browser
+A skill's plus button adds it to a list kept in this browser
 (`src/lib/selection.ts`, localStorage key `skillbundle:selection`). The floating
 `SelectionBar` copies one install command for all of them, or opens two or three
 in `/compare`. Before copying it asks the site's own server whether a source is blocked, and the
@@ -561,15 +576,20 @@ would be empty. That needs `cf auth login`.
 
 ### What the browser loads after the page
 
-Install counts, compare, the leaderboards, copies and the skill sheet have one
+Install counts, compare, Trending and Hot, copies, similar skills and Quick look have one
 definition each in `src/lib/live-queries.ts`: `useQuery(insightsQuery(ref))`. Each is a
-GET server function (`src/server/live.ts`) that Workers Cache keeps for an hour, or 10
-minutes for the leaderboards (`liveCacheHeaders`). The popular list's later pages are
+GET server function (`src/server/live.ts`) that Workers Cache keeps for an hour, 10
+minutes for Trending and Hot, or a day for similar skills (`liveCacheHeaders`). The popular list's later pages are
 cached a day and cleared with the home page.
+
+**Similar skills** (`src/server/d1/similar.ts`) are the nearest in Vectorize to the skill's
+own vector, minus copies, namesakes and delisted ones. A skill without a vector
+(`shared/aiFloor.ts`) gets the most installed of its category. Local builds have no
+Vectorize, so they always show the second kind.
 
 ### Search
 
-The home page's search box, the Category filter and the category pages use Typesense
+The search box, the Category filter and the category pages use Typesense
 (`docs/search-overhaul.md`).
 
 ---
@@ -584,8 +604,8 @@ causing bugs:
    on the server and during hydration, true after) gates
    `useIsSkillSelected` / `useIsSelectionAtCap` in `src/lib/selection.ts`.
    The jotai selection atom uses `atomWithStorage(..., { getOnInit: false })`
-   for the same reason. Without this, rows hydrate as "checked" against
-   unchecked server HTML and React re-renders the tree.
+   for the same reason. Without this, rows hydrate as added against
+   server HTML that says they aren't and React re-renders the tree.
 2. **State arriving after hydration should animate, not pop.** Row
    highlights use CSS transitions. `SelectionBar` mounts with `starting:`
    (`@starting-style`) classes plus a two-frame delay, because next-themes
@@ -739,11 +759,13 @@ request from a fork, the category spec skips and the run summary warns.
 - `e2e/instant-navigation.spec.ts`: shells appear without waiting for data,
   on hard loads and client navigations, signed out.
 - `e2e/landmarks.spec.ts`: exactly one visible `<main>` per route (§6).
-- `e2e/skill-history.spec.ts`: the History diff panel, each assertion a
-  regression that shipped once.
+- `e2e/search.spec.ts`: the search box moving between the page and the header, what the
+  address says, and Quick look.
+- `e2e/skill-history.spec.ts`: stepping through a skill's versions, and that each diff is
+  the right way round.
 - `e2e/skill-copies.spec.ts`, `e2e/share-metadata.spec.ts`,
-  `e2e/floating-bar-clearance.spec.ts`: the Copies tab, link-preview tags, and
-  the selection bar not covering page content.
+  `e2e/floating-bar-clearance.spec.ts`: copies and the old tab addresses, link-preview
+  tags, and the selection bar not covering page content.
 - `e2e/no-accounts.spec.ts`: `/dev` is closed to strangers,
   and the removed addresses redirect (§4).
 
@@ -762,8 +784,8 @@ Things that bite:
 - **Stale preview servers.** `vite preview` processes left on 3100 or 4173
   serve an old build to the next run. Check the port before trusting a result.
 - **Roles don't match the JSX.** cubby-ui's `Button render={<Link/>}` yields
-  `role="button"`; the header nav and home rows are buttons and checkboxes.
-  Only catalog listing rows are real anchors.
+  `role="button"`. In a skill row the name is a real link, the row itself is a button
+  ("Quick look at …"), and so is the plus ("Add …").
 - **Assertions inside `instant()` use a long timeout** (`SHELL_TIMEOUT`). That
   doesn't weaken them: data is held for the whole scope, so waiting longer
   can't let it arrive.
@@ -938,7 +960,8 @@ src/
   lib/
     selection.ts            # the skill selection (§7)
     route-errors.tsx        # DefaultRouteError (router default), RootRouteError (§14)
-    skill-routes.tsx        # everything both skill URL shapes share, incl. SkillLayoutPending
+    skill-routes.tsx        # everything both skill URL shapes share
+    home-scene.ts scene.ts  # where the search box is, and how it gets there (§6)
     skill-page-query.ts listing-queries.ts catalog-queries.ts   # queryOptions per server function
     page-head.ts og-meta.ts                 # head() builders
     plain-search.ts openpanel.ts turnstile.tsx

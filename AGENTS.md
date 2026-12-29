@@ -6,7 +6,7 @@ imports this file.
 
 ## Project Overview
 
-SkillBundle is a public directory of AI coding assistant skills. It syncs the skills.sh catalog and adds search, filters, comparison, GitHub repo matching, security audit results, and a change history for each skill. It is free and has no accounts (removed Dec 2026, plans/011-remove-accounts.md). See PRODUCT.md for the product context and positioning, and docs/architecture.md for the routes.
+Skillpeep (SkillBundle until Dec 2026, and still at skillbundle.dev, with that name on the repo, the Workers and the databases) is a public directory of AI coding assistant skills. It syncs the skills.sh catalog and adds search, filters, comparison, GitHub repo matching, security audit results, and a change history for each skill. It is free and has no accounts (removed Dec 2026, plans/011-remove-accounts.md). See PRODUCT.md for the product context and positioning, and docs/architecture.md for the routes.
 
 ## Roadmap & ideas
 
@@ -35,7 +35,7 @@ ideas get lost in chat.
 - `pnpm test` — Unit tests (vitest): `tests/**/*.test.ts` (pure functions and
   the site's handlers), then `pnpm test:jobs` (`jobs/tests/`, in workerd against a local D1)
 - `pnpm e2e` / `pnpm e2e:ui` — Playwright (`e2e/**/*.spec.ts`) against the
-  staging build on a local, made-up catalog (`e2e/seed.mjs`): instant-navigation, landmark, share-metadata,
+  staging build on a local, made-up catalog (`e2e/seed.mjs`): instant-navigation, landmark, search, share-metadata,
   floating-bar-clearance, no-accounts (with the admin gate) and skill-page guards
 
 `pnpm dev` reads the deployed **staging** database, which needs `cf auth login`.
@@ -137,8 +137,8 @@ This is a high-level map. The detailed, authoritative guides are:
     Vite 8.4.2 or newer (TODO.md "Server-only protection").
   - **A section that's expensive on the client usually belongs on the server,
     not behind a deferral.** Deferring keeps the cost and adds a loading
-    phase. Only genuinely per-interaction work (e.g. the shiki diff in
-    `src/components/skill-history-row.tsx`) should stay lazy.
+    phase. Only genuinely per-interaction work (e.g. the diff in
+    `src/components/skill-changes.tsx`) should stay lazy.
 - **[docs/tanstack-start-migration.md](docs/tanstack-start-migration.md)** —
   the move from Next.js on Vercel to this app (Dec 2026): what was measured,
   the switch, and what was decided along the way. History, not a guide.
@@ -193,15 +193,13 @@ A change here needs both deploys. Read these headers before changing what they c
 
 ### Charts
 
-Three charts, all built on **TanStack Charts** (`@tanstack/charts`): the sidebar
-sparkline, the Stats tab's install-history chart, and the compare page's multi-line
-chart. Shared pieces live in `src/components/charts/`; each chart file owns its own
-`defineChart` definition, and `src/components/charts/charts.css` holds the styling
-for nodes the library renders and we never author.
+Three charts, all built on **TanStack Charts** (`@tanstack/charts`), in
+`src/components/charts/`: a skill's installs, the compare page's lines, and Quick look's
+small one. None has a tooltip: pointing at a day changes the numbers above the chart.
 
 **[docs/charts.md](docs/charts.md) is the authoritative guide — read it before
-touching any chart.** It is mostly a list of traps, each with the measurement
-behind it, and the code is written short on the assumption you have read them.
+touching any chart.** The code is written short on the
+assumption you have read its traps.
 
 One that costs the most time if you miss it: the library ships its own docs and
 skills inside the package, at `node_modules/@tanstack/charts/docs/` and
@@ -214,8 +212,8 @@ that moves.
 **Categories are implemented.** Every skill gets tags from a fixed list of 28
 categories (Frontend, UI & Design, Testing & QA, …), assigned by TypeSafe's Jev model
 in `jobs/src/tag-skills.ts` and documented in docs/skill-lifecycle.md "Category
-tagging". They drive the home page's Category filter and the Categories block
-in the skill page sidebar. They are deliberately **not** shown on catalog rows.
+tagging". They drive the Category filter and the category pages. A row shows the main one, and the
+skill's page shows them all.
 
 To change what a category means, edit `shared/categoryDefinitions.ts`. Most
 fixes are a sharper "doesNotCount" line, because the model reads literally.
@@ -224,9 +222,7 @@ jobs Worker. Old rows keep their tags until their file changes: to redo them, se
 `needs_tagging = 1` on them in D1, a sample first. Category keys are
 stored on rows and in the search index; labels are display-only.
 
-**Technology tags (Next.js, Supabase, …) are not implemented.**
-`src/components/skill-card.tsx` still has an optional `technologies` prop that
-nothing populates. The planned approach is in TODO.md: code finds technology
+**Technology tags (Next.js, Supabase, …) are not implemented.** The planned approach is in TODO.md: code finds technology
 names in the SKILL.md, and Jev judges which ones the skill is actually about.
 
 ## Conventions

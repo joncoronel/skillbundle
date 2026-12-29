@@ -1,9 +1,10 @@
 import handler from "@tanstack/react-start/server-entry";
+import { OLD_SKILL_TABS } from "@/lib/skill-urls";
 import { ADMIN_API, handleAdmin } from "./server/admin/api";
 import type { SyncRuns } from "./server/d1/admin";
 import type { Database } from "./server/d1/database";
 
-// The Worker's entry: TanStack Start's handler, plus seven things.
+// The Worker's entry: TanStack Start's handler, plus eight things.
 //
 // 1. `X-Worker-Version` is the deployed version's ID (the CF_VERSION_METADATA
 //    binding in cloudflare.config.ts). Workers Cache stores it with each cached
@@ -45,6 +46,9 @@ import type { Database } from "./server/d1/database";
 //
 // 7. The admin's calls (`/dev/api/`) are answered here, before the app, so that one
 //    check covers all of them (src/server/admin/api.ts).
+//
+// 8. A skill was five pages until Dec 2026 (`/history`, `/stats`, `/security`,
+//    `/copies`). Those addresses redirect to that part of the one page.
 
 type Env = {
   CF_VERSION_METADATA?: { id: string };
@@ -77,6 +81,12 @@ function isRemovedPage(path: string): boolean {
   );
 }
 
+/** A skill page's old tabs, each now a part of the one page. A skill can itself be
+ *  called `security`, so only a fourth segment counts. */
+const OLD_SKILL_TAB = new RegExp(
+  `^(/[^/]+/[^/]+/[^/]+)/(${OLD_SKILL_TABS.join("|")})/?$`,
+);
+
 const entry = {
   async fetch(request: Request, env: Env, ctx: unknown) {
     const version = env.CF_VERSION_METADATA?.id;
@@ -87,6 +97,18 @@ const entry = {
         status: 301,
         headers: {
           Location: `${origin}/`,
+          "Cache-Control": "public, max-age=86400",
+          ...(version ? { "X-Worker-Version": version } : {}),
+        },
+      });
+    }
+
+    const oldTab = path.match(OLD_SKILL_TAB);
+    if (oldTab) {
+      return new Response(null, {
+        status: 301,
+        headers: {
+          Location: `${origin}${oldTab[1]}#${oldTab[2]}`,
           "Cache-Control": "public, max-age=86400",
           ...(version ? { "X-Worker-Version": version } : {}),
         },

@@ -1,13 +1,8 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { GlobalSearchIcon } from "@hugeicons/core-free-icons";
-import {
-  SiteHeaderSkeleton,
-  SiteHeaderView,
-  SiteInstallCommandView,
-  SourceListSkeleton,
-  SourceListView,
-} from "@/components/listing-pages";
+import { SourceSkeleton, SourceView } from "@/components/listing-pages";
+import { PageFrame } from "@/components/page";
 import { DataErrorBoundary } from "@/components/data-error-boundary";
 import { truncateWords } from "@/lib/seo";
 import { sourceHref } from "@/lib/skill-urls";
@@ -30,44 +25,37 @@ export const Route = createFileRoute("/_main/site/$source/")({
   head: ({ params, loaderData }) =>
     loaderData
       ? listingHead(
-          `Agent skills from ${params.source} | SkillBundle`,
+          `Agent skills from ${params.source} | Skillpeep`,
           truncateWords(
             `${plural(loaderData.skills, "agent skill")} published at ${params.source}, for Claude Code, Cursor and Codex. Install counts and change history for each.`,
             160,
           ),
           sourceHref(params.source),
-          "Source skills on SkillBundle",
+          "Source skills on Skillpeep",
         )
       : {},
   pendingComponent: withPendingScrollReset(() => (
-    <Frame>
-      <SiteHeaderSkeleton />
-      <SourceListSkeleton rows={4} />
-    </Frame>
+    <PageFrame>
+      <SourceSkeleton isRepo={false} rows={4} />
+    </PageFrame>
   )),
   component: SitePage,
 });
-
-function Frame({ children }: { children: React.ReactNode }) {
-  return <div className="mx-auto max-w-6xl px-4 pt-12 pb-24">{children}</div>;
-}
 
 function SitePage() {
   const { source } = Route.useParams();
   const { data } = useSuspenseQuery(sourceListingQuery(source));
   return (
-    <Frame>
-      <SiteHeaderView source={source} />
-      <SiteInstallCommandView source={source} wellKnown={data.wellKnown} />
+    <PageFrame>
       <DataErrorBoundary label="this source's skills">
-        <SourceListView
+        <SourceView
+          source={source}
           skills={data.skills}
           totalInstalls={data.totalInstalls}
-          externalHref={`https://${source}`}
-          externalIcon={GlobalSearchIcon}
-          externalLabel={`Visit ${source}`}
+          wellKnown={data.wellKnown}
+          outIcon={GlobalSearchIcon}
         />
       </DataErrorBoundary>
-    </Frame>
+    </PageFrame>
   );
 }

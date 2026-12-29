@@ -79,8 +79,8 @@ export function AdminPage() {
   if (status === 403) return <NotFound />;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 px-4 pt-12 pb-20">
-      <h1 className="text-3xl font-semibold tracking-tight">Admin</h1>
+    <div className="mx-auto max-w-[68rem] space-y-8 px-4 pt-10 pb-8">
+      <h1 className="text-display">Admin</h1>
       {error && (
         <div role="alert" className="space-y-3 text-sm">
           <p>

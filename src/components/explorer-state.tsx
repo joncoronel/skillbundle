@@ -13,6 +13,11 @@ import {
   type SkillFilters,
 } from "@/lib/search/typesense";
 
+type SetParams = (
+  partial: Partial<HomeParams>,
+  options?: { history: "push" | "replace" },
+) => void;
+
 /**
  * The home explorer's shared state: the URL params plus the derivations every
  * surface (composer, chin controls, mobile sheet, list region) needs. One
@@ -21,7 +26,7 @@ import {
  */
 export interface ExplorerState extends HomeParams {
   /** Atomic partial update — multi-param writes are ONE URL/history entry. */
-  setParams: (partial: Partial<HomeParams>) => void;
+  setParams: SetParams;
 
   // -- Derived --
   /** textQuery, trimmed. */
@@ -56,6 +61,8 @@ export interface ExplorerState extends HomeParams {
   // -- Actions --
   /** The chin's Clear: narrowing filters only (not sort/scope/Official). */
   clearFilters: () => void;
+  /** Back to the bare home page: the query, the repo, every filter and the sort. */
+  clearAll: () => void;
   /** The sheet's Clear: everything the sheet contains, Official included. */
   clearSheetFilters: () => void;
   /**
@@ -80,7 +87,7 @@ function autoSort(hasQuery: boolean, searchDescriptions: boolean) {
 
 function buildExplorerState(
   params: HomeParams,
-  setParams: (partial: Partial<HomeParams>) => void,
+  setParams: SetParams,
 ): ExplorerState {
   const trimmedQuery = params.textQuery.trim();
   const hasQuery = trimmedQuery.length > 0;
@@ -147,6 +154,21 @@ function buildExplorerState(
         broken: false,
         hideGitHubOnly: false,
       }),
+    clearAll: () =>
+      setParams({
+        mode: "text",
+        textQuery: "",
+        repoUrl: "",
+        sortParam: null,
+        searchDescriptions: false,
+        category: [],
+        publisher: [],
+        audit: null,
+        minInstalls: null,
+        broken: false,
+        official: false,
+        hideGitHubOnly: false,
+      }),
     // Doubles as the filtered-to-empty state's "Show all N matches" action
     // (catalog-results.tsx): resets every engine-level narrowing filter this
     // surface can set, so what it reveals matches what the baseline probe
@@ -179,9 +201,9 @@ export function ExplorerStateProvider({
   const [params, setQueryStates] = useQueryStates(homeParamParsers, {
     urlKeys: homeParamUrlKeys,
   });
-  const setParams = useCallback(
-    (partial: Partial<HomeParams>) => {
-      void setQueryStates(partial);
+  const setParams = useCallback<SetParams>(
+    (partial, options) => {
+      void setQueryStates(partial, options);
     },
     [setQueryStates],
   );

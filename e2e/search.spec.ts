@@ -1,0 +1,84 @@
+import { expect, test } from "@playwright/test";
+import { GITHUB_SKILL_PATH } from "./fixtures";
+
+/**
+ * The search box: big in the middle of the home page, and in the header once it's used
+ * (src/lib/home-scene.ts). What it finds comes from the search engine, so these only
+ * look at where the box is and what the address says.
+ */
+
+const box = "[data-search-input]:visible";
+
+test("searching moves the box to the header, and Back returns it", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  await expect(page.locator(`main ${box}`)).toBeVisible();
+  await expect(page.locator(`header ${box}`)).toHaveCount(0);
+
+  await page.locator(box).fill("find");
+  await page.locator(box).press("Enter");
+  await expect(page).toHaveURL(/\?q=find$/);
+  await expect(page.locator(`header ${box}`)).toHaveValue("find");
+  await expect(page.locator(`main ${box}`)).toHaveCount(0);
+  await expect(page.locator(box)).toBeFocused();
+
+  // Emptying it to type something else stays on the results.
+  await page.locator(box).fill("");
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator(`header ${box}`)).toBeFocused();
+
+  await page.locator(box).fill("write");
+  await expect(page).toHaveURL(/\?q=write$/);
+  await page.goBack();
+  await expect(page.locator(`main ${box}`)).toBeVisible();
+});
+
+test("the logo goes back to the big box", async ({ page }) => {
+  await page.goto("/?q=find");
+  await page.waitForLoadState("networkidle");
+  await page
+    .getByRole("banner")
+    .getByRole("link", { name: "Skillpeep" })
+    .click();
+  await expect(page.locator(`main ${box}`)).toBeVisible();
+  await expect(page.locator(box)).toHaveValue("");
+});
+
+test("from another page, it goes to the results", async ({ page }) => {
+  await page.goto(GITHUB_SKILL_PATH);
+  await page.waitForLoadState("networkidle");
+  await page.keyboard.press("/");
+  await expect(page.locator(box)).toBeFocused();
+  await page.keyboard.type("lark");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/\?q=lark$/);
+  await expect(page.locator(`header ${box}`)).toHaveValue("lark");
+});
+
+test("a GitHub link asks for a repo match", async ({ page }) => {
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  await page.locator(box).fill("https://github.com/");
+  await page.locator(box).fill("https://github.com/shadcn-ui/ui");
+  await page.locator(box).press("Enter");
+  await expect(page).toHaveURL(/mode=repo/);
+});
+
+test("a row opens in place, one at a time", async ({ page }) => {
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  const looks = page.getByRole("button", { name: /^Quick look at / });
+  await looks.nth(0).click();
+  await expect(looks.nth(0)).toHaveAttribute("aria-expanded", "true");
+  await expect(
+    page
+      .getByRole("region", { name: /find-skills/ })
+      .getByText("npx skills add vercel-labs/skills --skill find-skills"),
+  ).toBeVisible();
+  await looks.nth(1).click();
+  await expect(looks.nth(0)).toHaveAttribute("aria-expanded", "false");
+  await expect(looks.nth(1)).toHaveAttribute("aria-expanded", "true");
+  await expect(page).toHaveURL(/\/$/);
+});

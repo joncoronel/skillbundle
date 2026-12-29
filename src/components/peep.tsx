@@ -1,0 +1,89 @@
+import { cn } from "@/lib/utils";
+
+/**
+ * Peep, the logo: two eyes over an edge. Always sits on something (the search box, the
+ * wordmark's baseline, a panel), because its flat bottom is where it goes behind it.
+ *
+ * `look` is where the eyes point, from -1 to 1 each way. `happy` closes them for a
+ * moment, for when something worked.
+ */
+export function Peep({
+  className,
+  look = [0.5, -0.3],
+  happy = false,
+  isReading = false,
+}: {
+  className?: string;
+  look?: readonly [x: number, y: number];
+  happy?: boolean;
+  /** Eyes going along lines of text, while something is being worked out. */
+  isReading?: boolean;
+}) {
+  const [x, y] = look;
+  return (
+    <svg
+      viewBox="0 0 50 36"
+      aria-hidden="true"
+      className={cn("block h-6 w-auto shrink-0", className)}
+    >
+      <path d="M2 36V25a23 23 0 0 1 46 0v11z" className="fill-yolk" />
+      <g
+        className={cn(
+          "transition-transform duration-300 ease-out-cubic motion-reduce:transition-none",
+          isReading && "peep-reading",
+        )}
+        style={{ transform: `translate(${x * 4}px, ${y * 2.5}px)` }}
+      >
+        <g
+          className={cn(
+            "peep-lids origin-[25px_20px] transition-opacity duration-100",
+            happy && "opacity-0",
+          )}
+        >
+          {[13.75, 27.75].map((left) => (
+            <g key={left}>
+              <rect
+                x={left}
+                y="13"
+                width="8.5"
+                height="14"
+                rx="4.25"
+                className="fill-yolk-foreground"
+              />
+              <circle
+                cx={left + 4.25 + x * 1.6}
+                cy={17.5 + y * 1.6}
+                r="1.9"
+                fill="#fff"
+              />
+            </g>
+          ))}
+        </g>
+        <g
+          fill="none"
+          strokeWidth="3.2"
+          strokeLinecap="round"
+          className={cn(
+            "stroke-yolk-foreground transition-opacity duration-100",
+            !happy && "opacity-0",
+          )}
+        >
+          <path d="M13.8 21.5q4.2-6 8.4 0" />
+          <path d="M27.8 21.5q4.2-6 8.4 0" />
+        </g>
+      </g>
+    </svg>
+  );
+}
+
+export const BRAND = "Skillpeep";
+
+/** The wordmark. Lowercase on the page, with the capital in the accessible text. */
+export function Wordmark({ className }: { className?: string }) {
+  return (
+    <span className={cn("text-[1.3125rem] leading-none font-bold", className)}>
+      <span aria-hidden="true">skillpeep</span>
+      <span className="sr-only">{BRAND}</span>
+    </span>
+  );
+}

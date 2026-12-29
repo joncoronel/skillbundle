@@ -1,71 +1,55 @@
 import { expect, test } from "@playwright/test";
-import { COPIES_SKILL_PATH } from "./fixtures";
+import { COPIES_SKILL_PATH, GITHUB_SKILL_PATH } from "./fixtures";
 
-/**
- * The Copies tab.
- *
- * What this guards, none of which the other suites cover:
- *
- * - the tab is CONDITIONAL, so its presence on a skill with copies is the only
- *   proof the `hasCopies` thread from the layout's loader through the masthead
- *   to the strip is still connected. It is easy to break silently: the strip
- *   would simply render four tabs and the route would stay reachable by URL.
- * - the ranked list includes the skill you are on. Without its own row the
- *   comparison the page exists for is impossible, and nothing else would fail.
- * - every row carries an install count, which is what the ranking sorts by.
- */
-test.describe("copies tab", () => {
-  test("the tab appears and ranks this skill among its copies", async ({
+/** The Copies part of a skill's page: everywhere the same file is published. */
+test.describe("copies", () => {
+  test("rank this skill among its copies, each with its installs", async ({
     page,
   }) => {
     await page.goto(COPIES_SKILL_PATH);
-
-    // role=tab, not link: the strip renders Base UI tabs whose triggers are
-    // <Link>s, so the anchor carries the tab role.
-    const copiesTab = page.getByRole("tab", { name: "Copies" });
-    await expect(copiesTab).toBeVisible();
-
-    await copiesTab.click();
-    await page.waitForURL((url) => url.pathname.endsWith("/copies"));
-
     const rows = page.locator("#copies li");
-    // `count()` resolves once and does not retry, so it has to run behind
-    // something that waits: the pane renders only once its data arrives,
-    // and a bare count raced it.
-    await expect(rows.first()).toBeVisible();
-
-    // Two or more: a copy set is the skill plus at least one other place.
-    await expect
-      .poll(() => rows.count(), {
-        message: "a copy set is this skill plus at least one other place",
-      })
-      .toBeGreaterThan(1);
-
-    // The skill being viewed sits in the ranking rather than above it.
-    // Asserted on the ROW, not the label: the label is rendered twice per row,
-    // once for the narrow layout and once for the wide one, so matching its
-    // text directly trips strict mode with two elements. Exactly one row being
-    // marked is also the stronger claim.
+    await expect(rows).toHaveCount(3);
     await expect(rows.filter({ hasText: "This page" })).toHaveCount(1);
-
-    // Every row reports the count the ranking is ordered by.
-    await expect(rows.filter({ hasText: /installs/ })).toHaveCount(
-      await rows.count(),
-    );
+    await expect(rows.filter({ hasText: /installs/ })).toHaveCount(3);
+    // Most installed first.
+    await expect(rows.first()).toContainText("acme/new-name");
   });
 
-  test("a copy row links to that copy's own page", async ({ page }) => {
-    await page.goto(`${COPIES_SKILL_PATH}/copies`);
-
-    // The current skill's row is deliberately not a link, so any anchor in the
-    // list is one of the other copies.
-    const other = page.locator("#copies li a").first();
-    await expect(other).toBeVisible();
-    const href = await other.getAttribute("href");
-    expect(href).toBeTruthy();
+  test("link to the other copies, and not to this page", async ({ page }) => {
+    await page.goto(COPIES_SKILL_PATH);
+    const links = page.locator("#copies li a");
+    await expect(links).toHaveCount(2);
+    const href = await links.first().getAttribute("href");
     expect(href).not.toBe(COPIES_SKILL_PATH);
-
-    await other.click();
+    await links.first().click();
     await page.waitForURL((url) => url.pathname === href);
+  });
+
+  test("aren't there for a skill with none", async ({ page }) => {
+    await page.goto(GITHUB_SKILL_PATH);
+    await expect(page.locator("#similar")).toBeAttached();
+    await expect(page.locator("#copies")).toHaveCount(0);
+  });
+});
+
+test.describe("old tab addresses", () => {
+  for (const tab of ["history", "stats", "security", "copies"]) {
+    test(`/${tab} redirects to that part of the page`, async ({ request }) => {
+      for (const path of [COPIES_SKILL_PATH, "/site/open.feishu.cn/lark-doc"]) {
+        const response = await request.get(`${path}/${tab}`, {
+          maxRedirects: 0,
+        });
+        expect(response.status()).toBe(301);
+        const { pathname, hash } = new URL(response.headers().location);
+        expect(pathname + hash).toBe(`${path}#${tab}`);
+      }
+    });
+  }
+
+  test("a skill called security keeps its own page", async ({ request }) => {
+    const response = await request.get("/some-org/some-repo/security", {
+      maxRedirects: 0,
+    });
+    expect(response.status()).not.toBe(301);
   });
 });

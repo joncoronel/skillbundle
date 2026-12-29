@@ -1,325 +1,316 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-08-11T00:00:00Z",
-  "title": "Design System: SkillBundle",
+  "generatedAt": "2026-12-29T03:32:16.027Z",
+  "title": "Design System: Skillpeep",
   "extensions": {
     "colorMeta": {
-      "signal-blue": {
-        "role": "primary",
-        "displayName": "Signal Blue",
-        "canonical": "oklch(0.6 0.2 250)",
+      "housing": {
+        "role": "neutral",
+        "displayName": "Housing",
+        "canonical": "oklch(0.951 0.002 85)",
+        "dark": "oklch(0.188 0.004 85)",
         "tonalRamp": [
-          "oklch(0.20 0.10 250)",
-          "oklch(0.30 0.14 250)",
-          "oklch(0.40 0.17 250)",
-          "oklch(0.50 0.19 250)",
-          "oklch(0.60 0.20 250)",
-          "oklch(0.72 0.16 250)",
-          "oklch(0.84 0.10 250)",
-          "oklch(0.95 0.04 250)"
+          "oklch(0.15 0.0008 85)",
+          "oklch(0.27 0.0013 85)",
+          "oklch(0.39 0.0017 85)",
+          "oklch(0.5 0.002 85)",
+          "oklch(0.62 0.002 85)",
+          "oklch(0.74 0.0018 85)",
+          "oklch(0.86 0.0013 85)",
+          "oklch(0.95 0.0006 85)"
         ]
       },
-      "signal-blue-ring": {
-        "role": "primary",
-        "displayName": "Signal Blue Ring",
-        "canonical": "oklch(0.55 0.2 250)",
-        "tonalRamp": [
-          "oklch(0.18 0.09 250)",
-          "oklch(0.27 0.13 250)",
-          "oklch(0.36 0.16 250)",
-          "oklch(0.45 0.19 250)",
-          "oklch(0.55 0.20 250)",
-          "oklch(0.68 0.17 250)",
-          "oklch(0.81 0.11 250)",
-          "oklch(0.94 0.04 250)"
-        ]
-      },
-      "on-signal": {
-        "role": "primary",
-        "displayName": "On Signal",
+      "slab": {
+        "role": "neutral",
+        "displayName": "Slab",
         "canonical": "oklch(1 0 0)",
+        "dark": "oklch(0.238 0.004 85)",
         "tonalRamp": [
           "oklch(0.15 0 0)",
-          "oklch(0.26 0 0)",
-          "oklch(0.37 0 0)",
-          "oklch(0.48 0 0)",
+          "oklch(0.27 0 0)",
+          "oklch(0.39 0 0)",
+          "oklch(0.5 0 0)",
           "oklch(0.62 0 0)",
-          "oklch(0.78 0 0)",
-          "oklch(0.92 0 0)",
-          "oklch(1 0 0)"
+          "oklch(0.74 0 0)",
+          "oklch(0.86 0 0)",
+          "oklch(0.95 0 0)"
+        ]
+      },
+      "well": {
+        "role": "neutral",
+        "displayName": "Well",
+        "canonical": "oklch(0.965 0.002 85)",
+        "dark": "oklch(0.275 0.004 85)",
+        "tonalRamp": [
+          "oklch(0.15 0.0008 85)",
+          "oklch(0.27 0.0013 85)",
+          "oklch(0.39 0.0017 85)",
+          "oklch(0.5 0.002 85)",
+          "oklch(0.62 0.002 85)",
+          "oklch(0.74 0.0018 85)",
+          "oklch(0.86 0.0013 85)",
+          "oklch(0.95 0.0006 85)"
+        ]
+      },
+      "control": {
+        "role": "neutral",
+        "displayName": "Control",
+        "canonical": "oklch(0.915 0.004 85)",
+        "dark": "oklch(0.32 0.004 85)",
+        "tonalRamp": [
+          "oklch(0.15 0.0016 85)",
+          "oklch(0.27 0.0026 85)",
+          "oklch(0.39 0.0034 85)",
+          "oklch(0.5 0.004 85)",
+          "oklch(0.62 0.004 85)",
+          "oklch(0.74 0.0036 85)",
+          "oklch(0.86 0.0026 85)",
+          "oklch(0.95 0.0012 85)"
         ]
       },
       "ink": {
-        "role": "neutral",
+        "role": "primary",
         "displayName": "Ink",
-        "canonical": "oklch(0.18 0.004 270)",
+        "canonical": "oklch(0.225 0.004 85)",
+        "dark": "oklch(0.945 0.004 85)",
         "tonalRamp": [
-          "oklch(0.18 0.004 270)",
-          "oklch(0.28 0.004 270)",
-          "oklch(0.40 0.004 270)",
-          "oklch(0.50 0.004 270)",
-          "oklch(0.62 0.004 270)",
-          "oklch(0.78 0.004 270)",
-          "oklch(0.92 0.004 270)",
-          "oklch(0.97 0.002 270)"
+          "oklch(0.15 0.0016 85)",
+          "oklch(0.27 0.0026 85)",
+          "oklch(0.39 0.0034 85)",
+          "oklch(0.5 0.004 85)",
+          "oklch(0.62 0.004 85)",
+          "oklch(0.74 0.0036 85)",
+          "oklch(0.86 0.0026 85)",
+          "oklch(0.95 0.0012 85)"
+        ]
+      },
+      "ink-label": {
+        "role": "neutral",
+        "displayName": "Ink Label",
+        "canonical": "oklch(0.99 0 0)",
+        "dark": "oklch(0.2 0.004 85)",
+        "tonalRamp": [
+          "oklch(0.15 0 0)",
+          "oklch(0.27 0 0)",
+          "oklch(0.39 0 0)",
+          "oklch(0.5 0 0)",
+          "oklch(0.62 0 0)",
+          "oklch(0.74 0 0)",
+          "oklch(0.86 0 0)",
+          "oklch(0.95 0 0)"
         ]
       },
       "ink-muted": {
         "role": "neutral",
-        "displayName": "Ink Muted",
-        "canonical": "oklch(0.5 0.004 270)",
+        "displayName": "Muted Ink",
+        "canonical": "oklch(0.495 0.006 85)",
+        "dark": "oklch(0.72 0.006 85)",
         "tonalRamp": [
-          "oklch(0.18 0.004 270)",
-          "oklch(0.28 0.004 270)",
-          "oklch(0.38 0.004 270)",
-          "oklch(0.50 0.004 270)",
-          "oklch(0.62 0.004 270)",
-          "oklch(0.76 0.004 270)",
-          "oklch(0.88 0.004 270)",
-          "oklch(0.96 0.002 270)"
+          "oklch(0.15 0.0024 85)",
+          "oklch(0.27 0.0039 85)",
+          "oklch(0.39 0.0051 85)",
+          "oklch(0.5 0.006 85)",
+          "oklch(0.62 0.006 85)",
+          "oklch(0.74 0.0054 85)",
+          "oklch(0.86 0.0039 85)",
+          "oklch(0.95 0.0018 85)"
         ]
       },
-      "field": {
-        "role": "neutral",
-        "displayName": "Field",
-        "canonical": "oklch(0.97 0 0)",
+      "yolk": {
+        "role": "primary",
+        "displayName": "Yolk",
+        "canonical": "oklch(0.862 0.172 88)",
+        "dark": "oklch(0.862 0.172 88)",
         "tonalRamp": [
-          "oklch(0.205 0.004 270)",
-          "oklch(0.264 0.004 270)",
-          "oklch(0.321 0.004 270)",
-          "oklch(0.402 0.004 270)",
-          "oklch(0.70 0.002 270)",
-          "oklch(0.92 0 0)",
-          "oklch(0.97 0 0)",
-          "oklch(1 0 0)"
-        ]
-      },
-      "surface-raised": {
-        "role": "neutral",
-        "displayName": "Surface Raised",
-        "canonical": "oklch(1 0 0)",
-        "tonalRamp": [
-          "oklch(0.205 0.004 270)",
-          "oklch(0.264 0.004 270)",
-          "oklch(0.321 0.004 270)",
-          "oklch(0.402 0.004 270)",
-          "oklch(0.75 0.002 270)",
-          "oklch(0.94 0 0)",
-          "oklch(0.985 0 0)",
-          "oklch(1 0 0)"
-        ]
-      },
-      "secondary": {
-        "role": "neutral",
-        "displayName": "Secondary Fill",
-        "canonical": "oklch(0.92 0 0)",
-        "tonalRamp": [
-          "oklch(0.22 0 0)",
-          "oklch(0.32 0 0)",
-          "oklch(0.44 0 0)",
-          "oklch(0.56 0 0)",
-          "oklch(0.70 0 0)",
-          "oklch(0.84 0 0)",
-          "oklch(0.92 0 0)",
-          "oklch(0.97 0 0)"
-        ]
-      },
-      "border-hairline": {
-        "role": "neutral",
-        "displayName": "Hairline Border",
-        "canonical": "oklch(0 0 0 / 0.1)",
-        "tonalRamp": [
-          "oklch(0 0 0 / 0.60)",
-          "oklch(0 0 0 / 0.45)",
-          "oklch(0 0 0 / 0.32)",
-          "oklch(0 0 0 / 0.22)",
-          "oklch(0 0 0 / 0.16)",
-          "oklch(0 0 0 / 0.10)",
-          "oklch(0 0 0 / 0.06)",
-          "oklch(0 0 0 / 0.03)"
-        ]
-      },
-      "destructive": {
-        "role": "tertiary",
-        "displayName": "Destructive Red",
-        "canonical": "oklch(0.53 0.19 25)",
-        "tonalRamp": [
-          "oklch(0.20 0.09 25)",
-          "oklch(0.29 0.13 25)",
-          "oklch(0.38 0.16 25)",
-          "oklch(0.46 0.18 25)",
-          "oklch(0.53 0.19 25)",
-          "oklch(0.68 0.16 25)",
-          "oklch(0.83 0.10 25)",
-          "oklch(0.95 0.04 25)"
-        ]
-      },
-      "success": {
-        "role": "tertiary",
-        "displayName": "Success Green",
-        "canonical": "oklch(0.48 0.18 145)",
-        "tonalRamp": [
-          "oklch(0.18 0.08 145)",
-          "oklch(0.26 0.12 145)",
-          "oklch(0.34 0.15 145)",
-          "oklch(0.42 0.17 145)",
-          "oklch(0.48 0.18 145)",
-          "oklch(0.65 0.15 145)",
-          "oklch(0.82 0.09 145)",
-          "oklch(0.95 0.04 145)"
+          "oklch(0.15 0.0688 88)",
+          "oklch(0.27 0.1118 88)",
+          "oklch(0.39 0.1462 88)",
+          "oklch(0.5 0.172 88)",
+          "oklch(0.62 0.172 88)",
+          "oklch(0.74 0.1548 88)",
+          "oklch(0.86 0.1118 88)",
+          "oklch(0.95 0.0516 88)"
         ]
       },
       "warning": {
         "role": "tertiary",
-        "displayName": "Warning Amber",
-        "canonical": "oklch(0.58 0.14 85)",
+        "displayName": "Warning",
+        "canonical": "oklch(0.96 0.04 62)",
+        "dark": "oklch(0.3 0.05 58)",
         "tonalRamp": [
-          "oklch(0.22 0.06 85)",
-          "oklch(0.31 0.09 85)",
-          "oklch(0.40 0.12 85)",
-          "oklch(0.49 0.13 85)",
-          "oklch(0.58 0.14 85)",
-          "oklch(0.72 0.13 85)",
-          "oklch(0.86 0.09 85)",
-          "oklch(0.96 0.05 85)"
+          "oklch(0.15 0.016 62)",
+          "oklch(0.27 0.026 62)",
+          "oklch(0.39 0.034 62)",
+          "oklch(0.5 0.04 62)",
+          "oklch(0.62 0.04 62)",
+          "oklch(0.74 0.036 62)",
+          "oklch(0.86 0.026 62)",
+          "oklch(0.95 0.012 62)"
         ]
       },
-      "info": {
+      "warning-ink": {
         "role": "tertiary",
-        "displayName": "Info Blue",
-        "canonical": "oklch(0.45 0.2 250)",
+        "displayName": "Warning Ink",
+        "canonical": "oklch(0.51 0.13 52)",
+        "dark": "oklch(0.8 0.12 62)",
         "tonalRamp": [
-          "oklch(0.16 0.09 250)",
-          "oklch(0.24 0.13 250)",
-          "oklch(0.32 0.16 250)",
-          "oklch(0.39 0.18 250)",
-          "oklch(0.45 0.20 250)",
-          "oklch(0.62 0.18 250)",
-          "oklch(0.80 0.11 250)",
-          "oklch(0.94 0.04 250)"
+          "oklch(0.15 0.052 52)",
+          "oklch(0.27 0.0845 52)",
+          "oklch(0.39 0.1105 52)",
+          "oklch(0.5 0.13 52)",
+          "oklch(0.62 0.13 52)",
+          "oklch(0.74 0.117 52)",
+          "oklch(0.86 0.0845 52)",
+          "oklch(0.95 0.039 52)"
+        ]
+      },
+      "danger": {
+        "role": "tertiary",
+        "displayName": "Danger",
+        "canonical": "oklch(0.97 0.04 25)",
+        "dark": "oklch(0.26 0.07 25)",
+        "tonalRamp": [
+          "oklch(0.15 0.016 25)",
+          "oklch(0.27 0.026 25)",
+          "oklch(0.39 0.034 25)",
+          "oklch(0.5 0.04 25)",
+          "oklch(0.62 0.04 25)",
+          "oklch(0.74 0.036 25)",
+          "oklch(0.86 0.026 25)",
+          "oklch(0.95 0.012 25)"
+        ]
+      },
+      "danger-ink": {
+        "role": "tertiary",
+        "displayName": "Danger Ink",
+        "canonical": "oklch(0.5 0.18 25)",
+        "dark": "oklch(0.75 0.15 25)",
+        "tonalRamp": [
+          "oklch(0.15 0.072 25)",
+          "oklch(0.27 0.117 25)",
+          "oklch(0.39 0.153 25)",
+          "oklch(0.5 0.18 25)",
+          "oklch(0.62 0.18 25)",
+          "oklch(0.74 0.162 25)",
+          "oklch(0.86 0.117 25)",
+          "oklch(0.95 0.054 25)"
+        ]
+      },
+      "compare-2": {
+        "role": "tertiary",
+        "displayName": "Compare 2",
+        "canonical": "oklch(0.63 0.17 45)",
+        "dark": "oklch(0.75 0.15 50)",
+        "tonalRamp": [
+          "oklch(0.15 0.068 45)",
+          "oklch(0.27 0.1105 45)",
+          "oklch(0.39 0.1445 45)",
+          "oklch(0.5 0.17 45)",
+          "oklch(0.62 0.17 45)",
+          "oklch(0.74 0.153 45)",
+          "oklch(0.86 0.1105 45)",
+          "oklch(0.95 0.051 45)"
+        ]
+      },
+      "compare-3": {
+        "role": "tertiary",
+        "displayName": "Compare 3",
+        "canonical": "oklch(0.58 0.12 240)",
+        "dark": "oklch(0.72 0.11 240)",
+        "tonalRamp": [
+          "oklch(0.15 0.048 240)",
+          "oklch(0.27 0.078 240)",
+          "oklch(0.39 0.102 240)",
+          "oklch(0.5 0.12 240)",
+          "oklch(0.62 0.12 240)",
+          "oklch(0.74 0.108 240)",
+          "oklch(0.86 0.078 240)",
+          "oklch(0.95 0.036 240)"
         ]
       }
     },
     "typographyMeta": {
       "hero": {
-        "purpose": "Allo at weight 600; moment pages only, 40 to 56px, where the heading IS the content and nothing dense sits under it."
+        "displayName": "Hero",
+        "purpose": "The home page's headline."
       },
       "display": {
         "displayName": "Display",
-        "purpose": "Allo at weight 600; an app page's title, 30 to 40px. Sized against the page under it, not on its own."
-      },
-      "headline": {
-        "displayName": "Headline",
-        "purpose": "Allo 600 at 1.875rem; page titles and the largest section headings."
+        "purpose": "Every other page's h1."
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Allo 600 at 1.125rem; card titles and panel headers."
-      },
-      "section": {
-        "displayName": "Section",
-        "purpose": "Allo 600 at 0.875rem, full-strength foreground, sentence case. Names a block inside a page — the LabeledSection heading, sidebar sections, pricing comparison groups. Always a real heading element."
+        "purpose": "Section headings and the list switch."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Allo 400 at 0.875rem, line-height 1.6; default UI and prose, capped at 65-75ch."
+        "purpose": "Page introductions and the SKILL.md."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "Most of the interface."
       },
       "label": {
-        "displayName": "Field label",
-        "purpose": "Allo 500 at 0.75rem, muted, sentence case, normal tracking. Names a column, a dt, or a value: table headers, stat cells, metadata. Replaced the former mono-uppercase eyebrow role; it is not mono and it is never uppercased."
+        "displayName": "Label",
+        "purpose": "Audit pills, and fine print at weight 400."
       },
-      "micro": {
-        "displayName": "Micro",
-        "purpose": "Allo 500 at 0.6875rem (text-micro). Pills and dense chips only. The floor; nothing renders smaller except glyphs fitted inside a fixed circle."
+      "code": {
+        "displayName": "Code",
+        "purpose": "Commands and diffs only."
       }
     },
     "shadows": [
       {
-        "name": "surface-1",
-        "value": "0 0 0 1px oklch(0 0 0 / 0.06)",
-        "purpose": "Flush hairline ring, no drop. The default card shadow level."
+        "name": "slab",
+        "value": "0 0 0 1px oklch(0 0 0 / 0.025), 0 2px 3px oklch(0 0 0 / 0.035), 0 20px 40px -24px oklch(0 0 0 / 0.16)",
+        "purpose": "Slabs, and the search box in the header."
       },
       {
-        "name": "surface-2",
-        "value": "0 0 0 1px oklch(0 0 0 / 0.06), 0 1px 1px -0.5px oklch(0 0 0 / 0.06)",
-        "purpose": "One step of lift. Also the opaque fill for table hover rows, where it sits between cell and header strip in both themes."
+        "name": "lift",
+        "value": "0 0 0 1px oklch(0 0 0 / 0.03), 0 2px 4px oklch(0 0 0 / 0.05), 0 22px 44px -16px oklch(0 0 0 / 0.2)",
+        "purpose": "What floats: the big search box, its suggestions, your list."
       },
       {
-        "name": "surface-3",
-        "value": "0 0 0 1px oklch(0 0 0 / 0.06), 0 1px 1px -0.5px oklch(0 0 0 / 0.06), 0 3px 3px -1.5px oklch(0 0 0 / 0.05)",
-        "purpose": "Resting cards and popovers."
+        "name": "slab-dark",
+        "value": "inset 0 0 0 1px oklch(1 0 0 / 0.035), 0 20px 40px -24px oklch(0 0 0 / 0.5)",
+        "purpose": "Slab, in the dark theme."
       },
       {
-        "name": "surface-6",
-        "value": "0 0 0 1px oklch(0 0 0 / 0.06), 0 1px 1px -0.5px oklch(0 0 0 / 0.06), 0 3px 3px -1.5px oklch(0 0 0 / 0.05), 0 6px 6px -3px oklch(0 0 0 / 0.05), 0 12px 12px -6px oklch(0 0 0 / 0.04), 0 24px 24px -12px oklch(0 0 0 / 0.04)",
-        "purpose": "Dialogs, menus, and overlays. Six stacked layers; the far layers carry the ambient throw."
-      },
-      {
-        "name": "shadow-inset",
-        "value": "0 1px 2px 0 oklch(0 0 0 / 0.08)",
-        "purpose": "Recessed wells and inset frames."
-      },
-      {
-        "name": "shadow-inset-highlight",
-        "value": "0 -1px oklch(1 0 0 / 0.04)",
-        "purpose": "Lit top edge on a recessed element in dark mode."
-      },
-      {
-        "name": "badge-default",
-        "value": "0 1px 3px 0 oklch(0.22 0 0 / 0.12)",
-        "purpose": "Faint drop under the default Signal Blue badge; the one hand-set shadow in the system."
+        "name": "lift-dark",
+        "value": "inset 0 0 0 1px oklch(1 0 0 / 0.06), 0 22px 44px -16px oklch(0 0 0 / 0.6)",
+        "purpose": "Lift, in the dark theme."
       }
     ],
     "motion": [
       {
-        "name": "duration-fast",
-        "value": "100ms",
-        "purpose": "Default for button, badge, and focus-ring state transitions."
+        "name": "scene",
+        "value": "520ms cubic-bezier(0.32, 0.72, 0, 1)",
+        "purpose": "The search box and Peep between scenes."
       },
       {
-        "name": "duration-color",
-        "value": "200ms",
-        "purpose": "Input border-color transition; slower than the ring so the two read as separate events."
+        "name": "open",
+        "value": "300ms cubic-bezier(0.32, 0.72, 0, 1)",
+        "purpose": "Quick look opening in its row."
+      },
+      {
+        "name": "peep-up",
+        "value": "350ms cubic-bezier(0.34, 1.4, 0.5, 1)",
+        "purpose": "Peep from behind the install card. Version dots use the curve at 200ms."
+      },
+      {
+        "name": "count",
+        "value": "300ms cubic-bezier(0.34, 1.6, 0.5, 1)",
+        "purpose": "Your list's count when one is added."
       },
       {
         "name": "ease-out-cubic",
         "value": "cubic-bezier(0.215, 0.61, 0.355, 1)",
-        "purpose": "Standard ease-out for state changes."
+        "purpose": "Small changes, 150 to 300ms."
       },
       {
-        "name": "ease-in-cubic",
-        "value": "cubic-bezier(0.55, 0.055, 0.675, 0.19)",
-        "purpose": "Exits and collapses."
-      },
-      {
-        "name": "ease-in-out-cubic",
-        "value": "cubic-bezier(0.645, 0.045, 0.355, 1)",
-        "purpose": "Symmetric moves that start and end at rest."
-      },
-      {
-        "name": "ease-out-expo",
-        "value": "cubic-bezier(0.19, 1, 0.22, 1)",
-        "purpose": "Longer, decisive reveals."
-      },
-      {
-        "name": "active-press",
-        "value": "scale(0.98)",
-        "purpose": "Tactile press. Applied to the button's ::before paint layer, not the element, so the label does not resample during the squeeze."
-      },
-      {
-        "name": "animate-scroll-stack",
-        "value": "scroll-stack 30s linear infinite",
-        "purpose": "The auth panel's endless skill listing; three DOM copies translated -33.333% for a seamless loop."
-      },
-      {
-        "name": "animate-fade-in-up",
-        "value": "fade-in-up 0.8s ease-out forwards",
-        "purpose": "Entrance for hero content."
-      },
-      {
-        "name": "otp-field-shake",
-        "value": "otp-field-shake-a 180ms ease-in-out",
-        "purpose": "Invalid OTP feedback. Two identical keyframe names alternate because CSS will not restart an animation of the same name."
+        "name": "chart-draw",
+        "value": "700ms cubic-bezier(0.6, 0, 0.1, 1)",
+        "purpose": "A chart's lines the first time they are shown."
       }
     ],
     "breakpoints": [
@@ -334,10 +325,6 @@
       {
         "name": "lg",
         "value": "1024px"
-      },
-      {
-        "name": "xl",
-        "value": "1280px"
       }
     ]
   },
@@ -346,153 +333,146 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The single high-emphasis action; Signal Blue fill. One per screen.",
-      "html": "<button class=\"ds-btn-primary\">Add to bundle</button>",
-      "css": ".ds-btn-primary { position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 14px; border: none; border-radius: 12px; background: transparent; color: oklch(1 0 0); font: 500 0.875rem/1 var(--font-geist-sans, system-ui, sans-serif); white-space: nowrap; cursor: pointer; outline: 2px solid transparent; outline-offset: 0; transition: outline-color 100ms cubic-bezier(0.215,0.61,0.355,1), outline-offset 100ms cubic-bezier(0.215,0.61,0.355,1); } .ds-btn-primary::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: oklch(0.6 0.2 250); transition: background-color 100ms cubic-bezier(0.215,0.61,0.355,1), scale 100ms cubic-bezier(0.215,0.61,0.355,1); } .ds-btn-primary:hover::before { background: color-mix(in oklch, oklch(0.6 0.2 250), black 5%); } .ds-btn-primary:active::before { scale: 0.98; } .ds-btn-primary:focus-visible { outline-color: oklch(0.55 0.2 250 / 0.5); outline-offset: 2px; }"
+      "description": "The main action: search, copy, open.",
+      "html": "<button class=\"ds-btn-primary\">Copy install command</button>",
+      "css": ".ds-btn-primary{position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:0;border-radius:16px;background:transparent;color:var(--primary-foreground);font-family:var(--font-app-sans,'Allo',system-ui,sans-serif);font-size:.9375rem;font-weight:500;cursor:pointer;outline:0 solid transparent}.ds-btn-primary::before{content:\"\";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--primary);transition:background-color .1s ease-out,scale .1s ease-out}.ds-btn-primary:hover::before{background:var(--primary-hover)}.ds-btn-primary:active::before{background:var(--primary-active);scale:.98}.ds-btn-primary:focus-visible{outline:2px solid var(--ring);outline-offset:-1px}.ds-btn-primary:disabled{opacity:.6;pointer-events:none}@media (prefers-reduced-motion:reduce){.ds-btn-primary:active::before{scale:1}}"
     },
     {
-      "name": "Outline Button",
+      "name": "Secondary Button",
       "kind": "button",
-      "refersTo": "button-outline",
-      "description": "Secondary action: raised surface behind a hairline border.",
-      "html": "<button class=\"ds-btn-outline\">Compare</button>",
-      "css": ".ds-btn-outline { position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 14px; border: none; border-radius: 12px; background: transparent; color: oklch(0.18 0.004 270); font: 500 0.875rem/1 var(--font-geist-sans, system-ui, sans-serif); white-space: nowrap; cursor: pointer; outline: 2px solid transparent; transition: outline-color 100ms ease-out, outline-offset 100ms ease-out; } .ds-btn-outline::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; border: 1px solid oklch(0 0 0 / 0.1); background: oklch(1 0 0); background-clip: padding-box; transition: background-color 100ms ease-out, scale 100ms ease-out; } .ds-btn-outline:hover::before { background: color-mix(in oklch, oklch(1 0 0), black 5%); } .ds-btn-outline:active::before { scale: 0.98; } .ds-btn-outline:focus-visible { outline-color: oklch(0.55 0.2 250 / 0.5); outline-offset: 2px; }"
+      "refersTo": "button-secondary",
+      "description": "Everything beside the main action.",
+      "html": "<button class=\"ds-btn-secondary\">Compare</button>",
+      "css": ".ds-btn-secondary{position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border:0;border-radius:16px;background:transparent;color:var(--secondary-foreground);font-family:var(--font-app-sans,'Allo',system-ui,sans-serif);font-size:.9375rem;font-weight:500;cursor:pointer;outline:0 solid transparent}.ds-btn-secondary::before{content:\"\";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--secondary);transition:background-color .1s ease-out,scale .1s ease-out}.ds-btn-secondary:hover::before{background:var(--secondary-hover)}.ds-btn-secondary:active::before{background:var(--secondary-active);scale:.98}.ds-btn-secondary:focus-visible{outline:2px solid var(--ring);outline-offset:-1px}.ds-btn-secondary:disabled{opacity:.6;pointer-events:none}@media (prefers-reduced-motion:reduce){.ds-btn-secondary:active::before{scale:1}}"
     },
     {
-      "name": "Ghost Button",
-      "kind": "button",
-      "refersTo": "button-ghost",
-      "description": "Lowest-emphasis action; muted label that fills with surface-hover.",
-      "html": "<button class=\"ds-btn-ghost\">Cancel</button>",
-      "css": ".ds-btn-ghost { position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 14px; border: none; border-radius: 12px; background: transparent; color: oklch(0.5 0.004 270); font: 500 0.875rem/1 var(--font-geist-sans, system-ui, sans-serif); cursor: pointer; outline: 2px solid transparent; transition: color 100ms ease-out, outline-color 100ms ease-out, outline-offset 100ms ease-out; } .ds-btn-ghost::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: transparent; transition: background-color 100ms ease-out, scale 100ms ease-out; } .ds-btn-ghost:hover { color: oklch(0.18 0.004 270); } .ds-btn-ghost:hover::before { background: oklch(0 0 0 / 0.06); } .ds-btn-ghost:active::before { scale: 0.98; } .ds-btn-ghost:focus-visible { outline-color: oklch(0.55 0.2 250 / 0.5); outline-offset: 2px; }"
-    },
-    {
-      "name": "Default Badge",
-      "kind": "chip",
-      "refersTo": "badge-default",
-      "description": "Signal Blue status chip with the system's one hand-set drop shadow.",
-      "html": "<span class=\"ds-badge\">Official</span>",
-      "css": ".ds-badge { display: inline-flex; align-items: center; justify-content: center; width: fit-content; padding: 4px 10px; border: 1px solid transparent; border-radius: 10px; background: oklch(0.6 0.2 250); color: oklch(1 0 0); font: 500 0.75rem/1.35 var(--font-geist-sans, system-ui, sans-serif); white-space: nowrap; box-shadow: 0 1px 3px 0 oklch(0.22 0 0 / 0.12); }"
-    },
-    {
-      "name": "Verdict Pill",
-      "kind": "chip",
-      "refersTo": "badge-warning",
-      "description": "Security audit verdict. Sentence case in the body face; the raw API enum is normalised through formatVerdict before it reaches the DOM.",
-      "html": "<span class=\"ds-pill-warn\">Warn</span>",
-      "css": ".ds-pill-warn { display: inline-flex; align-items: center; padding: 2px 8px; border: 1px solid oklch(0.92 0.1 85); border-radius: 4px; background: oklch(0.58 0.14 85 / 0.15); color: oklch(0.58 0.14 85); font: 500 0.6875rem/1.4 var(--font-geist-sans, system-ui, sans-serif); }"
-    },
-    {
-      "name": "Text Input",
+      "name": "Search Box",
       "kind": "input",
-      "refersTo": "input-default",
-      "description": "Hairline-bordered field. The border transition is deliberately slower than the focus ring so the two read as separate events.",
-      "html": "<input class=\"ds-input\" placeholder=\"Search skills\" />",
-      "css": ".ds-input { display: flex; box-sizing: border-box; width: 240px; height: 36px; padding: 8px 12px; border: 1px solid oklch(0 0 0 / 0.1); border-radius: 12px; background: oklch(1 0 0); background-clip: padding-box; color: oklch(0.18 0.004 270); font: 400 0.875rem/1.4 var(--font-geist-sans, system-ui, sans-serif); outline: 2px solid transparent; outline-offset: 0; transition: border-color 200ms ease-out, outline-color 100ms ease-out, outline-offset 100ms ease-out; } .ds-input::placeholder { color: oklch(0.5 0.004 270); } .ds-input:focus-visible { outline-color: oklch(0.55 0.2 250 / 0.5); outline-offset: 2px; }"
+      "description": "The big search box on the home page, with Peep on its edge.",
+      "html": "<div class=\"ds-search-wrap\"><svg viewBox=\"0 0 50 36\" aria-hidden=\"true\" class=\"ds-peep\"><path d=\"M2 36V25a23 23 0 0 1 46 0v11z\" fill=\"var(--yolk)\"/><rect x=\"13.75\" y=\"13\" width=\"8.5\" height=\"14\" rx=\"4.25\" fill=\"#1d1c1a\"/><circle cx=\"18\" cy=\"17.5\" r=\"1.9\" fill=\"#fff\"/><rect x=\"27.75\" y=\"13\" width=\"8.5\" height=\"14\" rx=\"4.25\" fill=\"#1d1c1a\"/><circle cx=\"32\" cy=\"17.5\" r=\"1.9\" fill=\"#fff\"/></svg><form class=\"ds-search\" role=\"search\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M20 20l-4-4\"/></svg><input class=\"ds-search-input\" aria-label=\"Search skills, or paste a GitHub repo\" placeholder=\"Search skills, or paste a GitHub repo\"><button type=\"button\" class=\"ds-search-go\">Search</button></form></div>",
+      "css": ".ds-search-wrap{max-width:48rem}.ds-peep{display:block;height:44px;width:auto;margin:0 112px 0 auto}.ds-search{display:flex;align-items:center;gap:16px;height:76px;box-sizing:border-box;padding:0 12px 0 26px;border-radius:26px;background:var(--surface-3);color:var(--foreground);box-shadow:var(--lift-shadow)}.ds-search:focus-within{outline:2px solid color-mix(in oklab,var(--foreground) 80%,transparent);outline-offset:2px}.ds-search-input{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;color:inherit;font-family:var(--font-app-sans,'Allo',system-ui,sans-serif);font-size:1.25rem}.ds-search-input::placeholder{color:var(--muted-foreground);opacity:1}.ds-search-go{height:52px;padding:0 24px;border:0;border-radius:17px;background:var(--primary);color:var(--primary-foreground);font-family:var(--font-app-sans,'Allo',system-ui,sans-serif);font-size:1.0625rem;font-weight:600;cursor:pointer}.ds-search-go:hover{background:var(--primary-hover)}.ds-search-go:active{background:var(--primary-active)}.ds-search-go:focus-visible{outline:2px solid var(--ring);outline-offset:2px}"
     },
     {
-      "name": "Card",
+      "name": "Section Slab",
       "kind": "card",
-      "refersTo": "card-default",
-      "description": "Raised surface panel: 16px corners over a layered surface-3 shadow. Never a border and a shadow together.",
-      "html": "<div class=\"ds-card\"><div class=\"ds-card-title\">claude-api</div><div class=\"ds-card-desc\">Build, debug, and optimize Claude API apps.</div></div>",
-      "css": ".ds-card { display: flex; flex-direction: column; gap: 8px; padding: 24px; border-radius: 16px; background: oklch(1 0 0); box-shadow: 0 0 0 1px oklch(0 0 0 / 0.06), 0 1px 1px -0.5px oklch(0 0 0 / 0.06), 0 3px 3px -1.5px oklch(0 0 0 / 0.05); } .ds-card-title { font: 600 1.125rem/1.3 var(--font-geist-sans, system-ui, sans-serif); color: oklch(0.18 0.004 270); } .ds-card-desc { font: 400 0.875rem/1.6 var(--font-geist-sans, system-ui, sans-serif); color: oklch(0.5 0.004 270); }"
+      "refersTo": "slab-section",
+      "description": "The one card. Groups inside it are wells.",
+      "html": "<section class=\"ds-slab\"><h2 class=\"ds-slab-title\">Changes</h2><p class=\"ds-slab-note\">Nothing has changed since we first saw it.</p></section>",
+      "css": ".ds-slab{padding:32px;border-radius:26px;background:var(--card);color:var(--foreground);box-shadow:var(--slab-shadow);font-family:var(--font-app-sans,'Allo',system-ui,sans-serif);}.ds-slab-title{margin:0 0 20px;font-size:1.375rem;line-height:1.25;font-weight:600}.ds-slab-note{margin:0;font-size:.9375rem;line-height:1.45;color:var(--muted-foreground)}"
     },
     {
-      "name": "Section Heading",
-      "kind": "custom",
-      "refersTo": "typography.section",
-      "description": "How a block is named anywhere in the app. A real heading element in the body face at full strength, sentence case, with 16px beneath it so it introduces a block instead of gluing to the first line of one.",
-      "html": "<section class=\"ds-section\"><h2 class=\"ds-section-heading\">Security audits</h2><p class=\"ds-section-body\">Two providers have scanned this skill.</p></section>",
-      "css": ".ds-section { display: block; } .ds-section-heading { margin: 0 0 16px; font: 600 0.875rem/1.3 var(--font-geist-sans, system-ui, sans-serif); color: oklch(0.18 0.004 270); } .ds-section-body { margin: 0; font: 400 0.875rem/1.6 var(--font-geist-sans, system-ui, sans-serif); color: oklch(0.5 0.004 270); }"
+      "name": "Add Button",
+      "kind": "button",
+      "refersTo": "add-button",
+      "description": "Adds a skill to your list. The plus becomes a tick on yellow.",
+      "html": "<button class=\"ds-add\" aria-pressed=\"false\" aria-label=\"Add\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg></button> <button class=\"ds-add\" aria-pressed=\"true\" aria-label=\"Add, added\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 13l4.5 4.5L19 7\"/></svg></button>",
+      "css": ".ds-add{display:inline-grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:9999px;background:var(--muted);color:var(--foreground);cursor:pointer;transition:background-color .15s,scale .15s}.ds-add:hover{background:var(--secondary)}.ds-add:active{scale:.92}.ds-add[aria-pressed=true]{background:var(--yolk);color:var(--yolk-foreground)}.ds-add:focus-visible{outline:2px solid var(--ring);outline-offset:2px}"
     },
     {
-      "name": "Status Light",
-      "kind": "custom",
-      "refersTo": "status-light",
-      "description": "The shared monitoring readout: a 6px dot centred in a 20px ring of its own hue. Small on purpose, because the healthy state is the common one and a large green mark would be learned as noise.",
-      "html": "<span class=\"ds-status ds-status-clear\"><span class=\"ds-status-dot\"></span></span><span class=\"ds-status ds-status-alert\"><span class=\"ds-status-dot\"></span></span><span class=\"ds-status ds-status-hold\"><span class=\"ds-status-dot\"></span></span>",
-      "css": ".ds-status { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 6px; border-radius: 9999px; flex-shrink: 0; } .ds-status-dot { width: 6px; height: 6px; border-radius: 9999px; } .ds-status-clear { background: oklch(0.48 0.18 145 / 0.2); } .ds-status-clear .ds-status-dot { background: oklch(0.48 0.18 145); } .ds-status-alert { background: oklch(0.55 0.18 25 / 0.2); } .ds-status-alert .ds-status-dot { background: oklch(0.55 0.18 25); } .ds-status-hold { background: oklch(0.5 0.004 270 / 0.15); } .ds-status-hold .ds-status-dot { background: oklch(0.5 0.004 270); animation: ds-status-pulse 2s ease-in-out infinite; } @keyframes ds-status-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } } @media (prefers-reduced-motion: reduce) { .ds-status-hold .ds-status-dot { animation: none; } }"
+      "name": "Audit Pill",
+      "kind": "chip",
+      "refersTo": "audit-pill",
+      "description": "A security verdict. A pass is neutral, never green.",
+      "html": "<span class=\"ds-audit\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z\"/><path d=\"M9 12l2 2 4-4\"/></svg>No issues found</span> <span class=\"ds-audit ds-audit-warn\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 4l9 16H3z\"/><path d=\"M12 10v4M12 17v.01\"/></svg>Warning</span>",
+      "css": ".ds-audit{display:inline-flex;align-items:center;gap:6px;padding:4px 12px 4px 8px;border-radius:9999px;background:var(--muted);color:var(--foreground);font-family:var(--font-app-sans,'Allo',system-ui,sans-serif);font-size:.8125rem;line-height:1.4;font-weight:600;white-space:nowrap}.ds-audit-warn{background:var(--warning);color:var(--warning-foreground)}"
     },
     {
-      "name": "Register Row",
+      "name": "Category Chip",
+      "kind": "chip",
+      "description": "Under the home page's search box.",
+      "html": "<a class=\"ds-chip\" href=\"#\">Frontend</a>",
+      "css": ".ds-chip{display:inline-block;padding:8px 16px;border-radius:9999px;background:color-mix(in oklab,var(--foreground) 5%,transparent);color:var(--foreground);font-family:var(--font-app-sans,'Allo',system-ui,sans-serif);font-size:.9375rem;line-height:1.45;font-weight:500;text-decoration:none;transition:background-color .15s,scale .15s}.ds-chip:hover{background:color-mix(in oklab,var(--foreground) 9%,transparent)}.ds-chip:active{scale:.97}.ds-chip:focus-visible{outline:2px solid var(--ring);outline-offset:2px}"
+    },
+    {
+      "name": "Command",
       "kind": "custom",
-      "refersTo": "register-table",
-      "description": "One row of the dependency register: status light, skill identity in mono because it is a copyable machine string, and the condition in sentence-case body type. Column headers take the field-label role, not the table default.",
-      "html": "<table class=\"ds-register\"><thead><tr><th class=\"ds-register-marker\"></th><th>Skill</th><th>Condition</th></tr></thead><tbody><tr><td class=\"ds-register-marker\"><span class=\"ds-reg-light\"></span></td><td class=\"ds-register-name\">anthropics/skills</td><td class=\"ds-register-cond\">Description changed</td></tr></tbody></table>",
-      "css": ".ds-register { border-collapse: collapse; width: 100%; font: 400 0.875rem/1.5 var(--font-geist-sans, system-ui, sans-serif); background: oklch(1 0 0); border-radius: 12px; overflow: hidden; } .ds-register thead { background: oklch(0.94 0 0); } .ds-register th { padding: 8px 12px; text-align: left; font: 500 0.75rem/1.4 var(--font-geist-sans, system-ui, sans-serif); color: oklch(0.5 0.004 270); white-space: nowrap; } .ds-register td { padding: 10px 12px; vertical-align: top; border-top: 1px solid oklch(0 0 0 / 0.1); } .ds-register tbody tr:hover td { background: oklch(0.985 0 0); } .ds-register-marker { width: 32px; } .ds-reg-light { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 9999px; background: oklch(0.58 0.14 85 / 0.2); } .ds-reg-light::after { content: ''; width: 6px; height: 6px; border-radius: 9999px; background: oklch(0.58 0.14 85); } .ds-register-name { font-family: var(--font-geist-mono, ui-monospace, monospace); color: oklch(0.18 0.004 270); } .ds-register-cond { color: oklch(0.18 0.004 270); }"
+      "description": "An install command in a well, with its copy button.",
+      "html": "<div class=\"ds-cmd\"><pre class=\"ds-cmd-text\" tabindex=\"0\">npx skills add owner/repo --skill name</pre><button class=\"ds-cmd-copy\">Copy</button></div>",
+      "css": ".ds-cmd{display:flex;align-items:center;gap:8px;min-height:52px;padding-right:6px;border-radius:20px;background:var(--muted);color:var(--foreground)}.ds-cmd-text{flex:1;min-width:0;margin:0;padding:14px 0 14px 16px;overflow-x:auto;font-family:var(--font-google-sans-code,ui-monospace,monospace);font-size:.8125rem}.ds-cmd-copy{height:36px;padding:0 14px;border:0;border-radius:16px;background:var(--primary);color:var(--primary-foreground);font-family:var(--font-app-sans,'Allo',system-ui,sans-serif);font-size:.9375rem;font-weight:500;cursor:pointer}.ds-cmd-copy:hover{background:var(--primary-hover)}.ds-cmd-copy:active{background:var(--primary-active)}.ds-cmd-copy:focus-visible,.ds-cmd-text:focus-visible{outline:2px solid var(--ring)}"
+    },
+    {
+      "name": "Version Strip",
+      "kind": "custom",
+      "description": "Every version of a skill, oldest on the left. The current one is yellow.",
+      "html": "<ol class=\"ds-steps\"><li><button aria-label=\"First version\"></button></li><li><button class=\"ds-step-described\" aria-label=\"Description changed\"></button></li><li><button aria-current=\"step\" aria-label=\"Current version\"></button></li></ol>",
+      "css": ".ds-steps{position:relative;display:flex;justify-content:space-between;width:16rem;margin:0;padding:0;list-style:none}.ds-steps::before{content:\"\";position:absolute;top:50%;left:14px;right:14px;height:3px;translate:0 -50%;background:color-mix(in oklab,var(--foreground) 45%,transparent)}.ds-steps button{position:relative;display:grid;place-items:center;width:28px;height:44px;padding:0;border:0;background:transparent;border-radius:9999px;cursor:pointer}.ds-steps button::after{content:\"\";width:14px;height:14px;box-sizing:border-box;border:3px solid var(--foreground);border-radius:9999px;background:var(--card);transition:width .2s cubic-bezier(.34,1.4,.5,1),height .2s cubic-bezier(.34,1.4,.5,1)}.ds-steps button:hover::after{width:20px;height:20px}.ds-steps .ds-step-described::after{width:16px;height:16px;background:var(--foreground)}.ds-steps button[aria-current]::after{width:24px;height:24px;background:var(--yolk)}.ds-steps button:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}@media (prefers-reduced-motion:reduce){.ds-steps button::after{transition:none}}"
     }
   ],
   "narrative": {
-    "northStar": "The Control Panel",
-    "overview": "SkillBundle looks like a precision instrument for builders. The base is an almost-monochrome neutral field carrying a single blue signal color that means one thing: this is the action. Identity comes from contrast, exact alignment, and typographic authority rather than from decoration or from a second face. The dot-matrix world (the Geist Pixel face, the dot loaders, the dot-grid backdrop) was retired in August 2026. It borrows Firecrawl's restraint (clean neutrals, generous gutters, one accent used sparingly) and Nothing OS's confidence (high contrast, bold typographic hierarchy) on a monochrome base.\n\nThe neutral palette is hue-tinted, not flat gray: every neutral carries a trace of violet (--neutral-hue: 270 at chroma 0.004), which keeps large surfaces from reading as dead gray and gives dark mode a cool, considered cast. Depth is real but quiet, built from an eight-step surface elevation system (surface-1 through surface-8) where each level pairs a tonal background, a layered shadow, and an inset rim highlight. Light and dark are equal first-class themes driven by the same token names.\n\nOne family carries the entire interface, and the monospace is reserved for machine strings. The display end is built from weight and tracking rather than from a second face, and mono is never a costume applied to make ordinary chrome look technical. This system explicitly rejects: generic SaaS landing pages with gradient hero blobs, glassmorphism-heavy dashboards, playful/cartoon dev-tool styling, wide-tracked uppercase labels, and anything that reads as template-generated. The blue accent is a signal, never a gradient or a glow.",
+    "northStar": "The Soft Machine",
+    "overview": "Skillpeep looks like a well-made household object: a light, warm-grey housing with white slabs set on it, large round corners, near-black controls and one yellow part. The yellow part is Peep, two eyes over an edge, and it is the logo.\n\nOne object is the site: the search box. It starts big in the middle of the home page with Peep sitting on it, and glides into the header when it is used. Everything after that opens in place. A row opens to a Quick look, a chart's big number becomes the day you point at, and a skill is one page to scroll.\n\nThe page is calm so that the few things that matter can be seen. It has no loud page colour, no colour per category and no stickers.",
     "keyCharacteristics": [
-      "Near-monochrome neutral field, one blue accent used as a rare signal.",
-      "Violet-tinted neutrals (hue 270, chroma 0.004), never pure gray.",
-      "Eight-step tonal + shadow elevation system, equal light/dark themes.",
-      "One family, Allo, across every text role; the display end is built from size and tracking, not from a second face.",
-      "Fast, tactile interactions: 100ms transitions, a 0.98 active-press scale.",
-      "Sentence case everywhere; mono means machine string, never decoration."
+      "Warm-grey page, white slabs, no cards inside cards.",
+      "Ink for controls and lines. Yellow only for what is alive.",
+      "One family, Allo, with size and weight doing the work.",
+      "Words and numbers change where they are.",
+      "The search box and Peep travel between scenes."
     ],
     "rules": [
       {
-        "name": "The One Signal Rule",
-        "body": "Signal Blue appears on a small fraction of any screen: primary action, current selection, focus. Its rarity is the entire point. If two blue things compete on a screen, one of them is wrong.",
+        "name": "The Alive Rule",
+        "body": "Yellow marks only what is alive: Peep, the newest or pointed-at day, the current version or section, what you have added, this page among its copies, selected text. Search matches are underlined in ink instead: a page of them would drown the rest out.",
         "section": "colors"
       },
       {
-        "name": "The No-Gray-Gray Rule",
-        "body": "Neutrals are never chroma 0. Every neutral inherits --neutral-hue: 270 at --neutral-chroma: 0.004. Pure gray is forbidden; the violet trace is what keeps the interface from feeling dead.",
+        "name": "The Second Sign Rule",
+        "body": "Yellow is 1.5:1 on white, so it never carries a meaning alone. It comes with an ink outline, a tick, heavier text, or words.",
         "section": "colors"
       },
       {
-        "name": "The Built-Display Rule",
-        "body": "A one-family system has to BUILD its display end; scaled-up body text is what makes one look undesigned. Weight climbs to 640 and tracking tightens as size grows. Size the display against the page under it: an app page title lands about 3x its body text, and only a moment page earns a hero.",
+        "name": "The Neutral Pass Rule",
+        "body": "A passed audit is ink on a well and says \"No issues found\". It is never green, because auditors passed thousands of malicious skills. A pass means nobody found anything, and no more.",
+        "section": "colors"
+      },
+      {
+        "name": "The No Tracking Rule",
+        "body": "Never set letter-spacing. Allo's optical size already tightens large text, and more on top made headings cramped. `--tracking-tight` is zero for this reason.",
         "section": "typography"
       },
       {
-        "name": "The Sentence Case Rule",
-        "body": "Nothing in this interface is set in text-transform: uppercase. Not eyebrows, not table headers, not status pills, not section labels. Wide-tracked capitals are the default costume of a generated dev-tool UI, and a small caps label is also the least legible way to set the smallest type on the screen. A word that arrives from an API as a raw enum (warn, HIGH) is normalised to sentence case before it is rendered — see formatVerdict in src/components/monitoring/condition-meta.ts. Literal machine constants that are genuinely written in caps (500 INTERNAL_ERROR, SKILL.md) are quoted as-is, in mono; that is content, not a type treatment.",
+        "name": "The Counting Rule",
+        "body": "Numbers that line up or change use `tabular-nums`, or NumberFlow.",
         "section": "typography"
       },
       {
-        "name": "The Mono-Is-Data Rule",
-        "body": "Google Sans Code means \"this is a machine string you could copy\": install commands, code and <pre>, file paths, owner/repo identifiers, version strings, diff −/+ markers, error digests. It is not a way to make a label look technical. Two consequences worth stating, because both were violated across the app: a label never gets mono just because it sits near data, and a metadata line like \"42 skills · 1.2k installs\" gets tabular-nums — which is the actual requirement, stable digit widths — not font-mono, because it is a sentence with numbers in it.",
-        "section": "typography"
+        "name": "The Same Shape Rule",
+        "body": "A skeleton keeps the page's real layout, so nothing moves when the content arrives. It has no h1, because the real one is not there yet. Change a page's shape and change its skeleton with it.",
+        "section": "layout"
       },
       {
-        "name": "The Material Depth Rule",
-        "body": "Shadow level and surface level are tuned together so a raised element looks lit, not pasted. Never hand-roll a box-shadow; use a surface-N level so light and dark stay coherent.",
+        "name": "The Fixed Date Rule",
+        "body": "Server-rendered output has no relative dates and nothing else that reads the clock. The HTML is cached for everyone, so \"3 days ago\" would go wrong. Use `formatDate`.",
+        "section": "layout"
+      },
+      {
+        "name": "The No Nested Cards Rule",
+        "body": "A slab never holds another slab. Inside one, group with space, a hairline (`--border`) or a well. A control on a well turns white, so it can still be seen.",
         "section": "elevation"
+      },
+      {
+        "name": "The One Object Rule",
+        "body": "The search box, and the Peep that travels with it, are each one object. A scene shows them in the middle or in the header, never both. The Peep in the footer or on an error page is a fixed mark and does not take part.",
+        "section": "components"
+      },
+      {
+        "name": "The In Place Rule",
+        "body": "Numbers and labels change where they are, with NumberFlow and TextMorph. Pointing at a day changes the number above the chart, so nothing covers it. A tooltip only names a small icon.",
+        "section": "components"
       }
     ],
     "dos": [
-      "Do keep Signal Blue (oklch(0.6 0.2 250)) rare: primary action, active state, focus, links. One signal per screen.",
-      "Do tint every neutral toward hue 270 at chroma 0.004; never use pure gray.",
-      "Do use surface-N levels for any raised element so light and dark depth stay coherent.",
-      "Do keep Ink Muted (oklch(0.5 ...)) for secondary text; verify ≥4.5:1 before lightening anything.",
-      "Do reach for text-hero / text-display / text-display-sm rather than assembling a heading from size, weight and tracking classes.",
-      "Do use Spinner for every loading state. There is one indicator, and it is decorative.",
-      "Do give an unresolved state its own tone. Never let \"not checked yet\" or \"nothing here\" fall through to the success colour.",
-      "Do hold layout height across a loading→resolved transition; a placeholder that occupies no space makes every row jump when data lands.",
-      "Do keep transitions fast (100ms ease-out) and let the 0.98 active scale carry the press."
+      "**Do** use `SLAB` for a new surface, and a well (`--muted`) for a group inside it.",
+      "**Do** say what a verdict means in words: \"No issues found\", \"Warning\", \"Failed\", \"Not audited\".",
+      "**Do** give every movement a reduced-motion version. The change still happens, without the travel.",
+      "**Do** open and move things with `cubic-bezier(.32, .72, 0, 1)`, let Peep and small dots overshoot a little with `cubic-bezier(.34, 1.4, .5, 1)`, and use `--ease-out-cubic` for the rest."
     ],
     "donts": [
-      "Don't use gradient hero blobs or any background-clip: text gradient text. The accent is a single solid color.",
-      "Don't use decorative glassmorphism; blur and glass are not the default surface.",
-      "Don't add a second font family. The display end is weight and tracking.",
-      "Don't apply uppercase to anything, at any size, in any role. There is no label treatment that earns it back.",
-      "Don't reach for font-mono on a label, a heading, a count, or a status word. Mono is for strings a machine produced and a user might copy.",
-      "Don't hand-roll box-shadow; use the surface-N elevation system.",
-      "Don't introduce a second accent hue or let two blue elements compete on one screen.",
-      "Don't make it look template-generated, cartoonish, or like a generic SaaS landing page.",
-      "Don't use a grid of same-size cards as the structure for a set whose items differ in state. Equal cards assert equal standing and bury the one that needs attention; that is what the register replaced on the bundle page.",
-      "Don't fade muted-foreground below its own value (/50, /60) for elegance — it is tuned to land at 4.5:1 and anything under it fails the contrast floor.",
-      "Don't strip outline-none from an interactive element without replacing the focus ring. A hover-identical underline is not a focus indicator.",
-      "Don't unmount an aria-live region to hide it. A removed live region never announces, so a status readout that returns null on its interesting outcomes speaks only when the news is good. Keep the region mounted and vary its contents, sr-only if it should be visually silent.",
-      "Don't apply an alpha step to --danger / --success / --warning and expect a visible tint. Those tokens are ALREADY the tinted background pair (near-white in light, near-black in dark); at 10% they composite to under 1.01:1 against the cell. Use them at full strength and reserve the alpha for hover.",
-      "Don't hide a label with sm:hidden when it is the only thing naming a column, a plan, or an owner. display: none removes it from the accessibility tree, so the layout gets wider and the reading gets worse; use sm:sr-only.",
-      "Don't express a table's grouping with a <td colSpan> header row. A data cell has no relationship to the rows under it, so the grouping exists only visually. One <tbody> per group with aria-labelledby is the version a screen reader can navigate."
+      "**Don't** use yellow for a button at rest, a link, a heading or decoration.",
+      "**Don't** show a passed audit in green.",
+      "**Don't** set letter-spacing, or use the mono for anything but commands, code and diffs.",
+      "**Don't** give categories colours. The compare chart's two extra colours are for telling lines apart.",
+      "**Don't** print a relative date or the current year from the clock in server-rendered output.",
+      "**Don't** name a second search box or Peep with `data-scene` while another is on screen."
     ]
   }
 }

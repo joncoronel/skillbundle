@@ -1,0 +1,336 @@
+import { useRef, useState, type FormEvent } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { Autocomplete } from "@base-ui/react/autocomplete";
+import { HugeiconsIcon } from "@hugeicons/react";
+import {
+  ArrowRight02Icon,
+  Cancel01Icon,
+  GithubIcon,
+  Search01Icon,
+} from "@hugeicons/core-free-icons";
+import { Peep } from "@/components/peep";
+import { useExplorerState } from "@/components/explorer-state";
+import { Spinner } from "@/components/ui/spinner";
+import { Kbd } from "@/components/ui/cubby-ui/kbd";
+import { Button } from "@/components/ui/cubby-ui/button";
+import {
+  deriveInputLoading,
+  SEARCH_RESULT_CACHE,
+  useDebouncedQueryValue,
+} from "@/hooks/use-debounced-query-value";
+import { focusSearch, useHomeScene } from "@/lib/home-scene";
+import { extractRepoSlug } from "@/lib/repo-match";
+import { renderHighlight } from "@/lib/search/highlight";
+import { searchSkills, type SkillHit } from "@/lib/search/typesense";
+import { skillHref } from "@/lib/skill-urls";
+import { cn, formatInstalls } from "@/lib/utils";
+
+/** A pasted GitHub link asks for a repo match. A bare `owner/repo` could as well be a
+ *  search for a publisher, so that one is only offered. */
+const isRepoLink = (text: string) =>
+  /github\.com/i.test(text) && extractRepoSlug(text) !== null;
+
+type Suggestion =
+  | { kind: "skill"; id: string; hit: SkillHit }
+  | { kind: "repo"; id: "repo"; repo: string };
+
+const suggestionsKey = (query: string) => ["search-suggestions", query];
+
+/** The best few matches for what's typed, for the list under the box. */
+function useSuggestions(text: string, enabled: boolean) {
+  const wanted = enabled && !isRepoLink(text) ? text : "";
+  const query = useDebouncedQueryValue(wanted, suggestionsKey);
+  const result = useQuery({
+    queryKey: suggestionsKey(query),
+    queryFn: ({ signal }) =>
+      searchSkills({
+        query,
+        sort: "installs",
+        filters: { hideForks: true },
+        perPage: 6,
+        signal,
+      }),
+    enabled: query !== "",
+    ...SEARCH_RESULT_CACHE,
+  });
+  const hits = wanted.trim() === "" ? [] : (result.data?.hits ?? []);
+  const slug = extractRepoSlug(wanted);
+  const items: Suggestion[] = [
+    ...(slug
+      ? [
+          {
+            kind: "repo" as const,
+            id: "repo" as const,
+            repo: `${slug.owner}/${slug.repo}`,
+          },
+        ]
+      : []),
+    ...hits.map((hit) => ({
+      kind: "skill" as const,
+      id: `${hit.source}/${hit.skillId}`,
+      hit,
+    })),
+  ];
+  return {
+    items,
+    loading: deriveInputLoading(wanted.trim(), query, result),
+  };
+}
+
+/**
+ * The search box, one object in two places: big in the middle of the home page, and in
+ * the header everywhere else. `src/lib/scene.ts` glides it from one to the other.
+ *
+ * Over results it filters them as you type. Anywhere else it suggests skills, and Enter
+ * goes to the results. A GitHub link gets skills matched to that repo instead.
+ */
+export function SearchBox({
+  size,
+  className,
+}: {
+  size: "hero" | "bar";
+  className?: string;
+}) {
+  const navigate = useNavigate();
+  const { textQuery, repoUrl, isRepo, setParams } = useExplorerState();
+  const { isHome, inResults, heroGone, toResults, toHero } = useHomeScene();
+  const isHero = size === "hero";
+  const isLive = inResults;
+
+  const current = isLive ? (isRepo ? repoUrl : textQuery) : "";
+  const [draft, setDraft] = useState(current);
+  const [seen, setSeen] = useState(current);
+  // The address changed from somewhere else: back, a category, the example repo.
+  if (current !== seen) {
+    setSeen(current);
+    if (current !== draft) setDraft(current);
+  }
+
+  const [open, setOpen] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [aiming, setAiming] = useState(false);
+  const box = useRef<HTMLFormElement>(null);
+  const { items, loading } = useSuggestions(draft, !isLive);
+
+  function go(text: string, asRepo = isRepoLink(text)) {
+    setOpen(false);
+    const query = text.trim();
+    const next = asRepo
+      ? { mode: "repo" as const, repoUrl: query, textQuery: "" }
+      : { mode: "text" as const, repoUrl: "", textQuery: query };
+    if (isLive) setParams(next);
+    else if (isHome) toResults(next);
+    else
+      void navigate({
+        to: "/",
+        search: (asRepo
+          ? { mode: "repo", repo: query }
+          : query
+            ? { q: query }
+            : {}) as never,
+      });
+  }
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    go(draft);
+  }
+
+  function type(text: string) {
+    setDraft(text);
+    if (!isLive || isRepoLink(text)) return;
+    // A repo's link is edited in peace until Enter, or until it's gone.
+    if (isRepo && text !== "") return;
+    setSeen(text);
+    setParams({ mode: "text", repoUrl: "", textQuery: text });
+  }
+
+  const repoLink = isRepoLink(draft);
+  // Where Peep looks: along the text as it's typed, or at the button about to be used.
+  const look = aiming
+    ? ([0.9, 1] as const)
+    : focused || draft
+      ? ([-1 + Math.min(draft.length / 34, 1) * 1.7, 1] as const)
+      : ([-0.15, 0.1] as const);
+
+  return (
+    <div className={cn("relative", className)}>
+      {isHero && (
+        <div className="flex h-10 justify-end overflow-hidden pr-24 sm:h-12 sm:pr-28">
+          <div data-scene={heroGone ? undefined : "peep"} className="self-end">
+            <Peep look={look} className="h-9 sm:h-11" />
+          </div>
+        </div>
+      )}
+      <Autocomplete.Root
+        items={items}
+        value={draft}
+        mode="none"
+        itemToStringValue={(item: Suggestion) => item.id}
+        onValueChange={(value, details) => {
+          // Picking one goes there. It doesn't fill in the box.
+          if (details.reason !== "item-press") type(value);
+        }}
+        open={open && !isLive && items.length > 0}
+        onOpenChange={(next) => setOpen(next)}
+      >
+        <form
+          ref={box}
+          role="search"
+          onSubmit={submit}
+          data-scene={isHero && heroGone ? undefined : "search"}
+          className={cn(
+            "relative flex w-full items-center bg-surface-3 transition-shadow duration-200 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-foreground/80",
+            isHero
+              ? "h-16 gap-3 rounded-[1.375rem] pr-2 pl-5 shadow-lift sm:h-19 sm:gap-4 sm:rounded-slab sm:pr-3 sm:pl-6.5"
+              : "h-11 gap-2.5 rounded-2xl pr-1.5 pl-4 shadow-slab",
+          )}
+        >
+          <span
+            aria-hidden="true"
+            className={cn(
+              "grid shrink-0 place-items-center *:[grid-area:1/1]",
+              isHero ? "size-6" : "size-4.5",
+            )}
+          >
+            {loading ? (
+              <Spinner size="xs" />
+            ) : (
+              <HugeiconsIcon
+                key={repoLink ? "repo" : "search"}
+                icon={repoLink ? GithubIcon : Search01Icon}
+                strokeWidth={2.2}
+                className="size-full transition-[opacity,scale] duration-200 motion-reduce:transition-none starting:scale-50 starting:opacity-0"
+              />
+            )}
+          </span>
+          <Autocomplete.Input
+            data-search-input=""
+            aria-label="Search skills, or paste a GitHub repo"
+            aria-busy={loading || undefined}
+            placeholder={
+              isHero ? "Search skills, or paste a repo" : "Search skills"
+            }
+            enterKeyHint="search"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && isLive && draft === "") toHero();
+            }}
+            className={cn(
+              // 16px at least, or iOS zooms the page in.
+              "h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground",
+              isHero && "sm:text-xl",
+            )}
+          />
+          {draft ? (
+            <Button
+              variant="ghost"
+              size={isHero ? "icon" : "icon_sm"}
+              aria-label="Clear search"
+              onClick={() => {
+                type("");
+                focusSearch();
+              }}
+            >
+              <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2.2} />
+            </Button>
+          ) : (
+            <Kbd className="mr-1.5 max-sm:hidden pointer-coarse:hidden">/</Kbd>
+          )}
+          {isHero && (
+            <Button
+              type="submit"
+              data-scene={heroGone ? undefined : "go"}
+              onPointerEnter={() => setAiming(true)}
+              onPointerLeave={() => setAiming(false)}
+              onFocus={() => setAiming(true)}
+              onBlur={() => setAiming(false)}
+              className="h-12 rounded-2xl px-3.5 text-base font-semibold sm:h-13 sm:rounded-[1.0625rem] sm:px-6 sm:text-[1.0625rem] sm:not-pointer-coarse:h-13"
+            >
+              <span className="max-sm:sr-only">
+                {repoLink ? "Match" : "Search"}
+              </span>
+              <HugeiconsIcon
+                icon={ArrowRight02Icon}
+                strokeWidth={2.4}
+                className="size-5 sm:hidden"
+              />
+            </Button>
+          )}
+        </form>
+
+        <Autocomplete.Portal>
+          <Autocomplete.Positioner
+            anchor={box}
+            sideOffset={8}
+            className="z-50 w-(--anchor-width) outline-none"
+          >
+            <Autocomplete.Popup className="origin-top rounded-slab bg-surface-3 p-2 shadow-lift transition-[opacity,translate] duration-150 ease-out-cubic outline-none data-ending-style:opacity-0 data-starting-style:-translate-y-1 data-starting-style:opacity-0 motion-reduce:transition-none">
+              <Autocomplete.List className="max-h-[min(26rem,var(--available-height))] overflow-y-auto">
+                {(item: Suggestion) => (
+                  <Autocomplete.Item
+                    key={item.id}
+                    value={item}
+                    onClick={() => {
+                      if (item.kind === "repo") {
+                        go(`https://github.com/${item.repo}`, true);
+                        return;
+                      }
+                      setOpen(false);
+                      void navigate({
+                        href: skillHref(item.hit.source, item.hit.skillId),
+                      });
+                    }}
+                    className="flex cursor-pointer items-center gap-3 rounded-[1.125rem] px-4 py-2.5 text-left outline-none data-highlighted:bg-muted"
+                  >
+                    {item.kind === "repo" ? (
+                      <>
+                        <HugeiconsIcon
+                          icon={GithubIcon}
+                          strokeWidth={2}
+                          className="size-4.5 shrink-0"
+                        />
+                        <span className="min-w-0 truncate text-sm">
+                          Find skills that fit{" "}
+                          <span className="font-semibold">{item.repo}</span>
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex min-w-0 flex-col sm:flex-row sm:items-baseline sm:gap-2">
+                            <span className="truncate font-semibold sm:shrink-0">
+                              {item.hit.nameHighlight
+                                ? renderHighlight(item.hit.nameHighlight)
+                                : item.hit.name}
+                            </span>
+                            <span className="truncate text-sm text-muted-foreground">
+                              {item.hit.source}
+                            </span>
+                          </span>
+                          {item.hit.description && (
+                            <span className="block truncate text-sm text-muted-foreground max-sm:hidden">
+                              {item.hit.description}
+                            </span>
+                          )}
+                        </span>
+                        <span className="text-sm font-medium tabular-nums">
+                          {formatInstalls(item.hit.installs)}
+                        </span>
+                      </>
+                    )}
+                  </Autocomplete.Item>
+                )}
+              </Autocomplete.List>
+            </Autocomplete.Popup>
+          </Autocomplete.Positioner>
+        </Autocomplete.Portal>
+      </Autocomplete.Root>
+    </div>
+  );
+}

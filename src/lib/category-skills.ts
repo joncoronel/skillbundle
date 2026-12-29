@@ -1,7 +1,7 @@
 import "@tanstack/react-start/server-only";
 import { searchSkills } from "@/lib/search/typesense";
 import type { SkillHit } from "@/lib/search/typesense";
-import type { SkillData } from "@/components/skill-card";
+import type { SkillData } from "@/components/skill-row";
 import type { CategoryKey } from "@shared/categories";
 import { TYPESENSE_AVAILABLE } from "@/lib/typesense-required";
 
@@ -71,6 +71,7 @@ function toSkillData(hit: SkillHit): SkillData {
     source: hit.source,
     skillId: hit.skillId,
     description: hit.description,
+    category: hit.tags?.[0],
     installs: hit.installs,
     curatedOwner: hit.curatedOwner,
     worstAuditStatus: hit.worstAuditStatus,

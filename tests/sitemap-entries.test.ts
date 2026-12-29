@@ -17,7 +17,7 @@ import {
 import robots from "../src/server/robots";
 import { CATEGORY_KEYS } from "../shared/categories";
 import { categoryHref } from "../src/lib/skill-urls";
-import { SKILL_TAB_IDS } from "../src/lib/skill-urls";
+import { OLD_SKILL_TABS } from "../src/lib/skill-urls";
 
 // sitemap-files.ts can read D1 through it. Only its XML is tested here.
 vi.mock("cloudflare:workers", () => ({ env: {} }));
@@ -317,11 +317,8 @@ describe("agreement with robots.txt", () => {
     }
   });
 
-  test("skill tabs are blocked and Overviews are not, even one named like a tab", () => {
-    // From the route list itself, so a new tab is tested without editing this.
-    const tabs = SKILL_TAB_IDS.filter((tab) => tab !== "overview");
-    expect(tabs.length).toBeGreaterThan(0);
-    for (const tab of tabs) {
+  test("old skill tabs are blocked and skill pages are not, even one named like a tab", () => {
+    for (const tab of OLD_SKILL_TABS) {
       expect(blocked(`/owner/repo/my-skill/${tab}`)).toBe(true);
       expect(blocked(`/site/open.feishu.cn/my-skill/${tab}`)).toBe(true);
       // The catalog really has skills with the id `security`.

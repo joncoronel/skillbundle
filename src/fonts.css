@@ -66,8 +66,5 @@
     "Liberation Mono", "DejaVu Sans Mono", "Courier New", monospace;
 
   /* Allo's optical size does this job; see the header. */
-  --text-hero--letter-spacing: 0;
-  --text-display--letter-spacing: 0;
-  --text-display-sm--letter-spacing: 0;
   --tracking-tight: 0;
 }

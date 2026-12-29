@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for taking an interest in SkillBundle.
+Thanks for taking an interest in Skillpeep.
 
 ## Before you open a pull request
 

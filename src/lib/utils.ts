@@ -12,9 +12,7 @@ export function formatInstalls(n: number): string {
  * Calling this from anything that renders on the server bakes "3h ago" into
  * HTML that Workers Cache serves for up to a week, so it is wrong within the
  * hour, and it mismatches the browser's render at hydration
- * (docs/architecture.md §1, "Cached HTML must be right for a week"). On Next
- * the same call broke prerendering instead; that regression shipped once, on
- * skill detail (see the `<time>` element in src/components/skill-history-row.tsx).
+ * (docs/architecture.md §1, "Cached HTML must be right for a week").
  *
  * Use `formatDate` for anything server-rendered, or swap to relative after
  * hydration.

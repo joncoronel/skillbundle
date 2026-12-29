@@ -29,7 +29,7 @@ function validateSkillRef(input: { source: string; skillId: string }) {
  *
  * Install counts, rank and the sparkline are not here: they load live in the
  * browser (src/hooks/use-live-insights.ts). Neither is the highlighted
- * SKILL.md, which only the Overview shows: `getSkillDocument` below.
+ * SKILL.md: `getSkillDocument` below.
  *
  * `wellKnown` is the site's skills-index probe result, which decides whether a
  * well-known skill's Overview can show an install command (shared/wellKnownProbe.ts
@@ -86,24 +86,13 @@ export type SkillPageData = NonNullable<
 >;
 
 /**
- * The SKILL.md's code blocks, highlighted, for the Overview only.
+ * The SKILL.md's code blocks, highlighted. Its own call, which reads the skill again, from
+ * when a skill had four more pages that didn't show the file.
  *
- * Split from `getSkillPage` in Dec 2026. Every tab shares that call, so each
- * tab's page (`/history`, `/stats`, `/security`, `/copies`), built on its own
- * when first requested, highlighted a document it never shows. Crawlers
- * request every tab, so a skill was highlighted up to five times. The Next.js
- * app highlighted on the Overview only, in its own `'use cache'` function;
- * this restores that.
- *
- * It reads the skill row itself, so an uncached Overview render reads it
- * twice (here and in `getSkillPage`): one extra read, only for the
- * Overview, against highlighting on every tab before.
- *
- * Cached like the page (same headers, same tag, so a purge clears it too),
- * but only when it answers its own HTTP request on a client navigation.
- * During a page render the route's `headers()` and `getSkillPage` set the
- * page's headers, and a week from here could overwrite the hour that
- * `getSkillPage` asks for when the star count failed.
+ * Cached like the page (same headers and tag, so a purge clears it too), but only when it
+ * answers its own request on a client navigation. During a page render the route's
+ * `headers()` and `getSkillPage` set the page's, and a week from here could overwrite the
+ * hour that `getSkillPage` asks for when the star count failed.
  */
 export const getSkillDocument = createServerFn({ method: "GET" })
   .validator(validateSkillRef)

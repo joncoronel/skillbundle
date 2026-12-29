@@ -41,7 +41,8 @@ export const LIST_COLUMNS = `
   source, skill_id AS skillId, name, description, installs,
   has_content_fetch_error AS hasContentFetchError,
   is_github_only AS isGitHubOnly, curated_owner AS curatedOwner,
-  worst_audit_status AS worstAuditStatus, copy_count AS copyCount`;
+  worst_audit_status AS worstAuditStatus, copy_count AS copyCount,
+  primary_category AS category`;
 
 export function toListRow(row: Raw<SkillListRow>): SkillListRow {
   return {
@@ -55,6 +56,7 @@ export function toListRow(row: Raw<SkillListRow>): SkillListRow {
     curatedOwner: present(row.curatedOwner),
     worstAuditStatus: present(row.worstAuditStatus),
     copyCount: present(row.copyCount),
+    category: present(row.category),
   };
 }
 

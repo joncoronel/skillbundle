@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Link from "@/components/link";
+import { Peep } from "@/components/peep";
 import { Button } from "@/components/ui/cubby-ui/button";
 import { useErrorReport } from "@/hooks/use-error-report";
 
@@ -50,30 +51,26 @@ export function RouteErrorBody({
       // get right.
       ref={focusOnMount}
       tabIndex={-1}
-      className="mx-auto max-w-2xl px-4 pt-24 pb-24 outline-none"
+      className="mx-auto flex max-w-[40rem] flex-col items-center px-4 pt-[14vh] text-center outline-none"
     >
-      <p className="mb-8 font-mono text-xs text-muted-foreground tabular-nums">
-        500 INTERNAL_ERROR
-      </p>
-
-      <h1 className="mb-6 text-hero">Something went wrong.</h1>
-
-      <p className="mb-10 max-w-md text-base leading-relaxed text-muted-foreground">
+      <Peep look={[0, 1]} className="h-16" />
+      <div className="h-1.5 w-56 rounded-full bg-foreground/85" />
+      <h1 className="mt-10 text-display">That didn’t work</h1>
+      <p className="mt-4 max-w-[44ch] text-base text-muted-foreground">
         {description}
       </p>
-
-      <div className="flex flex-wrap gap-3">
+      <div className="mt-8 flex flex-wrap justify-center gap-2">
         <Button
-          disabled={retrying}
+          loading={retrying}
           onClick={() => {
             setRetrying(true);
             void retry().finally(() => setRetrying(false));
           }}
         >
-          {retrying ? "Trying again…" : "Try again"}
+          Try again
         </Button>
         <Button
-          variant="outline"
+          variant="secondary"
           nativeButton={false}
           render={<Link href="/" />}
         >

@@ -6,8 +6,6 @@
 
 import type { SkillInsights } from "@/lib/catalog-types";
 
-export type SparklineHoverState = { value: number; day: string } | null;
-
 // Fewest snapshots needed to draw a line at all — two points make a segment, so
 // below this (0–1 points, day one) the sidebar shows the "still collecting"
 // ghost instead. skills.sh has no history to backfill, so the series grows
@@ -15,21 +13,6 @@ export type SparklineHoverState = { value: number; day: string } | null;
 export const MIN_POINTS = 2;
 
 export const intFmt = new Intl.NumberFormat("en-US").format;
-
-/**
- * Axis-width install counts: "100k", "1.5M". Distinct from `formatInstalls`,
- * which always keeps a decimal ("100.0k") — fine in a stat tile, too wide on an
- * axis, where it crowds the first date label in the bottom-left corner.
- */
-export function compactCount(n: number) {
-  const [value, suffix] =
-    n >= 1_000_000
-      ? [n / 1_000_000, "M"]
-      : n >= 1_000
-        ? [n / 1_000, "k"]
-        : [n, ""];
-  return `${Number(value.toFixed(1))}${suffix}`;
-}
 
 const dayFmt = new Intl.DateTimeFormat("en-US", {
   month: "short",
@@ -70,10 +53,6 @@ export function dayLabelLong(day: string) {
  */
 export function dayLabelAt(date: Date) {
   return dayFmt.format(date);
-}
-
-export function dayLabelLongAt(date: Date) {
-  return weekdayFmt.format(date);
 }
 
 /**

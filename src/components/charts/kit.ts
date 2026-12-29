@@ -1,0 +1,152 @@
+import { d3Curve } from "@tanstack/charts/d3/shape";
+import { motion } from "@tanstack/charts/motion";
+import { curveMonotoneX } from "d3-shape";
+import type { SkillInsights } from "@/lib/catalog-types";
+import { toDate } from "@/components/skill-chart-shared";
+
+/**
+ * What the charts share: colours, motion, ranges and date ticks. docs/charts.md has the
+ * rules and the traps.
+ */
+
+export const CHART_THEME = {
+  foreground: "var(--foreground)",
+  muted: "var(--muted-foreground)",
+  grid: "var(--border)",
+  // Anything else is painted as a box behind the chart.
+  background: "transparent",
+  palette: ["var(--foreground)"],
+} as const;
+
+/** The host's own text colour is what the axis labels use. */
+export const CHART_HOST_STYLE = {
+  color: "var(--muted-foreground)",
+  // Sideways drags read the chart, up and down still scroll the page.
+  touchAction: "pan-y",
+} as const;
+
+/** Soft, and it can't leave the data: other curves dip and overshoot between days. */
+export const CURVE = d3Curve(curveMonotoneX);
+
+/** Built once: a new renderer each render would restart every animation. */
+export const chartMotion = motion({
+  initial: false,
+  transition: { type: "spring", stiffness: 320, damping: 34, mass: 1 },
+});
+
+/** The cursor keeps up with the pointer, so it gets a stiffer spring. */
+export const CURSOR_MOTION = {
+  transition: { type: "spring", stiffness: 700, damping: 50 },
+} as const;
+
+export const RANGES = [
+  { days: 7, label: "7 days" },
+  { days: 30, label: "30 days" },
+  { days: 90, label: "90 days" },
+] as const;
+export type RangeDays = (typeof RANGES)[number]["days"];
+
+export type Day = {
+  day: string;
+  date: Date;
+  total: number;
+  /** How many more than the day before. A correction downwards counts as none. */
+  gained: number;
+};
+
+/** Worked out over the whole history before any of it is cut away, so the first day
+ *  shown still knows what it gained. */
+export function toDays(snapshots: SkillInsights["snapshots"]): Day[] {
+  return snapshots.map((s, i) => ({
+    day: s.day,
+    date: toDate(s.day),
+    total: s.installs,
+    gained: i === 0 ? 0 : Math.max(0, s.installs - snapshots[i - 1].installs),
+  }));
+}
+
+/** Install counts short enough for an axis, with as many digits as it takes to tell
+ *  neighbouring ticks apart. */
+export function axisCounts(ticks: readonly number[]): (n: number) => string {
+  const short = (n: number, digits: number) => {
+    const [value, unit] =
+      n >= 1_000_000
+        ? [n / 1_000_000, "M"]
+        : n >= 1_000
+          ? [n / 1_000, "K"]
+          : [n, ""];
+    return `${Number(value.toFixed(digits))}${unit}`;
+  };
+  for (const digits of [0, 1, 2]) {
+    const labels = ticks.map((t) => short(t, digits));
+    if (new Set(labels).size === labels.length) return (n) => short(n, digits);
+  }
+  return (n) => short(n, 3);
+}
+
+const DAY_MS = 86_400_000;
+
+/**
+ * Day steps a date axis is allowed to tick on. Whole weeks above a fortnight,
+ * so a label never lands mid-week against its neighbours.
+ */
+const TICK_STEPS_DAYS = [1, 2, 3, 7, 14, 28, 56, 112] as const;
+
+/** Backstop on the tick walk. Ten years at the widest step is 33 ticks. */
+const MAX_TICKS = 512;
+
+/**
+ * Evenly spaced tick dates for a time axis, anchored to a FIXED date rather
+ * than to the visible window.
+ *
+ * The anchor is what makes ticks animate. Anchored to the window every tick
+ * takes a new date the moment either edge moves, so each is a new element with
+ * a new key and the axis crossfades instead of travelling. Anchored to a fixed
+ * date the same absolute dates keep being produced, so a tick that stays
+ * visible keeps its identity and slides.
+ *
+ * Preferred over handing `count` to d3, which picks from its own ladder and can
+ * propose more labels than fit, leaving `tickLabels.thin` to drop them
+ * unevenly. Measured at 71 days: d3 offered weekly ticks, thinned to gaps of
+ * 14, 7, 14 and 21 days.
+ *
+ * The one discontinuity: crossing a step boundary turns the whole set over at
+ * once. That is one jump, and only on a zoom that changes the span by a factor.
+ */
+export function calendarTicks(
+  start: Date,
+  end: Date,
+  anchor: Date,
+  count: number,
+): Date[] {
+  // A malformed day makes `firstIndex` NaN, and the walk below exits only on
+  // `at > end`, which NaN never satisfies: a hang inside a render rather than a
+  // wrong axis. Nothing produces one today; this keeps that true.
+  if (
+    !Number.isFinite(start.getTime()) ||
+    !Number.isFinite(end.getTime()) ||
+    !Number.isFinite(anchor.getTime())
+  ) {
+    return [];
+  }
+
+  const spanDays = Math.max(1, (end.getTime() - start.getTime()) / DAY_MS);
+  const stepDays =
+    TICK_STEPS_DAYS.find((step) => spanDays / step <= count) ??
+    TICK_STEPS_DAYS[TICK_STEPS_DAYS.length - 1];
+  const stepMs = stepDays * DAY_MS;
+
+  // Walk out from the anchor rather than from the window edge, so the emitted
+  // dates depend only on the anchor and the step.
+  const anchorMs = anchor.getTime();
+  const firstIndex = Math.ceil((start.getTime() - anchorMs) / stepMs);
+  const ticks: Date[] = [];
+  // Bounded as well as guarded: the step already sizes the set to `count`, so
+  // this only exists so a future caller cannot turn an axis into a freeze.
+  for (let i = firstIndex; ticks.length < MAX_TICKS; i++) {
+    const at = anchorMs + i * stepMs;
+    if (at > end.getTime()) break;
+    ticks.push(new Date(at));
+  }
+  return ticks;
+}

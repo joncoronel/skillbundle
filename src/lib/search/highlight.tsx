@@ -27,6 +27,16 @@ const BRIDGE_SEPARATORS_RE = new RegExp(
 );
 const MARK_TAG_RE = /<\/?mark>/;
 
+/** A name that may wrap after `:`, `_` and `.`, where a browser wouldn't by itself. */
+export function breakable(name: string): React.ReactNode {
+  return name.split(/(?<=[:_.])/).map((part, i) => (
+    <React.Fragment key={i}>
+      {i > 0 && <wbr />}
+      {part}
+    </React.Fragment>
+  ));
+}
+
 /**
  * Render Typesense's highlight `value` — the field text with matched tokens
  * wrapped in `<mark>…</mark>` — as React nodes. We split on the mark tags and
@@ -52,22 +62,16 @@ export function renderHighlight(value: string): React.ReactNode {
     const text = decodeEntities(segment);
     if (!text) return null;
     return i % 2 === 1 ? (
-      // A tint, not a recolour. This was `font-bold text-primary`, which read as
-      // two cues but is one: both call sites already wrap it in `font-semibold`,
-      // so the weight step only ever came from the 700 face, and for a while
-      // this branch did not ship one. That left `text-primary` alone, and colour
-      // alone is not a cue. It also measured 3.95:1 on the row surface in both
-      // themes, under the 4.5:1 floor for 14px, so the match was harder to read
-      // than the text around it.
-      //
-      // The box is the cue now, and `text-inherit` keeps the match at whatever
-      // contrast its neighbours already pass. Weight is deliberately not used:
-      // it depends on the parent never being 700 itself, which is what broke.
-      <mark key={i} className="rounded-[3px] bg-primary/20 px-0.5 text-inherit">
-        {text}
+      // Ink, not yellow: a page of matches would drown out what yellow means here.
+      // `inline` underline, so it adds no width and reads with any colour.
+      <mark
+        key={i}
+        className="bg-transparent text-inherit underline decoration-foreground/45 decoration-2 underline-offset-3"
+      >
+        {breakable(text)}
       </mark>
     ) : (
-      <React.Fragment key={i}>{text}</React.Fragment>
+      <React.Fragment key={i}>{breakable(text)}</React.Fragment>
     );
   });
 }

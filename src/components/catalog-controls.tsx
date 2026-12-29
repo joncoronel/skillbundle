@@ -1,5 +1,5 @@
 import { HugeiconsIcon } from "@hugeicons/react";
-import { FilterHorizontalIcon, Cancel01Icon } from "@hugeicons/core-free-icons";
+import { FilterHorizontalIcon } from "@hugeicons/core-free-icons";
 import {
   Select,
   SelectContent,
@@ -19,11 +19,16 @@ import {
 } from "@/components/ui/cubby-ui/dropdown-menu";
 import { Button } from "@/components/ui/cubby-ui/button";
 import { Switch } from "@/components/ui/cubby-ui/switch/switch";
+import { Toggle } from "@/components/ui/cubby-ui/toggle";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/cubby-ui/tooltip";
+  Drawer,
+  DrawerBody,
+  DrawerContent,
+  DrawerHandle,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerTrigger,
+} from "@/components/ui/cubby-ui/drawer/drawer";
 import { LabeledSection } from "@/components/labeled-section";
 import { ItemCount } from "@/components/item-count";
 import { PublisherSelect } from "@/components/publisher-select";
@@ -47,17 +52,7 @@ const ANY = "any";
 
 const MIN_INSTALL_PRESETS = [100, 1_000, 10_000] as const;
 
-// The boolean filters render as a switch on BOTH surfaces — a menu indicator
-// in the chin's "More", a real control in the mobile sheet. Shape is shared so
-// they are recognisably the same control.
-//
-// Motion is NOT, deliberately. `stretch` moves the thumb's two edges on
-// separate schedules, which no transform expresses, so it animates
-// `left`/`right` and reflows the thumb every frame; `default` slides on the
-// compositor. The chin is desktop-only and can afford the nicer timeline. The
-// sheet is the touch surface, and paying a per-frame reflow there is what made
-// these switches stutter in the drawer. Nobody sees both at once — the two
-// surfaces are mutually exclusive by viewport — so the split costs nothing.
+// `stretch` lays the thumb out again every frame, which stuttered in the drawer.
 const FILTER_SWITCH = {
   shape: "squircle",
   menuMotion: "stretch",
@@ -82,50 +77,32 @@ const MIN_INSTALL_ITEMS = {
   ),
 };
 
-// Where a control renders decides its popup behavior + trigger chrome:
-// - chin (desktop composer): ghost triggers (the chin stays quiet; selected
-//   values carry the state), popups one tier above the composer card.
-// - sheet (mobile drawer): filled triggers; selects must NOT lock body
-//   scroll (the sheet already does — double-locking flickers the
-//   scrollbar-compensation padding), alignItemWithTrigger is dropped (its
-//   measure-then-reposition is unstable in a scrollable sheet), and popups
-//   sit one tier above the sheet.
-export type ControlSurface = "chin" | "sheet";
+// In the drawer, selects must not lock the scroll again (the drawer already has) and
+// their popups sit above it.
+export type ControlSurface = "bar" | "sheet";
 const surfaceProps = (surface: ControlSurface) =>
   ({
     inSheet: surface === "sheet",
     selectAlign: surface !== "sheet",
     selectModal: surface === "sheet" ? false : undefined,
     popupLevel: surface === "sheet" ? 7 : 5,
-    triggerVariant:
-      surface === "sheet" ? ("default" as const) : ("ghost" as const),
+    triggerVariant: "default" as const,
   }) as const;
 
-/** The small primary count pill shown on a filter trigger (chin "More", the
- *  mobile "Sort & filter" trigger).
- *
- *  Gate the CALL SITE on the count, not just this component. Returning `null`
- *  is invisible but the element is still truthy, and Button derives its
- *  leading/trailing padding from `!!leadingIcon` / `!!trailingIcon` — so an
- *  ungated badge reserves optical padding for a pill that never paints, and
- *  the trigger sits a few px tighter on that side than its own twin. */
+/** How many filters are on. Leave the element out at zero: Button makes room for any
+ *  icon it's given, even an empty one. */
 export function FilterCountBadge({ count }: { count: number }) {
   if (count <= 0) return null;
   return (
-    <span className="flex size-4.5 items-center justify-center rounded-full bg-primary text-[10px] font-medium text-primary-foreground tabular-nums">
+    <span className="flex size-4.5 items-center justify-center rounded-full bg-primary text-(length:--text-micro) font-medium text-primary-foreground tabular-nums">
       {count}
     </span>
   );
 }
 
-/**
- * The catalog sort picker, standalone so the composer chin mounts it next to
- * the navigation corner while the mobile filter sheet keeps its own
- * full-width copy. Relevance is only offered while a text query exists —
- * with no query every hit ties at zero relevance.
- */
+/** Relevance is only offered with a query: without one, everything ties. */
 export function SortSelect({
-  surface = "chin",
+  surface = "bar",
   className,
 }: {
   surface?: ControlSurface;
@@ -258,177 +235,164 @@ function MinInstallsSelect({
 }
 
 /**
- * The composer chin's filter cluster (desktop): result-narrowing filters only
- * — the sort and the Official/descriptions toggles live up in the input row
- * (they're the high-frequency one-click controls; the chin keeps the heavier
- * pickers). Category (first: the broadest narrowing), Publisher and Audit stay
- * visible; minimum-installs / hide-broken sit
- * behind "More" (badge shows how many of those are active). Clear resets
- * exactly the chin's own filters (`filterCount.chin`).
+ * The filters over the results. On a phone they are one button, which opens the same
+ * ones in a drawer.
  */
-export function CatalogControlsBar() {
+export function FilterBar() {
   const {
     category,
     publisher,
+    official,
     setParams,
     minInstalls,
     broken,
     hideGitHubOnly,
+    searchDescriptions,
     filterCount,
-    clearFilters,
+    clearSheetFilters,
   } = useExplorerState();
-  const moreCount = filterCount.more;
-  const clearLabel = `Clear ${filterCount.chin} ${filterCount.chin === 1 ? "filter" : "filters"}`;
+  const moreCount = filterCount.more + (searchDescriptions ? 1 : 0);
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <CategorySelect
-        value={category}
-        onChange={(v) => setParams({ category: v })}
-        surface="chin"
-        // First control only: pulls the ghost trigger's text onto the chin's
-        // 12px optical line.
-        className="-ms-2"
-      />
-      <PublisherSelect
-        value={publisher}
-        onChange={(v) => setParams({ publisher: v })}
-        surface="chin"
-      />
-      <AuditSelect surface="chin" />
+    <>
+      <div className="flex flex-wrap items-center gap-2 max-md:hidden">
+        <CategorySelect
+          value={category}
+          onChange={(v) => setParams({ category: v })}
+          surface="bar"
+        />
+        <PublisherSelect
+          value={publisher}
+          onChange={(v) => setParams({ publisher: v })}
+          surface="bar"
+        />
+        <AuditSelect surface="bar" />
+        <Toggle
+          size="sm"
+          variant="soft"
+          pressed={official}
+          onPressedChange={(v) => setParams({ official: v })}
+        >
+          Official
+        </Toggle>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                variant="field"
+                size="sm"
+                aria-label="More filters"
+                leadingIcon={
+                  <HugeiconsIcon
+                    icon={FilterHorizontalIcon}
+                    strokeWidth={2}
+                    className="size-4"
+                  />
+                }
+                trailingIcon={
+                  moreCount > 0 ? <FilterCountBadge count={moreCount} /> : null
+                }
+              />
+            }
+          >
+            More
+          </DropdownMenuTrigger>
+          {/* Lined up on the left, the edge that stays put when the count appears. */}
+          <DropdownMenuContent side="bottom" align="start" className="min-w-60">
+            <DropdownMenuLabel>Minimum installs</DropdownMenuLabel>
+            <DropdownMenuRadioGroup
+              value={minInstalls !== null ? String(minInstalls) : ANY}
+              onValueChange={(v) =>
+                setParams({ minInstalls: parseMinInstalls(v) })
+              }
+            >
+              <DropdownMenuRadioItem value={ANY} closeOnClick={false}>
+                Any
+              </DropdownMenuRadioItem>
+              {MIN_INSTALL_PRESETS.map((n) => (
+                <DropdownMenuRadioItem
+                  key={n}
+                  value={String(n)}
+                  closeOnClick={false}
+                >
+                  {minInstallLabel(n)}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+            <DropdownMenuSeparator />
+            {(
+              [
+                [
+                  "Search descriptions too",
+                  searchDescriptions,
+                  "searchDescriptions",
+                ],
+                ["Hide skills that may not install", broken, "broken"],
+                ["Hide GitHub-only skills", hideGitHubOnly, "hideGitHubOnly"],
+              ] as const
+            ).map(([label, checked, param]) => (
+              <DropdownMenuCheckboxItem
+                key={param}
+                indicator="switch"
+                switchShape={FILTER_SWITCH.shape}
+                switchMotion={FILTER_SWITCH.menuMotion}
+                checked={checked}
+                onCheckedChange={(v) => setParams({ [param]: !!v })}
+                closeOnClick={false}
+              >
+                {label}
+              </DropdownMenuCheckboxItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        {filterCount.sheet > 0 && (
+          <Button variant="ghost" size="sm" onClick={clearSheetFilters}>
+            Clear
+          </Button>
+        )}
+        <SortSelect className="ml-auto" />
+      </div>
 
-      <DropdownMenu>
-        <DropdownMenuTrigger
+      <Drawer>
+        <DrawerTrigger
           render={
             <Button
-              variant="ghost"
-              size="sm"
-              className="text-muted-foreground"
-              aria-label="More filters"
+              variant="field"
+              className="w-full md:hidden"
               leadingIcon={
-                <HugeiconsIcon
-                  icon={FilterHorizontalIcon}
-                  strokeWidth={2}
-                  className="size-3.5"
-                />
+                <HugeiconsIcon icon={FilterHorizontalIcon} strokeWidth={2} />
               }
               trailingIcon={
-                moreCount > 0 ? <FilterCountBadge count={moreCount} /> : null
+                filterCount.sheet > 0 ? (
+                  <FilterCountBadge count={filterCount.sheet} />
+                ) : null
               }
             />
           }
         >
-          More
-        </DropdownMenuTrigger>
-        {/* Start-aligned, not end-, because this trigger resizes underneath its
-            own open menu: setting a filter stamps a count badge onto it. The
-            badge grows the trigger rightward — Clear renders after it, so
-            nothing pushes back — which leaves the LEFT edge fixed and the right
-            edge moving. An end-aligned popup follows the edge that moves, and
-            repositions at the one moment the toggle's own work (a cold query,
-            then swapping the result list) owns the main thread, so the
-            positioner's tween on top/left/right/bottom gets starved and the
-            shift stutters. Anchored to the fixed edge there is no reposition to
-            starve. */}
-        <DropdownMenuContent
-          side="bottom"
-          align="start"
-          level={5}
-          className="min-w-56"
-        >
-          <DropdownMenuLabel>Minimum installs</DropdownMenuLabel>
-          <DropdownMenuRadioGroup
-            value={minInstalls !== null ? String(minInstalls) : ANY}
-            onValueChange={(v) =>
-              setParams({ minInstalls: parseMinInstalls(v) })
-            }
-          >
-            <DropdownMenuRadioItem value={ANY} closeOnClick={false}>
-              Any
-            </DropdownMenuRadioItem>
-            {MIN_INSTALL_PRESETS.map((n) => (
-              <DropdownMenuRadioItem
-                key={n}
-                value={String(n)}
-                closeOnClick={false}
-              >
-                {minInstallLabel(n)}
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-
-          <DropdownMenuSeparator />
-
-          {/* Switch indicators, not checkmarks: the mobile sheet renders these
-              same two filters as <SwitchRow>, and both surfaces take their
-              appearance from FILTER_SWITCH — shape shared, motion deliberately
-              split, see the reason there. Visual only: the row keeps its
-              `menuitemcheckbox` role and the switch is never focusable. */}
-          <DropdownMenuCheckboxItem
-            indicator="switch"
-            switchShape={FILTER_SWITCH.shape}
-            switchMotion={FILTER_SWITCH.menuMotion}
-            checked={broken}
-            onCheckedChange={(checked) => setParams({ broken: !!checked })}
-            closeOnClick={false}
-          >
-            Hide broken installs
-          </DropdownMenuCheckboxItem>
-          <DropdownMenuCheckboxItem
-            indicator="switch"
-            switchShape={FILTER_SWITCH.shape}
-            switchMotion={FILTER_SWITCH.menuMotion}
-            checked={hideGitHubOnly}
-            onCheckedChange={(checked) =>
-              setParams({ hideGitHubOnly: !!checked })
-            }
-            closeOnClick={false}
-          >
-            Hide GitHub-only skills
-          </DropdownMenuCheckboxItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      {/* Icon-only so a selection doesn't push the sort group to a new row. */}
-      {filterCount.chin > 0 && (
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="icon_sm"
-                className="text-muted-foreground"
-                onClick={clearFilters}
-                aria-label={clearLabel}
-              />
-            }
-          >
-            <HugeiconsIcon
-              icon={Cancel01Icon}
-              strokeWidth={2}
-              className="size-3.5"
-            />
-          </TooltipTrigger>
-          <TooltipContent sideOffset={8}>{clearLabel}</TooltipContent>
-        </Tooltip>
-      )}
-    </div>
+          Sort and filter
+        </DrawerTrigger>
+        <DrawerContent>
+          <DrawerHandle />
+          <DrawerHeader className="flex-row items-center justify-between">
+            <DrawerTitle>Sort and filter</DrawerTitle>
+            {filterCount.sheet > 0 && (
+              <Button variant="ghost" size="sm" onClick={clearSheetFilters}>
+                Clear
+              </Button>
+            )}
+          </DrawerHeader>
+          <DrawerBody>
+            <CatalogControlsSheet />
+          </DrawerBody>
+        </DrawerContent>
+      </Drawer>
+    </>
   );
 }
 
-/**
- * The mobile drawer's controls: every control full-width and stacked, so the
- * whole thing is reachable one-handed. No Clear here — it lives in the sheet's
- * header (SkillComposer), so its appearance never shifts this content.
- *
- * Two groups, so the header's Clear has a legible scope (desktop gets this for
- * free — filters sit in the chin next to Clear, while Sort + Search
- * descriptions live elsewhere). Sort (reorders) and Search descriptions
- * (widens matching) don't narrow results, so Clear leaves them alone; grouping
- * them apart from the "Filters" section is what makes that non-obvious rule
- * obvious. The filters below — Official included — all narrow, so Clear resets
- * them together (`filterCount.sheet`).
- */
-export function CatalogControlsSheet() {
+/** The drawer's filters, one under the other. Its Clear leaves the sort alone: that
+ *  reorders and hides nothing. */
+function CatalogControlsSheet() {
   const {
     category,
     publisher,
@@ -484,8 +448,8 @@ export function CatalogControlsSheet() {
             onCheckedChange={(v) => setParams({ official: v })}
           />
           <SwitchRow
-            label="Hide broken installs"
-            hint="Skip skills whose install command may fail"
+            label="Hide skills that may not install"
+            hint="We couldn’t load their file"
             checked={broken}
             onCheckedChange={(v) => setParams({ broken: v })}
           />

@@ -6,6 +6,7 @@ import type {
   SkillCopiesData,
   SkillDetail,
   SkillInsights,
+  SkillListRow,
   SkillRef,
 } from "@/lib/catalog-types";
 import type { WellKnownIndexes } from "@/lib/install-commands";
@@ -15,6 +16,7 @@ import {
   fetchCopies,
   fetchInsights,
   fetchLeaderboard,
+  fetchSimilar,
   fetchSkill,
   fetchWellKnownIndexes,
 } from "@/server/live";
@@ -30,26 +32,17 @@ type LiveQuery<T> = Pick<
 function live<T>(
   key: readonly unknown[],
   queryFn: () => Promise<T>,
-  select?: (data: T) => T,
 ): LiveQuery<T> {
   return {
     queryKey: ["live", ...key],
     queryFn,
-    ...(select && { select }),
     // The server's copy is up to an hour old anyway.
     staleTime: 5 * 60_000,
   };
 }
 
-export const insightsQuery = (ref: SkillRef, limit?: number) =>
-  live<SkillInsights>(
-    ["insights", ref],
-    () => fetchInsights({ data: ref }),
-    // One request serves every limit, so it is cut here.
-    limit === undefined
-      ? undefined
-      : (d) => ({ ...d, snapshots: d.snapshots.slice(-limit) }),
-  );
+export const insightsQuery = (ref: SkillRef) =>
+  live<SkillInsights>(["insights", ref], () => fetchInsights({ data: ref }));
 
 export const compareInsightsQuery = (refs: SkillRef[]) =>
   live<CompareInsights>(["compare-insights", refs], () =>
@@ -65,6 +58,10 @@ export const auditsQuery = (ref: SkillRef) =>
 
 export const copiesQuery = (ref: SkillRef) =>
   live<SkillCopiesData>(["copies", ref], () => fetchCopies({ data: ref }));
+
+/** Skills that do much the same. */
+export const similarQuery = (ref: SkillRef) =>
+  live<SkillListRow[]>(["similar", ref], () => fetchSimilar({ data: ref }));
 
 export const hotQuery = () =>
   live<LeaderboardRow[]>(["leaderboard", "hot"], () =>

@@ -42,21 +42,11 @@ import { Route as ApiSkillFileHashRouteImport } from './routes/api/skill-file.$h
 import { Route as ogOrgRepoOpengraphImageRouteImport } from './routes/(og)/$org.$repo.opengraph-image'
 import { Route as ogSiteSourceOpengraphImageRouteImport } from './routes/(og)/site.$source.opengraph-image'
 import { Route as MainOrgRepoIndexRouteImport } from './routes/_main/$org/$repo/index'
-import { Route as MainOrgRepoSkillIdRouteRouteImport } from './routes/_main/$org/$repo/$skillId/route'
 import { Route as MainSiteSourceIndexRouteImport } from './routes/_main/site/$source/index'
-import { Route as MainSiteSourceSkillIdRouteRouteImport } from './routes/_main/site/$source/$skillId/route'
 import { Route as ogOrgRepoSkillIdOpengraphImageRouteImport } from './routes/(og)/$org.$repo.$skillId.opengraph-image'
 import { Route as ogSiteSourceSkillIdOpengraphImageRouteImport } from './routes/(og)/site.$source.$skillId.opengraph-image'
 import { Route as MainOrgRepoSkillIdIndexRouteImport } from './routes/_main/$org/$repo/$skillId/index'
-import { Route as MainOrgRepoSkillIdCopiesRouteImport } from './routes/_main/$org/$repo/$skillId/copies'
-import { Route as MainOrgRepoSkillIdHistoryRouteImport } from './routes/_main/$org/$repo/$skillId/history'
-import { Route as MainOrgRepoSkillIdSecurityRouteImport } from './routes/_main/$org/$repo/$skillId/security'
-import { Route as MainOrgRepoSkillIdStatsRouteImport } from './routes/_main/$org/$repo/$skillId/stats'
 import { Route as MainSiteSourceSkillIdIndexRouteImport } from './routes/_main/site/$source/$skillId/index'
-import { Route as MainSiteSourceSkillIdCopiesRouteImport } from './routes/_main/site/$source/$skillId/copies'
-import { Route as MainSiteSourceSkillIdHistoryRouteImport } from './routes/_main/site/$source/$skillId/history'
-import { Route as MainSiteSourceSkillIdSecurityRouteImport } from './routes/_main/site/$source/$skillId/security'
-import { Route as MainSiteSourceSkillIdStatsRouteImport } from './routes/_main/site/$source/$skillId/stats'
 
 const MainRoute = MainRouteImport.update({
   id: '/_main',
@@ -225,22 +215,11 @@ const MainOrgRepoIndexRoute = MainOrgRepoIndexRouteImport.update({
   path: '/$org/$repo/',
   getParentRoute: () => MainRoute,
 } as any)
-const MainOrgRepoSkillIdRouteRoute = MainOrgRepoSkillIdRouteRouteImport.update({
-  id: '/$org/$repo/$skillId',
-  path: '/$org/$repo/$skillId',
-  getParentRoute: () => MainRoute,
-} as any)
 const MainSiteSourceIndexRoute = MainSiteSourceIndexRouteImport.update({
   id: '/site/$source/',
   path: '/site/$source/',
   getParentRoute: () => MainRoute,
 } as any)
-const MainSiteSourceSkillIdRouteRoute =
-  MainSiteSourceSkillIdRouteRouteImport.update({
-    id: '/site/$source/$skillId',
-    path: '/site/$source/$skillId',
-    getParentRoute: () => MainRoute,
-  } as any)
 const ogOrgRepoSkillIdOpengraphImageRoute =
   ogOrgRepoSkillIdOpengraphImageRouteImport.update({
     id: '/(og)/$org/$repo/$skillId/opengraph-image',
@@ -254,62 +233,15 @@ const ogSiteSourceSkillIdOpengraphImageRoute =
     getParentRoute: () => rootRouteImport,
   } as any)
 const MainOrgRepoSkillIdIndexRoute = MainOrgRepoSkillIdIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => MainOrgRepoSkillIdRouteRoute,
-} as any)
-const MainOrgRepoSkillIdCopiesRoute =
-  MainOrgRepoSkillIdCopiesRouteImport.update({
-    id: '/copies',
-    path: '/copies',
-    getParentRoute: () => MainOrgRepoSkillIdRouteRoute,
-  } as any)
-const MainOrgRepoSkillIdHistoryRoute =
-  MainOrgRepoSkillIdHistoryRouteImport.update({
-    id: '/history',
-    path: '/history',
-    getParentRoute: () => MainOrgRepoSkillIdRouteRoute,
-  } as any)
-const MainOrgRepoSkillIdSecurityRoute =
-  MainOrgRepoSkillIdSecurityRouteImport.update({
-    id: '/security',
-    path: '/security',
-    getParentRoute: () => MainOrgRepoSkillIdRouteRoute,
-  } as any)
-const MainOrgRepoSkillIdStatsRoute = MainOrgRepoSkillIdStatsRouteImport.update({
-  id: '/stats',
-  path: '/stats',
-  getParentRoute: () => MainOrgRepoSkillIdRouteRoute,
+  id: '/$org/$repo/$skillId/',
+  path: '/$org/$repo/$skillId/',
+  getParentRoute: () => MainRoute,
 } as any)
 const MainSiteSourceSkillIdIndexRoute =
   MainSiteSourceSkillIdIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => MainSiteSourceSkillIdRouteRoute,
-  } as any)
-const MainSiteSourceSkillIdCopiesRoute =
-  MainSiteSourceSkillIdCopiesRouteImport.update({
-    id: '/copies',
-    path: '/copies',
-    getParentRoute: () => MainSiteSourceSkillIdRouteRoute,
-  } as any)
-const MainSiteSourceSkillIdHistoryRoute =
-  MainSiteSourceSkillIdHistoryRouteImport.update({
-    id: '/history',
-    path: '/history',
-    getParentRoute: () => MainSiteSourceSkillIdRouteRoute,
-  } as any)
-const MainSiteSourceSkillIdSecurityRoute =
-  MainSiteSourceSkillIdSecurityRouteImport.update({
-    id: '/security',
-    path: '/security',
-    getParentRoute: () => MainSiteSourceSkillIdRouteRoute,
-  } as any)
-const MainSiteSourceSkillIdStatsRoute =
-  MainSiteSourceSkillIdStatsRouteImport.update({
-    id: '/stats',
-    path: '/stats',
-    getParentRoute: () => MainSiteSourceSkillIdRouteRoute,
+    id: '/site/$source/$skillId/',
+    path: '/site/$source/$skillId/',
+    getParentRoute: () => MainRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -342,22 +274,12 @@ export interface FileRoutesByFullPath {
   '/$org/': typeof MainOrgIndexRoute
   '/dev/': typeof MainDevIndexRoute
   '/skills/': typeof MainSkillsIndexRoute
-  '/$org/$repo/$skillId': typeof MainOrgRepoSkillIdRouteRouteWithChildren
-  '/site/$source/$skillId': typeof MainSiteSourceSkillIdRouteRouteWithChildren
   '/$org/$repo/opengraph-image': typeof ogOrgRepoOpengraphImageRoute
   '/site/$source/opengraph-image': typeof ogSiteSourceOpengraphImageRoute
   '/$org/$repo/': typeof MainOrgRepoIndexRoute
   '/site/$source/': typeof MainSiteSourceIndexRoute
   '/$org/$repo/$skillId/opengraph-image': typeof ogOrgRepoSkillIdOpengraphImageRoute
   '/site/$source/$skillId/opengraph-image': typeof ogSiteSourceSkillIdOpengraphImageRoute
-  '/$org/$repo/$skillId/copies': typeof MainOrgRepoSkillIdCopiesRoute
-  '/$org/$repo/$skillId/history': typeof MainOrgRepoSkillIdHistoryRoute
-  '/$org/$repo/$skillId/security': typeof MainOrgRepoSkillIdSecurityRoute
-  '/$org/$repo/$skillId/stats': typeof MainOrgRepoSkillIdStatsRoute
-  '/site/$source/$skillId/copies': typeof MainSiteSourceSkillIdCopiesRoute
-  '/site/$source/$skillId/history': typeof MainSiteSourceSkillIdHistoryRoute
-  '/site/$source/$skillId/security': typeof MainSiteSourceSkillIdSecurityRoute
-  '/site/$source/$skillId/stats': typeof MainSiteSourceSkillIdStatsRoute
   '/$org/$repo/$skillId/': typeof MainOrgRepoSkillIdIndexRoute
   '/site/$source/$skillId/': typeof MainSiteSourceSkillIdIndexRoute
 }
@@ -397,14 +319,6 @@ export interface FileRoutesByTo {
   '/site/$source': typeof MainSiteSourceIndexRoute
   '/$org/$repo/$skillId/opengraph-image': typeof ogOrgRepoSkillIdOpengraphImageRoute
   '/site/$source/$skillId/opengraph-image': typeof ogSiteSourceSkillIdOpengraphImageRoute
-  '/$org/$repo/$skillId/copies': typeof MainOrgRepoSkillIdCopiesRoute
-  '/$org/$repo/$skillId/history': typeof MainOrgRepoSkillIdHistoryRoute
-  '/$org/$repo/$skillId/security': typeof MainOrgRepoSkillIdSecurityRoute
-  '/$org/$repo/$skillId/stats': typeof MainOrgRepoSkillIdStatsRoute
-  '/site/$source/$skillId/copies': typeof MainSiteSourceSkillIdCopiesRoute
-  '/site/$source/$skillId/history': typeof MainSiteSourceSkillIdHistoryRoute
-  '/site/$source/$skillId/security': typeof MainSiteSourceSkillIdSecurityRoute
-  '/site/$source/$skillId/stats': typeof MainSiteSourceSkillIdStatsRoute
   '/$org/$repo/$skillId': typeof MainOrgRepoSkillIdIndexRoute
   '/site/$source/$skillId': typeof MainSiteSourceSkillIdIndexRoute
 }
@@ -440,22 +354,12 @@ export interface FileRoutesById {
   '/_main/$org/': typeof MainOrgIndexRoute
   '/_main/dev/': typeof MainDevIndexRoute
   '/_main/skills/': typeof MainSkillsIndexRoute
-  '/_main/$org/$repo/$skillId': typeof MainOrgRepoSkillIdRouteRouteWithChildren
-  '/_main/site/$source/$skillId': typeof MainSiteSourceSkillIdRouteRouteWithChildren
   '/(og)/$org/$repo/opengraph-image': typeof ogOrgRepoOpengraphImageRoute
   '/(og)/site/$source/opengraph-image': typeof ogSiteSourceOpengraphImageRoute
   '/_main/$org/$repo/': typeof MainOrgRepoIndexRoute
   '/_main/site/$source/': typeof MainSiteSourceIndexRoute
   '/(og)/$org/$repo/$skillId/opengraph-image': typeof ogOrgRepoSkillIdOpengraphImageRoute
   '/(og)/site/$source/$skillId/opengraph-image': typeof ogSiteSourceSkillIdOpengraphImageRoute
-  '/_main/$org/$repo/$skillId/copies': typeof MainOrgRepoSkillIdCopiesRoute
-  '/_main/$org/$repo/$skillId/history': typeof MainOrgRepoSkillIdHistoryRoute
-  '/_main/$org/$repo/$skillId/security': typeof MainOrgRepoSkillIdSecurityRoute
-  '/_main/$org/$repo/$skillId/stats': typeof MainOrgRepoSkillIdStatsRoute
-  '/_main/site/$source/$skillId/copies': typeof MainSiteSourceSkillIdCopiesRoute
-  '/_main/site/$source/$skillId/history': typeof MainSiteSourceSkillIdHistoryRoute
-  '/_main/site/$source/$skillId/security': typeof MainSiteSourceSkillIdSecurityRoute
-  '/_main/site/$source/$skillId/stats': typeof MainSiteSourceSkillIdStatsRoute
   '/_main/$org/$repo/$skillId/': typeof MainOrgRepoSkillIdIndexRoute
   '/_main/site/$source/$skillId/': typeof MainSiteSourceSkillIdIndexRoute
 }
@@ -491,22 +395,12 @@ export interface FileRouteTypes {
     | '/$org/'
     | '/dev/'
     | '/skills/'
-    | '/$org/$repo/$skillId'
-    | '/site/$source/$skillId'
     | '/$org/$repo/opengraph-image'
     | '/site/$source/opengraph-image'
     | '/$org/$repo/'
     | '/site/$source/'
     | '/$org/$repo/$skillId/opengraph-image'
     | '/site/$source/$skillId/opengraph-image'
-    | '/$org/$repo/$skillId/copies'
-    | '/$org/$repo/$skillId/history'
-    | '/$org/$repo/$skillId/security'
-    | '/$org/$repo/$skillId/stats'
-    | '/site/$source/$skillId/copies'
-    | '/site/$source/$skillId/history'
-    | '/site/$source/$skillId/security'
-    | '/site/$source/$skillId/stats'
     | '/$org/$repo/$skillId/'
     | '/site/$source/$skillId/'
   fileRoutesByTo: FileRoutesByTo
@@ -546,14 +440,6 @@ export interface FileRouteTypes {
     | '/site/$source'
     | '/$org/$repo/$skillId/opengraph-image'
     | '/site/$source/$skillId/opengraph-image'
-    | '/$org/$repo/$skillId/copies'
-    | '/$org/$repo/$skillId/history'
-    | '/$org/$repo/$skillId/security'
-    | '/$org/$repo/$skillId/stats'
-    | '/site/$source/$skillId/copies'
-    | '/site/$source/$skillId/history'
-    | '/site/$source/$skillId/security'
-    | '/site/$source/$skillId/stats'
     | '/$org/$repo/$skillId'
     | '/site/$source/$skillId'
   id:
@@ -588,22 +474,12 @@ export interface FileRouteTypes {
     | '/_main/$org/'
     | '/_main/dev/'
     | '/_main/skills/'
-    | '/_main/$org/$repo/$skillId'
-    | '/_main/site/$source/$skillId'
     | '/(og)/$org/$repo/opengraph-image'
     | '/(og)/site/$source/opengraph-image'
     | '/_main/$org/$repo/'
     | '/_main/site/$source/'
     | '/(og)/$org/$repo/$skillId/opengraph-image'
     | '/(og)/site/$source/$skillId/opengraph-image'
-    | '/_main/$org/$repo/$skillId/copies'
-    | '/_main/$org/$repo/$skillId/history'
-    | '/_main/$org/$repo/$skillId/security'
-    | '/_main/$org/$repo/$skillId/stats'
-    | '/_main/site/$source/$skillId/copies'
-    | '/_main/site/$source/$skillId/history'
-    | '/_main/site/$source/$skillId/security'
-    | '/_main/site/$source/$skillId/stats'
     | '/_main/$org/$repo/$skillId/'
     | '/_main/site/$source/$skillId/'
   fileRoutesById: FileRoutesById
@@ -869,25 +745,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MainOrgRepoIndexRouteImport
       parentRoute: typeof MainRoute
     }
-    '/_main/$org/$repo/$skillId': {
-      id: '/_main/$org/$repo/$skillId'
-      path: '/$org/$repo/$skillId'
-      fullPath: '/$org/$repo/$skillId'
-      preLoaderRoute: typeof MainOrgRepoSkillIdRouteRouteImport
-      parentRoute: typeof MainRoute
-    }
     '/_main/site/$source/': {
       id: '/_main/site/$source/'
       path: '/site/$source'
       fullPath: '/site/$source/'
       preLoaderRoute: typeof MainSiteSourceIndexRouteImport
-      parentRoute: typeof MainRoute
-    }
-    '/_main/site/$source/$skillId': {
-      id: '/_main/site/$source/$skillId'
-      path: '/site/$source/$skillId'
-      fullPath: '/site/$source/$skillId'
-      preLoaderRoute: typeof MainSiteSourceSkillIdRouteRouteImport
       parentRoute: typeof MainRoute
     }
     '/(og)/$org/$repo/$skillId/opengraph-image': {
@@ -906,120 +768,20 @@ declare module '@tanstack/react-router' {
     }
     '/_main/$org/$repo/$skillId/': {
       id: '/_main/$org/$repo/$skillId/'
-      path: '/'
+      path: '/$org/$repo/$skillId'
       fullPath: '/$org/$repo/$skillId/'
       preLoaderRoute: typeof MainOrgRepoSkillIdIndexRouteImport
-      parentRoute: typeof MainOrgRepoSkillIdRouteRoute
-    }
-    '/_main/$org/$repo/$skillId/copies': {
-      id: '/_main/$org/$repo/$skillId/copies'
-      path: '/copies'
-      fullPath: '/$org/$repo/$skillId/copies'
-      preLoaderRoute: typeof MainOrgRepoSkillIdCopiesRouteImport
-      parentRoute: typeof MainOrgRepoSkillIdRouteRoute
-    }
-    '/_main/$org/$repo/$skillId/history': {
-      id: '/_main/$org/$repo/$skillId/history'
-      path: '/history'
-      fullPath: '/$org/$repo/$skillId/history'
-      preLoaderRoute: typeof MainOrgRepoSkillIdHistoryRouteImport
-      parentRoute: typeof MainOrgRepoSkillIdRouteRoute
-    }
-    '/_main/$org/$repo/$skillId/security': {
-      id: '/_main/$org/$repo/$skillId/security'
-      path: '/security'
-      fullPath: '/$org/$repo/$skillId/security'
-      preLoaderRoute: typeof MainOrgRepoSkillIdSecurityRouteImport
-      parentRoute: typeof MainOrgRepoSkillIdRouteRoute
-    }
-    '/_main/$org/$repo/$skillId/stats': {
-      id: '/_main/$org/$repo/$skillId/stats'
-      path: '/stats'
-      fullPath: '/$org/$repo/$skillId/stats'
-      preLoaderRoute: typeof MainOrgRepoSkillIdStatsRouteImport
-      parentRoute: typeof MainOrgRepoSkillIdRouteRoute
+      parentRoute: typeof MainRoute
     }
     '/_main/site/$source/$skillId/': {
       id: '/_main/site/$source/$skillId/'
-      path: '/'
+      path: '/site/$source/$skillId'
       fullPath: '/site/$source/$skillId/'
       preLoaderRoute: typeof MainSiteSourceSkillIdIndexRouteImport
-      parentRoute: typeof MainSiteSourceSkillIdRouteRoute
-    }
-    '/_main/site/$source/$skillId/copies': {
-      id: '/_main/site/$source/$skillId/copies'
-      path: '/copies'
-      fullPath: '/site/$source/$skillId/copies'
-      preLoaderRoute: typeof MainSiteSourceSkillIdCopiesRouteImport
-      parentRoute: typeof MainSiteSourceSkillIdRouteRoute
-    }
-    '/_main/site/$source/$skillId/history': {
-      id: '/_main/site/$source/$skillId/history'
-      path: '/history'
-      fullPath: '/site/$source/$skillId/history'
-      preLoaderRoute: typeof MainSiteSourceSkillIdHistoryRouteImport
-      parentRoute: typeof MainSiteSourceSkillIdRouteRoute
-    }
-    '/_main/site/$source/$skillId/security': {
-      id: '/_main/site/$source/$skillId/security'
-      path: '/security'
-      fullPath: '/site/$source/$skillId/security'
-      preLoaderRoute: typeof MainSiteSourceSkillIdSecurityRouteImport
-      parentRoute: typeof MainSiteSourceSkillIdRouteRoute
-    }
-    '/_main/site/$source/$skillId/stats': {
-      id: '/_main/site/$source/$skillId/stats'
-      path: '/stats'
-      fullPath: '/site/$source/$skillId/stats'
-      preLoaderRoute: typeof MainSiteSourceSkillIdStatsRouteImport
-      parentRoute: typeof MainSiteSourceSkillIdRouteRoute
+      parentRoute: typeof MainRoute
     }
   }
 }
-
-interface MainOrgRepoSkillIdRouteRouteChildren {
-  MainOrgRepoSkillIdCopiesRoute: typeof MainOrgRepoSkillIdCopiesRoute
-  MainOrgRepoSkillIdHistoryRoute: typeof MainOrgRepoSkillIdHistoryRoute
-  MainOrgRepoSkillIdSecurityRoute: typeof MainOrgRepoSkillIdSecurityRoute
-  MainOrgRepoSkillIdStatsRoute: typeof MainOrgRepoSkillIdStatsRoute
-  MainOrgRepoSkillIdIndexRoute: typeof MainOrgRepoSkillIdIndexRoute
-}
-
-const MainOrgRepoSkillIdRouteRouteChildren: MainOrgRepoSkillIdRouteRouteChildren =
-  {
-    MainOrgRepoSkillIdCopiesRoute: MainOrgRepoSkillIdCopiesRoute,
-    MainOrgRepoSkillIdHistoryRoute: MainOrgRepoSkillIdHistoryRoute,
-    MainOrgRepoSkillIdSecurityRoute: MainOrgRepoSkillIdSecurityRoute,
-    MainOrgRepoSkillIdStatsRoute: MainOrgRepoSkillIdStatsRoute,
-    MainOrgRepoSkillIdIndexRoute: MainOrgRepoSkillIdIndexRoute,
-  }
-
-const MainOrgRepoSkillIdRouteRouteWithChildren =
-  MainOrgRepoSkillIdRouteRoute._addFileChildren(
-    MainOrgRepoSkillIdRouteRouteChildren,
-  )
-
-interface MainSiteSourceSkillIdRouteRouteChildren {
-  MainSiteSourceSkillIdCopiesRoute: typeof MainSiteSourceSkillIdCopiesRoute
-  MainSiteSourceSkillIdHistoryRoute: typeof MainSiteSourceSkillIdHistoryRoute
-  MainSiteSourceSkillIdSecurityRoute: typeof MainSiteSourceSkillIdSecurityRoute
-  MainSiteSourceSkillIdStatsRoute: typeof MainSiteSourceSkillIdStatsRoute
-  MainSiteSourceSkillIdIndexRoute: typeof MainSiteSourceSkillIdIndexRoute
-}
-
-const MainSiteSourceSkillIdRouteRouteChildren: MainSiteSourceSkillIdRouteRouteChildren =
-  {
-    MainSiteSourceSkillIdCopiesRoute: MainSiteSourceSkillIdCopiesRoute,
-    MainSiteSourceSkillIdHistoryRoute: MainSiteSourceSkillIdHistoryRoute,
-    MainSiteSourceSkillIdSecurityRoute: MainSiteSourceSkillIdSecurityRoute,
-    MainSiteSourceSkillIdStatsRoute: MainSiteSourceSkillIdStatsRoute,
-    MainSiteSourceSkillIdIndexRoute: MainSiteSourceSkillIdIndexRoute,
-  }
-
-const MainSiteSourceSkillIdRouteRouteWithChildren =
-  MainSiteSourceSkillIdRouteRoute._addFileChildren(
-    MainSiteSourceSkillIdRouteRouteChildren,
-  )
 
 interface MainRouteChildren {
   MainCompareRoute: typeof MainCompareRoute
@@ -1031,10 +793,10 @@ interface MainRouteChildren {
   MainOrgIndexRoute: typeof MainOrgIndexRoute
   MainDevIndexRoute: typeof MainDevIndexRoute
   MainSkillsIndexRoute: typeof MainSkillsIndexRoute
-  MainOrgRepoSkillIdRouteRoute: typeof MainOrgRepoSkillIdRouteRouteWithChildren
-  MainSiteSourceSkillIdRouteRoute: typeof MainSiteSourceSkillIdRouteRouteWithChildren
   MainOrgRepoIndexRoute: typeof MainOrgRepoIndexRoute
   MainSiteSourceIndexRoute: typeof MainSiteSourceIndexRoute
+  MainOrgRepoSkillIdIndexRoute: typeof MainOrgRepoSkillIdIndexRoute
+  MainSiteSourceSkillIdIndexRoute: typeof MainSiteSourceSkillIdIndexRoute
 }
 
 const MainRouteChildren: MainRouteChildren = {
@@ -1047,10 +809,10 @@ const MainRouteChildren: MainRouteChildren = {
   MainOrgIndexRoute: MainOrgIndexRoute,
   MainDevIndexRoute: MainDevIndexRoute,
   MainSkillsIndexRoute: MainSkillsIndexRoute,
-  MainOrgRepoSkillIdRouteRoute: MainOrgRepoSkillIdRouteRouteWithChildren,
-  MainSiteSourceSkillIdRouteRoute: MainSiteSourceSkillIdRouteRouteWithChildren,
   MainOrgRepoIndexRoute: MainOrgRepoIndexRoute,
   MainSiteSourceIndexRoute: MainSiteSourceIndexRoute,
+  MainOrgRepoSkillIdIndexRoute: MainOrgRepoSkillIdIndexRoute,
+  MainSiteSourceSkillIdIndexRoute: MainSiteSourceSkillIdIndexRoute,
 }
 
 const MainRouteWithChildren = MainRoute._addFileChildren(MainRouteChildren)

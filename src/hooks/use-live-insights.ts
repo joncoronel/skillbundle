@@ -22,16 +22,13 @@ import type { SkillInsights } from "@/lib/catalog-types";
  * minutes, coming back or focusing the window also asks again in the background
  * (src/lib/live-queries.ts).
  *
- * `limit` caps the snapshots. The record card passes
- * RECORD_CARD_SNAPSHOTS; the Stats tab omits it for the full 90 days.
  */
 export function useLiveInsights(
   source: string,
   skillId: string,
-  limit?: number,
 ): LiveResult<SkillInsights> {
   const { data, isLoadingError } = useQuery({
-    ...insightsQuery({ source, skillId }, limit),
+    ...insightsQuery({ source, skillId }),
     gcTime: LIVE_GC_TIME,
   });
   return { data, failed: isLoadingError };
@@ -49,10 +46,3 @@ export type LiveResult<T> = { data: T | undefined; failed: boolean };
 
 /** How long a live query's data stays cached after its page unmounts. */
 export const LIVE_GC_TIME = 30 * 60_000;
-
-/**
- * Enough snapshots for the record card's week gain and sparkline: they need
- * the snapshot at or before 7 days before the latest, and 30 leaves room for
- * days the sync missed.
- */
-export const RECORD_CARD_SNAPSHOTS = 30;

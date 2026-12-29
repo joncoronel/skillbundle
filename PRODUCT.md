@@ -18,15 +18,15 @@ web
 
 ## Product Purpose
 
-SkillBundle is a catalog of AI coding-assistant skills. It syncs the public skills.sh ecosystem into its own catalog, then lets developers browse (leaderboards, per-owner/per-repo pages, a curated "official" directory), discover (full-text search, or paste a GitHub repo to get skills matched to that codebase), compare skills side by side, and check one before installing it.
+Skillpeep is a catalog of AI coding-assistant skills. It syncs the public skills.sh ecosystem into its own catalog, then lets developers browse (leaderboards, per-owner/per-repo pages, a curated "official" directory), discover (full-text search, or paste a GitHub repo to get skills matched to that codebase), compare skills side by side, and check one before installing it.
 
 Success looks like a developer finding a skill that fits and knowing what they are about to install.
 
 ## Positioning
 
-skills.sh already lists skills. What SkillBundle adds is what helps someone choose:
+skills.sh already lists skills. What Skillpeep adds is what helps someone choose:
 
-1. **A record of change.** A skill can change upstream silently, and its _description_ can change too, which is what decides when an agent invokes it. SkillBundle keeps every version it has seen and shows the diffs. Nothing in the registry does.
+1. **A record of change.** A skill can change upstream silently, and its _description_ can change too, which is what decides when an agent invokes it. Skillpeep keeps every version it has seen and shows the diffs. Nothing in the registry does.
 2. **Independence.** A registry's metric is installs going up. Audit results, copies, a more popular namesake, and an install that may fail are shown here plainly.
 3. **Repo-aware matching.** Paste a repo and get skills fingerprint- and vector-matched to that actual codebase.
 
@@ -46,9 +46,10 @@ skills.sh already lists skills. What SkillBundle adds is what helps someone choo
 - Search over skill names and descriptions, with filters for publisher, official skills, install count, audit status, and skills whose install may fail.
 - GitHub repo analysis: paste a repo, get matched skills. Public repos only, 5 new matches a day per IP (a repo that can't be read doesn't count). The `shadcn-ui/ui` demo is always available.
 - Side-by-side skill comparison (`/compare`).
-- Skill detail: rendered SKILL.md, install count + rank, installs-over-time chart with momentum, security audit panel, copyable install command, variants across forks/aliases.
-- Version history per skill: a timeline of changes, adjacent diffs, arbitrary version comparison, and full historical content.
-- Selection: tick skills anywhere in the catalog, then copy one install command or compare up to three. Kept in the browser.
+- Quick look: any row opens in place to its description, audits, install trend and command.
+- Skill page: everything on one page. The install command, installs over time, security audits, changes, the rendered SKILL.md, copies across forks and old names, and similar skills.
+- Version history per skill: step through every version, seeing what each edit changed or everything since.
+- Your list: add skills anywhere in the catalog, then copy one install command or compare up to three. Kept in the browser.
 
 **Constraints / undecided:**
 
@@ -56,14 +57,15 @@ skills.sh already lists skills. What SkillBundle adds is what helps someone choo
 - No accounts, no billing, no email. Bringing any of them back is a product decision, not a feature.
 - Runs as cheaply as possible. New work should not add a per-visitor cost.
 - Removed deliberately: accounts, the Pro plan, bundles, the dashboard and change alerts (Dec 2026), and before that the public `/explore` directory with its stars, forks and copy counts.
+- Offered and turned down (Dec 2026): a site-wide feed of changes, and a plain-English verdict on whether to install a skill.
 - Explicitly out of scope: skill generation/editing, automatic compatibility detection between skills, reading a user's locally installed skills, and a native mobile app.
 
 ## Brand Commitments
 
-- **Name:** SkillBundle. The name predates the removal of bundles. What is left of it is selecting several skills and installing them with one command.
+- **Name:** Skillpeep: take a peep before you install. It was SkillBundle until December 2026, and is still at skillbundle.dev. The logo is Peep, two eyes over an edge.
 - **Voice, three words:** Sharp, fast, inviting. It feels like a well-made developer tool that respects your time: confident and opinionated, never tentative or generic, with a cleverness to the interactions and copy that reads as built by someone who actually uses these tools. It moves quickly, communicates clearly, and does not waste space on ceremony.
 - **Emotional goals:** confidence (I know what I am installing), efficiency (this is fast), and a quiet sense of delight (this feels good to use). Warnings must inform without alarming.
-- **Identity constraint:** the near-monochrome field with one blue signal is binding, and so is the single-family typography — one sans across every role, with the display end built from weight and tracking. Do not add a second display family. (The Geist Pixel face and the dot-matrix loader were previously named here as binding; both were retired in August 2026 because the pixel face was rendering at 18-36px across the app, well under the size it needs to read as pixels. DESIGN.md §1 records why, and remains the authority for the full visual world, palette, typography, and references.)
+- **Identity constraint:** a calm, neutral page with large soft shapes, and yellow as the only accent. One type family, Allo, in every role. DESIGN.md has the system. The user turned down louder, colourful looks (a colour per category, stickers).
 
 ## Evidence on Hand
 

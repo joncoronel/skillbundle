@@ -12,7 +12,7 @@
  * `isDuplicate`, and what survives is near-duplicates, which exact hashing
  * cannot see but Google's clustering can.
  *
- * Titled `${name} | SkillBundle` they were indistinguishable: 56 pages, one
+ * Titled `${name} | Skillpeep` they were indistinguishable: 56 pages, one
  * title, and two of the five sampled `skill-creator` pages had byte-identical
  * meta descriptions as well (both are Anthropic repos publishing the same
  * file).
@@ -88,7 +88,7 @@ export function truncateWords(text: string, max: number): string {
  * so what gets cut is the brand suffix, which is the right thing to lose.
  */
 const TITLE_BUDGET = 60;
-const BRAND = " | SkillBundle";
+const BRAND = " | Skillpeep";
 
 /** Meta descriptions are shown to ~160 characters. */
 const DESCRIPTION_BUDGET = 160;
@@ -103,16 +103,6 @@ const DESCRIPTION_BUDGET = 160;
  */
 export function skillPageTitle(name: string, source: string): string {
   const head = `${name} skill by ${sourceOwner(source)}`;
-  return head.length + BRAND.length <= TITLE_BUDGET ? `${head}${BRAND}` : head;
-}
-
-/** A skill tab's `<title>`. Same disambiguation, with the tab as the subject. */
-export function skillTabTitle(
-  name: string,
-  source: string,
-  tabLabel: string,
-): string {
-  const head = `${name} ${tabLabel} (${sourceOwner(source)})`;
   return head.length + BRAND.length <= TITLE_BUDGET ? `${head}${BRAND}` : head;
 }
 
@@ -137,7 +127,7 @@ export function skillPageDescription(
       : `${name} is an agent skill from ${sourceOwner(source)}.`;
   if (!description) {
     return truncateWords(
-      `${lead} Install it with npx skills add, or see its audits and change history on SkillBundle.`,
+      `${lead} Install it with npx skills add, or see its audits and change history on Skillpeep.`,
       DESCRIPTION_BUDGET,
     );
   }

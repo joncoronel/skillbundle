@@ -31,7 +31,7 @@ export const PROSE_TOKEN_CLASSES = [
 ].join(" ");
 
 /**
- * The app's link treatment inside prose: the single signal accent, underlined
+ * The app's link treatment inside prose: ink, underlined
  * for affordance, with the underline strengthening on hover.
  */
 export const PROSE_LINK_CLASSES =

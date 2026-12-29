@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
-  OfficialHeader,
-  OfficialOwnersView,
-  OfficialPageSkeleton,
+  PublishersHeader,
+  PublishersSkeleton,
+  PublishersView,
 } from "@/components/catalog-pages";
+import { PageFrame } from "@/components/page";
 import { DataErrorBoundary } from "@/components/data-error-boundary";
 import { SKILL_SYNC_TAG } from "@/lib/cache-tags";
 import { metadata } from "@/pages/official/metadata";
@@ -24,36 +25,28 @@ export const Route = createFileRoute("/_main/official")({
     head.meta.push(
       ...ogImageMeta(
         "/official/opengraph-image",
-        "Official skills on SkillBundle",
+        "Official skills on Skillpeep",
       ),
     );
     return head;
   },
   pendingComponent: withPendingScrollReset(() => (
-    <Frame>
-      <OfficialHeader />
-      <div className="mt-12">
-        <OfficialPageSkeleton />
-      </div>
-    </Frame>
+    <PageFrame>
+      <PublishersHeader />
+      <PublishersSkeleton />
+    </PageFrame>
   )),
   component: OfficialPage,
 });
 
-function Frame({ children }: { children: React.ReactNode }) {
-  return <div className="mx-auto max-w-6xl px-4 pt-12 pb-20">{children}</div>;
-}
-
 function OfficialPage() {
   const { data } = useSuspenseQuery(curatedOwnersQuery());
   return (
-    <Frame>
-      <OfficialHeader />
-      <div className="mt-12">
-        <DataErrorBoundary label="the curated publishers">
-          <OfficialOwnersView owners={data} />
-        </DataErrorBoundary>
-      </div>
-    </Frame>
+    <PageFrame>
+      <PublishersHeader />
+      <DataErrorBoundary label="the curated publishers">
+        <PublishersView owners={data} />
+      </DataErrorBoundary>
+    </PageFrame>
   );
 }

@@ -31,11 +31,7 @@ export const modeParser = parseAsStringLiteral(modeValues).withDefault("text");
 export const searchQueryParser = parseAsString.withDefault("");
 export const repoUrlParser = parseAsString.withDefault("");
 
-// Leaderboard sheet. null = closed; "hot"/"trending" open the sheet on that
-// tab. URL-backed so leaderboard views are shareable and back closes the sheet.
-// (Replaces the old ?tab= browse lens — Trending/Hot no longer swap the
-// catalog; they live in their own sheet so the composer's search/sort/filters
-// never point at a list they don't control.)
+// Which list the home page shows under the search box. null = Popular.
 const leaderboardViewValues = ["hot", "trending"] as const;
 export type LeaderboardViewValue = (typeof leaderboardViewValues)[number];
 export const leaderboardViewParser = parseAsStringLiteral(
@@ -46,8 +42,8 @@ export const leaderboardViewParser = parseAsStringLiteral(
 // resolves it (autoSort in src/components/explorer-state.tsx: "relevance" for a
 // description search, "installs" otherwise), and only an explicit user choice
 // is reflected in the URL. Trending/Hot are
-// NOT sorts (they're subset ranks on ~60/~30 rows) — they live in the
-// leaderboard sheet, not here. "recent"/"rising" join once the Typesense sync
+// NOT sorts (they're subset ranks on ~60/~30 rows) — they are
+// lists of their own on the home page. "recent"/"rising" join once the Typesense sync
 // populates contentUpdatedAt/momentum7d (see docs/search-overhaul.md).
 const catalogSortValues = ["relevance", "installs"] as const;
 export type CatalogSortValue = (typeof catalogSortValues)[number];
@@ -88,7 +84,7 @@ export const hideGitHubOnlyParser = parseAsBoolean.withDefault(false);
 // The home page's full URL-state surface as ONE useQueryStates map. Writes
 // that trigger list re-renders go through startTransition (non-urgent) so the
 // controls stay responsive; textQuery/repoUrl stay urgent — they drive
-// controlled inputs — and view (the leaderboard sheet) is a plain open/close.
+// controlled inputs — and view swaps a list.
 export const homeParamParsers = {
   mode: modeParser.withOptions({ startTransition }),
   textQuery: searchQueryParser,

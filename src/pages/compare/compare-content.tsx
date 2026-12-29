@@ -1,683 +1,462 @@
-import {
-  useCallback,
-  useMemo,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-} from "react";
-import Link from "@/components/link";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { useQueryState } from "nuqs";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { Add01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
+import type { SkillAudits, SkillDetail } from "@/lib/catalog-types";
+import Link from "@/components/link";
+import { AuditPill } from "@/components/audit-status";
 import {
-  Cancel01Icon,
-  Link04Icon,
-  PencilEdit02Icon,
-  Tick02Icon,
-} from "@hugeicons/core-free-icons";
-import { compareInsightsQuery, skillQuery } from "@/lib/live-queries";
-import { LabeledSection } from "@/components/labeled-section";
-import { MarkdownContent } from "@/components/markdown-content";
-import { OfficialBadge } from "@/components/skill-badges";
-import { AuditBadge } from "@/components/skill-audit-section";
-import {
-  CompareTrendChart,
-  COMPARE_LINE_COLORS,
+  COMPARE_COLORS,
+  CompareChart,
   type CompareSeries,
-} from "@/components/compare-trend-chart";
+} from "@/components/charts/compare-chart";
+import { CopyTextButton } from "@/components/copy-command";
+import { MarkdownContent } from "@/components/markdown-content";
+import { MIN_POINTS, weekGain } from "@/components/skill-chart-shared";
+import { EmptyList } from "@/components/skill-list";
+import { PageHeader } from "@/components/page";
+import type { PickerSkill } from "@/components/skill-picker";
+import { AddButton, OfficialMark, SLAB } from "@/components/skill-row";
 import { Button } from "@/components/ui/cubby-ui/button";
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
-import type { PickerSkill } from "@/components/skill-picker";
-import { useCopyToClipboard } from "@/components/ui/cubby-ui/copy-button/hooks/use-copy-to-clipboard";
-import { cn, formatInstalls } from "@/lib/utils";
-import { compareSkillsParser } from "@/lib/search-params";
+import { useWellKnownIndexes } from "@/hooks/use-well-known-indexes";
 import {
-  MAX_COMPARE_SKILLS,
   compareHref,
+  MAX_COMPARE_SKILLS,
   refKey,
   type SkillRef,
 } from "@/lib/compare";
-import { SelectionToggleButton } from "@/components/selection-toggle-button";
 import {
-  ComparePickerEmptyTrigger,
-  ComparePickerRailTrigger,
-  ComparePickerSheet,
-} from "./compare-picker";
+  buildSkillInstallCommand,
+  type WellKnownIndexes,
+} from "@/lib/install-commands";
+import {
+  auditsQuery,
+  compareInsightsQuery,
+  skillQuery,
+} from "@/lib/live-queries";
+import { compareSkillsParser } from "@/lib/search-params";
+import { skillHref } from "@/lib/skill-urls";
+import { cn, formatDate } from "@/lib/utils";
+import { CATEGORY_LABELS, isCategoryKey } from "@shared/categories";
+import { ComparePickerSheet } from "./compare-picker";
+
+/** One skill's column: what has loaded of it so far. */
+type Column = {
+  ref: SkillRef;
+  key: string;
+  name: string;
+  color: string;
+  /** Undefined while it loads, null when there is no such skill. */
+  skill: SkillDetail | null | undefined;
+  failed: boolean;
+  audits: SkillAudits | null | undefined;
+  installs: number | null | undefined;
+  rank: number | null | undefined;
+  gain: number | null | undefined;
+};
 
 export function CompareContent() {
   const [refs, setRefs] = useQueryState("skills", compareSkillsParser);
-  // The sheet lives here, above the empty-state/grid branch, so it stays open
-  // across the first add (when EmptyState unmounts) and at-cap (when the rail
-  // trigger unmounts).
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const openPicker = () => setPickerOpen(true);
+  // Above everything, so it stays open while columns come and go behind it.
+  const [isPicking, setPicking] = useState(false);
 
-  // Note: on Next, hydration canonicalized the address bar via
-  // URLSearchParams serialization, percent-encoding `/ : ,` into soup until
-  // the next in-page nuqs update rewrote it, and a one-time mount
-  // history.replaceState lost that race. The router now writes nuqs's own
-  // encoding (src/lib/plain-search.ts), and the Copy link button below still
-  // builds the readable form itself.
-  // Defense-in-depth, mirroring toggleSkillAtom in src/lib/selection: the
-  // picker disables Add at cap and for already-added skills, but the
-  // invariant holds even if a future trigger forgets. A duplicate would also
-  // render columns with duplicate React keys.
-  const addSkill = (skill: PickerSkill) => {
-    if (refs.length >= MAX_COMPARE_SKILLS) return;
-    const exists = refs.some(
-      (r) => r.source === skill.source && r.skillId === skill.skillId,
-    );
-    if (exists) return;
-    setRefs([...refs, { source: skill.source, skillId: skill.skillId }]);
-  };
-  const removeSkill = (source: string, skillId: string) => {
-    const next = refs.filter(
-      (r) => !(r.source === source && r.skillId === skillId),
-    );
-    // null clears the param entirely so an emptied comparison is /compare,
-    // not /compare?skills=
-    setRefs(next.length > 0 ? next : null);
-  };
-
-  // One batched read for the whole comparison: every column's all-time rank and
-  // daily snapshot series in a single query, so the combined chart and the
-  // per-column rank stat share it (no per-column insights fetch). Keyed by the
-  // refs array, so adding/removing a column refetches and React Query caches it.
-  // `keepPreviousData` is what keeps the chart mounted across a column change,
-  // and that is the whole point: with the chart alive, new data is a keyed
-  // update, so its y scale tweens rather than cutting. Without it an uncached
-  // combination reports `isPending` and the chart is destroyed and rebuilt, which
-  // is why removing a skill and adding it back used to animate nicely (cached)
-  // while adding a new one did not. Same idiom as the search result sets — see
-  // `SEARCH_RESULT_CACHE` in `src/hooks/use-debounced-query-value.ts` — but not that
-  // constant, whose staleness is tuned for result sets rather than this.
-  const {
-    data: insightsData,
-    isPending: insightsPending,
-    isPlaceholderData: insightsStale,
-    isError: insightsFailed,
-  } = useQuery({
+  // The last answer stays while the next loads, so adding a skill moves the chart
+  // rather than replacing it.
+  const insights = useQuery({
     ...compareInsightsQuery(refs),
     placeholderData: keepPreviousData,
+    enabled: refs.length > 0,
   });
-  // A `useCallback` so the `series` memo below can depend on it rather than
-  // inlining a second copy of the same lookup.
-  const insightFor = useCallback(
-    (ref: SkillRef) =>
-      insightsData?.skills.find(
-        (s) => s.source === ref.source && s.skillId === ref.skillId,
-      ),
-    [insightsData],
+  const skills = useQueries({ queries: refs.map((ref) => skillQuery(ref)) });
+  const audits = useQueries({ queries: refs.map((ref) => auditsQuery(ref)) });
+  const { indexes } = useWellKnownIndexes(refs);
+
+  const found = useMemo(
+    () => new Map(insights.data?.skills.map((s) => [refKey(s), s])),
+    [insights.data],
   );
-
-  // Whether the insights we are holding actually describe THESE refs.
-  //
-  // `keepPreviousData` can hand over the previous comparison's rows, which is
-  // exactly what we want when the two overlap — adding a skill keeps the chart
-  // mounted and the axis animates across the change. When none of the current refs
-  // resolve, though, we are holding the answer to a different question, and the
-  // chart reads an empty series as its resolved "not enough history yet" state.
-  // Reproduced: compare two skills, go home, compare a third from the sheet —
-  // the ghost flashed and the loading state was skipped entirely, because
-  // `isPending` is false while placeholder data is in hand.
-  const insightsCoverRefs =
-    refs.length === 0 || refs.some((ref) => insightFor(ref) !== undefined);
-
-  // A failed query never covers the refs, so without the error term the chart
-  // would hold its placeholder and `aria-busy` forever. On failure it settles
-  // instead, and the chart says it couldn't load.
-  const chartLoading =
-    !insightsFailed && (insightsPending || !insightsCoverRefs);
-  const chartFailed = insightsFailed && !insightsCoverRefs;
-
-  // One line per compared skill, colored by column position so the chart line,
-  // the legend swatch, and the column header dot all share a hue.
-  //
-  // Memoized on the two things it reads. `CompareTrendChart` keys its whole
-  // memo chain off this array, and `RendererChart` re-lays-out whenever the
-  // definition identity changes, so rebuilding it on every render of this
-  // component (opening the picker, a query settling) forced a full chart
-  // re-layout and re-fired `onRender`.
+  const columns: Column[] = refs.map((ref, i) => {
+    const numbers = found.get(refKey(ref));
+    return {
+      ref,
+      key: refKey(ref),
+      name: skills[i].data?.name ?? ref.skillId,
+      color: COMPARE_COLORS[i],
+      skill: skills[i].data,
+      failed: skills[i].isLoadingError,
+      audits: audits[i].isLoadingError ? null : audits[i].data,
+      installs: insights.isError ? null : numbers?.installs,
+      rank: insights.isError ? null : numbers?.installRank,
+      gain:
+        insights.isError || !numbers
+          ? numbers && null
+          : weekGain(numbers.snapshots),
+    };
+  });
   const series: CompareSeries[] = useMemo(
     () =>
-      refs.map((ref, i) => {
-        const entry = insightFor(ref);
-        return {
-          key: `s${i}`,
-          name: entry?.name ?? ref.skillId,
-          color: COMPARE_LINE_COLORS[i] ?? COMPARE_LINE_COLORS[0],
-          snapshots: entry?.snapshots ?? [],
-        };
+      refs.flatMap((ref) => {
+        const s = found.get(refKey(ref));
+        return s && s.snapshots.length >= MIN_POINTS
+          ? [{ key: refKey(ref), name: s.name, snapshots: s.snapshots }]
+          : [];
       }),
-    [refs, insightFor],
+    [refs, found],
   );
+
+  const remove = (source: string, skillId: string) => {
+    const next = refs.filter(
+      (r) => r.source !== source || r.skillId !== skillId,
+    );
+    // Null takes the parameter away altogether.
+    void setRefs(next.length > 0 ? next : null);
+  };
+  const add = ({ source, skillId }: PickerSkill) => {
+    const isIn = refs.some((r) => r.source === source && r.skillId === skillId);
+    if (isIn || refs.length >= MAX_COMPARE_SKILLS) return;
+    void setRefs([...refs, { source, skillId }]);
+  };
 
   return (
     <>
-      {refs.length === 0 ? (
-        <EmptyState onOpenPicker={openPicker} />
-      ) : (
-        <>
-          <div className="mb-4 flex min-h-7 flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-muted-foreground">
-              <span className="tabular-nums">
-                {refs.length} / {MAX_COMPARE_SKILLS}
-              </span>{" "}
-              skills
-            </p>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="xs"
-                onClick={openPicker}
-                leadingIcon={
-                  <HugeiconsIcon
-                    icon={PencilEdit02Icon}
-                    strokeWidth={2}
-                    className="size-3.5"
-                  />
-                }
-              >
-                Edit skills
-              </Button>
-              <CopyComparisonLink refs={refs} />
-            </div>
-          </div>
-          <CompareTrendSection
-            series={series}
-            loading={chartLoading}
-            failed={chartFailed}
-            // Never both: dimming the placeholder puts its label under the
-            // contrast it is tuned for, and doubles up with the reduced-motion
-            // dim in `charts.css`.
-            stale={insightsStale && !chartLoading}
-          />
-          <CompareGrid refs={refs} onOpenPicker={openPicker}>
-            {refs.map((ref, i) => {
-              const entry = insightFor(ref);
-              return (
-                <CompareColumn
-                  key={refKey(ref)}
-                  source={ref.source}
-                  skillId={ref.skillId}
-                  accent={COMPARE_LINE_COLORS[i] ?? COMPARE_LINE_COLORS[0]}
-                  rank={entry?.installRank ?? null}
-                  rankLoading={insightsPending}
-                  // A lone column has nothing left to compare against, so removal
-                  // stops making sense below two.
-                  onRemove={
-                    refs.length >= 2
-                      ? () => removeSkill(ref.source, ref.skillId)
-                      : undefined
+      <PageHeader
+        title="Compare skills"
+        actions={
+          refs.length > 0 && (
+            <>
+              <CopyTextButton
+                text={() => location.origin + compareHref(refs)}
+                label="Copy link"
+                variant="secondary"
+              />
+              {refs.length < MAX_COMPARE_SKILLS && (
+                <Button
+                  onClick={() => setPicking(true)}
+                  leadingIcon={
+                    <HugeiconsIcon icon={Add01Icon} strokeWidth={2.4} />
                   }
-                />
-              );
-            })}
-          </CompareGrid>
-        </>
+                >
+                  Add a skill
+                </Button>
+              )}
+            </>
+          )
+        }
+      >
+        Installs, audits and files, for up to three skills.
+      </PageHeader>
+      {refs.length === 0 ? (
+        <EmptyList title="Pick two or three skills">
+          <p>
+            You’ll see their installs on one chart, their audits side by side,
+            and both files next to each other.
+          </p>
+          <Button
+            onClick={() => setPicking(true)}
+            leadingIcon={<HugeiconsIcon icon={Add01Icon} strokeWidth={2.4} />}
+          >
+            Add skills
+          </Button>
+        </EmptyList>
+      ) : (
+        <div className="grid grid-cols-1 gap-4">
+          <section
+            aria-label="Installs over time"
+            className={cn(SLAB, "min-h-[30rem] p-5 sm:p-8")}
+          >
+            {series.length > 0 ? (
+              <div
+                className={cn(
+                  "transition-opacity duration-200",
+                  insights.isPlaceholderData && "opacity-55",
+                )}
+              >
+                <CompareChart series={series} />
+              </div>
+            ) : insights.isPending ? (
+              <div aria-busy="true">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="mt-3 h-7 w-40" />
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                {insights.isError
+                  ? "The install numbers didn’t load. Reload the page to try again."
+                  : "There isn’t enough install history to draw yet."}
+              </p>
+            )}
+          </section>
+          <Facts
+            columns={columns}
+            indexes={indexes}
+            onRemove={refs.length > 1 ? remove : undefined}
+          />
+          <Files columns={columns} />
+        </div>
       )}
       <ComparePickerSheet
-        open={pickerOpen}
-        onOpenChange={setPickerOpen}
+        open={isPicking}
+        onOpenChange={setPicking}
         refs={refs}
-        onAdd={addSkill}
-        onRemove={removeSkill}
+        onAdd={add}
+        onRemove={remove}
       />
     </>
   );
 }
 
-/**
- * Copies an absolute link to the current comparison, always in the readable
- * serialized form (compareHref), whatever the address bar shows.
- */
-function CopyComparisonLink({ refs }: { refs: SkillRef[] }) {
-  // House clipboard hook (same one CopyButton uses): handles the timed
-  // revert with unmount cleanup, reports failure instead of throwing, and
-  // falls back to execCommand where the Clipboard API is denied.
-  const { isCopied, copyToClipboard } = useCopyToClipboard();
+const LOADING = <Skeleton className="h-4 w-20" />;
+const NOTHING = <span className="text-muted-foreground">Unknown</span>;
 
-  return (
-    <Button
-      variant="outline"
-      size="xs"
-      onClick={() =>
-        copyToClipboard(window.location.origin + compareHref(refs))
-      }
-      leadingIcon={
-        <HugeiconsIcon
-          icon={isCopied ? Tick02Icon : Link04Icon}
-          strokeWidth={2}
-          className="size-3.5"
-        />
-      }
-    >
-      {isCopied ? "Copied" : "Copy link"}
-    </Button>
-  );
-}
-
-function EmptyState({ onOpenPicker }: { onOpenPicker: () => void }) {
-  return (
-    <div className="overflow-hidden rounded-xl bg-muted/40">
-      <div className="px-6 py-16 md:px-12 md:py-24">
-        <h2 className="text-display-sm">Nothing to compare yet.</h2>
-        <p className="mt-4 max-w-md text-sm text-muted-foreground">
-          Pick two or three skills to read their docs and stats side by side.
-        </p>
-        <div className="mt-8 flex flex-wrap items-center gap-3">
-          <ComparePickerEmptyTrigger onClick={onOpenPicker} />
-          <Button
-            variant="ghost"
-            nativeButton={false}
-            render={<Link href="/" />}
-          >
-            Browse skills
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/**
- * Shared column layout. Mobile: horizontal scroll-snap columns (one DOM
- * render — no duplicated tabs markup). md+: equal-width grid columns, plus a
- * slim add-column rail until the comparison is at capacity.
- */
-function CompareGrid({
-  refs,
-  onOpenPicker,
-  children,
-}: {
-  refs: SkillRef[];
-  onOpenPicker: () => void;
-  children: ReactNode;
-}) {
-  const withRail = refs.length < MAX_COMPARE_SKILLS;
-  return (
-    <div
-      className={
-        // Edge padding = (100vw − column width) / 2, so the first and last
-        // columns have room to reach the centerline — snap-center can't
-        // scroll past the content edges, so without this only middle columns
-        // actually center.
-        "-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-[7vw] pb-4 sm:px-[15vw] md:mx-0 md:grid md:gap-6 md:overflow-visible md:px-0 md:pb-0 " +
-        (withRail
-          ? "md:grid-cols-[repeat(var(--compare-cols),minmax(0,1fr))_4rem]"
-          : "md:grid-cols-[repeat(var(--compare-cols),minmax(0,1fr))]")
-      }
-      style={{ "--compare-cols": refs.length } as CSSProperties}
-    >
-      {children}
-      {withRail && <ComparePickerRailTrigger onClick={onOpenPicker} />}
-    </div>
-  );
-}
-
-/**
- * The single combined install chart sitting above the columns: one line per
- * compared skill, so trajectory reads across all of them at once instead of in
- * separate per-column sparklines. The column header dots map each skill to its
- * line.
- *
- * Two waits, and neither swaps the chart out. `loading` is the first fetch,
- * where the chart draws placeholder lines (see `skeletonSeries`). `stale` is a
- * column change with a previous result still on screen, where the right thing
- * is to leave the real chart up and say so quietly — the same dimmed-filler
- * reading the catalog uses while a refinement fetches
- * (`src/components/skill-explorer.tsx`), rather than throwing away rows that are
- * about to be replaced by very similar ones.
- */
-function CompareTrendSection({
-  series,
-  loading,
-  failed,
-  stale,
-}: {
-  series: CompareSeries[];
-  loading: boolean;
-  failed: boolean;
-  stale: boolean;
-}) {
-  return (
-    <section className="mb-4 rounded-2xl border bg-card p-5 md:mb-6 dark:border-border/50">
-      <h2 className="mb-4 text-sm font-semibold text-foreground">
-        Installs over time
-      </h2>
-      <div
-        className={cn("transition-opacity duration-200", stale && "opacity-55")}
-      >
-        <CompareTrendChart series={series} loading={loading} failed={failed} />
-      </div>
-    </section>
-  );
-}
-
-/**
- * One stat strip cell: a small label over a value. The strip rows align
- * across columns because every shell renders the same strip at the same
- * position, which is what makes the columns comparable at a glance.
- */
-function StatCell({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="min-w-0 px-4 py-3">
-      <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
-      <dd className="mt-1 flex h-5 min-w-0 items-center gap-1.5 text-sm font-medium">
-        {children}
-      </dd>
-    </div>
-  );
-}
-
-/** Faint em-dash placeholder for a stat with no value. */
-function StatDash() {
-  return (
-    <span aria-hidden="true" className="text-muted-foreground">
-      —
-    </span>
-  );
-}
-
-/**
- * One compare column at its final dimensions: a single card holding the
- * title band, an aligned two-cell stat strip, a fixed-height scrollable doc
- * area, and the action row. Pending, not-found, and loaded states render the
- * same shell so data arriving causes no layout shift.
- */
-function ColumnShell({
-  title,
-  titleHref,
-  subtitle,
-  accent,
-  stats,
+/** One fact per row, one skill per column. A real table, so it reads both ways. */
+function Facts({
+  columns,
+  indexes,
   onRemove,
-  removeLabel,
-  body,
-  footer,
 }: {
-  title: string;
-  titleHref?: string;
-  subtitle?: ReactNode;
-  /** Series color tying this column to its line in the combined chart above. */
-  accent?: string;
-  stats: ReactNode;
-  onRemove?: () => void;
-  removeLabel?: string;
-  body: ReactNode;
-  footer: ReactNode;
+  columns: Column[];
+  indexes: WellKnownIndexes;
+  onRemove?: (source: string, skillId: string) => void;
 }) {
+  const count = (n: number | null | undefined, prefix = "") =>
+    n === undefined
+      ? LOADING
+      : n === null
+        ? NOTHING
+        : `${prefix}${n.toLocaleString("en-US")}`;
+  const of = (c: Column, show: (skill: SkillDetail) => ReactNode) =>
+    c.skill
+      ? show(c.skill)
+      : c.skill === undefined && !c.failed
+        ? LOADING
+        : NOTHING;
+
+  const rows: [label: string, cell: (c: Column) => ReactNode][] = [
+    ["Installs", (c) => count(c.installs)],
+    [
+      "Last 7 days",
+      (c) =>
+        c.gain === null && c.installs != null ? "+0" : count(c.gain, "+"),
+    ],
+    ["Rank", (c) => count(c.rank, "#")],
+    [
+      "Security",
+      (c) =>
+        c.audits === undefined ? (
+          LOADING
+        ) : c.audits?.length ? (
+          <span className="flex flex-wrap gap-1.5">
+            {c.audits.map((a) => (
+              <AuditPill key={a.slug} status={a.status}>
+                {a.provider}
+              </AuditPill>
+            ))}
+          </span>
+        ) : (
+          <span className="text-muted-foreground">Not audited</span>
+        ),
+    ],
+    [
+      "Last changed",
+      (c) => of(c, (s) => formatDate(s.contentUpdatedAt ?? s.createdAt)),
+    ],
+    [
+      "Category",
+      (c) =>
+        of(
+          c,
+          (s) =>
+            (s.tags ?? [])
+              .filter(isCategoryKey)
+              .map((key) => CATEGORY_LABELS[key])
+              .join(", ") || NOTHING,
+        ),
+    ],
+    [
+      "What it does",
+      (c) =>
+        of(c, (s) => (
+          <span className="line-clamp-8 leading-relaxed font-normal">
+            {s.description ?? "It has no description."}
+          </span>
+        )),
+    ],
+    [
+      "Install",
+      (c) => {
+        const command = buildSkillInstallCommand(
+          c.ref.source,
+          c.ref.skillId,
+          indexes,
+        );
+        return (
+          <span className="flex flex-wrap items-center gap-2">
+            {command ? (
+              <CopyTextButton
+                size="sm"
+                text={command}
+                label="Copy command"
+                accessibleName={`Copy the command for ${c.name}`}
+              />
+            ) : (
+              NOTHING
+            )}
+            <AddButton skill={{ ...c.ref, name: c.name }} />
+          </span>
+        );
+      },
+    ],
+  ];
+
   return (
-    // vw (not %) so the width pairs with the scroll container's vw edge
-    // padding — percentages would resolve against the padded content box
-    // and break the centering math.
-    <article className="flex w-[86vw] shrink-0 snap-center flex-col sm:w-[70vw] md:w-auto md:shrink">
-      <div className="flex flex-col overflow-hidden rounded-2xl border bg-card dark:border-border/50">
-        <header className="flex items-start justify-between gap-3 px-5 pt-4 pb-3">
-          <div className="min-w-0">
-            <h2 className="flex min-w-0 items-center gap-2 text-lg font-semibold">
-              {accent && (
+    <div className={cn(SLAB, "relative min-w-0 overflow-x-auto p-2 sm:p-4")}>
+      <table
+        className="w-full table-fixed border-collapse text-left text-sm"
+        style={
+          {
+            minWidth: `${columns.length * 12}rem`,
+          } as CSSProperties
+        }
+      >
+        <colgroup>
+          <col className="w-32 max-md:hidden" />
+          {columns.map((c) => (
+            <col key={c.key} />
+          ))}
+        </colgroup>
+        <thead>
+          <tr className="align-top">
+            <td className="max-md:hidden" />
+            {columns.map((c) => (
+              <th
+                key={c.key}
+                scope="col"
+                className="px-3 pt-3 pb-5 font-normal sm:px-4"
+              >
                 <span
                   aria-hidden="true"
-                  className="size-2.5 shrink-0 rounded-[3px]"
-                  style={{ background: accent }}
+                  className="mb-3 block h-1.5 w-10 rounded-full"
+                  style={{ background: c.color }}
                 />
-              )}
-              <span className="truncate">
-                {titleHref ? (
-                  <Link href={titleHref} className="hover:underline">
-                    {title}
-                  </Link>
-                ) : (
-                  title
-                )}
-              </span>
-            </h2>
-            {subtitle && (
-              <div className="mt-0.5 min-w-0 text-xs text-muted-foreground">
-                {subtitle}
-              </div>
-            )}
-          </div>
-          {onRemove && (
-            <button
-              type="button"
-              onClick={onRemove}
-              aria-label={removeLabel}
-              className="mt-0.5 shrink-0 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring/50"
-            >
-              <HugeiconsIcon
-                icon={Cancel01Icon}
-                strokeWidth={2}
-                className="size-3.5"
-              />
-            </button>
-          )}
-        </header>
-
-        <dl className="grid grid-cols-3 divide-x divide-border/60 border-y border-border/60 dark:divide-border/40 dark:border-border/40">
-          {stats}
-        </dl>
-
-        <div className="relative">
-          <div className="h-[min(60vh,44rem)] overflow-y-auto overscroll-contain p-5">
-            {body}
-          </div>
-          {/* Scroll affordance: long docs fade out instead of clipping flat
-              against the action row. */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-linear-to-t from-card"
-          />
-        </div>
-
-        {footer && (
-          <div className="border-t border-border/60 p-3 dark:border-border/40">
-            {footer}
-          </div>
-        )}
-      </div>
-    </article>
+                <span className="flex items-start justify-between gap-2">
+                  <span className="min-w-0">
+                    <Link
+                      href={skillHref(c.ref.source, c.ref.skillId)}
+                      className="block text-title wrap-anywhere underline-offset-4 hover:underline"
+                    >
+                      {c.name}
+                    </Link>
+                    <span className="mt-0.5 flex items-center gap-1.5 text-muted-foreground">
+                      <span className="truncate">{c.ref.source}</span>
+                      {c.skill?.curatedOwner && (
+                        <OfficialMark owner={c.skill.curatedOwner} />
+                      )}
+                    </span>
+                    {c.skill === null && (
+                      <span className="mt-2 block text-warning-foreground">
+                        We don’t have this skill. It may have been renamed or
+                        removed.
+                      </span>
+                    )}
+                  </span>
+                  {onRemove && (
+                    <Button
+                      variant="ghost"
+                      size="icon_sm"
+                      aria-label={`Remove ${c.name}`}
+                      onClick={() => onRemove(c.ref.source, c.ref.skillId)}
+                    >
+                      <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2.2} />
+                    </Button>
+                  )}
+                </span>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(([label, cell]) => (
+            <tr key={label} className="border-t border-border align-top">
+              <th
+                scope="row"
+                className="px-4 py-4 font-normal text-muted-foreground max-md:hidden"
+              >
+                {label}
+              </th>
+              {columns.map((c) => (
+                <td
+                  key={c.key}
+                  className="px-3 py-4 font-semibold tabular-nums sm:px-4"
+                >
+                  {/* On a phone the names have no column of their own. */}
+                  <span className="mb-1 block text-xs font-normal text-muted-foreground md:hidden">
+                    {label}
+                  </span>
+                  {cell(c)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
-function CompareColumn({
-  source,
-  skillId,
-  accent,
-  rank,
-  rankLoading,
-  onRemove,
-}: {
-  source: string;
-  skillId: string;
-  /** Series color, matched to this skill's line in the chart above. */
-  accent: string;
-  /** All-time install rank from the batched insights query (null if unranked). */
-  rank: number | null;
-  rankLoading: boolean;
-  onRemove?: () => void;
-}) {
-  // One query per column — the skills row carries everything including the
-  // SKILL.md content. React Query keeps it, so re-adding a column within 5
-  // minutes doesn't refetch (src/lib/live-queries.ts). (Rank + the trend
-  // come from the parent's single batched `compareInsightsQuery`, not per-column.)
-  const {
-    data: skill,
-    isPending,
-    isLoadingError,
-    refetch,
-  } = useQuery(skillQuery({ source, skillId }));
-
-  const removeProps = onRemove
-    ? { onRemove, removeLabel: `Remove ${skillId} from comparison` }
-    : {};
-
-  if (isPending) {
-    return (
-      <ColumnShell
-        title={skillId}
-        subtitle={<span className="block truncate">{source}</span>}
-        accent={accent}
-        stats={
-          <>
-            <StatCell label="Installs">
-              <Skeleton className="h-4 w-12" />
-            </StatCell>
-            <StatCell label="Rank">
-              <Skeleton className="h-4 w-12" />
-            </StatCell>
-            <StatCell label="Audits">
-              <Skeleton className="h-4 w-10" />
-            </StatCell>
-          </>
-        }
-        {...removeProps}
-        body={
-          <div className="space-y-3">
-            <Skeleton className="h-4 w-3/4" />
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-5/6" />
-          </div>
-        }
-        footer={<Skeleton className="h-8 w-full rounded-lg" />}
-      />
-    );
-  }
-
-  if (!skill) {
-    return (
-      <ColumnShell
-        title={skillId}
-        subtitle={<span className="block truncate">{source}</span>}
-        accent={accent}
-        stats={
-          <>
-            <StatCell label="Installs">
-              <StatDash />
-            </StatCell>
-            <StatCell label="Rank">
-              <StatDash />
-            </StatCell>
-            <StatCell label="Audits">
-              <StatDash />
-            </StatCell>
-          </>
-        }
-        {...removeProps}
-        body={
-          isLoadingError ? (
-            <div className="space-y-3 text-sm text-muted-foreground">
-              <p>Couldn&apos;t load this skill.</p>
-              <Button onClick={() => refetch()} size="sm" variant="outline">
-                Try again
-              </Button>
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              This skill could not be found. It may have been renamed or removed
-              from skills.sh.
-            </p>
-          )
-        }
-        footer={null}
-      />
-    );
-  }
-
-  const auditStatus = skill.worstAuditStatus;
-
+/** The files, each scrolling on its own. On a phone they are side by side to swipe. */
+function Files({ columns }: { columns: Column[] }) {
   return (
-    <ColumnShell
-      title={skill.name}
-      titleHref={`/${skill.source}/${skill.skillId}`}
-      accent={accent}
-      subtitle={
-        <span className="flex min-w-0 items-center gap-1.5">
-          <a
-            href={`https://github.com/${skill.source}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="truncate transition-colors hover:text-foreground hover:underline"
+    <section
+      aria-label="The skill files"
+      className="relative -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-6 sm:-mx-6 sm:px-6 md:mx-0 md:grid md:auto-cols-fr md:grid-flow-col md:gap-4 md:overflow-visible md:p-0"
+    >
+      {columns.map((c) => (
+        <article
+          key={c.key}
+          className={cn(
+            SLAB,
+            "w-[86vw] shrink-0 snap-center p-5 md:w-auto md:shrink",
+          )}
+        >
+          <h2 className="mb-3 flex items-center gap-2.5 font-semibold">
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-5 shrink-0 rounded-full"
+              style={{ background: c.color }}
+            />
+            <span className="truncate">{c.name}’s file</span>
+          </h2>
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label={`${c.name}’s file`}
+            className="-mx-2 h-[min(70vh,46rem)] overflow-y-auto mask-[linear-gradient(#000_calc(100%-3rem),transparent)] px-2 pb-10 focus-visible:outline-2 focus-visible:outline-ring"
           >
-            {skill.source}
-          </a>
-          {skill.curatedOwner && (
-            <OfficialBadge owner={skill.curatedOwner} className="shrink-0" />
-          )}
-        </span>
-      }
-      stats={
-        <>
-          <StatCell label="Installs">
-            <span className="tabular-nums">
-              {formatInstalls(skill.installs)}
-            </span>
-          </StatCell>
-          <StatCell label="Rank">
-            {rankLoading ? (
-              <Skeleton className="h-4 w-12" />
-            ) : rank != null ? (
-              <span className="tabular-nums">
-                #{rank.toLocaleString("en-US")}
-              </span>
-            ) : (
-              <StatDash />
-            )}
-          </StatCell>
-          <StatCell label="Audits">
-            {auditStatus === "pass" ||
-            auditStatus === "warn" ||
-            auditStatus === "fail" ? (
-              <AuditBadge status={auditStatus} />
-            ) : (
-              // "unknown" is both no audits and a verdict we don't know.
-              <span className="text-sm text-muted-foreground">No verdict</span>
-            )}
-          </StatCell>
-        </>
-      }
-      {...removeProps}
-      body={
-        <div className="space-y-8">
-          {skill.isDelisted && (
-            <div className="rounded-lg border border-warning-border bg-warning px-4 py-3 text-sm text-warning-foreground">
-              This skill is no longer listed on skills.sh
-            </div>
-          )}
-          {/* h3: the column's own skill name is the h2 above these. */}
-          {skill.description && (
-            <LabeledSection label="Overview" as="h3">
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                {skill.description}
-              </p>
-            </LabeledSection>
-          )}
-          {skill.content && (
-            <LabeledSection label="Documentation" as="h3">
+            {c.skill?.content ? (
               <MarkdownContent
-                baseUrl={skill.skillMdUrl ?? null}
+                baseUrl={c.skill.skillMdUrl ?? null}
                 surface="card"
               >
-                {skill.content}
+                {c.skill.content}
               </MarkdownContent>
-            </LabeledSection>
-          )}
-          {!skill.description && !skill.content && (
-            <p className="text-sm text-muted-foreground">
-              No documentation available for this skill.
-            </p>
-          )}
-        </div>
-      }
-      footer={
-        <SelectionToggleButton
-          source={skill.source}
-          skillId={skill.skillId}
-          name={skill.name}
-        />
-      }
-    />
+            ) : c.skill === undefined && !c.failed ? (
+              <div className="space-y-3" aria-busy="true">
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-5/6" />
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                {c.failed
+                  ? "This file didn’t load. Reload the page to try again."
+                  : "We couldn’t read a file for this skill."}
+              </p>
+            )}
+          </div>
+        </article>
+      ))}
+    </section>
   );
 }

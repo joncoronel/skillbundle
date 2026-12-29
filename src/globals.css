@@ -17,47 +17,23 @@ html {
   /* Fonts */
   --font-sans: var(--font-app-sans);
   --font-mono: var(--font-google-sans-code);
-  /* No `--font-display`: Allo carries every text role, so the hook would
-     resolve to the body face and read as a no-op at 20 call sites. The display
-     ROLE lives in the tokens below, which carry the treatment, not a family.
-
-     SIZE THESE AGAINST THE PAGE, NOT AGAINST EACH OTHER. A step is right or
-     wrong relative to the ladder under it: a page whose content sits at 12-14px
-     cannot carry the hero a sparse page can. Each ships its own leading,
-     weight and tracking, so a call site is one class and nothing else. Weight
-     is 600 throughout and tracking tightens as size grows, because optical
-     tracking runs opposite to size. Re-measure whenever the family moves.
-
-     600 is a choice, not a ceiling. The app does ship a 700 face, so raising
-     these is possible; it was tried and read heavier than these surfaces want.
-     See DESIGN.md §3's Weight Ladder Rule before changing it. */
-
-  /* Hero — moment pages, where the heading IS the content and there is no
-     dense material under it: 404, the route error. */
-  --text-hero: clamp(2.5rem, 3.9vw, 3.5rem);
-  --text-hero--line-height: 0.95;
-  --text-hero--font-weight: 600;
-  --text-hero--letter-spacing: -0.03em;
-
-  /* Display — an app page's title, above dense material. Lands about 3x the
-     body. Its floor is the headline size: on a phone the two converge. */
-  --text-display: clamp(1.875rem, 2.8vw, 2.5rem);
-  /* 1.1, not 1. Every call site here is one or two words and sets on a single
-     line, where the two are visually identical, so 1 read as safe. The home
-     hero is a sentence and wraps to two lines at phone widths, where 1 puts
-     the descenders of line one into the ascenders of line two. Matches
-     display-sm, which already carries 1.1 for the same reason. */
-  --text-display--line-height: 1.1;
-  --text-display--font-weight: 600;
-  --text-display--letter-spacing: -0.025em;
-
-  /* Display small — the same job for strings we do not control: skill names,
-     `owner/repo`, empty-state titles. Lower, with more leading, because those
-     wrap where the fixed titles above do not. */
-  --text-display-sm: clamp(1.75rem, 2.4vw, 2.125rem);
-  --text-display-sm--line-height: 1.1;
-  --text-display-sm--font-weight: 600;
-  --text-display-sm--letter-spacing: -0.02em;
+  /* One family, so size and weight do all the work. Each step ships its own leading
+     and weight: a call site is one class. No tracking, because Allo already tightens
+     large text itself (src/fonts.css). */
+  --text-hero: clamp(2.5rem, 5.2vw, 3.875rem);
+  --text-hero--line-height: 1.03;
+  --text-hero--font-weight: 700;
+  --text-display: clamp(2rem, 4vw, 3rem);
+  --text-display--line-height: 1.06;
+  --text-display--font-weight: 700;
+  --text-title: 1.375rem;
+  --text-title--line-height: 1.25;
+  --text-title--font-weight: 600;
+  /* A step up from Tailwind's, here so the vendored controls follow. */
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.45;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.4;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -77,17 +53,16 @@ html {
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
-  /* Only the fill gets a utility. Four of the rest reach controls through
-     `[data-surface="chrome"]` (the rule near the end of this file), which is
-     deliberately the ONE way to paint on that surface — a `bg-chrome-hover`
-     utility beside it would be a second idiom for the same job, which is what
-     the contract exists to remove. The two edge tokens aren't in that rule at
-     all; the pill consumes them directly in its `shadow-[…]`. */
-  --color-chrome: var(--chrome);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-input-elevated: var(--input-elevated);
   --color-ring: var(--ring);
+  --color-yolk: var(--yolk);
+  --color-yolk-soft: var(--yolk-soft);
+  --color-yolk-foreground: var(--yolk-foreground);
+  --shadow-slab: var(--slab-shadow);
+  --shadow-lift: var(--lift-shadow);
+  --radius-slab: 1.625rem;
   --color-scrollbar: var(--scrollbar);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
@@ -117,9 +92,6 @@ html {
   --radius-2xl: calc(var(--radius) + 4px);
   --radius-3xl: calc(var(--radius) + 6px);
   --radius-4xl: calc(var(--radius) + 8px);
-  /* 24px, off the 2px cadence — exists only so the header's corner stays
-     derived from `--radius` instead of hardcoded (DESIGN.md §6). */
-  --radius-5xl: calc(var(--radius) + 12px);
   --ease-in-cubic: cubic-bezier(0.55, 0.055, 0.675, 0.19);
   --ease-out-cubic: cubic-bezier(0.215, 0.61, 0.355, 1);
   --ease-in-out-cubic: cubic-bezier(0.645, 0.045, 0.355, 1);
@@ -202,24 +174,6 @@ html {
   --shadow-surface-rim-6: var(--surface-rim-6);
   --shadow-surface-rim-7: var(--surface-rim-7);
   --shadow-surface-rim-8: var(--surface-rim-8);
-  --color-chart-label: var(--chart-label);
-  --color-chart-ring-background: var(--chart-ring-background);
-  --color-chart-marker-foreground: var(--chart-marker-foreground);
-  --color-chart-marker-border: var(--chart-marker-border);
-  --color-chart-marker-background: var(--chart-marker-background);
-  --color-chart-tooltip-muted: var(--chart-tooltip-muted);
-  --color-chart-tooltip-foreground: var(--chart-tooltip-foreground);
-  --color-chart-tooltip-background: var(--chart-tooltip-background);
-  --color-chart-grid: var(--chart-grid);
-  --color-chart-crosshair: var(--chart-crosshair);
-  --color-chart-foreground-muted: var(--chart-foreground-muted);
-  --color-chart-foreground: var(--chart-foreground);
-  --color-chart-background: var(--chart-background);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
   --color-surface-active: var(--surface-active);
   --color-surface-ring-high: var(--surface-ring-high);
   --color-surface-ring-mid: var(--surface-ring-mid);
@@ -269,76 +223,46 @@ html {
      mistake, and nothing has to be configured in JS, so this survives swapping
      the class-merge library (this project has swapped twice). */
   --text-micro: 0.6875rem; /* 11px */
-  --radius: 0.75rem;
-  --neutral-hue: 270;
+  --radius: 1rem;
+  --neutral-hue: 85;
   --neutral-chroma: 0.004;
   --neutral-chroma-low: 0.002;
   --background: var(--surface-1);
-  --foreground: oklch(0.3 var(--neutral-chroma) var(--neutral-hue));
+  --foreground: oklch(0.225 var(--neutral-chroma) var(--neutral-hue));
   --card: var(--surface-3);
   --card-foreground: var(--foreground);
   --popover: var(--surface-3);
   --popover-foreground: var(--foreground);
-  --primary: oklch(0.68 0.16 232.65);
-  --primary-foreground: oklch(1 0 0);
-  --primary-soft-foreground: color-mix(in oklch, var(--primary), black 25%);
+  --primary: oklch(0.225 var(--neutral-chroma) var(--neutral-hue));
+  --primary-foreground: oklch(0.99 0 0);
+  --primary-soft-foreground: var(--foreground);
   /* Carries chroma unlike the other light fills: at L 0.2 a pure-neutral
      black beside `--foreground`'s faintly cool one reads as two blacks. */
-  --neutral: oklch(0.29 var(--neutral-chroma) var(--neutral-hue));
+  --neutral: var(--primary);
   --neutral-foreground: oklch(
     0.98 var(--neutral-chroma-low) var(--neutral-hue)
   );
-  --secondary: oklch(0.93 0 0);
-  --secondary-foreground: oklch(0.32 var(--neutral-chroma) var(--neutral-hue));
-  --muted: oklch(0.95 0 0);
-  --muted-foreground: oklch(0.53 var(--neutral-chroma) var(--neutral-hue));
-  --accent: oklch(0.91 0 0);
-  --accent-foreground: oklch(0.3 var(--neutral-chroma) var(--neutral-hue));
+  --secondary: oklch(0.915 var(--neutral-chroma) var(--neutral-hue));
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.965 var(--neutral-chroma-low) var(--neutral-hue));
+  --muted-foreground: oklch(0.495 0.006 var(--neutral-hue));
+  --accent: oklch(0.94 var(--neutral-chroma-low) var(--neutral-hue));
+  --accent-foreground: var(--foreground);
   --destructive: oklch(0.53 0.19 25);
   --destructive-foreground: oklch(
     0.98 var(--neutral-chroma-low) var(--neutral-hue)
   );
   --destructive-soft-foreground: var(--destructive);
 
-  /* ── Chrome surface ──────────────────────────────────────────────────────
-     The one container NOT on the page's surface ladder (the header pill), and
-     near-black in both themes. NOT "inverse": a white pill in dark was built and
-     measured at 97x the page's luminance, in chrome you can't scroll away.
-
-     Light borrows `--neutral` so the pill and the solid-dark Button are one
-     black — retuning it moves both. Don't swap in `--foreground`, which is
-     darker than anything else in the app.
-
-     Seven tokens. Four are set per theme — `--chrome`, `--chrome-foreground`,
-     and the two edge tokens below. The other three are declared here only and
-     still recompute, because `var()` resolves on the element and `:root`/`.dark`
-     are both `<html>`. */
-  --chrome: var(--neutral);
-  --chrome-foreground: var(--neutral-foreground);
-  --chrome-muted-foreground: color-mix(
-    in oklab,
-    var(--chrome-foreground) 71%,
-    var(--chrome)
-  );
-  --chrome-hover: color-mix(
-    in oklab,
-    var(--chrome-foreground) 10%,
-    transparent
-  );
-  --chrome-border: color-mix(
-    in oklab,
-    var(--chrome-foreground) 12%,
-    transparent
-  );
-  --primary-hover: color-mix(in oklch, var(--primary), black 5%);
+  --primary-hover: color-mix(in oklch, var(--primary), white 12%);
   --neutral-hover: color-mix(in oklch, var(--neutral), white 10%);
   --destructive-hover: color-mix(in oklch, var(--destructive), black 5%);
   --secondary-hover: color-mix(in oklch, var(--secondary), black 5%);
   --outline-hover: color-mix(in oklch, var(--outline), black 4%);
-  --border: color-mix(in oklab, var(--foreground) 10%, transparent);
+  --border: color-mix(in oklab, var(--foreground) 9%, transparent);
   --input: oklch(0 0 0 / 4.5%);
   --input-elevated: oklch(0 0 0 / 8%);
-  --ring: oklch(0.6 0.15 232.65);
+  --ring: oklch(0.4 0.01 85);
   --scrollbar: oklch(0.87 0 0);
   --sidebar: var(--surface-1);
   --sidebar-foreground: var(--foreground);
@@ -349,26 +273,26 @@ html {
   --sidebar-border: oklch(0.9 var(--neutral-chroma) var(--neutral-hue));
   --sidebar-ring: var(--ring);
   --danger: oklch(0.97 0.04 25);
-  --danger-foreground: oklch(0.55 0.18 25);
+  --danger-foreground: oklch(0.5 0.18 25);
   --danger-border: oklch(0.9 0.1 25);
-  --warning: oklch(0.98 0.06 85);
-  --warning-foreground: oklch(0.58 0.14 85);
-  --warning-border: oklch(0.92 0.1 85);
-  --info: oklch(0.97 0.03 232.65);
-  --info-foreground: oklch(0.5 0.13 232.65);
-  --info-border: oklch(0.9 0.07 232.65);
+  --warning: oklch(0.96 0.04 62);
+  --warning-foreground: oklch(0.51 0.13 52);
+  --warning-border: oklch(0.88 0.08 62);
+  --info: oklch(0.96 0.02 240);
+  --info-foreground: oklch(0.47 0.1 245);
+  --info-border: oklch(0.89 0.04 240);
   --success: oklch(0.97 0.04 145);
   --success-foreground: oklch(0.48 0.18 145);
   --success-border: oklch(0.9 0.1 145);
-  --surface-1: oklch(0.99 0 0);
-  --surface-2: oklch(0.995 0 0);
+  --surface-1: oklch(0.951 var(--neutral-chroma-low) var(--neutral-hue));
+  --surface-2: oklch(0.972 var(--neutral-chroma-low) var(--neutral-hue));
   --surface-3: oklch(1 0 0);
   --surface-4: oklch(1 0 0);
   --surface-5: oklch(1 0 0);
   --surface-6: oklch(1 0 0);
   --surface-7: oklch(1 0 0);
   --surface-8: oklch(1 0 0);
-  --surface-hover: oklch(0 0 0 / 0.06);
+  --surface-hover: oklch(0 0 0 / 0.045);
   --surface-selected: oklch(0 0 0 / 0.1);
   --surface-rim-color: oklch(0 0 0 / 0);
   --surface-shadow-ring: oklch(0 0 0 / 0.045);
@@ -427,39 +351,13 @@ html {
   --surface-rim-6: 0 0 transparent;
   --surface-rim-7: 0 0 transparent;
   --surface-rim-8: 0 0 transparent;
-  /* Signal Blue is the one accent — the install series uses it; the rest of
-     the chart palette stays neutral so a single line never competes. */
-  --chart-1: var(--primary);
-  --chart-2: oklch(0.41 0 none);
-  --chart-3: oklch(0.54 0 none);
-  --chart-4: oklch(0.71 0 none);
-  --chart-5: oklch(0.89 0 none);
-  --chart-background: oklch(1 0 0);
-  --chart-foreground: oklch(0.145 0.004 285);
-  --chart-foreground-muted: oklch(0.55 0.014 260);
-  --chart-line-primary: var(--chart-1);
-  --chart-line-secondary: var(--chart-2);
-  --chart-crosshair: oklch(0.4 0.1828 274.34);
-  --chart-grid: oklch(0.9 0 0);
-  --chart-brush-border: var(--chart-grid);
-  --chart-tooltip-background: oklch(0.21 0.006 285 / 0.8);
-  --chart-tooltip-foreground: oklch(0.985 0 0);
-  --chart-tooltip-muted: oklch(0.65 0.01 260);
-  --chart-marker-background: oklch(0.97 0.005 260);
-  --chart-marker-border: oklch(0.85 0.01 260);
-  --chart-marker-foreground: oklch(0.3 0.01 260);
-  --chart-ring-background: oklch(0.9 0.005 260 / 0.25);
-  --chart-label: oklch(0.45 0.01 260);
 
-  /* Compare overlay chart: one line per compared skill. The single-accent rule
-     bends here because the chart's whole job is telling 2-3 series apart, so we
-     spend a small categorical set — all cool-family hues anchored on Signal
-     Blue (250) so it reads as a deliberate scale, not a clown palette. Series 1
-     stays the brand accent; 2 and 3 step to teal and violet. */
-  --compare-line-1: var(--primary);
-  --compare-line-2: oklch(0.62 0.12 195);
-  --compare-line-3: oklch(0.56 0.2 305);
-  --primary-active: color-mix(in oklch, var(--primary), black 8%);
+  /* The compare chart, one line per skill. The one place with other colours, because
+     telling lines apart is its whole job. */
+  --compare-line-1: var(--foreground);
+  --compare-line-2: oklch(0.63 0.17 45);
+  --compare-line-3: oklch(0.58 0.12 240);
+  --primary-active: color-mix(in oklch, var(--primary), white 18%);
   --neutral-active: color-mix(in oklch, var(--neutral), white 14%);
   --destructive-active: color-mix(in oklch, var(--destructive), black 8%);
   --secondary-active: color-mix(in oklch, var(--secondary), black 8%);
@@ -473,21 +371,12 @@ html {
   --surface-shadow-combined-6: var(--surface-shadow-6), var(--surface-rim-6);
   --surface-shadow-combined-7: var(--surface-shadow-7), var(--surface-rim-7);
   --surface-shadow-combined-8: var(--surface-shadow-8), var(--surface-rim-8);
-  /* The pill's entire edge. A BOX-SHADOW value, not a colour — unlike every
-     other `--chrome-*` token, `--chrome-border` included. Writing a bare colour
-     here silently voids the pill's whole `box-shadow`, in both themes, because
-     one invalid layer invalidates the entire declaration.
-
-     In light it is just the ladder's hairline-ring-no-drop level: the 224-unit
-     fill/page step already draws the edge, so nothing is added. Dark is where
-     this token stops being an alias — see `.dark`. */
-  --chrome-shadow: var(--surface-shadow-1);
-  --emphasis: oklch(0.45 var(--neutral-chroma) var(--neutral-hue));
-  --emphasis-foreground: oklch(1 0 0);
+  --emphasis: var(--primary);
+  --emphasis-foreground: var(--primary-foreground);
   --outline: var(--card);
   --outline-border: var(--border);
-  --emphasis-hover: color-mix(in oklch, var(--emphasis), black 8%);
-  --emphasis-active: color-mix(in oklch, var(--emphasis), black 12%);
+  --emphasis-hover: var(--primary-hover);
+  --emphasis-active: var(--primary-active);
   --input-hover: oklch(0 0 0 / 7.5%);
   --input-active: oklch(0 0 0 / 10.5%);
   --control-off: oklch(0 0 0 / 15%);
@@ -499,37 +388,38 @@ html {
   --inverse-info-foreground: oklch(0.78 0.13 232.65);
   --inverse-success-foreground: oklch(0.72 0.15 145);
   --inverse-outline-border: oklch(1 0 0 / 0.08);
-  --inverse-ring: oklch(0.75 0.15 232.65);
+  --inverse-ring: oklch(0.78 0.01 85);
+  --yolk: oklch(0.862 0.172 88);
+  --yolk-soft: oklch(0.945 0.06 92);
+  --yolk-foreground: oklch(0.225 0.004 85);
+  --slab-shadow:
+    0 0 0 1px oklch(0 0 0 / 0.025), 0 2px 3px oklch(0 0 0 / 0.035),
+    0 20px 40px -24px oklch(0 0 0 / 0.16);
+  --lift-shadow:
+    0 0 0 1px oklch(0 0 0 / 0.03), 0 2px 4px oklch(0 0 0 / 0.05),
+    0 22px 44px -16px oklch(0 0 0 / 0.2);
 }
 
 .dark {
-  --foreground: oklch(0.94 var(--neutral-chroma) var(--neutral-hue));
-  --neutral: oklch(0.9 var(--neutral-chroma) var(--neutral-hue));
+  --foreground: oklch(0.945 var(--neutral-chroma) var(--neutral-hue));
+  --neutral: var(--primary);
   --neutral-foreground: oklch(0.13 var(--neutral-chroma) var(--neutral-hue));
-  --secondary: oklch(0.35 var(--neutral-chroma) var(--neutral-hue));
-  --secondary-foreground: oklch(0.94 var(--neutral-chroma) var(--neutral-hue));
-  --muted: oklch(0.24 var(--neutral-chroma) var(--neutral-hue));
-  --muted-foreground: oklch(0.73 var(--neutral-chroma) var(--neutral-hue));
+  --secondary: oklch(0.32 var(--neutral-chroma) var(--neutral-hue));
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.275 var(--neutral-chroma) var(--neutral-hue));
+  --muted-foreground: oklch(0.72 0.006 var(--neutral-hue));
 
-  /* BELOW the page (rgb 22 → 12), the only direction dark leaves open: up is
-     where every card lives, so a lifted pill read as one more card. Light's
-     value is unusable here — `--neutral` is rgb(21,22,24) and the dark page is
-     rgb(22,23,25), the same colour — so this is where the themes stop sharing a
-     chain. Only `--neutral`'s chroma and hue carry over; its lightness inverts
-     to near-white for the Button. */
-  --chrome: oklch(0.159 var(--neutral-chroma) var(--neutral-hue));
-  --chrome-foreground: var(--foreground);
   --accent: oklch(0.31 var(--neutral-chroma) var(--neutral-hue));
   --accent-foreground: oklch(0.95 var(--neutral-chroma) var(--neutral-hue));
   --destructive: oklch(0.5 0.22 25);
   --destructive-foreground: oklch(1 0 0);
-  --primary-soft-foreground: color-mix(in oklch, var(--primary), white 30%);
+  --primary-soft-foreground: var(--foreground);
   --destructive-soft-foreground: color-mix(
     in oklch,
     var(--destructive),
     white 30%
   );
-  --primary-hover: color-mix(in oklch, var(--primary), white 10%);
+  --primary-hover: color-mix(in oklch, var(--primary), black 10%);
   --neutral-hover: color-mix(in oklch, var(--neutral), black 10%);
   --destructive-hover: color-mix(in oklch, var(--destructive), white 15%);
   --secondary-hover: color-mix(in oklch, var(--secondary), white 5%);
@@ -541,20 +431,20 @@ html {
   --danger: oklch(0.26 0.07 25);
   --danger-foreground: oklch(0.75 0.15 25);
   --danger-border: oklch(0.36 0.11 25);
-  --warning: oklch(0.28 0.06 85);
-  --warning-foreground: oklch(0.78 0.12 85);
-  --warning-border: oklch(0.38 0.09 85);
+  --warning: oklch(0.3 0.05 58);
+  --warning-foreground: oklch(0.8 0.12 62);
+  --warning-border: oklch(0.4 0.07 58);
   --info: oklch(0.26 0.06 232.65);
-  --info-foreground: oklch(0.78 0.13 232.65);
+  --info-foreground: oklch(0.8 0.08 240);
   --info-border: oklch(0.36 0.09 232.65);
   --success: oklch(0.26 0.07 145);
   --success-foreground: oklch(0.72 0.15 145);
   --success-border: oklch(0.36 0.11 145);
-  --surface-1: oklch(0.205 var(--neutral-chroma) var(--neutral-hue));
-  --surface-2: oklch(0.235 var(--neutral-chroma) var(--neutral-hue));
-  --surface-3: oklch(0.264 var(--neutral-chroma) var(--neutral-hue));
-  --surface-4: oklch(0.293 var(--neutral-chroma) var(--neutral-hue));
-  --surface-5: oklch(0.321 var(--neutral-chroma) var(--neutral-hue));
+  --surface-1: oklch(0.188 var(--neutral-chroma) var(--neutral-hue));
+  --surface-2: oklch(0.215 var(--neutral-chroma) var(--neutral-hue));
+  --surface-3: oklch(0.238 var(--neutral-chroma) var(--neutral-hue));
+  --surface-4: oklch(0.268 var(--neutral-chroma) var(--neutral-hue));
+  --surface-5: oklch(0.29 var(--neutral-chroma) var(--neutral-hue));
   --surface-6: oklch(0.348 var(--neutral-chroma) var(--neutral-hue));
   --surface-7: oklch(0.375 var(--neutral-chroma) var(--neutral-hue));
   --surface-8: oklch(0.402 var(--neutral-chroma) var(--neutral-hue));
@@ -629,29 +519,11 @@ html {
   --surface-rim-8:
     inset 0 1px 0 0 var(--surface-hi-peak),
     inset 0 0 0 1px var(--surface-ring-high);
-  --chart-1: var(--primary);
-  --chart-2: oklch(0.73 0 none);
-  --chart-3: oklch(0.51 0 none);
-  --chart-4: oklch(0.39 0 none);
-  --chart-5: oklch(0.32 0 none);
-  --chart-background: oklch(0.145 0 0);
-  --chart-foreground: oklch(0.45 0 0);
-  --chart-foreground-muted: oklch(0.65 0.01 260);
-  --chart-crosshair: oklch(0.45 0 0);
-  --chart-grid: oklch(0.25 0 0);
-  --chart-brush-border: var(--chart-grid);
-  --chart-marker-background: oklch(0.25 0.01 260);
-  --chart-marker-border: oklch(0.4 0.01 260);
-  --chart-marker-foreground: oklch(0.9 0 0);
-  --chart-ring-background: oklch(0.35 0.01 260 / 0.25);
-  --chart-label: oklch(0.75 0.01 260);
 
-  /* Compare overlay series, lifted in lightness/chroma so they read against the
-     near-black chart background. See the light-theme block for the rationale. */
-  --compare-line-1: var(--primary);
-  --compare-line-2: oklch(0.74 0.13 195);
-  --compare-line-3: oklch(0.68 0.19 305);
-  --primary-active: color-mix(in oklch, var(--primary), white 14%);
+  --compare-line-1: var(--foreground);
+  --compare-line-2: oklch(0.75 0.15 50);
+  --compare-line-3: oklch(0.72 0.11 240);
+  --primary-active: color-mix(in oklch, var(--primary), black 15%);
   --neutral-active: color-mix(in oklch, var(--neutral), black 14%);
   /* Darkens on press, unlike the four tokens above, which each step further
      along their hover's direction. Deliberate, and the only rule that survives
@@ -675,21 +547,6 @@ html {
   --secondary-active: color-mix(in oklch, var(--secondary), white 8%);
   --outline-active: oklch(1 0 0 / 0.05);
   --surface-active: oklch(1 0 0 / 0.08);
-  --chrome-muted-foreground: color-mix(
-    in oklab,
-    var(--chrome-foreground) 71%,
-    var(--chrome)
-  );
-  --chrome-hover: color-mix(
-    in oklab,
-    var(--chrome-foreground) 10%,
-    transparent
-  );
-  --chrome-border: color-mix(
-    in oklab,
-    var(--chrome-foreground) 12%,
-    transparent
-  );
   --surface-shadow-combined-1: var(--surface-shadow-1), var(--surface-rim-1);
   --surface-shadow-combined-2: var(--surface-shadow-2), var(--surface-rim-2);
   --surface-shadow-combined-3: var(--surface-shadow-3), var(--surface-rim-3);
@@ -698,42 +555,13 @@ html {
   --surface-shadow-combined-6: var(--surface-shadow-6), var(--surface-rim-6);
   --surface-shadow-combined-7: var(--surface-shadow-7), var(--surface-rim-7);
   --surface-shadow-combined-8: var(--surface-shadow-8), var(--surface-rim-8);
-  /* Two literal layers rather than light's alias, because the pill carries no
-     drop shadow at all in dark (`--surface-shadow-1` is transparent here — see
-     DESIGN.md §5) and this token is therefore the pill's whole edge.
-
-     Layer one is the outer boundary. Layer two is the top-edge specular: the
-     ladder's light source is above (every rim is `inset 0 1px 0 0`), and a dark
-     object lit from above catches its top edge. Without it the pill reads as a
-     hole punched in the page rather than an object on it.
-
-     Neither comes from the ladder, for one shared reason: `--surface-rim-*` and
-     the ring baked into `--surface-shadow-*` both assume a fill LIGHTER than the
-     page. This fill is darker, so the ladder's ring lands lighter than the very
-     fill it is meant to define and the boundary blurs instead of sharpening.
-
-     What these produce instead, at page 22 / fill 12:
-
-       top  22 → 6 → 28 → 12     left 22 → 6 → 12
-
-     That row is measurable from the running app and is the only one kept here.
-     A comparison row against a ladder level was tried three times and drifted
-     three times — it depends on the fill, the level AND what is behind the pill
-     (the drop layers composite over the header scrim, so a standalone box gives
-     different numbers), which is more environment than a comment can pin.
-     Re-derive it in a browser if you need it; don't record it.
-
-     The boundary layer stays FIRST so a deeper `--surface-shadow-N`, which bakes
-     its own ring in as an unre-pointable literal, could be swapped back in. */
-  --chrome-shadow:
-    0 0 0 1px oklch(0 0 0 / 0.7), inset 0 1px 0 0 oklch(1 0 0 / 0.065);
-  --emphasis: oklch(0.56 var(--neutral-chroma) var(--neutral-hue));
-  --ring: oklch(0.75 0.15 232.65);
-  --primary: oklch(0.75 0.16 232.65);
+  --emphasis: var(--primary);
+  --ring: oklch(0.78 0.01 85);
+  --primary: oklch(0.945 var(--neutral-chroma) var(--neutral-hue));
   --outline: oklch(0 0 0 / 0.3);
   --outline-border: oklch(1 0 0 / 0.08);
-  --emphasis-hover: color-mix(in oklch, var(--emphasis), white 10%);
-  --emphasis-active: color-mix(in oklch, var(--emphasis), white 14%);
+  --emphasis-hover: var(--primary-hover);
+  --emphasis-active: var(--primary-active);
   --input: oklch(1 0 0 / 5%);
   --input-hover: oklch(1 0 0 / 9%);
   --input-active: oklch(1 0 0 / 13%);
@@ -750,7 +578,13 @@ html {
     oklch(0.3 var(--neutral-chroma) var(--neutral-hue)) 10%,
     transparent
   );
-  --inverse-ring: oklch(0.55 0.15 232.65);
+  --inverse-ring: oklch(0.4 0.01 85);
+  --primary-foreground: oklch(0.2 var(--neutral-chroma) var(--neutral-hue));
+  --yolk-soft: oklch(0.36 0.06 88);
+  --slab-shadow:
+    inset 0 0 0 1px oklch(1 0 0 / 0.035), 0 20px 40px -24px oklch(0 0 0 / 0.5);
+  --lift-shadow:
+    inset 0 0 0 1px oklch(1 0 0 / 0.06), 0 22px 44px -16px oklch(0 0 0 / 0.6);
 }
 
 /* The reading measure (DESIGN.md §3), registered so it resolves ONCE.
@@ -764,48 +598,6 @@ html {
   syntax: "<length>";
   inherits: true;
   initial-value: 9999px;
-}
-
-/* Hands the chrome palette to everything inside, so controls keep using ordinary
- * page classes instead of being repainted one at a time. Reaches anything that
- * paints from a TOKEN, because `@theme inline` compiles those to the raw name —
- * which is why this is a cascade rule rather than `chrome` variants added to the
- * vendored recipes: nothing local for a `shadcn add` to clobber.
- *
- * `--primary` stays put (a primary button keeps its brand colour). Portalled menus render
- * at the body and correctly don't inherit. */
-[data-surface="chrome"] {
-  --foreground: var(--chrome-foreground);
-  --accent-foreground: var(--chrome-foreground);
-  --muted-foreground: var(--chrome-muted-foreground);
-  --border: var(--chrome-border);
-
-  /* Every wash on this surface is the same 10% of the foreground: there is no
-     separate hover/active/fill step on an object this small. `--accent`'s
-     foreground partner is grouped with the other foregrounds above. */
-  --muted: var(--chrome-hover);
-  --accent: var(--chrome-hover);
-  --surface-hover: var(--chrome-hover);
-  --surface-active: var(--chrome-hover);
-  --input: var(--chrome-hover);
-}
-
-/* The one paint the rule above cannot reach: Skeleton's shimmer is a literal in
- * an arbitrary `bg-[linear-gradient(...)]`, not a token lookup. Its light default
- * is tuned for a pale page and peaks at rgb 202 on this near-black fill — a white
- * flash on the auth placeholder every page load. The `inverted` prop is not the
- * fix (36 in light, invisible; 8 in dark, a dark pulse): the pill is a dark
- * substrate in BOTH themes, so it wants dark's 15% in both. Lands at 75 / 68.
- *
- * Unlayered so it beats the utility without `!important`, and scoped to
- * `.skeleton-shimmer` so an `animate={false}` skeleton keeps no background. */
-[data-surface="chrome"] [data-slot="skeleton"].skeleton-shimmer {
-  background-image: linear-gradient(
-    90deg,
-    transparent 25%,
-    oklch(1 0 0 / 15%) 50%,
-    transparent 60%
-  );
 }
 
 @layer base {
@@ -832,6 +624,13 @@ html {
   }
   .root {
     isolation: isolate;
+  }
+  ::selection {
+    background: var(--yolk);
+    color: var(--yolk-foreground);
+  }
+  :where(input, textarea) {
+    caret-color: var(--foreground);
   }
 }
 [data-surface="inverse"] {
@@ -860,4 +659,132 @@ html {
   --info-foreground: var(--inverse-info-foreground);
   --success-foreground: var(--inverse-success-foreground);
   --ring: var(--inverse-ring);
+}
+
+/* The search box and Peep are the same two objects on every scene, so they travel
+   between them (src/lib/scene.ts). Named only while a change is running: a named
+   element is its own stacking layer. */
+[data-scene-change] [data-scene="search"] {
+  view-transition-name: search;
+  /* Drawn at one end's size, so they wouldn't fit the box on the way. The frame has its
+     own shadow. */
+  outline: none;
+  box-shadow: none;
+}
+[data-scene-change] [data-scene="peep"] {
+  view-transition-name: peep;
+}
+::view-transition-group(search),
+::view-transition-group(peep) {
+  animation-duration: 520ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+::view-transition-group(peep) {
+  z-index: 2;
+}
+/* The moving frame is the box: it has the colour, the corners and the shadow, and cuts
+   off what doesn't fit it on the way. */
+::view-transition-image-pair(search) {
+  overflow: clip;
+  background: var(--surface-3);
+  box-shadow: var(--lift-shadow);
+  animation: scene-corners 520ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+@keyframes scene-corners {
+  from {
+    border-radius: 1.625rem;
+  }
+  to {
+    border-radius: 1rem;
+  }
+}
+/* The hero's button has done its job, and the box is about to be too narrow for it. */
+[data-scene-change] [data-scene="go"] {
+  visibility: hidden;
+}
+/* The filters come once the box has gone past them. */
+[data-scene-change] [data-scene="filters"] {
+  view-transition-name: filters;
+}
+::view-transition-new(filters) {
+  animation: scene-in 260ms 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+/* Both ends of the box fill the moving frame, so the slab stretches instead of two
+   boxes cross-fading at their own sizes. */
+::view-transition-old(search),
+::view-transition-new(search) {
+  height: 100%;
+  width: 100%;
+  object-fit: none;
+  object-position: left center;
+  overflow: clip;
+}
+/* The words go before the new ones come, or two sizes of them show at once. */
+::view-transition-old(search) {
+  animation: scene-out 70ms ease-out both;
+}
+::view-transition-new(search) {
+  animation: scene-fade 180ms 60ms ease-out both;
+}
+::view-transition-old(root) {
+  animation: scene-out 140ms ease-out both;
+}
+::view-transition-new(root) {
+  animation: scene-in 320ms 90ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes scene-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes scene-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes scene-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Peep's eyes. They blink on their own now and then, and that is all they do unasked. */
+@keyframes peep-blink {
+  0%,
+  96%,
+  100% {
+    transform: scaleY(1);
+  }
+  98% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes peep-reading {
+  0%,
+  100% {
+    transform: translate(-4px, 1px);
+  }
+  70% {
+    transform: translate(4px, 1px);
+  }
+  78% {
+    transform: translate(-4px, 2.5px);
+  }
+}
+@keyframes peep-pop {
+  from {
+    transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .peep-lids {
+    animation: peep-blink 6.5s 1.2s infinite;
+  }
+  .peep-reading {
+    animation: peep-reading 1.6s infinite linear;
+  }
+  .peep-pop {
+    animation: peep-pop 420ms cubic-bezier(0.34, 1.4, 0.5, 1) both;
+  }
 }

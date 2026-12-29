@@ -63,14 +63,19 @@ for (const [name, viewport] of VIEWPORTS) {
       await expect(bar).toHaveCount(0);
       const gapWithoutBar = await gapBelowFooter(page);
 
-      // Select a skill on the home page. `check()` inside `toPass` because a
-      // click that lands before hydration is dropped, and `check()` is a no-op
-      // once the box is checked, so a retry cannot toggle it back off.
+      // Add a skill on the home page. Inside `toPass` because a click that lands
+      // before hydration is dropped, and only while it isn't added, so trying again
+      // can't take it back out.
       await page.goto("/");
       await page.waitForLoadState("networkidle");
-      const firstRow = page.getByRole("main").getByRole("checkbox").first();
+      const firstRow = page
+        .getByRole("main")
+        .getByRole("button", { name: /^Add / })
+        .first();
       await expect(async () => {
-        await firstRow.check();
+        if ((await firstRow.getAttribute("aria-pressed")) !== "true")
+          await firstRow.click();
+        await expect(firstRow).toHaveAttribute("aria-pressed", "true");
       }).toPass();
       await expect(bar).toBeVisible();
 
@@ -127,9 +132,14 @@ test.describe("Android back button", () => {
 
     await page.goto("/");
     await page.waitForLoadState("networkidle");
-    const firstRow = page.getByRole("main").getByRole("checkbox").first();
+    const firstRow = page
+      .getByRole("main")
+      .getByRole("button", { name: /^Add / })
+      .first();
     await expect(async () => {
-      await firstRow.check();
+      if ((await firstRow.getAttribute("aria-pressed")) !== "true")
+        await firstRow.click();
+      await expect(firstRow).toHaveAttribute("aria-pressed", "true");
     }).toPass();
     await expect(
       page.getByRole("button", { name: "Copy install" }),
@@ -137,10 +147,9 @@ test.describe("Android back button", () => {
     expect(await openWatchers()).toBe(0);
 
     // The control: without it, a count of 0 could mean the stand-in is never used.
-    await page
-      .getByRole("button", { name: /leaderboard/i })
-      .first()
-      .click();
+    await page.goto("/compare");
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: "Add skills" }).click();
     await expect.poll(openWatchers).toBe(1);
   });
 });

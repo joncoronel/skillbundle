@@ -12,6 +12,8 @@ export type SkillListRow = {
   curatedOwner?: string;
   worstAuditStatus?: string;
   copyCount?: number;
+  /** Its main category, a key of `CATEGORY_LABELS`. */
+  category?: string;
 };
 
 /** A row in Hot or Trending. */

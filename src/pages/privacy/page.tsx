@@ -20,8 +20,8 @@ import { OPERATOR, SUBPROCESSORS, SUPPORT_EMAIL } from "@/lib/legal";
  */
 
 export const metadata: PageMeta = {
-  title: "Privacy Policy - SkillBundle",
-  description: "What SkillBundle collects, why, and who processes it.",
+  title: "Privacy Policy - Skillpeep",
+  description: "What Skillpeep collects, why, and who processes it.",
   path: "/privacy",
 };
 
@@ -29,10 +29,10 @@ export default function PrivacyPage() {
   return (
     <LegalDocument
       title="Privacy Policy"
-      summary="What SkillBundle collects, why it collects it, and who else processes it."
+      summary="What Skillpeep collects, why it collects it, and who else processes it."
     >
       <p>
-        SkillBundle is operated by {OPERATOR} as an individual, not through a
+        Skillpeep is operated by {OPERATOR} as an individual, not through a
         company. This policy explains what happens to your data when you use{" "}
         <a href="https://skillbundle.dev">skillbundle.dev</a>. Questions about
         anything here go to{" "}
@@ -87,7 +87,7 @@ export default function PrivacyPage() {
 
       <LegalSection id="processors" heading="4. Who else processes your data">
         <p>
-          Running SkillBundle means using other companies for hosting, storage,
+          Running Skillpeep means using other companies for hosting, storage,
           and search. Each one is listed below with what it is used for and a
           link to its own privacy policy.
         </p>
@@ -117,7 +117,7 @@ export default function PrivacyPage() {
           more days.
         </p>
         <p>
-          SkillBundle had accounts until December 2026. Those accounts and the
+          Skillpeep had accounts until December 2026. Those accounts and the
           bundles in them have been deleted. Payment records for past
           subscriptions are held by{" "}
           <a href="https://polar.sh/legal/privacy">Polar</a>, which was merchant
@@ -146,7 +146,7 @@ export default function PrivacyPage() {
 
       <LegalSection id="children" heading="8. Children">
         <p>
-          SkillBundle is a tool for software developers and is not directed at
+          Skillpeep is a tool for software developers and is not directed at
           children. We do not knowingly collect data from anyone under 16. If
           you believe we hold data about a child, email us and we will remove
           it.
@@ -157,7 +157,7 @@ export default function PrivacyPage() {
         <p>
           If this policy changes in a way that meaningfully affects you, we will
           update the date at the top of this page and, for significant changes,
-          show a notice in the app. Continuing to use SkillBundle after a change
+          show a notice in the app. Continuing to use Skillpeep after a change
           means you accept the updated policy.
         </p>
       </LegalSection>

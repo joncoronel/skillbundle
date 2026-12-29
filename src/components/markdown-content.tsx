@@ -435,7 +435,9 @@ export function MarkdownContent({
         // surface, so it earns a larger measure than the app's dense 14px UI.
         // Section headings land at 24/20px for a clear, scannable hierarchy.
         "prose max-w-none dark:prose-invert",
-        // Headings: 600 weight + tight tracking (per the display/headline
+        // Bullets hang in the margin, so a wrapped item lines up with itself.
+        "[&_ol]:list-outside [&_ol]:pl-6 [&_ul]:list-outside [&_ul]:pl-6",
+        // Headings: 600 weight (per the display/headline
         // spec), and drop the first block's top margin so it sits flush under
         // the "Documentation" label.
         "prose-headings:font-semibold prose-headings:tracking-tight",
@@ -479,7 +481,7 @@ export function MarkdownContent({
         // else. The top-level blocks are its grandchildren.
         measured &&
           "[--doc-measure:74ch] [&>*>h2]:max-w-[var(--doc-measure)] [&>*>h3]:max-w-[var(--doc-measure)] [&>*>h4]:max-w-[var(--doc-measure)] [&>*>h5]:max-w-[var(--doc-measure)] [&>*>h6]:max-w-[var(--doc-measure)] [&>*>hr]:max-w-[var(--doc-measure)] [&>*>ol]:max-w-[var(--doc-measure)] [&>*>p]:max-w-[var(--doc-measure)] [&>*>p:has(>a>img)]:max-w-none [&>*>p:has(>img)]:max-w-none [&>*>ul]:max-w-[var(--doc-measure)]",
-        // Links use the single signal accent, underlined for affordance.
+        // Links are ink, underlined.
         PROSE_LINK_CLASSES,
         // Align prose colors with the app's semantic tokens instead of
         // Tailwind Typography's default gray palette (which has a different

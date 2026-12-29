@@ -13,7 +13,7 @@ import { CATEGORIES_PATH } from "@/lib/skill-urls";
  * 60 skills.
  */
 
-const TITLE = "Browse agent skills by category | SkillBundle";
+const TITLE = "Browse agent skills by category | Skillpeep";
 const DESCRIPTION =
   "Every category of agent skill for Claude Code, Cursor and Codex: frontend, testing, security, databases, docs and 23 more. Ranked by installs.";
 

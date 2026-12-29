@@ -18,6 +18,6 @@ Include a description of the issue, the steps to reproduce it, and the impact yo
 
 - The live app at [skillbundle.dev](https://skillbundle.dev)
 - The code in this repository
-- How SkillBundle configures the services it uses
+- How Skillpeep configures the services it uses
 
 Report vulnerabilities in those services themselves (Cloudflare, Vercel, Typesense, Voyage AI, GitHub, skills.sh) to the providers directly.

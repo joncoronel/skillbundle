@@ -1,8 +1,8 @@
-# SkillBundle
+# Skillpeep
 
-> A catalog of AI coding-assistant skills. SkillBundle indexes the public skills.sh ecosystem and public GitHub repositories, and adds search, comparison, security audit results, install trends, and a change history for each skill.
+> A catalog of AI coding-assistant skills. Skillpeep indexes the public skills.sh ecosystem and public GitHub repositories, and adds search, comparison, security audit results, install trends, and a change history for each skill.
 
-Skills are dependencies that nobody versions. Once installed, a skill file is decoupled from its source: no repo, no install command, often no version. It can change upstream silently, and its *description* can change too, which is what decides when an agent invokes it. SkillBundle records those changes and shows them as diffs.
+Skills are dependencies that nobody versions. Once installed, a skill file is decoupled from its source: no repo, no install command, often no version. It can change upstream silently, and its *description* can change too, which is what decides when an agent invokes it. Skillpeep records those changes and shows them as diffs.
 
 Skills themselves are not hosted here. They are installed from their own repositories with `npx skills add owner/repo --skill <name>`. This site is a directory. It is free and needs no account.
 
@@ -19,7 +19,7 @@ Skills themselves are not hosted here. They are installed from their own reposit
 - Skill: `https://skillbundle.dev/{owner}/{repo}/{skill}` (example: `/anthropics/skills/frontend-design`)
 - Skills from well-known non-GitHub sources live under `https://skillbundle.dev/site/{source}/{skill}`.
 
-Each skill page carries the rendered SKILL.md, install count and rank, install history, security audit verdicts, a copyable install command, and a full change history with diffs between any two versions.
+Each skill page carries the rendered SKILL.md, install count and rank, install history, security audit verdicts, a copyable install command, similar skills, and a change history with the diff of each edit.
 
 ## What the data means
 

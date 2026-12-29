@@ -37,36 +37,18 @@ export function FilterPickerTrigger({
     <Button
       {...triggerProps}
       size="sm"
-      variant={inSheet ? "outline" : "ghost"}
+      variant="field"
       aria-label={
         selectionLabel === null
           ? `Filter by ${name.toLowerCase()}`
           : `${name}: ${selectionLabel}`
       }
       className={cn(
-        // No active-state border — the label ("2 publishers") is the
-        // indicator, matching the other filter pills (which don't tint).
         "justify-between gap-2",
-        // Match the Select triggers' surface: ghost in the composer chin,
-        // filled in the mobile sheet.
-        //
-        // Recolour through the --btn-* tokens, never `bg-*`. The Button
-        // recipe paints its fill on a ::before pseudo, so a `bg-*` here
-        // lands on the root instead and the two layers composite — a
-        // second `hover:bg-surface-hover` read as double-strength hover.
-        // tailwind-merge can't catch it either: it has no way to know
-        // `bg-surface-hover` conflicts with `[--btn-bg-hover:…]`.
-        // The chin's `-ms-2` belongs to its first control only (see
-        // CatalogControlsBar); here it made later pickers overlap.
-        //
-        // Capped in the chin so a long selection doesn't wrap the row; the full
-        // label stays in `title`, the accessible name and the popup. The
-        // vendored Button's inner label span won't shrink without min-w-0.
+        // Capped in the bar so a long selection doesn't wrap it. The button's own label
+        // won't shrink without the min-w-0.
         "[&_[data-slot=button-content]>span]:min-w-0",
-        inSheet
-          ? "[--btn-bg-active:var(--surface-active)] [--btn-bg-hover:var(--surface-hover)] [--btn-bg:var(--input-elevated)] hover:text-foreground"
-          : "max-w-44 text-muted-foreground",
-        selectionLabel !== null && "text-foreground",
+        !inSheet && "max-w-52",
         className,
       )}
       trailingIcon={

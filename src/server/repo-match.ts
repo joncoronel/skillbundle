@@ -57,7 +57,7 @@ const analyzeRepoFn = createServerFn({ method: "POST" })
     return runRepoMatch(data.repoUrl, ip || "unknown");
   });
 
-/** What the Match repo UI calls (src/components/repo-url-input.tsx). Gets a
+/** What the Match repo UI calls (src/components/repo-matches.tsx). Gets a
  *  fresh Turnstile token first, in the browser. A cancelled check sends
  *  nothing and returns CHECK_CANCELLED. */
 export async function analyzeRepo(repoUrl: string): Promise<RepoMatch> {

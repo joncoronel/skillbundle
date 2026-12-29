@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { SkillExplorer } from "@/components/skill-explorer";
+import { HomePage } from "@/components/home-page";
 import { JsonLd } from "@/components/json-ld";
 import { siteLd } from "@/lib/structured-data";
 import { HOME_POPULAR_TAG } from "@/lib/cache-tags";
@@ -26,11 +26,10 @@ export const Route = createFileRoute("/_main/")({
 function Home() {
   const { data } = useSuspenseQuery(homePopularQuery());
   return (
-    <div className="mx-auto max-w-6xl px-4">
-      {/* Site-level structured data: the SearchAction here is
-          what can earn a sitelinks search box under a branded result. */}
+    <>
+      {/* What can earn a search box under our own result in Google. */}
       <JsonLd data={siteLd()} />
-      <SkillExplorer initialPopularSkills={data} />
-    </div>
+      <HomePage popular={data} />
+    </>
   );
 }

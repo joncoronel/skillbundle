@@ -8,10 +8,15 @@ export function database(): Database {
   return env.DB;
 }
 
-/** The raw SKILL.md files behind the History tab. */
+/** The raw SKILL.md files behind each skill's changes. */
 export function files(): FileStore {
   if (!env.FILES) throw new Error("This Worker has no FILES binding");
   return env.FILES;
+}
+
+/** The same, or undefined where there is none (the local catalog has no Vectorize). */
+export function optionalVectors(): VectorIndex | undefined {
+  return env.VECTORS;
 }
 
 /** One vector for each skill repo matching can suggest. */

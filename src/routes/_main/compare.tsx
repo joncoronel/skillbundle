@@ -10,10 +10,7 @@ export const Route = createFileRoute("/_main/compare")({
   head: () => {
     const head = pageHead(metadata);
     head.meta.push(
-      ...ogImageMeta(
-        "/compare/opengraph-image",
-        "Compare skills on SkillBundle",
-      ),
+      ...ogImageMeta("/compare/opengraph-image", "Compare skills on Skillpeep"),
     );
     return head;
   },

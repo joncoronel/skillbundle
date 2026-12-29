@@ -1,35 +1,28 @@
 import Link from "@/components/link";
-import { useLocation } from "@tanstack/react-router";
+import { Peep } from "@/components/peep";
 import { Button } from "@/components/ui/cubby-ui/button";
 
 export default function NotFound() {
-  const pathname = useLocation({ select: (l) => l.pathname });
-
   return (
-    <div className="mx-auto max-w-2xl px-4 pt-24 pb-24">
-      <p className="mb-8 truncate font-mono text-xs text-muted-foreground tabular-nums">
-        <span>GET </span>
-        <span className="text-foreground">{pathname}</span>
-        <span> 404 NOT_FOUND</span>
+    <div className="mx-auto flex max-w-[40rem] flex-col items-center px-4 pt-[14vh] text-center">
+      <Peep isReading className="h-16" />
+      {/* What it is looking over. */}
+      <div className="h-1.5 w-56 rounded-full bg-foreground/85" />
+      <h1 className="mt-10 text-display">Nothing to see here</h1>
+      <p className="mt-4 max-w-[44ch] text-base text-muted-foreground">
+        We have no page at this address. The link may be old, or it may be for a
+        skill we haven’t found yet.
       </p>
-
-      <h1 className="mb-6 text-hero">Not in the index.</h1>
-
-      <p className="mb-10 max-w-md text-base leading-relaxed text-muted-foreground">
-        This page isn&apos;t part of our index. Could be a typo, a stale link,
-        or content we haven&apos;t picked up.
-      </p>
-
-      <div className="flex flex-wrap gap-3">
+      <div className="mt-8 flex flex-wrap justify-center gap-2">
         <Button nativeButton={false} render={<Link href="/" />}>
-          Back home
+          Search skills
         </Button>
         <Button
-          variant="outline"
+          variant="secondary"
           nativeButton={false}
-          render={<Link href="/official" />}
+          render={<Link href="/skills" />}
         >
-          Browse official skills
+          Browse categories
         </Button>
       </div>
     </div>

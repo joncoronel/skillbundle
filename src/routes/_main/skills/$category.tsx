@@ -1,11 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import {
-  CategoryHeaderSkeleton,
-  CategoryHeaderView,
-  CategoryListSkeleton,
-  CategoryListView,
-} from "@/components/catalog-pages";
+import { CategorySkeleton, CategoryView } from "@/components/catalog-pages";
+import { PageFrame } from "@/components/page";
 import { DataErrorBoundary } from "@/components/data-error-boundary";
 import { CATEGORY_LABELS } from "@shared/categories";
 import { categoryHref } from "@/lib/skill-urls";
@@ -33,7 +29,7 @@ export const Route = createFileRoute("/_main/skills/$category")({
     const label = CATEGORY_LABELS[loaderData.category];
     const { found } = loaderData;
     return listingHead(
-      `${label} skills for Claude Code and Cursor | SkillBundle`,
+      `${label} skills for Claude Code and Cursor | Skillpeep`,
       truncateWords(
         `${found ? `${found.toLocaleString("en-US")} agent skills` : "Agent skills"} for ${label}, ranked by installs. ${loaderData.blurb}`,
         160,
@@ -42,32 +38,27 @@ export const Route = createFileRoute("/_main/skills/$category")({
     );
   },
   pendingComponent: withPendingScrollReset(() => (
-    <Frame>
-      <CategoryHeaderSkeleton />
-      <CategoryListSkeleton />
-    </Frame>
+    <PageFrame>
+      <CategorySkeleton />
+    </PageFrame>
   )),
   component: CategoryPage,
 });
-
-function Frame({ children }: { children: React.ReactNode }) {
-  return <div className="mx-auto max-w-6xl px-4 pt-12 pb-24">{children}</div>;
-}
 
 function CategoryPage() {
   const { category: slug } = Route.useParams();
   // Never null here: the loader turned an unknown slug into a 404.
   const data = useSuspenseQuery(categorySkillsQuery(slug)).data!;
   return (
-    <Frame>
-      <CategoryHeaderView category={data.category} blurb={data.blurb} />
+    <PageFrame>
       <DataErrorBoundary label="this category's skills">
-        <CategoryListView
+        <CategoryView
           category={data.category}
+          blurb={data.blurb}
           skills={data.skills}
           found={data.found}
         />
       </DataErrorBoundary>
-    </Frame>
+    </PageFrame>
   );
 }

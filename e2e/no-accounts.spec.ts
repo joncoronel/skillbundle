@@ -14,7 +14,7 @@ test("/dev is closed without Cloudflare's sign-in", async ({
   request,
 }) => {
   await page.goto("/dev");
-  await expect(page.locator("h1")).toContainText("Not in the index.");
+  await expect(page.locator("h1")).toContainText("Nothing to see here");
   for (const [method, action] of [
     ["GET", "overview"],
     ["POST", "decide"],

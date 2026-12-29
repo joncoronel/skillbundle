@@ -147,7 +147,7 @@ export function skillLd({
  * branded result.
  *
  * `target` points at the home page's real `?q=` param — the one
- * `src/components/skill-explorer.tsx` reads through nuqs — so the URL a search
+ * `src/components/explorer-state.tsx` reads through nuqs — so the URL a search
  * engine constructs is a URL the app actually answers. A `SearchAction` whose
  * target 404s is worse than none: it is a promise the site does not keep, and
  * it is not something anyone would notice from the page.
@@ -160,7 +160,7 @@ export function siteLd() {
         "@type": "WebSite",
         "@id": `${SITE_URL}/#website`,
         url: `${SITE_URL}/`,
-        name: "SkillBundle",
+        name: "Skillpeep",
         description:
           "A catalog of agent skills for Claude Code, Cursor, and Codex, with security audits, install trends, and change history.",
         publisher: { "@id": `${SITE_URL}/#org` },
@@ -176,7 +176,7 @@ export function siteLd() {
       {
         "@type": "Organization",
         "@id": `${SITE_URL}/#org`,
-        name: "SkillBundle",
+        name: "Skillpeep",
         url: `${SITE_URL}/`,
         logo: `${SITE_URL}/icons/icon-512.png`,
       },
