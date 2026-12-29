@@ -491,13 +491,14 @@ selection bar.
 ### The search box and its two scenes
 
 The site has one search box, `src/components/search-box.tsx`. On the bare home page it is
-big and in the middle, with Peep (the logo) on it. Everywhere else both are in the header.
+big and in the middle, with Peep on it. Everywhere else it is in the header. The logo is
+always in the header.
 
 - `src/lib/home-scene.ts` decides which. The results show when the address has a search,
   a filter or a repo, and also after getting there once, so emptying the box to type
   something else doesn't throw you back. The logo, Escape in an empty box, and Back do.
 - `changeScene` (`src/lib/scene.ts`) makes the change in a view transition. What travels
-  is marked `data-scene="search"` or `"peep"`, and globals.css names those only while a
+  is marked `data-scene="search"`, and globals.css names it only while a
   change runs. **Never have two of one name on screen**, or the browser drops the whole
   transition. That is why the big box gives up its mark once it has scrolled away and
   the header shows its own.
@@ -510,7 +511,7 @@ big and in the middle, with Peep (the logo) on it. Everywhere else both are in t
 `src/lib/page-transition.ts` runs every move to another path in a view transition. The old
 page fades out, the new one comes in 8px from below (from above on Back), and the name that
 was clicked travels to become the page's title. Leaving or reaching the bare home page, the
-search box and Peep travel too. Changes to the address on one page (filters, the lists on
+search box travels too, and the Peep on it ducks. Changes to the address on one page (filters, the lists on
 home) don't animate, and nor does anything with reduced motion.
 
 - **A name that can travel has `data-title`, the path of its page.** It goes on links to a

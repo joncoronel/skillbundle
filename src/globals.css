@@ -661,8 +661,9 @@ html {
   --ring: var(--inverse-ring);
 }
 
-/* The search box and Peep are the same two objects on every scene, so they travel
-   between them (src/lib/scene.ts). Named only while a change is running: a named
+/* The search box is the same object on every scene, so it travels between them
+   (src/lib/scene.ts). The Peep on the big one stays behind: it ducks when the box leaves
+   and comes up when it's back. Both are named only while a change is running: a named
    element is its own stacking layer. */
 [data-scene-change] [data-scene="search"] {
   view-transition-name: search;
@@ -674,17 +675,32 @@ html {
 [data-scene-change] [data-scene="peep"] {
   view-transition-name: peep;
 }
-::view-transition-group(search),
-::view-transition-group(peep) {
+::view-transition-group(search) {
   animation-duration: 520ms;
   animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
-}
-/* Over the header, which is a layer of its own from page to page. */
-::view-transition-group(search) {
+  /* Over the header, which is a layer of its own. */
   z-index: 1;
 }
-::view-transition-group(peep) {
-  z-index: 2;
+/* Peep's strip ends at the box's top edge, which is what it goes behind. */
+::view-transition-image-pair(peep) {
+  overflow: clip;
+}
+/* Down before the box has gone past, or half of Peep is left in mid-air. */
+::view-transition-old(peep) {
+  animation: peep-duck 70ms ease-out both;
+}
+::view-transition-new(peep) {
+  animation: peep-rise 240ms 180ms cubic-bezier(0.34, 1.4, 0.5, 1) both;
+}
+@keyframes peep-duck {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes peep-rise {
+  from {
+    transform: translateY(100%);
+  }
 }
 /* The moving frame is the box: it has the colour, the corners and the shadow, and cuts
    off what doesn't fit it on the way. */
@@ -744,10 +760,11 @@ html {
 [data-page-change="back"] {
   --page-shift: -8px;
 }
-[data-page-change] [data-scene="header"] {
+/* These two hold still between scenes as well as pages. */
+:is([data-page-change], [data-scene-change]) [data-scene="header"] {
   view-transition-name: header;
 }
-[data-page-change] [data-scene="bar"] {
+:is([data-page-change], [data-scene-change]) [data-scene="bar"] {
   view-transition-name: bar;
 }
 ::view-transition-group(header),
@@ -762,7 +779,6 @@ html {
 }
 ::view-transition-group(title),
 [data-page-change]::view-transition-group(search),
-[data-page-change]::view-transition-group(peep),
 [data-page-change]::view-transition-image-pair(search) {
   animation-duration: 320ms;
   animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);

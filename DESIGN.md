@@ -110,7 +110,7 @@ The page is calm so that the few things that matter can be seen. It has no loud 
 - Ink for controls and lines. Yellow only for what is alive.
 - One family, Allo, with size and weight doing the work.
 - Words and numbers change where they are.
-- The search box and Peep travel between scenes.
+- The search box travels between scenes. The Peep on it ducks behind it first.
 
 ## Colors
 
@@ -234,9 +234,9 @@ Two ink eyes on a yellow dome (`src/components/peep.tsx`). `look` points the eye
 - **Big:** 76px tall, 64px on a phone. Slab radius, lift shadow, 20px text, an ink Search button inside.
 - **Header:** 44px tall, inset radius, slab shadow.
 - **States:** an ink outline 2px off while focused. The icon turns into a spinner, or GitHub's mark for a pasted repo link. The button then says Match. `/` focuses the box.
-- **Travel:** `changeScene` (`src/lib/scene.ts`) carries the box and Peep in a 520ms view transition. The rest of the page fades. With reduced motion it just changes.
+- **Travel:** `changeScene` (`src/lib/scene.ts`) carries the box in a 520ms view transition. The Peep on it stays where it is and ducks behind the edge in 70ms, and comes up again once the box is back. The header holds still and the rest of the page fades. With reduced motion it just changes.
 
-**The One Object Rule.** The search box, and the Peep that travels with it, are each one object. A scene shows them in the middle or in the header, never both. The Peep in the footer or on an error page is a fixed mark and does not take part.
+**The One Object Rule.** The search box is one object. A scene shows it in the middle or in the header, never both, and it is the only thing that crosses the page. The logo stays in the header on every page. The Peep on the big box is the character, not the logo, and never leaves the box.
 
 ### Page changes
 
@@ -287,4 +287,4 @@ Rows sit in one slab (`SkillList`): name, source and a line of description, then
 - **Don't** set letter-spacing, or use the mono for anything but commands, code and diffs.
 - **Don't** give categories colours. The compare chart's two extra colours are for telling lines apart.
 - **Don't** print a relative date or the current year from the clock in server-rendered output.
-- **Don't** name a second search box or Peep with `data-scene` while another is on screen.
+- **Don't** name a second search box with `data-scene` while another is on screen, or send Peep across the page.

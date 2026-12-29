@@ -23,9 +23,8 @@ const NAV = [
 ] as const;
 
 /**
- * The header. It holds the search box and Peep, except on the bare home page, where both
- * are in the middle of it (src/lib/home-scene.ts). Scrolling past them there brings the
- * box up here as well.
+ * The header. It holds the search box, except on the bare home page, where that is in the
+ * middle (src/lib/home-scene.ts). Scrolling past it there brings it up here as well.
  *
  * It is 64px tall, 76px from `sm`. Sticky things below it and `scroll-mt` on anchors
  * are set clear of that.
@@ -64,11 +63,7 @@ export function AppHeader() {
           }}
           className="flex shrink-0 items-end gap-2.5 justify-self-start rounded-lg outline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
         >
-          {showBox && (
-            <span data-scene="peep">
-              <Peep />
-            </span>
-          )}
+          <Peep />
           <Wordmark className={cn("pb-px", showBox && "max-md:sr-only")} />
         </Link>
 

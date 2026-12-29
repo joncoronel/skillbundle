@@ -285,7 +285,7 @@
       {
         "name": "scene",
         "value": "520ms cubic-bezier(0.32, 0.72, 0, 1)",
-        "purpose": "The search box and Peep between scenes."
+        "purpose": "The search box between scenes. The Peep on it ducks."
       },
       {
         "name": "open",
@@ -406,7 +406,7 @@
       "Ink for controls and lines. Yellow only for what is alive.",
       "One family, Allo, with size and weight doing the work.",
       "Words and numbers change where they are.",
-      "The search box and Peep travel between scenes."
+      "The search box travels between scenes. The Peep on it ducks behind it first."
     ],
     "rules": [
       {
@@ -451,7 +451,7 @@
       },
       {
         "name": "The One Object Rule",
-        "body": "The search box, and the Peep that travels with it, are each one object. A scene shows them in the middle or in the header, never both. The Peep in the footer or on an error page is a fixed mark and does not take part.",
+        "body": "The search box is one object. A scene shows it in the middle or in the header, never both, and it is the only thing that crosses the page. The logo stays in the header on every page. The Peep on the big box is the character, not the logo, and never leaves the box.",
         "section": "components"
       },
       {
@@ -472,7 +472,7 @@
       "**Don't** set letter-spacing, or use the mono for anything but commands, code and diffs.",
       "**Don't** give categories colours. The compare chart's two extra colours are for telling lines apart.",
       "**Don't** print a relative date or the current year from the clock in server-rendered output.",
-      "**Don't** name a second search box or Peep with `data-scene` while another is on screen."
+      "**Don't** name a second search box with `data-scene` while another is on screen, or send Peep across the page."
     ]
   }
 }

@@ -51,7 +51,7 @@ export function runScene(
 
 /**
  * Changes the page from one scene to another (the search box in the middle of the home
- * page, or up in the header), carrying the box and Peep across. What moves is marked
+ * page, or up in the header), carrying the box across. What takes part is marked
  * `data-scene` and named in globals.css. Browsers without view transitions, and people
  * who asked for less motion, get the change on its own.
  *

@@ -157,10 +157,11 @@ export function SearchBox({
   return (
     <div className={cn("relative", className)}>
       {isHero && (
-        <div className="flex h-10 justify-end overflow-hidden pr-24 sm:h-12 sm:pr-28">
-          <div data-scene={heroGone ? undefined : "peep"} className="self-end">
-            <Peep look={look} className="h-9 sm:h-11" />
-          </div>
+        <div
+          data-scene="peep"
+          className="flex h-10 items-end justify-end overflow-hidden pr-24 sm:h-12 sm:pr-28"
+        >
+          <Peep look={look} className="h-9 sm:h-11" />
         </div>
       )}
       <Autocomplete.Root

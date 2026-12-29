@@ -66,6 +66,8 @@ test("the search box travels between home and the header", async ({ page }) => {
   await expect
     .poll(() => seen(page))
     .toContain("::view-transition-group(search)");
+  // Only the box. Peep ducks behind it, and the logo was in the header all along.
+  expect(await seen(page)).not.toContain("::view-transition-group(peep)");
 });
 
 test("a change to the address on the same page doesn't move it", async ({
