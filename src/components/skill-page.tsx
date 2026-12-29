@@ -152,7 +152,7 @@ export function SkillPage({
           >
             {skill.name}
           </h1>
-          <p className="mt-2.5 flex items-center gap-1.5 text-base text-muted-foreground">
+          <p className="mt-1.5 flex items-center gap-1.5 text-sm text-muted-foreground">
             by
             <Link
               href={isGitHub ? `/${source}` : sourceHref(source)}
@@ -168,7 +168,7 @@ export function SkillPage({
             )}
           </p>
           {skill.description && (
-            <p className="mt-5 max-w-[68ch] text-[1.0625rem] leading-relaxed">
+            <p className="mt-4 max-w-[68ch] text-[0.9375rem] leading-relaxed">
               {skill.description}
             </p>
           )}
@@ -272,7 +272,7 @@ export function SkillPage({
   );
 }
 
-const WIDTH = "mx-auto max-w-[78rem] px-4 sm:px-6";
+const WIDTH = "mx-auto max-w-[72rem] px-4 sm:px-6";
 
 /** The text on the left, the install card on the right and staying in view. On a phone
  *  the card comes after the description. */
@@ -289,17 +289,17 @@ function Layout({
     <div
       className={cn(
         WIDTH,
-        "pt-5 pb-8 sm:pt-10 lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:grid-rows-[auto_1fr] lg:gap-x-12",
+        "dense pt-5 pb-8 sm:pt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr] lg:gap-x-8",
       )}
     >
       <header className="min-w-0">{header}</header>
       <aside
         aria-label="Install"
-        className="mt-10 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0"
+        className="mt-8 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0"
       >
         <div className="lg:sticky lg:top-25">{aside}</div>
       </aside>
-      <div className="mt-6 grid min-w-0 content-start gap-4 lg:mt-10">
+      <div className="mt-5 grid min-w-0 content-start gap-3 lg:mt-7">
         {children}
       </div>
     </div>
@@ -319,9 +319,9 @@ function Section({
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className={cn(SLAB, "min-w-0 scroll-mt-24 p-5 sm:p-8")}
+      className={cn(SLAB, "min-w-0 scroll-mt-24 p-5 sm:p-6")}
     >
-      <h2 id={`${id}-title`} className="mb-5 text-title">
+      <h2 id={`${id}-title`} className="mb-4 text-title">
         {title}
       </h2>
       {children}
@@ -362,7 +362,7 @@ function InstallCard({
           )}
         />
       </div>
-      <div className={cn(SLAB, "relative p-4")}>
+      <div className={cn(SLAB, "relative p-3.5")}>
         {command ? (
           <>
             <pre
@@ -376,7 +376,7 @@ function InstallCard({
               label="Copy install command"
               size="lg"
               onCopied={setCopied}
-              className="mt-2 h-12 w-full rounded-2xl font-semibold sm:not-pointer-coarse:h-12"
+              className="mt-2 h-11 w-full rounded-2xl text-[0.9375rem] font-semibold sm:not-pointer-coarse:h-11"
             />
           </>
         ) : (
@@ -395,7 +395,7 @@ function InstallCard({
             Compare
           </Button>
         </div>
-        <dl className="mt-5 grid gap-3 px-2 pb-1.5 text-sm">{children}</dl>
+        <dl className="mt-4 grid gap-2 px-2 pb-1 text-sm">{children}</dl>
       </div>
     </div>
   );
@@ -488,7 +488,7 @@ function Notes({
 
 // ── Sections ──────────────────────────────────────────────────────────────
 
-const CHART_HEIGHT = "min-h-[29.5rem]";
+const CHART_HEIGHT = "min-h-[22.25rem]";
 
 function Installs({ source, skillId }: { source: string; skillId: string }) {
   const { data, failed } = useLiveInsights(source, skillId);
@@ -501,14 +501,14 @@ function Installs({ source, skillId }: { source: string; skillId: string }) {
   if (!data)
     return (
       <div className={CHART_HEIGHT} aria-busy="true">
-        <Skeleton className="h-15 w-56" />
+        <Skeleton className="h-10 w-44" />
         <Skeleton className="mt-3 h-4 w-40" />
       </div>
     );
   if (data.snapshots.length < MIN_POINTS)
     return (
       <>
-        <p className="text-[clamp(2.5rem,6vw,3.75rem)] leading-none font-bold tabular-nums">
+        <p className="text-[2.5rem] leading-none font-bold tabular-nums">
           {data.installs === null
             ? "Unknown"
             : data.installs.toLocaleString("en-US")}
@@ -557,7 +557,7 @@ function Security({
     );
   return (
     <>
-      <p className="-mt-2 mb-6 max-w-[62ch] text-sm text-muted-foreground">
+      <p className="-mt-2 mb-5 max-w-[62ch] text-sm text-muted-foreground">
         From skills.sh’s audit partners. No issues found means only that: nobody
         found one.
       </p>
@@ -580,11 +580,11 @@ function Security({
           return (
             <li
               key={audit.slug}
-              className="grid gap-x-8 gap-y-3 py-5 first:pt-0 last:pb-0 md:grid-cols-[13rem_minmax(0,1fr)]"
+              className="grid gap-x-6 gap-y-2 py-4 first:pt-0 last:pb-0 md:grid-cols-[11rem_minmax(0,1fr)]"
             >
               <div>
-                <h3 className="font-semibold">{audit.provider}</h3>
-                <AuditPill status={audit.status} className="mt-2" />
+                <h3 className="text-sm font-semibold">{audit.provider}</h3>
+                <AuditPill status={audit.status} className="mt-1.5" />
               </div>
               <div className="text-sm">
                 {summary && (
@@ -676,9 +676,11 @@ function Copies({
         {shown.map((p) => {
           const isSelf = isThis(p);
           const row = (
-            <span className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2 px-3 py-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_4rem]">
+            <span className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2 px-3 py-2.5 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_4rem]">
               <span className="min-w-0">
-                <span className="block truncate font-semibold">{p.source}</span>
+                <span className="block truncate text-sm font-semibold">
+                  {p.source}
+                </span>
                 {p.note && (
                   <span className="text-sm text-muted-foreground">
                     {p.note}
@@ -699,7 +701,7 @@ function Copies({
                   }}
                 />
               </span>
-              <span className="text-right font-semibold tabular-nums">
+              <span className="text-right text-sm font-semibold tabular-nums">
                 {formatInstalls(p.installs)}
                 <span className="sr-only"> installs</span>
               </span>
@@ -741,9 +743,9 @@ function Similar({ source, skillId }: { source: string; skillId: string }) {
     <section
       id="similar"
       aria-labelledby="similar-title"
-      className="my-6 scroll-mt-24"
+      className="my-4 scroll-mt-24"
     >
-      <div className="mb-4 flex items-baseline justify-between gap-6 px-2 sm:px-3">
+      <div className="mb-3 flex items-baseline justify-between gap-6 px-2 sm:px-3">
         <h2 id="similar-title" className="text-title">
           Similar skills
         </h2>
@@ -782,23 +784,23 @@ export function SkillPageSkeleton() {
         <>
           <Trail crumbs={[null, null]} current={null} />
           <TitleSkeleton />
-          <Skeleton className="mt-3 h-5 w-48" />
-          <div className="mt-6 max-w-[68ch] space-y-2.5">
-            <Skeleton className="h-4.5 w-full" />
-            <Skeleton className="h-4.5 w-full" />
-            <Skeleton className="h-4.5 w-2/3" />
+          <Skeleton className="mt-2 h-4.5 w-48" />
+          <div className="mt-5 max-w-[68ch] space-y-2">
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-2/3" />
           </div>
         </>
       }
       aside={
-        <div className={cn(SLAB, "p-4")} aria-hidden="true">
+        <div className={cn(SLAB, "p-3.5")} aria-hidden="true">
           <Skeleton className="h-18 w-full rounded-2xl" />
-          <Skeleton className="mt-2 h-12 w-full rounded-2xl" />
+          <Skeleton className="mt-2 h-11 w-full rounded-2xl" />
           <div className="mt-2 grid grid-cols-2 gap-2">
             <Skeleton className="h-10 rounded-2xl sm:h-9" />
             <Skeleton className="h-10 rounded-2xl sm:h-9" />
           </div>
-          <div className="mt-6 grid gap-4 px-2 pb-1.5">
+          <div className="mt-5 grid gap-3 px-2 pb-1">
             {[0, 1, 2, 3, 4].map((i) => (
               <Skeleton key={i} className="h-4 w-full" />
             ))}
@@ -808,7 +810,7 @@ export function SkillPageSkeleton() {
     >
       <Section id="stats" title="Installs">
         <div className={CHART_HEIGHT}>
-          <Skeleton className="h-15 w-56" />
+          <Skeleton className="h-10 w-44" />
           <Skeleton className="mt-3 h-4 w-40" />
         </div>
       </Section>

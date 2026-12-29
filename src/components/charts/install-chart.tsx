@@ -31,7 +31,7 @@ import {
 import { RangePicker } from "./range-picker";
 import "./charts.css";
 
-const HEIGHT = 320;
+const HEIGHT = 250;
 
 /**
  * A skill's installs over time: the running total as a line, and what each day added as
@@ -55,10 +55,10 @@ export function InstallChart({ insights }: { insights: SkillInsights }) {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div>
-          <p className="text-[clamp(2.5rem,6vw,3.75rem)] leading-none font-bold tabular-nums">
+          <p className="text-[2.5rem] leading-none font-bold tabular-nums">
             <CountingNumber value={intFmt(total)} />
           </p>
-          <p className="mt-2.5 text-sm text-muted-foreground">
+          <p className="mt-2 text-sm text-muted-foreground">
             <span className="font-semibold text-foreground tabular-nums">
               +{intFmt(gained)}
             </span>{" "}
@@ -74,7 +74,7 @@ export function InstallChart({ insights }: { insights: SkillInsights }) {
         </div>
         <RangePicker value={range} onChange={setRange} recorded={days.length} />
       </div>
-      <div className="chart-draw mt-6">
+      <div className="chart-draw mt-4">
         <Glide height={HEIGHT} lines={1}>
           <Plot days={shown} anchor={latest.date} onPick={setPicked} />
         </Glide>
@@ -190,7 +190,7 @@ const Plot = memo(function Plot({
                 width < 480 ? 3 : 6,
               ),
             },
-            tickLabels: { fontSize: 13 },
+            tickLabels: { fontSize: 12 },
           },
         },
         y: {
@@ -205,7 +205,7 @@ const Plot = memo(function Plot({
               values: ticks,
               format: axisCounts(ticks),
             },
-            tickLabels: { fontSize: 13 },
+            tickLabels: { fontSize: 12 },
           },
         },
         gained: {

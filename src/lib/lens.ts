@@ -2,7 +2,7 @@
  *  `tops` are the sections' places on the page, then the end of the last one. */
 
 /** A row's height. */
-export const ROW = 36;
+export const ROW = 32;
 /** What the header covers of the screen. */
 const HEADER = 80;
 

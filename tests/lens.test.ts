@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { placeOf, rowsAt, scrollFor, type Rows } from "../src/lib/lens";
+import { placeOf, ROW, rowsAt, scrollFor, type Rows } from "../src/lib/lens";
 
 // Three sections, the middle one long, on an 800px screen.
 const TOPS = [500, 1100, 6100, 6500];
@@ -44,7 +44,7 @@ describe("the lens beside a skill's page", () => {
   });
 
   it("can be dragged anywhere", () => {
-    for (const place of [10, 50, 100])
+    for (const place of [0.3 * ROW, 1.4 * ROW, 2.8 * ROW])
       expect(placeOf(scrollFor(place, 800, TOPS), 800, TOPS)).toBeCloseTo(
         place,
       );

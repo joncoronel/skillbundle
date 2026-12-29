@@ -54,7 +54,7 @@ export function SkillFile({
   const outline = content ? normalizeOutline(extractOutline(content)) : [];
   return (
     <>
-      <div className="-mt-2 mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+      <div className="-mt-2 mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <p className="max-w-[52ch] text-sm text-muted-foreground">
           This is what your agent reads. It was written by the skill’s author.
         </p>
@@ -144,7 +144,7 @@ export function SkillFile({
             }}
             className={cn(
               !isOpen &&
-                "max-h-[36rem] overflow-hidden mask-[linear-gradient(#000_70%,transparent)]",
+                "max-h-[30rem] overflow-hidden mask-[linear-gradient(#000_70%,transparent)]",
             )}
           >
             <MarkdownContent

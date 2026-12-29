@@ -135,7 +135,7 @@ export function SkillSections({
   };
 
   const row =
-    "flex h-9 items-center justify-between gap-4 px-6 text-sm font-medium";
+    "flex h-8 items-center justify-between gap-4 px-6 text-sm font-medium";
   return (
     <nav aria-label="On this page" className={className}>
       <div ref={map} className="relative">
@@ -156,7 +156,7 @@ export function SkillSections({
                 }}
                 className={cn(
                   row,
-                  "group rounded-[0.875rem] text-muted-foreground transition-colors duration-150 outline-none hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+                  "group rounded-xl text-muted-foreground transition-colors duration-150 outline-none hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
                 )}
               >
                 {label}

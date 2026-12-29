@@ -433,7 +433,7 @@ export function MarkdownContent({
       className={cn(
         // Base (16px / 1.75) rather than prose-sm: this is a long-form reading
         // surface, so it earns a larger measure than the app's dense 14px UI.
-        // Section headings land at 24/20px for a clear, scannable hierarchy.
+        // `.dense` in globals.css takes it down a step on a skill's page.
         "prose max-w-none dark:prose-invert",
         // Bullets hang in the margin, so a wrapped item lines up with itself.
         "[&_ol]:list-outside [&_ol]:pl-6 [&_ul]:list-outside [&_ul]:pl-6",

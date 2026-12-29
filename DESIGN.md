@@ -59,8 +59,8 @@ rounded:
   full: "9999px"
 spacing:
   slab-list: "8px"
-  slab-card: "16px"
-  slab-section: "32px"
+  slab-card: "14px"
+  slab-section: "24px"
 components:
   button-primary:
     backgroundColor: "{colors.ink}"
@@ -159,16 +159,20 @@ Allo is round and plain, and one variable file covers weights 400 to 700. The mo
 
 - **Hero** (700, clamp(2.5rem, 5.2vw, 3.875rem), 1.03): the home page's headline, `text-hero`.
 - **Display** (700, clamp(2rem, 4vw, 3rem), 1.06): every other page's h1, `text-display`.
-- **Figure** (700, clamp(2.5rem, 6vw, 3.75rem), 1): the install chart's big number.
-- **Readout** (700, 1.625rem): a version's date, and a compared skill's number.
+- **Figure** (700, 2.5rem, 1): the install chart's big number.
+- **Readout** (700, 1.625rem): a compared skill's number. A version's date is 1.25rem.
 - **Title** (600, 1.375rem, 1.25): section headings and the Popular, Trending and Hot switch, `text-title`.
-- **Lead** (400, 1.0625rem, 1.625): a skill's description. At weight 600 it is a skill's name in a row.
-- **Body** (400, 1rem): page introductions and the SKILL.md, which is set at a line height of 1.75.
+- **Name** (600, 1.0625rem): a skill's name in a row, `--text-name`.
+- **Body** (400, 1rem): page introductions.
 - **Small** (400 to 600, 0.9375rem, 1.45): most of the interface, `text-sm`. This is larger than Tailwind's own.
 - **Label** (600, 0.8125rem, 1.4): audit pills. At weight 400 it is fine print, `text-xs`.
 - **Code** (400, 0.8125rem): commands and diffs.
 
 Running text stops at 52 to 68 characters (`ch`). The SKILL.md stops at 74, set once as `--doc-measure` so every block shares a right edge. Its code blocks and tables use the full width.
+
+### The skill page's scale
+
+A skill's page is dense where the others are lists, so everything in it is a step smaller. `.dense` in `src/globals.css` changes the steps themselves, and the controls follow: Display clamp(1.75rem, 3vw, 2.25rem), Title 1.125rem, Name 0.9375rem, Small 0.875rem. The description and the SKILL.md are 0.9375rem, the file at a line height of 1.65. Headings inside the file stay under the section titles, at 1.0625rem and 1rem.
 
 ### Named Rules
 
@@ -180,9 +184,9 @@ Running text stops at 52 to 68 characters (`ch`). The SKILL.md stops at 74, set 
 
 - **Browse pages** sit in one column, 68rem wide (`PAGE_WIDTH`), with 16px gutters and 24px from `sm`.
 - **The home search** is 48rem wide and centred, with the catalog slab under it.
-- **The skill page** is 78rem wide: sections on the left, a 21rem install card on the right that stays in view from `lg`. On a phone the card comes after the description. Sections are 16px apart.
+- **The skill page** is 72rem wide: sections on the left, a 20rem install card on the right that stays in view from `lg`. On a phone the card comes after the description. Sections are 12px apart.
 - **The header** is 64px tall, 76px from `sm`, and 84rem wide. It sticks, in the page's own colour, and content fades out under it over 16px. Anchors use `scroll-mt-24` to clear it.
-- **Slab padding** follows what is inside: 8px around a list of rows, 16px around the install card, 20px around a section and 32px from `sm`.
+- **Slab padding** follows what is inside: 8px around a list of rows, 14px around the install card, 20px around a section and 24px from `sm`.
 - **A slab's outside heading** is inset 8px, 12px from `sm`, to sit over the rows and not over the corner.
 
 Breakpoints are Tailwind's: 640, 768, 1024. Controls are one step taller below `sm` and on touch screens. Text inputs are at least 16px, or iOS zooms in.
@@ -244,7 +248,7 @@ The name that was clicked travels to become the next page's title in 320ms, and 
 
 ### Buttons
 
-- **Primary:** ink with a near-white label, 36px tall, 40px on a phone. The main copy button is 48px and full width.
+- **Primary:** ink with a near-white label, 36px tall, 40px on a phone. The main copy button is 44px and full width.
 - **Secondary:** the control grey. **Ghost:** no fill until hover, for icons and Clear. **Field:** a faint tint, for filters.
 - **States:** hover shifts the fill. Press shrinks the fill to 98% and leaves the label still. Focus is a 2px `--ring` outline. Disabled is 60% opacity.
 - **After pressing:** the word and icon change in place, such as "Copy install command" to "Copied".

@@ -240,7 +240,7 @@ export const SkillRow = memo(function SkillRow({
               <Link
                 href={skillHref(skill.source, skill.skillId)}
                 data-title={skillHref(skill.source, skill.skillId)}
-                className="pointer-events-auto relative z-1 line-clamp-2 rounded text-[1.0625rem] leading-snug font-semibold wrap-break-word underline-offset-3 hover:underline focus-visible:outline-2 focus-visible:outline-ring sm:block sm:truncate sm:leading-normal"
+                className="pointer-events-auto relative z-1 line-clamp-2 rounded text-(length:--text-name) leading-snug font-semibold wrap-break-word underline-offset-3 hover:underline focus-visible:outline-2 focus-visible:outline-ring sm:block sm:truncate sm:leading-normal"
               >
                 {skill.nameHighlight
                   ? renderHighlight(skill.nameHighlight)

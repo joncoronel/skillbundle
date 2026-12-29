@@ -122,7 +122,7 @@ export function SkillChanges({ versions }: { versions: SkillVersion[] }) {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div>
-          <p className="text-[1.625rem] leading-tight font-bold">
+          <p className="text-xl leading-tight font-bold">
             <TextMorph value={formatDate(version.changedAt)} />
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -153,7 +153,7 @@ export function SkillChanges({ versions }: { versions: SkillVersion[] }) {
 
       <ol
         ref={strip}
-        className="-mx-2 mt-5 flex [scrollbar-width:none] overflow-x-auto px-2"
+        className="-mx-2 mt-3 flex [scrollbar-width:none] overflow-x-auto px-2"
       >
         {steps.map((v, i) => (
           <li
@@ -186,7 +186,7 @@ export function SkillChanges({ versions }: { versions: SkillVersion[] }) {
           </li>
         ))}
       </ol>
-      <p className="mt-2 flex flex-wrap justify-between gap-x-6 text-xs text-muted-foreground">
+      <p className="mt-1 flex flex-wrap justify-between gap-x-6 text-xs text-muted-foreground">
         <span>
           {isCapped ? "The latest " : ""}
           {plural(steps.length - 1, "change")} since{" "}
@@ -207,7 +207,7 @@ export function SkillChanges({ versions }: { versions: SkillVersion[] }) {
         <Described version={version} />
       )}
 
-      <div className="mt-6">
+      <div className="mt-4">
         {status === "closed" ? (
           <Button variant="secondary" onClick={() => void show(at, against)}>
             Show what changed
@@ -272,7 +272,7 @@ export function SkillChanges({ versions }: { versions: SkillVersion[] }) {
  *  worth more than one line of a diff. */
 function Described({ version }: { version: SkillVersion }) {
   return (
-    <dl className="mt-6 grid gap-x-8 gap-y-4 rounded-2xl bg-muted p-5 text-sm leading-relaxed md:grid-cols-2">
+    <dl className="mt-4 grid gap-x-8 gap-y-4 rounded-2xl bg-muted p-5 text-sm leading-relaxed md:grid-cols-2">
       <div>
         <dt className="mb-1 font-semibold">Description before</dt>
         <dd className="text-muted-foreground">
