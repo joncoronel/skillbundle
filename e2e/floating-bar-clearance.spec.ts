@@ -97,6 +97,35 @@ for (const [name, viewport] of VIEWPORTS) {
   });
 }
 
+/** Sized to its content, the pill jumped wider the moment its list opened. */
+test("the selection bar keeps its width when its list opens", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "skillbundle:selection",
+      JSON.stringify([
+        {
+          source: "a-publisher-with-a-long-name/and-a-long-repository-name",
+          skillId: "long",
+          name: "a-skill-with-a-very-long-name-indeed",
+        },
+      ]),
+    ),
+  );
+  await page.goto("/");
+  const toggle = page.getByRole("button", { name: "skill in your list" });
+  const bar = page.getByRole("dialog").filter({ has: toggle });
+  await expect(toggle).toBeVisible();
+  const closed = await bar.boundingBox();
+
+  await toggle.click();
+  await expect(page.getByRole("button", { name: "Clear all" })).toBeVisible();
+  const open = await bar.boundingBox();
+  expect(open!.width).toBe(closed!.width);
+  expect(open!.x).toBe(closed!.x);
+});
+
 /**
  * On Android, cubby-ui's Sheet takes the back button through a `CloseWatcher`. Right for
  * a sheet over the page, wrong for the bar: it never closes, so back would do nothing.

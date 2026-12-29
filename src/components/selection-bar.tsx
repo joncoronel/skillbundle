@@ -163,7 +163,9 @@ export function SelectionBar() {
           // sm+: lift into a centered, rounded floating pill with the
           // all-around solidSurface shadow (4-edge rim). The sm:dark: shadow
           // override is needed to outrank the flush variant's dark: shadow.
-          "sm:inset-x-auto sm:right-auto sm:bottom-5 sm:left-1/2 sm:w-auto sm:max-w-[min(640px,calc(100vw-2rem))] sm:-translate-x-1/2 sm:rounded-slab sm:shadow-lift sm:after:shadow-none sm:data-ending-style:translate-y-[calc(100%+1rem)] sm:data-starting-style:translate-y-[calc(100%+1rem)] sm:dark:shadow-lift",
+          // One fixed width: sized to its content, the pill jumped wider the
+          // moment the list opened, and again as skills came and went.
+          "sm:inset-x-auto sm:right-auto sm:bottom-5 sm:left-1/2 sm:w-96 sm:-translate-x-1/2 sm:rounded-slab sm:shadow-lift sm:after:shadow-none sm:data-ending-style:translate-y-[calc(100%+1rem)] sm:data-starting-style:translate-y-[calc(100%+1rem)] sm:dark:shadow-lift",
           // @starting-style mirror of the enter transforms: Base UI's
           // data-starting-style only animates opens it orchestrates between
           // painted frames — when the bar mounts already-open (selection
@@ -230,8 +232,8 @@ export function SelectionBar() {
                     show tooltips (pointer-events-none), so the rule is
                     stated as visible text instead. */}
               {!canCompare && (
-                <span className="ml-auto text-xs text-muted-foreground">
-                  Two or three can be compared
+                <span className="ml-auto text-xs whitespace-nowrap text-muted-foreground">
+                  Needs two or three
                 </span>
               )}
               <Button
