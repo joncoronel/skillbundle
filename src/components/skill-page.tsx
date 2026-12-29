@@ -25,6 +25,14 @@ import { SkillChanges } from "@/components/skill-changes";
 import { SkillFile } from "@/components/skill-file";
 import { SkillList } from "@/components/skill-list";
 import { OfficialMark, SkillRowsSkeleton, SLAB } from "@/components/skill-row";
+import {
+  ChangesMini,
+  CopiesMini,
+  FileMini,
+  InstallsMini,
+  SecurityMini,
+  SimilarMini,
+} from "@/components/section-minis";
 import { SkillSections, type SectionLink } from "@/components/skill-sections";
 import { Button } from "@/components/ui/cubby-ui/button";
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
@@ -85,12 +93,30 @@ export function SkillPage({
   const places = copyCount(copies);
 
   const sections: SectionLink[] = [
-    ...(skill.isGitHubOnly ? [] : [{ id: "stats", label: "Installs" }]),
-    { id: "security", label: "Security" },
-    { id: "history", label: "Changes" },
-    { id: "file", label: "The skill file" },
-    { id: "similar", label: "Similar skills" },
-    ...(places > 0 ? [{ id: "copies", label: "Copies" }] : []),
+    ...(skill.isGitHubOnly
+      ? []
+      : [
+          {
+            id: "stats",
+            label: "Installs",
+            mini: <InstallsMini source={source} skillId={skillId} />,
+          },
+        ]),
+    {
+      id: "security",
+      label: "Security",
+      mini: <SecurityMini audits={audits} />,
+    },
+    {
+      id: "history",
+      label: "Changes",
+      mini: <ChangesMini count={versions.length} />,
+    },
+    { id: "file", label: "The skill file", mini: <FileMini /> },
+    { id: "similar", label: "Similar skills", mini: <SimilarMini /> },
+    ...(places > 0
+      ? [{ id: "copies", label: "Copies", mini: <CopiesMini count={places} /> }]
+      : []),
   ];
 
   return (

@@ -1,11 +1,31 @@
-import { useEffect, useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { placeOf, ROW, rowsAt, scrollFor, type Rows } from "@/lib/lens";
 import { cn } from "@/lib/utils";
 
-export type SectionLink = { id: string; label: string };
+export type SectionLink = {
+  id: string;
+  label: string;
+  /** What's in it, as a small picture (src/components/section-minis.tsx). */
+  mini: ReactNode;
+};
 
 /**
- * The page's sections beside it. Each mark is as long as its section, so a glance says
- * what there is a lot of, and the one being read is yellow.
+ * The page beside itself: a faded miniature, and a lens over the sections on screen. What
+ * is under the lens is in full colour. Drag the lens to move the page.
+ *
+ * The lens holds whole rows, one or several. To move on, its front edge goes first and its
+ * back edge follows, so it stretches and then lets go (`.lens` in globals.css).
+ *
+ * The colour version is a second copy of the list, cut to the lens. Both copies need the
+ * same words in the same place and weight, or they don't meet at a moving edge.
  */
 export function SkillSections({
   sections,
@@ -14,78 +34,187 @@ export function SkillSections({
   sections: SectionLink[];
   className?: string;
 }) {
-  const [active, setActive] = useState<string | null>(null);
-  const [heights, setHeights] = useState<Record<string, number>>({});
+  const navigate = useNavigate();
+  const map = useRef<HTMLDivElement>(null);
+  const lens = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ from: number; offset: number; moved: boolean }>(null);
+  const [held, setHeld] = useState<Rows | null>(null);
+  const [reading, setReading] = useState(-1);
+  const [isDragging, setDragging] = useState(false);
   const ids = sections.map((s) => s.id).join(" ");
 
   useEffect(() => {
-    const parts = ids
-      .split(" ")
-      .map((id) => document.getElementById(id))
-      .filter((el) => el !== null);
-    // The last one whose top has passed a third of the way down the screen.
-    const seen = new IntersectionObserver(
-      () => {
-        const line = innerHeight / 3;
-        const current = parts.findLast(
-          (el) => el.getBoundingClientRect().top <= line,
-        );
-        setActive(current?.id ?? null);
-      },
-      { rootMargin: "0px 0px -66% 0px", threshold: [0, 0.01] },
-    );
-    const sizes = new ResizeObserver(() =>
-      setHeights(
-        Object.fromEntries(parts.map((el) => [el.id, el.offsetHeight])),
-      ),
-    );
-    for (const el of parts) {
-      seen.observe(el);
-      sizes.observe(el);
+    let now: Rows | null = null;
+    const update = () => {
+      const tops = measure(ids);
+      if (!tops) return;
+      const next = rowsAt(scrollY, innerHeight, tops, now);
+      // The section being read: the last to pass a third of the way down.
+      const line = scrollY + innerHeight / 3;
+      const read = tops.slice(0, -1).findLastIndex((top) => top <= line);
+      setReading(next ? Math.min(Math.max(read, next.first), next.last) : -1);
+      if (next?.first === now?.first && next?.last === now?.last) return;
+      const el = lens.current!;
+      if (next) {
+        const goesUp =
+          now !== null && next.first + next.last < now.first + now.last;
+        el.dataset.goes = goesUp ? "up" : "down";
+        el.style.setProperty("--lens-top", `${next.first * ROW}px`);
+        el.style.setProperty("--lens-bottom", `${(next.last + 1) * ROW}px`);
+        // In place from the start: only later moves are animated.
+        void el.offsetWidth;
+        el.dataset.placed = "";
+      }
+      now = next;
+      setHeld(next);
+    };
+    update();
+    // Sections grow as their numbers load, and when they're unfolded.
+    const sizes = new ResizeObserver(update);
+    for (const id of ids.split(" ")) {
+      const el = document.getElementById(id);
+      if (el) sizes.observe(el);
     }
+    addEventListener("scroll", update, { passive: true });
+    addEventListener("resize", update);
     return () => {
-      seen.disconnect();
       sizes.disconnect();
+      removeEventListener("scroll", update);
+      removeEventListener("resize", update);
     };
   }, [ids]);
 
-  const tallest = Math.max(1, ...Object.values(heights));
+  /** Goes there smoothly, so the lens is seen travelling. */
+  const glideTo = (id: string) =>
+    void navigate({
+      to: ".",
+      search: true,
+      hash: id,
+      replace: true,
+      hashScrollIntoView: {
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+      },
+    });
+
+  const yIn = (e: MouseEvent) =>
+    e.clientY - map.current!.getBoundingClientRect().top;
+
+  const down = (e: PointerEvent<HTMLDivElement>) => {
+    const tops = measure(ids);
+    if (e.button !== 0 || !tops) return;
+    const y = yIn(e);
+    const offset = y - placeOf(scrollY, innerHeight, tops);
+    drag.current = { from: y, offset, moved: false };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const move = (e: PointerEvent) => {
+    const now = drag.current;
+    const tops = measure(ids);
+    if (!now || !tops) return;
+    const y = yIn(e);
+    // A press that wobbles is still a press.
+    if (!now.moved && Math.abs(y - now.from) < 4) return;
+    now.moved = true;
+    setDragging(true);
+    scrollTo({
+      top: scrollFor(y - now.offset, innerHeight, tops),
+      behavior: "instant",
+    });
+  };
+  const up = (e: PointerEvent) => {
+    const now = drag.current;
+    drag.current = null;
+    setDragging(false);
+    // The lens is over the links, so a press on it goes where the one below does.
+    if (now && !now.moved && e.type === "pointerup") {
+      const section = sections[Math.floor(now.from / ROW)];
+      if (section) glideTo(section.id);
+    }
+  };
+
+  const row =
+    "flex h-9 items-center justify-between gap-4 px-6 text-sm font-medium";
   return (
     <nav aria-label="On this page" className={className}>
-      <ul className="px-4">
-        {sections.map(({ id, label }) => {
-          const isActive = active === id;
-          return (
+      <div ref={map} className="relative">
+        <ul>
+          {sections.map(({ id, label, mini }, i) => (
             <li key={id}>
               <a
                 href={`#${id}`}
-                aria-current={isActive ? "location" : undefined}
+                draggable={false}
+                aria-current={reading === i ? "location" : undefined}
+                onClick={(e) => {
+                  // From the keyboard it stays a plain link, which moves the focus too.
+                  const isPlain =
+                    e.detail > 0 && !(e.metaKey || e.ctrlKey || e.shiftKey);
+                  if (!isPlain) return;
+                  e.preventDefault();
+                  glideTo(id);
+                }}
                 className={cn(
-                  "group flex items-center justify-between gap-4 rounded-lg px-2 py-1.5 text-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
-                  isActive
-                    ? "font-semibold text-foreground"
-                    : "text-muted-foreground",
+                  row,
+                  "group rounded-[0.875rem] text-muted-foreground transition-colors duration-150 outline-none hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
                 )}
               >
                 {label}
                 <span
                   aria-hidden="true"
-                  className={cn(
-                    "h-1.5 rounded-full transition-[width,background-color] duration-300 ease-out-cubic motion-reduce:transition-none",
-                    isActive
-                      ? "bg-yolk"
-                      : "bg-foreground/15 group-hover:bg-foreground/35",
-                  )}
-                  // By the root, or a long file would leave the rest as dots.
-                  style={{
-                    width: `${0.5 + 5.5 * Math.sqrt((heights[id] ?? 0) / tallest)}rem`,
-                  }}
-                />
+                  className="opacity-40 grayscale transition-[opacity,filter] duration-200 group-hover:opacity-100 group-hover:grayscale-0 motion-reduce:transition-none"
+                >
+                  {mini}
+                </span>
               </a>
             </li>
-          );
-        })}
-      </ul>
+          ))}
+        </ul>
+        {/* The shadow is on the outside, because the lens is a cut and would cut it too. */}
+        <div
+          aria-hidden="true"
+          className={cn(
+            "lens-lift pointer-events-none absolute inset-0",
+            isDragging && "is-held",
+          )}
+        >
+          <div
+            ref={lens}
+            onPointerDown={down}
+            onPointerMove={move}
+            onPointerUp={up}
+            onPointerCancel={up}
+            className={cn(
+              "lens touch-none bg-card select-none",
+              held ? "pointer-events-auto" : "opacity-0",
+              isDragging ? "cursor-grabbing" : "cursor-grab",
+            )}
+          >
+            {sections.map(({ id, label, mini }, i) => (
+              <div
+                key={id}
+                data-active={
+                  (held && i >= held.first && i <= held.last) || undefined
+                }
+                className={row}
+              >
+                {label}
+                {mini}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
     </nav>
+  );
+}
+
+/** Each section's place on the page, then the end of the last one. */
+function measure(ids: string) {
+  const parts = ids.split(" ").map((id) => document.getElementById(id));
+  if (!parts.every((el) => el !== null)) return null;
+  const boxes = parts.map((el) => el.getBoundingClientRect());
+  return [...boxes.map((b) => b.top), boxes.at(-1)!.bottom].map(
+    (top) => top + scrollY,
   );
 }

@@ -411,7 +411,7 @@
     "rules": [
       {
         "name": "The Alive Rule",
-        "body": "Yellow marks only what is alive: Peep, the newest or pointed-at day, the current version or section, what you have added, this page among its copies, selected text. Search matches are underlined in ink instead: a page of them would drown the rest out.",
+        "body": "Yellow marks only what is alive: Peep, the newest or pointed-at day, the current version, what you have added, this page among its copies, selected text. Search matches are underlined in ink instead: a page of them would drown the rest out.",
         "section": "colors"
       },
       {

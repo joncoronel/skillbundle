@@ -140,7 +140,7 @@ The same roles, still warm, with slabs lighter than the page: housing `oklch(0.1
 
 ### Named Rules
 
-**The Alive Rule.** Yellow marks only what is alive: Peep, the newest or pointed-at day, the current version or section, what you have added, this page among its copies, selected text. Search matches are underlined in ink instead: a page of them would drown the rest out.
+**The Alive Rule.** Yellow marks only what is alive: Peep, the newest or pointed-at day, the current version, what you have added, this page among its copies, selected text. Search matches are underlined in ink instead: a page of them would drown the rest out.
 
 **The Second Sign Rule.** Yellow is 1.5:1 on white, so it never carries a meaning alone. It comes with an ink outline, a tick, heavier text, or words.
 
@@ -258,7 +258,7 @@ Rows sit in one slab (`SkillList`): name, source and a line of description, then
 - **Slab:** `SLAB` (`src/components/skill-row.tsx`) is white, 26px corners and the slab shadow. It is the only card.
 - **Category chips:** full round, ink at 5% on the housing and 9% on hover.
 - **Audit pills:** an icon and the auditor's name or the verdict. They turn white on a well.
-- **Section marks:** beside a skill page, each section's name has a bar as long as the section (by square root). The one being read is yellow and its name is heavier.
+- **The lens:** beside a skill page, the page's sections are listed as a faded miniature, each with a small picture drawn from its own data: the install curve, the auditors' verdicts, a dot per version. A white lens holds the sections that are on screen, and what is under it is in full colour. It rests on whole rows only, one or several, never part of one. To move on, its front edge goes first (240ms) and its back edge follows, so it stretches and lets go. It can be dragged to move the page. A picture draws itself once when the lens takes it in. Not shown below `lg`.
 
 ### Changes and your list
 
