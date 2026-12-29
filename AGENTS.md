@@ -35,7 +35,7 @@ ideas get lost in chat.
 - `pnpm test` — Unit tests (vitest): `tests/**/*.test.ts` (pure functions and
   the site's handlers), then `pnpm test:jobs` (`jobs/tests/`, in workerd against a local D1)
 - `pnpm e2e` / `pnpm e2e:ui` — Playwright (`e2e/**/*.spec.ts`) against the
-  staging build on a local, made-up catalog (`e2e/seed.mjs`): instant-navigation, landmark, search, share-metadata,
+  staging build on a local, made-up catalog (`e2e/seed.mjs`): instant-navigation, landmark, search, search-filters, share-metadata,
   floating-bar-clearance, no-accounts (with the admin gate) and skill-page guards
 
 `pnpm dev` reads the deployed **staging** database, which needs `cf auth login`.

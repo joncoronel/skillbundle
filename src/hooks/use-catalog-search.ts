@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 import {
   useInfiniteQuery,
   useQueryClient,
@@ -6,7 +6,6 @@ import {
 } from "@tanstack/react-query";
 import {
   searchSkills,
-  type FacetCount,
   type SkillFilters,
   type SkillHit,
   type SkillSearchResult,
@@ -53,16 +52,14 @@ interface UseCatalogSearchOptions {
 
 /**
  * The active-state catalog query: text search + filters + sort against
- * Typesense (browser-direct), with page-based infinite scroll and facet
- * counts from the first page.
+ * Typesense (browser-direct), with page-based infinite scroll.
  *
  * IMPORTANT: useInfiniteQuery's observer reads Date.now() during render, so
  * this hook must only run in components mounted AFTER hydration — i.e. inside
  * the active state, never in the server-rendered entry state (same
  * constraint as PopularList's useHydrated gate in default-skills-list.tsx).
- * The debounce lives with the caller (useDebouncedQueryValue) so the parent
- * can derive spinner/settled state from the same cache keys — see
- * useCatalogSearchStatus below.
+ * The debounce lives with the caller (useDebouncedQueryValue), so the parent can read
+ * the same cache entry: see useFoundCount below.
  */
 export function useCatalogSearch({
   query: effectiveQuery,
@@ -88,8 +85,6 @@ export function useCatalogSearch({
         searchDescriptions: effectiveQuery ? searchDescriptions : false,
         page: pageParam,
         perPage: PER_PAGE,
-        // Facet counts only change with query/filters, not page — fetch once.
-        facets: pageParam === 1,
         signal,
       }),
     initialPageParam: 1,
@@ -113,7 +108,7 @@ export function useCatalogSearch({
     found: firstPage?.found ?? 0,
     /** Page-1 probe verdict — the narrowing filters hid every exact match
      *  for a real word. searchSkills already disowns the engine's fabricated
-     *  response (hits/found/facets come back empty), so this is the ONLY
+     *  response (hits and found come back empty), so this is the ONLY
      *  signal in that state; render the filtered-to-empty state from the
      *  verdict's own snapshot fields (see SkillSearchResult.hiddenByFilters). */
     hiddenByFilters: firstPage?.hiddenByFilters,
@@ -138,128 +133,32 @@ export function useCatalogSearch({
   };
 }
 
-const EMPTY_FACETS: Record<string, FacetCount[]> = {};
-
-interface UseCatalogSearchStatusOptions {
-  /** The current trimmed input — the search's DESTINATION state. */
-  trimmedQuery: string;
-  /** The effective (debounced / cache-bypassed) query actually being fetched. */
-  effectiveQuery: string;
-  sort: SkillSort;
-  filters: SkillFilters;
-  searchDescriptions: boolean;
-  /** Whether the Typesense results view is mounted at all. */
-  active: boolean;
-}
-
-type CatalogData = InfiniteData<SkillSearchResult>;
-
 /**
- * Parent-side search status, DERIVED from the shared React Query cache — no
- * report-up callbacks, no effect mirrors. ActiveCatalogResults fetches under
- * `catalogSearchQueryKey(effectiveQuery, ...)`; this hook subscribes to the
- * query cache (useSyncExternalStore) and reads the same entries:
- *
- * - `pending` — search work is outstanding for what the user typed: the
- *   destination entry doesn't exist yet (debounce running) or has no data
- *   (fetch in flight). Cached retypes are never pending. Drives the input
- *   spinner.
- * - `settled` — the results view has something to render (data for the
- *   effective key, or — via searchResultCache — anything earlier in this
- *   active session). Until then the parent keeps the Popular list up, dimmed,
- *   as filler. Session-scoped state, adjusted during render (the React
- *   "adjusting state when props change" pattern — no effects).
- * - `facets` — the effective entry's first-page facet counts, held across
- *   refinements (matching the rows, which searchResultCache also holds).
+ * How many skills the current search found, for what sits outside the list. It reads the
+ * list's own cache entry, so nothing is asked for twice. Null until there's an answer.
  */
-export function useCatalogSearchStatus({
-  trimmedQuery,
-  effectiveQuery,
-  sort,
-  filters,
-  searchDescriptions,
-  active,
-}: UseCatalogSearchStatusOptions) {
+export function useFoundCount(
+  key: ReturnType<typeof catalogSearchQueryKey>,
+  isActive: boolean,
+): number | null {
   const queryClient = useQueryClient();
-  const cache = queryClient.getQueryCache();
-  // queueMicrotask is load-bearing: TanStack builds cache entries DURING other
-  // components' renders (a cold useQuery adds its entry at render and the
-  // cache notifies synchronously), so a raw subscribe would setState here
-  // while another component renders — React's "cannot update a component
-  // while rendering a different component" error. Deferring the notification
-  // a microtask loses nothing: useSyncExternalStore re-reads the snapshot
-  // when it lands, so it always sees the final cache state.
+  // The microtask matters: React Query adds entries while other components render, and
+  // telling React about it then is an error.
   const subscribe = useCallback(
     (onStoreChange: () => void) =>
-      cache.subscribe((event) => {
-        // Only catalog-search entries can change our snapshots — skip the
-        // app-wide churn (every other query's event otherwise lands here and
-        // forces a snapshot re-read).
-        if (event.query.queryKey[0] !== "typesense-catalog") return;
-        queueMicrotask(onStoreChange);
+      queryClient.getQueryCache().subscribe((event) => {
+        if (event.query.queryKey[0] === "typesense-catalog")
+          queueMicrotask(onStoreChange);
       }),
-    [cache],
+    [queryClient],
   );
-
-  const trimmedKey = catalogSearchQueryKey(
-    trimmedQuery,
-    sort,
-    filters,
-    searchDescriptions,
-  );
-  const effectiveKey = catalogSearchQueryKey(
-    effectiveQuery,
-    sort,
-    filters,
-    searchDescriptions,
-  );
-
-  // Is work outstanding for the destination (trimmed) state? No entry =
-  // debounce hasn't fired the fetch yet; entry without data = in flight.
-  // An errored entry is NOT pending — the error card owns that state.
-  const pending = useSyncExternalStore(
-    subscribe,
-    () => {
-      if (!active || trimmedQuery.length === 0) return false;
-      const state = queryClient.getQueryState(trimmedKey);
-      if (!state) return true;
-      if (state.data !== undefined) return false;
-      return state.status === "pending";
-    },
-    () => false,
-  );
-
-  // First-page facets for the effective entry. The snapshot returns the cached
-  // object itself (structurally shared by React Query), so the reference is
-  // stable until the entry's data actually changes.
-  const effectiveFacets = useSyncExternalStore(
+  return useSyncExternalStore(
     subscribe,
     () =>
-      active
-        ? queryClient.getQueryData<CatalogData>(effectiveKey)?.pages[0]?.facets
-        : undefined,
-    () => undefined,
+      isActive
+        ? (queryClient.getQueryData<InfiniteData<SkillSearchResult>>(key)
+            ?.pages[0]?.found ?? null)
+        : null,
+    () => null,
   );
-  const hasEffectiveData = effectiveFacets !== undefined;
-
-  // Session-scoped "has rendered results at least once": searchResultCache
-  // means the results view keeps earlier rows through refinements, so once
-  // settled it stays settled until search deactivates (view unmounts).
-  const [sessionSettled, setSessionSettled] = useState(false);
-  if (active && hasEffectiveData && !sessionSettled) setSessionSettled(true);
-  if (!active && sessionSettled) setSessionSettled(false);
-
-  // Hold the last real facets across refinements (the entry for a new
-  // effective key has none until its fetch lands).
-  const [heldFacets, setHeldFacets] = useState(EMPTY_FACETS);
-  if (active && effectiveFacets && effectiveFacets !== heldFacets) {
-    setHeldFacets(effectiveFacets);
-  }
-  if (!active && heldFacets !== EMPTY_FACETS) setHeldFacets(EMPTY_FACETS);
-
-  return {
-    pending,
-    settled: active && (sessionSettled || hasEffectiveData),
-    facets: heldFacets,
-  };
 }

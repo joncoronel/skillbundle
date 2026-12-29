@@ -10,7 +10,7 @@ import {
 // results past this are reachable by typing a tighter query.
 const PICKER_RESULTS = 50;
 
-const NOTHING: SkillSearchResult = { hits: [], found: 0, page: 1, facets: {} };
+const NOTHING: SkillSearchResult = { hits: [], found: 0, page: 1 };
 
 /**
  * Query options for the picker's skill search, shared between the sheet-level

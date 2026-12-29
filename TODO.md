@@ -653,7 +653,7 @@ through `--surface-8` are all `oklch(1 0 0)`) that composites to roughly
 sits at about **1.2:1** against the track. WCAG 2.2 SC 1.4.11 asks 3:1 for the
 parts of a control needed to identify its state; both the boundary and the state
 indicator are under it. Dark mode is fine (20% white overlay, thumb/track ≈ 8:1),
-so this is light-only. Reachable in `catalog-controls.tsx`'s mobile filter sheet.
+so this is light-only. Reachable in the search filters (`filter-choices.tsx`).
 
 **Not a regression** — the predecessor component used `bg-input-elevated`, and
 light `--input-elevated` is the identical `oklch(0 0 0 / 8%)`. Inherited, not

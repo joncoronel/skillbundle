@@ -92,8 +92,6 @@ export interface SkillSearchResult {
   found: number;
   page: number;
   hits: SkillHit[];
-  /** Facet counts keyed by field name (only present when `facets` requested). */
-  facets: Record<string, FacetCount[]>;
   /**
    * Set when the literal query has exact matches in the catalog (baseline
    * filters only) but the active narrowing filters exclude EVERY one of
@@ -102,7 +100,7 @@ export interface SkillSearchResult {
    * filter_by, so a real word whose matches are all filtered out gets
    * silently swapped for its edit-distance neighbors (query "hero" +
    * Official → "zero" skills). A set verdict therefore comes with `hits`,
-   * `found`, and `facets` EMPTY — the fabricated response is disowned at the
+   * and `found` EMPTY — the fabricated response is disowned at the
    * source, so a consumer that ignores this field degrades to an honest
    * generic empty state instead of re-shipping the fabricated results.
    * Render a filtered-to-empty state from the verdict's own fields (see
@@ -156,8 +154,10 @@ export interface SkillFilters {
   hideForks?: boolean;
   /** Drop skills whose SKILL.md fetch failed (install command may break). */
   excludeBroken?: boolean;
-  /** Minimum lifetime install count. */
+  /** Lifetime installs, at least this many. */
   minInstalls?: number;
+  /** And fewer than this many. */
+  maxInstalls?: number;
   /** Restrict to one publisher ("owner/repo" or "owner"). Exact match. */
   source?: string;
   /** Restrict to any of these publisher owners (slug before "/" in source). */
@@ -182,8 +182,6 @@ export interface SkillSearchArgs {
   searchDescriptions?: boolean;
   page?: number;
   perPage?: number;
-  /** Request facet counts for the filter fields (for sidebar counts). */
-  facets?: boolean;
   /** Cancels a stale in-flight request (React Query passes its queryFn signal
    *  through here, so superseded keystrokes abort instead of racing). */
   signal?: AbortSignal;
@@ -193,19 +191,10 @@ export interface SkillSearchArgs {
 // Query building
 // ---------------------------------------------------------------------------
 
-// isOfficial feeds the Official toggle's potential count treatment;
-// worstAuditStatus feeds the audit select's "pass" count. isDuplicate is NOT
-// faceted: the flag is false on 100% of the catalog today (see the hideForks
-// note in explorer-state.tsx), so its counts carry no information.
 // Field-name accessor tied to the indexed doc shape: a doc-field rename becomes
 // a compile error at every filter/facet site instead of a silently-broken query
 // string — the client-side counterpart to the type check in shared/typesense.ts.
 const field = (name: keyof TypesenseSkillDoc): string => name;
-
-const FACET_FIELDS = [
-  "isOfficial",
-  "worstAuditStatus",
-] as const satisfies readonly (keyof TypesenseSkillDoc)[];
 
 function buildFilterBy(filters: SkillFilters = {}): string | undefined {
   const clauses: string[] = [];
@@ -225,6 +214,8 @@ function buildFilterBy(filters: SkillFilters = {}): string | undefined {
     clauses.push(`${field("hasContentFetchError")}:false`);
   if (filters.minInstalls !== undefined)
     clauses.push(`${field("installs")}:>=${filters.minInstalls}`);
+  if (filters.maxInstalls !== undefined)
+    clauses.push(`${field("installs")}:<${filters.maxInstalls}`);
   // Backtick-quote string values. These come from the URL (?pub=, source), so
   // strip any backtick first: an unescaped one closes the quote early and
   // malforms the filter, which Typesense 400s — turning "0 results" into the
@@ -263,6 +254,7 @@ export function activeNarrowingKeys(
   if (filters.audit) keys.push("audit");
   if (filters.excludeBroken) keys.push("excludeBroken");
   if (filters.minInstalls !== undefined) keys.push("minInstalls");
+  if (filters.maxInstalls !== undefined) keys.push("maxInstalls");
   if (filters.source) keys.push("source");
   if (filters.owners !== undefined && filters.owners.length > 0)
     keys.push("owners");
@@ -539,8 +531,6 @@ export async function searchSkills(
   // Always present (every catalog sort maps to a sort_by).
   params.sort_by = buildSortBy(args.sort, hasQuery);
 
-  if (args.facets) params.facet_by = FACET_FIELDS.join(",");
-
   // Honest-fallback probes (see SkillSearchResult.hiddenByFilters). Typesense
   // escalates to typo matching when the FILTERED exact-match set is empty, so
   // a narrowed query search can't tell "this word doesn't exist" (typo
@@ -548,8 +538,7 @@ export async function searchSkills(
   // correction fabricates a disjoint result set). Two count-only exact twins
   // of the main query — one narrowed, one baseline — make that call, batched
   // into the SAME request via multi_search so they cost no extra round trip.
-  // Page 1 only: the verdict can't change with the page (same rationale as
-  // the facets fetch in use-catalog-search).
+  // Page 1 only: the verdict can't change with the page.
   const narrowingKeys = activeNarrowingKeys(args.filters);
   const { raw, hiddenCount } = await searchWithFallbackCheck(
     params,
@@ -574,22 +563,17 @@ export async function searchSkills(
         };
 
   // A set verdict DISOWNS the engine's response: the hits are typo fallback
-  // for a word the filters hid (never render them), the facet counts were
-  // computed over that same fabricated set (never let them drive the filter
-  // controls), and a real `found` would keep pagination alive for rows no one
-  // shows. Returning them empty makes naive consumption fail honest.
+  // for a word the filters hid (never render them), and a real `found` would
+  // keep pagination alive for rows no one shows. Returning them empty makes
+  // naive consumption fail honest.
   if (hiddenByFilters) {
-    return { found: 0, page: raw.page, hits: [], facets: {}, hiddenByFilters };
+    return { found: 0, page: raw.page, hits: [], hiddenByFilters };
   }
-
-  const facets: Record<string, FacetCount[]> = {};
-  for (const f of raw.facet_counts ?? []) facets[f.field_name] = f.counts;
 
   return {
     found: raw.found,
     page: raw.page,
     hits: (raw.hits ?? []).map(toSkillHit),
-    facets,
   };
 }
 
@@ -684,8 +668,41 @@ export interface FacetScope {
 
 /** Value counts for one field over `scope`. `facetQuery` is the Publisher
  *  typeahead's prefix; only values with matching skills come back. */
-export async function listFacetCounts(
+export function listFacetCounts(
   facetField: "owner" | "tags",
+  opts: {
+    scope: FacetScope;
+    facetQuery?: string;
+    signal?: AbortSignal;
+  },
+): Promise<FacetCount[]> {
+  return facetCounts(facetField, field(facetField), opts);
+}
+
+/** How many skills over `scope` have installs from each edge up to the next one. The
+ *  last goes on for ever. */
+export async function countByInstalls(
+  edges: readonly number[],
+  opts: { scope: FacetScope; signal?: AbortSignal },
+): Promise<number[]> {
+  const ranges = edges.map(
+    (from, i) => `${i}:[${from}, ${edges[i + 1] ?? INT32_MAX}]`,
+  );
+  const counts = await facetCounts(
+    "installs",
+    `${field("installs")}(${ranges.join(", ")})`,
+    opts,
+  );
+  return edges.map(
+    (_, i) => counts.find((c) => c.value === String(i))?.count ?? 0,
+  );
+}
+
+const INT32_MAX = 2_147_483_647;
+
+async function facetCounts(
+  facetField: "owner" | "tags" | "installs",
+  facetBy: string,
   opts: {
     scope: FacetScope;
     facetQuery?: string;
@@ -697,8 +714,11 @@ export async function listFacetCounts(
   const params: TsParams = {
     ...match,
     per_page: "0",
-    facet_by: field(facetField),
+    facet_by: facetBy,
     max_facet_values: "250",
+    // Left to choose, it estimates over a big set of results, and whole install ranges
+    // come back empty. Exact takes no longer.
+    facet_strategy: "exhaustive",
   };
   const filterBy = buildFilterBy(filters);
   if (filterBy) params.filter_by = filterBy;

@@ -19,7 +19,7 @@ export function isRefinement(a: string, b: string): boolean {
  * empty flash) and dropped for any other search, 60s stale keeps a session
  * snappy without refetch churn, 5min gc survives a cleared-then-retyped
  * search. (The publisher facet list keeps its own longer staleness — it's a
- * slow-changing count list, not a result set — see publisher-select.tsx.)
+ * slow-changing count list, not a result set — see filter-choices.tsx.)
  *
  * The query must be the second part of the key. A `useQuery` that is off while
  * the query is "" needs `initialData` for it: React Query offers the last rows

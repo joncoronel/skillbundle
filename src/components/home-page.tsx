@@ -4,11 +4,8 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { UserIcon } from "@hugeicons/core-free-icons";
 import type { PopularPage } from "@/lib/catalog-types";
 import Link from "@/components/link";
-import {
-  CatalogFacetsProvider,
-  useExplorerState,
-} from "@/components/explorer-state";
-import { FilterBar } from "@/components/catalog-controls";
+import { useExplorerState } from "@/components/explorer-state";
+import { SearchFilters, SearchOptions } from "@/components/search-filters";
 import { RepoMatches } from "@/components/repo-matches";
 import { PAGE_WIDTH } from "@/components/page";
 import { SearchBox } from "@/components/search-box";
@@ -18,7 +15,7 @@ import { Button } from "@/components/ui/cubby-ui/button";
 import {
   catalogSearchQueryKey,
   useCatalogSearch,
-  useCatalogSearchStatus,
+  useFoundCount,
 } from "@/hooks/use-catalog-search";
 import {
   searchResultCache,
@@ -251,27 +248,23 @@ function Results({ popular }: { popular: PopularPage }) {
   const query = useDebouncedQueryValue(textQuery, (text) =>
     catalogSearchQueryKey(text, effectiveSort, filters, searchDescriptions),
   );
-  const status = useCatalogSearchStatus({
-    trimmedQuery,
-    effectiveQuery: query,
-    sort: effectiveSort,
-    filters,
-    searchDescriptions,
-    active: searchActive,
-  });
   // Until there is a real search, "" would fetch the whole catalog. With filters on, ""
   // is a search of its own, but not while there's text on its way.
   const isAsking =
     searchActive && (query !== "" || (anyFilter && trimmedQuery === ""));
   const isHydrated = useHydrated();
   const isWaiting = searchActive && !(isAsking && isHydrated);
+  const found = useFoundCount(
+    catalogSearchQueryKey(query, effectiveSort, filters, searchDescriptions),
+    isAsking,
+  );
 
   return (
-    <CatalogFacetsProvider facets={status.facets}>
+    <>
       <h1 className="sr-only">Search results</h1>
       <div className="pt-3 sm:pt-6">
         <div data-scene="filters">
-          <FilterBar />
+          <SearchFilters found={found} />
         </div>
         <div className="mt-4">
           {!searchActive ? (
@@ -285,7 +278,7 @@ function Results({ popular }: { popular: PopularPage }) {
           )}
         </div>
       </div>
-    </CatalogFacetsProvider>
+    </>
   );
 }
 
@@ -310,6 +303,7 @@ function ResultsShell({
           {title}
         </p>
         <PublisherMatches query={query} />
+        <SearchOptions />
       </div>
       {children}
     </>
@@ -328,20 +322,24 @@ function PublisherMatches({ query }: { query: string }) {
   return (
     <nav
       aria-label="Publishers"
-      className="-my-1 flex min-w-0 [scrollbar-width:none] items-center gap-2 overflow-x-auto py-1 transition-opacity duration-200 motion-reduce:transition-none starting:opacity-0"
+      className="-my-1 flex min-w-0 [scrollbar-width:none] items-center gap-5 overflow-x-auto py-1 transition-opacity duration-200 motion-reduce:transition-none starting:opacity-0"
     >
       {data.map((p) => (
         <Link
           key={p.owner}
           href={ownerHref(p.owner)}
-          className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-foreground/5 pr-3.5 pl-3 transition-[background-color,scale] duration-150 hover:bg-foreground/9 focus-visible:outline-2 focus-visible:outline-ring active:scale-97"
+          // A way to somewhere else, so it doesn't look like the filters over it.
+          className="group flex h-8 shrink-0 items-center gap-1.5 rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
         >
           <HugeiconsIcon
             icon={UserIcon}
             strokeWidth={2.2}
             className="size-3.5"
           />
-          <span data-title={ownerHref(p.owner)} className="font-semibold">
+          <span
+            data-title={ownerHref(p.owner)}
+            className="font-semibold underline-offset-3 group-hover:underline"
+          >
             {p.owner}
           </span>
           <span className="text-muted-foreground tabular-nums">
@@ -360,7 +358,7 @@ function Hits({ query, isBehind }: { query: string; isBehind: boolean }) {
     searchDescriptions,
     hasNarrowing,
     setParams,
-    clearSheetFilters,
+    clearFilters,
   } = useExplorerState();
   const search = useCatalogSearch({
     query,
@@ -408,7 +406,7 @@ function Hits({ query, isBehind }: { query: string; isBehind: boolean }) {
               : `Nothing matches “${hidden.query}” with these filters`
           }
         >
-          <Button variant="secondary" onClick={clearSheetFilters}>
+          <Button variant="secondary" onClick={clearFilters}>
             {hidden.count === 1
               ? "Show the one it hides"
               : `Show the ${hidden.count.toLocaleString("en-US")} they hide`}
@@ -433,7 +431,7 @@ function Hits({ query, isBehind }: { query: string; isBehind: boolean }) {
                 </Button>
               </>
             ) : hasNarrowing ? (
-              <Button variant="secondary" onClick={clearSheetFilters}>
+              <Button variant="secondary" onClick={clearFilters}>
                 Clear the filters
               </Button>
             ) : (
