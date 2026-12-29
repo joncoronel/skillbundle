@@ -16,7 +16,6 @@ import { MarkdownContent } from "@/components/markdown-content";
 import { MIN_POINTS, weekGain } from "@/components/skill-chart-shared";
 import { EmptyList } from "@/components/skill-list";
 import { PageHeader } from "@/components/page";
-import type { PickerSkill } from "@/components/skill-picker";
 import { AddButton, OfficialMark, SLAB } from "@/components/skill-row";
 import { Button } from "@/components/ui/cubby-ui/button";
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
@@ -113,7 +112,7 @@ export function CompareContent() {
     // Null takes the parameter away altogether.
     void setRefs(next.length > 0 ? next : null);
   };
-  const add = ({ source, skillId }: PickerSkill) => {
+  const add = ({ source, skillId }: SkillRef) => {
     const isIn = refs.some((r) => r.source === source && r.skillId === skillId);
     if (isIn || refs.length >= MAX_COMPARE_SKILLS) return;
     void setRefs([...refs, { source, skillId }]);
@@ -199,7 +198,7 @@ export function CompareContent() {
       <ComparePickerSheet
         open={isPicking}
         onOpenChange={setPicking}
-        refs={refs}
+        picks={columns.map(({ ref, name }) => ({ ...ref, name }))}
         onAdd={add}
         onRemove={remove}
       />

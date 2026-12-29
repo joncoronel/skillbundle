@@ -129,6 +129,34 @@ function Installs({ skill, board }: { skill: SkillData; board?: Board }) {
   );
 }
 
+/** The round face of a button that adds something. */
+export const PLUS_TICK =
+  "grid size-10 shrink-0 place-items-center rounded-full bg-muted transition-[background-color,scale] duration-150 sm:size-9";
+
+/** The plus that turns into a tick. */
+export function PlusTick({ isOn }: { isOn: boolean }) {
+  return (
+    <span className="grid size-4.5 *:[grid-area:1/1]">
+      <HugeiconsIcon
+        icon={Add01Icon}
+        strokeWidth={2.4}
+        className={cn(
+          "size-4.5 transition-[opacity,rotate] duration-200 motion-reduce:transition-none",
+          isOn && "rotate-90 opacity-0",
+        )}
+      />
+      <HugeiconsIcon
+        icon={Tick02Icon}
+        strokeWidth={2.8}
+        className={cn(
+          "size-4.5 transition-[opacity,rotate,scale] duration-200 motion-reduce:transition-none",
+          !isOn && "scale-50 -rotate-45 opacity-0",
+        )}
+      />
+    </span>
+  );
+}
+
 /** Adds a skill to the pile at the bottom of the page. The plus turns into a tick. */
 export function AddButton({
   skill,
@@ -151,28 +179,12 @@ export function AddButton({
       disabled={isFull}
       onClick={() => toggleSkill({ source, skillId, name })}
       className={cn(
-        "grid size-10 shrink-0 cursor-pointer place-items-center rounded-full bg-muted transition-[background-color,scale] duration-150 outline-none hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-92 disabled:opacity-40 aria-pressed:bg-yolk aria-pressed:text-yolk-foreground sm:size-9",
+        PLUS_TICK,
+        "cursor-pointer outline-none hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-92 disabled:opacity-40 aria-pressed:bg-yolk aria-pressed:text-yolk-foreground",
         className,
       )}
     >
-      <span className="grid size-4.5 *:[grid-area:1/1]">
-        <HugeiconsIcon
-          icon={Add01Icon}
-          strokeWidth={2.4}
-          className={cn(
-            "size-4.5 transition-[opacity,rotate] duration-200 motion-reduce:transition-none",
-            isAdded && "rotate-90 opacity-0",
-          )}
-        />
-        <HugeiconsIcon
-          icon={Tick02Icon}
-          strokeWidth={2.8}
-          className={cn(
-            "size-4.5 transition-[opacity,rotate,scale] duration-200 motion-reduce:transition-none",
-            !isAdded && "scale-50 -rotate-45 opacity-0",
-          )}
-        />
-      </span>
+      <PlusTick isOn={isAdded} />
       {children}
     </button>
   );
