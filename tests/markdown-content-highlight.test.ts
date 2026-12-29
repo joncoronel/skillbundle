@@ -5,7 +5,7 @@ import { MarkdownContent } from "../src/components/markdown-content";
 import { highlightMarkdownHtml } from "../src/server/highlight-html";
 
 // End to end: the server's keys must match what the page renders, or a block
-// shows as plain text (the browser fallback can't load a grammar).
+// has no highlighting in the server's HTML and only gets it later, in the browser.
 async function render(md: string) {
   const preHighlighted = await highlightMarkdownHtml(md);
   return renderToString(

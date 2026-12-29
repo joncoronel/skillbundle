@@ -814,7 +814,7 @@ edits silently. Keep this list to exactly what is still local — everything tha
 gets upstreamed should be deleted from it, or the list becomes a to-do nobody
 trusts.
 
-**Currently two entries.** An earlier round of this list had nine; the other eight
+**Currently three entries.** An earlier round of this list had nine; the other eight
 were fixed upstream in cubby-ui and came back in the next `shadcn add`, which is
 the outcome to aim for. That round is worth copying: the Switch's `squash`
 variant, CopyButton's `display: contents` wrapper and the `sr-only` removal from
@@ -827,6 +827,12 @@ keeps its label while pending uses `disabled` and `aria-busy` instead of
 `loading`. The tooltip's local `chrome` variant gave way
 to upstream's `inverse`, which matches it in light mode and is near-white in
 dark mode.
+
+The late Dec 2026 update (Base UI 1.10, the rebuilt Drawer) retired nothing: the
+TransitionPanel and skeleton entries were re-applied, and upstream had not touched
+either file. It added the Sheet entry. `shadcn
+add` does not delete files upstream removed, so three old Drawer hooks were
+deleted by hand.
 
 - **`transition-panel.tsx` — `@starting-style` is gated on `hasActivated`, not
   on a mount effect.** Upstream holds a separate `mounted` flag, flipped in a
@@ -870,6 +876,14 @@ shimmer` a `from { background-position-x: -100% }` and
   upstream. **Also re-apply** the `@media (prefers-reduced-motion: reduce)`
   rule that sets `.skeleton-shimmer { animation: none }`: upstream's skeleton
   has none, though its `shimmer.css` does.
+
+- **`sheet.tsx` — a non-modal Sheet leaves Android's back button alone.**
+  Upstream wraps every `SheetViewport` in `withCloseWatcher`, so back closes the
+  sheet instead of leaving the page. The selection bar is a non-modal Sheet that
+  stays open and refuses to close, so it swallowed back once after every tap.
+  **Re-apply by reading `modal` from `SheetConfigContext` in `SheetViewport` and
+  passing `render` through unwrapped when it is `false`.** Guarded by
+  `e2e/floating-bar-clearance.spec.ts`. Worth upstreaming, for Dialog too.
 
 ### Upstream to cubby-ui: three `tabs.tsx` motion bugs (Sep 2026)
 
@@ -941,6 +955,16 @@ back.
 
 ## Parked decisions (context lives elsewhere)
 
+- **ESLint 10 and Node 26 types** — held back in the Dec 2026 upgrade, when everything else
+  moved to its latest major. `eslint-plugin-react`, `eslint-plugin-import` and
+  `eslint-plugin-jsx-a11y` support ESLint 9 at most. `@types/node` stays on 24 because CI
+  runs Node 24.
+
+- **Two TypeScripts are installed on purpose** — `tsc` is 7.1 (`@typescript/native`), and the
+  package named `typescript` is 6.0, only because `typescript-eslint` still loads the old API
+  and refuses to start without it. Once typescript-eslint/typescript-eslint issue 13496 ships,
+  drop the alias and install `typescript` 7 alone.
+
 - **Two refactors from PR #62's panel review (findings 32 and 14)** — both
   considered and declined, Aug 2026. Recorded so a re-run of the review does not
   re-propose them.
@@ -982,7 +1006,7 @@ back.
   Charts' `zoomX` works correctly on the chart's time scale (verified: 31 bars → 9 → 72,
   with the tick cadence adapting per zoom level), but it "captures wheel input only while
   the plot control is focused", so the wheel does nothing until you click the chart first.
-  `ZoomXOptions` exposes no way to change that, and focusing its control on `pointerenter`
+  `ZoomXOptions` exposed no way to change that then, and focusing its control on `pointerenter`
   does not work — the control (`rect[tabindex="-1"]`) is not in the DOM at hover time.
   It also cost interaction smoothness: with `zoomX` mounted, the tooltip and the bars'
   hover dim both went visibly laggy under real pointer input. Do not trust a synthetic
@@ -990,8 +1014,9 @@ back.
   28ms apart, and reported no difference at all, because that input rate never provoked
   the per-event cost that a real mouse at 60-125Hz does. Verify by hand.
 
-  Revisit if the library adds an option to capture the wheel on hover, and re-check the
-  interaction cost by hand if so. The alternative, if it never does, is a custom wheel
+  The library has had that option since 0.18 (`zoomX` wheel activation: focus, modifier or
+  always; installed since the Dec 2026 move to 1.6), so only the interaction cost is left to
+  re-check by hand. The alternative, if that cost is still there, is a custom wheel
   handler: the range is already two day indices, so widening and narrowing it is
   arithmetic and needs none of `zoomX`'s scale inversion — and it adds no per-event
   listener to the plot.

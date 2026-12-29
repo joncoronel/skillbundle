@@ -64,6 +64,7 @@ export function brandOgImage() {
         justifyContent: "center",
         width: "100%",
         height: "100%",
+        boxSizing: "border-box",
         background: og.bg,
         color: og.fg,
         fontFamily: FONT.sans,

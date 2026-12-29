@@ -5,6 +5,7 @@ import { Dialog as BaseSheet } from "@base-ui/react/dialog";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/cubby-ui/button";
+import { withCloseWatcher } from "@/hooks/cubby-ui/use-close-watcher";
 import {
   INNER_EDGE_FROM_ATTACH_SIDE,
   elevatedSurface,
@@ -156,10 +157,19 @@ function SheetBackdrop({ className, ...props }: BaseSheet.Backdrop.Props) {
   );
 }
 
-function SheetViewport({ className, ...props }: BaseSheet.Viewport.Props) {
+function SheetViewport({
+  className,
+  render,
+  ...props
+}: BaseSheet.Viewport.Props) {
+  const { modal } = React.useContext(SheetConfigContext);
   return (
     <BaseSheet.Viewport
       data-slot="sheet-viewport"
+      // LOCAL DIVERGENCE: see TODO.md "Local cubby-ui divergences". Upstream
+      // takes Android's back button for every sheet. A non-modal one, like the
+      // selection bar, sits beside the page, so back stays with the page.
+      render={modal === false ? render : withCloseWatcher(render)}
       className={cn("fixed inset-0 overflow-hidden", className)}
       {...props}
     />

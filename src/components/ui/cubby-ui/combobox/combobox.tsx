@@ -112,6 +112,7 @@ function ComboboxInput({
         icon={Search01Icon}
         strokeWidth={2}
         className={POPUP_SEARCH_ICON}
+        aria-hidden
       />
     ) : (
       start
@@ -300,8 +301,7 @@ function ComboboxPositioner({
       data-slot="combobox-positioner"
       sideOffset={6}
       // z-50 (matching Select's positioner) keeps the portaled popup above
-      // overlay surfaces it's opened from — e.g. the mobile Drawer, whose
-      // viewport is z-50. Without it the popup renders behind the drawer.
+      // surfaces with a z-index of their own.
       className={cn("z-50", className)}
       {...props}
     />

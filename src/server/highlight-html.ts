@@ -94,7 +94,7 @@ type MdNode = {
  * language, or "text", and its code. A regex over the raw markdown used to do
  * this and missed fences indented inside lists, whose closing fence is
  * indented too; those blocks rendered unhighlighted, because the browser-side
- * fallback in the vendored code block can't load a grammar.
+ * fallback in the vendored code block could not load a grammar then.
  */
 export function codeBlocks(markdown: string) {
   const tree: MdNode = fromMarkdown(normalizeNewlines(markdown), {

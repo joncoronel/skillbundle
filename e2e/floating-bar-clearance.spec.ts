@@ -91,3 +91,56 @@ for (const [name, viewport] of VIEWPORTS) {
     });
   });
 }
+
+/**
+ * On Android, cubby-ui's Sheet takes the back button through a `CloseWatcher`. Right for
+ * a sheet over the page, wrong for the bar: it never closes, so back would do nothing.
+ * `src/components/ui/cubby-ui/sheet.tsx` has a local fix that a `shadcn add` can undo.
+ */
+test.describe("Android back button", () => {
+  test.use({
+    userAgent:
+      "Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36",
+  });
+
+  test("the selection bar leaves it alone, a sheet over the page takes it", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const counter = window as unknown as { openWatchers: number };
+      counter.openWatchers = 0;
+      class CountingWatcher extends EventTarget {
+        constructor() {
+          super();
+          counter.openWatchers++;
+        }
+        destroy() {
+          counter.openWatchers--;
+        }
+      }
+      Object.assign(window, { CloseWatcher: CountingWatcher });
+    });
+    const openWatchers = () =>
+      page.evaluate(
+        () => (window as unknown as { openWatchers: number }).openWatchers,
+      );
+
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    const firstRow = page.getByRole("main").getByRole("checkbox").first();
+    await expect(async () => {
+      await firstRow.check();
+    }).toPass();
+    await expect(
+      page.getByRole("button", { name: "Copy install" }),
+    ).toBeVisible();
+    expect(await openWatchers()).toBe(0);
+
+    // The control: without it, a count of 0 could mean the stand-in is never used.
+    await page
+      .getByRole("button", { name: /leaderboard/i })
+      .first()
+      .click();
+    await expect.poll(openWatchers).toBe(1);
+  });
+});

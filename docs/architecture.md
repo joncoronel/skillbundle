@@ -36,7 +36,7 @@ jose                                   # checks the admin's Access token (§3)
 nuqs
 @marsidev/react-turnstile
 @openpanel/web
-satori@0.29.0   @resvg/resvg-wasm      # OG images (§1, "OG images")
+satori@0.67.1   @resvg/resvg-wasm      # OG images (§1, "OG images")
 fontaine                               # metric-matched fallback font
 ```
 
@@ -288,8 +288,8 @@ One POST server function runs per request, never cached:
 ### OG images
 
 `src/lib/og/image-response.ts` is an `ImageResponse` on Satori's standalone build
-(pinned to 0.29.0, the version Next's `next/og` bundled, so cards render as
-they did there) and `@resvg/resvg-wasm`, both wasm files imported as compiled
+(pinned to an exact version, since its layout shifts between releases: compare
+every card when moving it) and `@resvg/resvg-wasm`, both wasm files imported as compiled
 modules (`.wasm?module`), since Workers can't compile wasm from bytes. Every
 card's design lives in `src/lib/og/`. Their font loader, `src/lib/og/fonts.ts`,
 bundles the font files into the Worker (`?inline`, since a Worker has no disk)

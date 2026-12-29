@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import satori, { init as initSatori } from "satori/standalone";
 import { Resvg, initWasm as initResvg } from "@resvg/resvg-wasm";
-import yogaWasm from "satori/yoga.wasm?module";
+import layoutWasm from "satori/layout.wasm?module";
 import resvgWasm from "@resvg/resvg-wasm/index_bg.wasm?module";
 
 /**
@@ -15,9 +15,10 @@ import resvgWasm from "@resvg/resvg-wasm/index_bg.wasm?module";
  * compiled modules (`.wasm?module`), the documented Workers way. They are
  * initialised once per isolate, on the first render.
  *
- * Satori is pinned to 0.29.0, the version next/og bundled (@vercel/og
- * 1.0.1), so cards render as they did on Next. Newer standalone builds also
- * read `self.location.href` on load, which Workers don't have.
+ * Satori is pinned to an exact version because its layout changes between minor
+ * releases: compare every card before and after moving it. Its defaults are
+ * CSS's own since 0.42, so a full-size element with padding needs
+ * `boxSizing: "border-box"`, or the card runs off its edges.
  *
  * Covers what src/lib/og/ uses: width, height, fonts, headers and status. No
  * emoji or `debug`.
@@ -34,7 +35,7 @@ type Options = {
 let ready: Promise<void> | undefined;
 
 function initOnce(): Promise<void> {
-  ready ??= Promise.all([initSatori(yogaWasm), initResvg(resvgWasm)]).then(
+  ready ??= Promise.all([initSatori(layoutWasm), initResvg(resvgWasm)]).then(
     () => undefined,
   );
   return ready;
