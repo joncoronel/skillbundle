@@ -186,7 +186,7 @@ A skill's page is dense where the others are lists, so everything in it is a ste
 - **Browse pages** sit in one column, 68rem wide (`PAGE_WIDTH`), with 16px gutters and 24px from `sm`.
 - **The home search** is 48rem wide and centred, with the catalog slab under it.
 - **The skill page** is 72rem wide: the text on the left, a 20rem install card on the right that stays in view from `lg`. On a phone the card comes after the description. The file comes first and is the only sheet. Security, installs and copies are set straight on the housing, lined up with the text on that sheet, 44px apart. Similar skills are a list, on a slab like any other.
-- **The header** is 64px tall, 76px from `sm`, and 84rem wide. It sticks, in the page's own colour, and content fades out under it over 16px. Anchors use `scroll-mt-24` to clear it.
+- **The header** is 64px tall, 76px from `sm`, and 84rem wide. It sticks, in the page's own colour, and content fades out under it over 16px. Anchors use `scroll-mt-24` to clear it. It holds every main page, Add a skill too, so nobody has to find the footer for one.
 - **Slab padding** follows what is inside: 8px around a list of rows, 14px around the install card, 20px around a section and 24px from `sm`.
 - **A slab's outside heading** is inset 8px, 12px from `sm`, to sit over the rows and not over the corner.
 

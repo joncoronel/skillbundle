@@ -20,6 +20,7 @@ const NAV = [
   { href: "/skills", label: "Categories" },
   { href: "/official", label: "Publishers" },
   { href: "/compare", label: "Compare" },
+  { href: "/add", label: "Add a skill" },
 ] as const;
 
 /**
@@ -53,7 +54,7 @@ export function AppHeader() {
       data-scene="header"
       className="sticky top-0 z-40 bg-background after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-linear-to-b after:from-background after:to-transparent"
     >
-      <div className="mx-auto flex h-16 max-w-[84rem] items-center gap-3 px-4 sm:h-19 sm:gap-5 sm:px-8 lg:grid lg:grid-cols-[1fr_minmax(0,34rem)_1fr]">
+      <div className="mx-auto flex h-16 max-w-[84rem] items-center gap-3 px-4 sm:h-19 sm:gap-5 sm:px-8 lg:grid lg:grid-cols-[1fr_minmax(0,27rem)_1fr]">
         <Link
           href="/"
           onNavigate={(e) => {
@@ -84,7 +85,7 @@ export function AppHeader() {
         <div className="flex items-center justify-end gap-1">
           <nav
             aria-label="Main"
-            className="flex items-center gap-1 max-lg:hidden"
+            className="flex items-center gap-0.5 max-lg:hidden"
           >
             {NAV.map(({ href, label }) => {
               const isActive =
@@ -94,7 +95,7 @@ export function AppHeader() {
                   key={href}
                   href={href}
                   aria-current={isActive ? "page" : undefined}
-                  className="rounded-xl px-3 py-2 text-sm font-medium transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-ring aria-[current]:bg-surface-hover"
+                  className="rounded-xl px-2.5 py-2 text-sm font-medium whitespace-nowrap transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-ring aria-[current]:bg-surface-hover"
                 >
                   {label}
                 </Link>
@@ -122,7 +123,7 @@ export function AppHeader() {
                   {label}
                 </DropdownMenuItem>
               ))}
-              <div className="mt-1 flex items-center justify-between border-t border-border py-1 pr-1.5 pl-3.5 text-sm">
+              <div className="mt-1 flex items-center justify-between border-t border-border py-1 pr-1.5 pl-2.5 text-sm">
                 Theme
                 <ThemeSwitcher />
               </div>

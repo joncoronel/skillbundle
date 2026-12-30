@@ -68,12 +68,12 @@ test("a repo pasted in the search box can be added from there", async ({
   await expect(page.getByLabel(link)).toHaveValue("github.com/owner/repo");
 });
 
-test("the footer leads to it, and a link can carry the repo", async ({
+test("the header leads to it, and a link can carry the repo", async ({
   page,
 }) => {
   await page.goto("/");
   await page
-    .getByRole("contentinfo")
+    .getByRole("banner")
     .getByRole("link", { name: "Add a skill" })
     .click();
   await expect(page).toHaveURL(/\/add$/);
