@@ -68,6 +68,29 @@ test("the install card doesn't move when the page starts to scroll", async ({
   expect((await card.boundingBox())!.y).toBe(start!.y);
 });
 
+test("the file's bar stays, and a heading lands under it", async ({ page }) => {
+  const bar = page.locator("[data-file-bar]");
+  const jump = page.getByRole("button", { name: "Jump to" });
+  await jump.click();
+  const menu = page.getByRole("menu");
+  // Not the colour of the sheet it opens over.
+  const colour = (el: Element) => getComputedStyle(el).backgroundColor;
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect
+    .poll(async () => await menu.evaluate(colour))
+    .not.toBe(await page.locator("#file").evaluate(colour));
+
+  await menu.getByRole("menuitem").last().click();
+  await expect(menu).toHaveCount(0);
+  await expect(bar).toBeInViewport({ ratio: 1 });
+  const last = page.locator("#file :is(h2, h3, h4, h5, h6)").last();
+  await expect(last).toBeInViewport({ ratio: 1 });
+  const below = (await bar.boundingBox())!;
+  expect((await last.boundingBox())!.y).toBeGreaterThanOrEqual(
+    below.y + below.height,
+  );
+});
+
 test("a long description is cut short until it's opened", async ({ page }) => {
   await page.goto(LONG_SKILL_PATH, { waitUntil: "networkidle" });
   const text = page.getByText("This is the end.");

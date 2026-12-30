@@ -54,7 +54,7 @@ const VERSIONS = {
     skillMd(
       "impeccable",
       "2.0.0",
-      "\nCheck the contrast first.\nThen check the spacing.\n",
+      `\nCheck the contrast first.\nThen check the spacing.\n${["Colour", "Type", "Motion"].map((name) => `\n## ${name}\n${"\nA line about it.\n".repeat(12)}`).join("")}`,
     ),
   ],
 };

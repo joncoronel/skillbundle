@@ -443,9 +443,10 @@ export function MarkdownContent({
         "prose-headings:font-semibold prose-headings:tracking-tight",
         "*:first:mt-0",
         // Headings are anchor targets when `headingIds` is on: clear the sticky
-        // header on a jump, and stay silent about the programmatic focus (a
+        // header and the file's own bar on a jump, and stay silent about the programmatic focus (a
         // heading is a landing point, not a control, so it takes no ring).
-        headingIds && "prose-headings:scroll-mt-24 prose-headings:outline-none",
+        headingIds &&
+          "prose-headings:scroll-mt-34 prose-headings:outline-none sm:prose-headings:scroll-mt-37",
         // Two widths, and the split is by KIND: what you READ line by line takes
         // the measure, what you SCAN as a block keeps the container's full
         // width. Prose, lists and headings are the first; code blocks, tables,

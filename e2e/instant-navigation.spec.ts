@@ -108,7 +108,7 @@ test.describe("initial load", () => {
         page.getByRole("button", { name: "Copy install command" }),
       ).toBeVisible();
       // How many changes comes with the page. Only a diff is fetched later.
-      await expect(page.locator("#history")).toContainText(
+      await expect(page.locator("#file")).toContainText(
         /No changes since|\d changes?/,
       );
     });

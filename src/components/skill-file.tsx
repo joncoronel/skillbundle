@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -64,6 +65,14 @@ export function SkillFile({
   const open = useCallback(() => setOpen(true), []);
   const queryClient = useQueryClient();
   const changes = versions.length - 1;
+  const sheet = useRef<HTMLElement>(null);
+
+  /** The other one starts at its top, however far down this one was. */
+  const show = (next: string) => {
+    flushSync(() => setShowsChanges(next === "changes"));
+    const top = sheet.current!.getBoundingClientRect().top;
+    if (top < 0) sheet.current!.scrollIntoView({ behavior: "instant" });
+  };
 
   useEffect(() => {
     const openFor = () => {
@@ -83,13 +92,18 @@ export function SkillFile({
 
   return (
     <section
+      ref={sheet}
       id="file"
       aria-labelledby="file-title"
       className={cn(SLAB, "min-w-0 scroll-mt-26 p-5 sm:p-6")}
     >
+      {/* Its own place, because the bar's changes as the page scrolls. */}
+      <div id="history" className="scroll-mt-32" />
+      {/* Stays under the header for as long as the file is on screen. In from the sheet's
+          edge, or its corners would stick out of the round ones. */}
       <div
-        id="history"
-        className="mb-5 flex min-h-8 scroll-mt-32 flex-wrap items-center justify-between gap-x-6 gap-y-3"
+        data-file-bar=""
+        className="sticky top-16 z-10 -mx-2.5 -mt-3 mb-2 flex min-h-8 items-center justify-between gap-x-3 bg-card px-2.5 py-3 sm:top-19"
       >
         <h2 id="file-title" className={changes > 0 ? "sr-only" : "text-title"}>
           The skill file
@@ -100,10 +114,13 @@ export function SkillFile({
             size="sm"
             value={[showsChanges ? "changes" : "file"]}
             onValueChange={(next: string[]) => {
-              if (next[0]) setShowsChanges(next[0] === "changes");
+              if (next[0]) show(next[0]);
             }}
           >
-            <ToggleGroupItem value="file">The skill file</ToggleGroupItem>
+            <ToggleGroupItem value="file">
+              <span className="max-sm:hidden">The skill file</span>
+              <span className="sm:hidden">File</span>
+            </ToggleGroupItem>
             <ToggleGroupItem
               value="changes"
               // There by the time it's pressed.
@@ -122,14 +139,7 @@ export function SkillFile({
                 : plural(changes, "change")}
             </ToggleGroupItem>
           </ToggleGroup>
-        ) : (
-          versions.length > 0 && (
-            <p className="order-last w-full text-sm text-muted-foreground">
-              No changes since we first saw it on{" "}
-              {formatDate(versions[0].changedAt)}.
-            </p>
-          )
-        )}
+        ) : null}
         {showsChanges ? (
           <p className="text-sm text-muted-foreground">
             Since {formatDate(versions[changes].changedAt)}
@@ -190,6 +200,8 @@ export function SkillFile({
               <Button
                 variant="secondary"
                 size="sm"
+                // Only the arrow on a phone, so the bar is one row there.
+                className="max-sm:px-3 max-sm:**:data-[slot=button-content]:gap-0"
                 nativeButton={false}
                 render={
                   <a
@@ -206,12 +218,19 @@ export function SkillFile({
                   />
                 }
               >
-                Source
+                <span className="max-sm:sr-only">Source</span>
               </Button>
             )}
           </div>
         )}
       </div>
+
+      {changes === 0 && (
+        <p className="mb-5 text-sm text-muted-foreground">
+          No changes since we first saw it on{" "}
+          {formatDate(versions[0].changedAt)}.
+        </p>
+      )}
 
       {/* Hidden and not taken away, so it's still open where it was. */}
       <div hidden={showsChanges}>

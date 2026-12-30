@@ -153,7 +153,7 @@ function Edit({
     <li
       data-version={version.versionId}
       className={cn(
-        "scroll-mt-28 rounded-2xl",
+        "scroll-mt-36 rounded-2xl sm:scroll-mt-38",
         isOpen ? "bg-muted" : "hover:bg-muted/70",
       )}
     >
