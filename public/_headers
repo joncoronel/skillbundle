@@ -2,5 +2,8 @@
 # docs/architecture.md, "Browsers keep /assets/ files for a year".
 # Nothing in public/ may go under /assets/: it would be cached a year with no
 # hash in its name to change.
+/*
+  X-Content-Type-Options: nosniff
+
 /assets/*
   Cache-Control: public, max-age=31536000, immutable

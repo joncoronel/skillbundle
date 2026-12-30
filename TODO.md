@@ -380,12 +380,9 @@ move is to put the verdict on the Overview, not to re-open the tab.
   reaches the vendor. If the request count ever matters, point the SDK straight at
   `api.openpanel.dev` (`apiUrl` in `src/lib/openpanel.ts`). A cross-origin request
   carries no cookies either. What it gives up is the ad-blocker resistance.
-- **Security headers, then a CSP.** The Next app set HSTS, `X-Content-Type-Options`,
-  `Referrer-Policy` and `Permissions-Policy`. They were lost in the move: the live
-  home page sends none of them (checked Dec 28 2026). `src/server.ts` can add them to
-  every page. A Content-Security-Policy is separate and still parked: doing it
-  properly means nonces, which a page cached for everyone can't have, and a
-  report-only rollout.
+- **A Content-Security-Policy for scripts.** The other security headers are in
+  `src/server.ts` (Dec 30 2026). Doing this one properly means nonces, which a page cached
+  for everyone can't have, and a report-only rollout.
 - **Separate GitHub token for user-triggered requests (Sep 2026).** The jobs Worker
   and the site's Worker each have a `GITHUB_TOKEN` secret (5,000 REST calls an
   hour). The daily sync uses the first; repo matching and star counts use the

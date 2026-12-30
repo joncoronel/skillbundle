@@ -28,3 +28,25 @@ test.each(["/", "/official", "/pricing", "/owner/repo/skill/history"])(
     for (const answer of answers) expect(answer).toEqual(answers[0]);
   },
 );
+
+test.each([
+  ["/", 200],
+  ["/pricing", 301],
+  ["/assets/gone.js", 404],
+  // No database in these tests.
+  ["/dev/api/overview", 503],
+])("%s carries the security headers", async (path, status) => {
+  const response = await server.fetch(
+    new Request(`https://skillpeep.dev${path}`),
+    {},
+    {},
+  );
+  expect(response.status).toBe(status);
+  expect(Object.fromEntries(response.headers)).toMatchObject({
+    "strict-transport-security": expect.any(String),
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "permissions-policy": expect.stringContaining("camera=()"),
+    "content-security-policy": "frame-ancestors 'none'",
+  });
+});
