@@ -112,6 +112,11 @@ test("publishers start with the ones that match most", async ({ page }) => {
   await expect(page.getByRole("checkbox").first()).toHaveAccessibleName(
     /^acme/,
   );
+  // No taller than the two there are.
+  const panel = page.getByRole("dialog", { name: "Publisher" });
+  await expect
+    .poll(async () => (await panel.boundingBox())!.height)
+    .toBeLessThan(180);
   await page.getByText("acme", { exact: true }).click();
   await expect(page).toHaveURL(/pub=acme/);
 });

@@ -25,6 +25,7 @@ import {
   publisherCounts,
   verdictCounts,
 } from "@/hooks/use-filter-counts";
+import { useAnimatedHeight } from "@/hooks/cubby-ui/use-animated-height";
 import { VERDICTS, type Verdict } from "@/lib/search-params";
 import { cn, formatInstalls } from "@/lib/utils";
 import {
@@ -227,6 +228,12 @@ export function CategoryChoices({ surface }: { surface: Surface }) {
 
 // ── Publisher ─────────────────────────────────────────────────────────────
 
+/** The list's most, `max-h-80`, is in the height itself, or shrinking from a longer list
+ *  would start late. */
+const fitList = (height: number, list: HTMLElement) => {
+  list.style.height = `min(${height}px, 20rem)`;
+};
+
 /** Any of the publishers: the ones with the most matches, or the ones typed for. */
 export function PublisherChoices({ surface }: { surface: Surface }) {
   const { publisher, setParams } = useExplorerState();
@@ -248,6 +255,7 @@ export function PublisherChoices({ surface }: { surface: Surface }) {
         : undefined,
   });
   const isLoading = deriveInputLoading(trimmed, query, owners);
+  const { outerRef, innerRef } = useAnimatedHeight(fitList);
   // "" with text in the box is a new search on its way.
   const isStarting = trimmed !== "" && query === "";
 
@@ -262,6 +270,12 @@ export function PublisherChoices({ surface }: { surface: Surface }) {
     ).map((value) => ({ value, count: undefined })),
     ...found.slice(0, surface === "sheet" ? 6 : 40),
   ];
+  const isBlank = isStarting || owners.isPending;
+  // As many placeholders as there were rows, so the list doesn't grow only to shrink again.
+  const most = surface === "sheet" ? 6 : 8;
+  const [placeholders, setPlaceholders] = useState(most);
+  const lines = Math.min(most, Math.max(1, rows.length));
+  if (!isBlank && placeholders !== lines) setPlaceholders(lines);
 
   const toggle = (owner: string) =>
     setParams({
@@ -280,8 +294,8 @@ export function PublisherChoices({ surface }: { surface: Surface }) {
         owners.isPlaceholderData && "opacity-55",
       )}
     >
-      {isStarting || owners.isPending ? (
-        <ChoiceSkeletons count={surface === "sheet" ? 6 : 8} isPill={false} />
+      {isBlank ? (
+        <ChoiceSkeletons count={placeholders} isPill={false} />
       ) : rows.length > 0 ? (
         rows.map(({ value, count }) => (
           <Choice
@@ -327,14 +341,16 @@ export function PublisherChoices({ surface }: { surface: Surface }) {
         />
       </InputGroup>
       {surface === "panel" ? (
-        // To the panel's very edge, so rows don't end above a blank strip. One height,
-        // so it doesn't jump with every letter.
+        // To the panel's very edge, so rows don't end above a blank strip. As tall as
+        // what's in it, and it glides there, or it would jump with every letter.
         <ScrollArea
+          ref={outerRef}
           fadeEdges="y"
-          className="-mx-1.5 -mb-1.5 h-80 w-auto"
-          contentClassName="p-1.5"
+          className="-mx-1.5 -mb-1.5 h-auto max-h-80 w-auto transition-[height] duration-200 ease-[cubic-bezier(.32,.72,0,1)] motion-reduce:transition-none"
         >
-          {list}
+          <div ref={innerRef} className="p-1.5">
+            {list}
+          </div>
         </ScrollArea>
       ) : (
         <div className="mt-2">{list}</div>
