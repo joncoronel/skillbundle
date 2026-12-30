@@ -247,8 +247,8 @@ function RequestedRepos({ repos }: { repos: RequestedRepo[] }) {
       <CardContent className="space-y-3">
         <p className="text-sm text-muted-foreground">
           New repos people want listed. Nobody has audited these skills, so read
-          their files first. Once you approve a repo its skills go up within a
-          few minutes, and any more from it go straight in.
+          their files first. Once you approve a repo its skills go up in a
+          minute or so, and any more from it go straight in.
         </p>
         {repos.length === 0 ? (
           <p className="text-sm">Nothing is waiting for review.</p>
@@ -267,7 +267,7 @@ function RequestedRepos({ repos }: { repos: RequestedRepo[] }) {
 function RequestedRow({ repo }: { repo: RequestedRepo }) {
   const { source, stars, accountCreated, requestedAt, skills } = repo;
   const { isBusy, decide } = useDecision("decide-request", source, {
-    approved: `${source} approved. Its skills go up in a few minutes.`,
+    approved: `${source} approved. Its skills go up in a minute or so.`,
     rejected: `${source} turned down.`,
   });
   const facts = [

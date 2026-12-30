@@ -31,7 +31,7 @@ running. For each of staging and production:
 3. Deploy the site.
 
 Then add a skill from a repo that isn't in the catalog, approve it on `/dev`, and see it
-listed a few minutes later. Delete this entry when production is done.
+listed a minute or so later. Delete this entry when production is done.
 
 ## Finish removing accounts (Dec 2026)
 

@@ -17,7 +17,7 @@ const LIMIT = 100;
 
 /**
  * Lists the skills people added on /add whose repo is approved. The site starts it
- * (src/server/start-listing.ts), so a skill is up within a few minutes. The daily sync
+ * (src/server/start-listing.ts), so a skill is up in a minute or so. The daily sync
  * runs `listRequested` too, in case it couldn't be started.
  *
  * Categories and the vector come with the next daily sync.

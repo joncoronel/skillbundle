@@ -227,7 +227,7 @@ function Found({ repo, link }: { repo: FoundRepo; link: string }) {
         </p>
         <p className="mx-auto mt-2 max-w-[46ch] text-sm text-muted-foreground">
           {isKnown
-            ? `${plural(picked.size, "skill")} from ${fullName} will be listed in a few minutes.`
+            ? `${plural(picked.size, "skill")} from ${fullName} will be listed in a minute or so.`
             : `We look at ${fullName} first, because it’s new here. Paste the same link again to see how it’s going.`}
         </p>
       </div>
