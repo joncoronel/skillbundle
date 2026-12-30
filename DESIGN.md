@@ -256,8 +256,8 @@ The name that was clicked travels to become the next page's title in 320ms, and 
 
 ### Search filters
 
-- **The row:** Category, Publisher, Security, Installs, Official. Off is a tint with the filter's name. On is ink, says what was chosen ("Frontend +1") and has an × of its own. "Clear all" comes with the second one. Ink means a filter is on, so "Any" is only tinted when it's the choice.
-- **Panels** open below, as lifted slabs. Each choice takes effect at once and says how many skills it would leave. Categories are all there, most matches first and read downwards, with the empty ones faded. Publishers start with the ones that match most. Installs is a range slider whose steps grow (10, 20, 50, 100), under bars showing where the skills are: the count follows the drag, and letting go searches.
+- **The row:** Category, Publisher, Security, Installs, Official. Off is a tint with the filter's name. On is ink, says what was chosen ("Frontend +1") and has an × of its own. "Clear all" comes with the second one. Ink means a filter is on.
+- **Panels** open below, as lifted slabs. Each choice takes effect at once and says how many skills it would leave. Categories are all there, most matches first and read downwards, with the empty ones faded. Publishers start with the ones that match most. Security is the four verdicts with the icons the skills wear, and nothing to explain. Installs is a range slider whose steps grow (10, 20, 50, 100), under bars showing where the skills are: the count follows the drag, and letting go searches.
 - **Order and scope** (sort, "Search descriptions too") are on the line with the number of results. They leave nothing out, so they aren't filters.
 - **On a phone** one button opens a sheet with every choice laid out, and nothing in it to open. Its button says how many skills there are.
 

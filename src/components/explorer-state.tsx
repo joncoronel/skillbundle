@@ -42,8 +42,8 @@ export interface ExplorerState extends HomeParams {
   effectiveSort: CatalogSortValue;
   /** The engine-agnostic filter set for searchSkills/query keys. */
   filters: SkillFilters;
-  /** How many filters are on, as the row shows them: Security and Installs each hold
-   *  two settings and count once. */
+  /** How many filters are on, as the row shows them: Installs holds two settings and
+   *  counts once. */
   filterCount: number;
 
   // -- Actions --
@@ -82,11 +82,10 @@ function buildExplorerState(
     params.official ||
     params.category.length > 0 ||
     params.publisher.length > 0 ||
-    params.audit !== null ||
+    params.audit.length > 0 ||
     params.minInstalls !== null ||
     params.maxInstalls !== null ||
-    params.broken ||
-    params.hideGitHubOnly;
+    params.broken;
   const anyFilter = hasNarrowing || params.sortParam !== null;
   const isRepo = params.mode === "repo";
 
@@ -104,7 +103,7 @@ function buildExplorerState(
       officialOnly: params.official || undefined,
       categories: params.category.length > 0 ? params.category : undefined,
       owners: params.publisher.length > 0 ? params.publisher : undefined,
-      audit: params.audit ?? undefined,
+      verdicts: params.audit.length > 0 ? params.audit : undefined,
       minInstalls: params.minInstalls ?? undefined,
       maxInstalls: params.maxInstalls ?? undefined,
       // Always hide skills.sh-flagged forks/copies (parity with the cached
@@ -113,12 +112,11 @@ function buildExplorerState(
       // docs/search-overhaul.md. Kept so it auto-applies if it ever populates.
       hideForks: true,
       excludeBroken: params.broken || undefined,
-      hideGitHubOnly: params.hideGitHubOnly || undefined,
     },
     filterCount: [
       params.category.length > 0,
       params.publisher.length > 0,
-      params.audit !== null || params.hideGitHubOnly,
+      params.audit.length > 0,
       params.minInstalls !== null ||
         params.maxInstalls !== null ||
         params.broken,
@@ -133,12 +131,11 @@ function buildExplorerState(
         searchDescriptions: false,
         category: [],
         publisher: [],
-        audit: null,
+        audit: [],
         minInstalls: null,
         maxInstalls: null,
         broken: false,
         official: false,
-        hideGitHubOnly: false,
       }),
     // Doubles as the filtered-to-empty state's "Show all N matches" action
     // (catalog-results.tsx): resets every engine-level narrowing filter this
@@ -150,12 +147,11 @@ function buildExplorerState(
       setParams({
         category: [],
         publisher: [],
-        audit: null,
+        audit: [],
         minInstalls: null,
         maxInstalls: null,
         broken: false,
         official: false,
-        hideGitHubOnly: false,
       }),
     changeSort: (next) => {
       setParams({ sortParam: next === autoDefault ? null : next });
@@ -200,6 +196,7 @@ export function useExplorerState(): ExplorerState {
 const OWN_FILTERS = {
   owners: { owners: undefined },
   categories: { categories: undefined },
+  verdicts: { verdicts: undefined },
   installs: { minInstalls: undefined, maxInstalls: undefined },
 } as const satisfies Record<string, Partial<SkillFilters>>;
 

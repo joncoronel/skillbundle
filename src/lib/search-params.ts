@@ -52,10 +52,21 @@ export const catalogSortParser = parseAsStringLiteral(catalogSortValues);
 // Catalog filters. Every filter's broadest value is the default and stays
 // absent from the URL — the URL only records explicit narrowing.
 export const officialFilterParser = parseAsBoolean.withDefault(false);
-// "pass" = passed audits only; "nofail" = anything except a failed verdict.
-const auditFilterValues = ["pass", "nofail"] as const;
-export type AuditFilterValue = (typeof auditFilterValues)[number];
-export const auditFilterParser = parseAsStringLiteral(auditFilterValues);
+// Any-of verdicts, as the icon on each skill shows them: the worst one, if auditors
+// disagree. "unknown" is mostly nobody having looked.
+export const VERDICTS = ["pass", "warn", "fail", "unknown"] as const;
+export type Verdict = (typeof VERDICTS)[number];
+export const auditFilterParser = createParser<Verdict[]>({
+  parse: (value) => {
+    // Links from before Dec 2026, when this was one choice of two.
+    const asked = value === "nofail" ? "pass,warn,unknown" : value;
+    return VERDICTS.filter((v) => asked.split(",").includes(v));
+  },
+  serialize: (verdicts) => verdicts.join(","),
+  eq: (a, b) => a.join() === b.join(),
+})
+  .withDefault([])
+  .withOptions({ clearOnDefault: true });
 // Lifetime installs, from `min` up to but not including `max`. The slider has its own
 // steps; an address can have any whole number.
 export const minInstallsParser = parseAsInteger;
@@ -78,11 +89,6 @@ export const categoryParser = parseAsArrayOf(
 export const searchDescriptionsParser = parseAsBoolean.withDefault(false);
 // true = hide skills whose SKILL.md fetch failed (install command may break).
 export const brokenFilterParser = parseAsBoolean.withDefault(false);
-// true = hide GitHub-only skills (show only skills backed by the skills.sh
-// API). Default false shows everything; a checkbox in the "More" filter menu
-// flips it, mirroring "hide broken installs".
-export const hideGitHubOnlyParser = parseAsBoolean.withDefault(false);
-
 // The home page's full URL-state surface as ONE useQueryStates map. Writes
 // that trigger list re-renders go through startTransition (non-urgent) so the
 // controls stay responsive; textQuery/repoUrl stay urgent — they drive
@@ -100,7 +106,6 @@ export const homeParamParsers = {
   maxInstalls: maxInstallsParser.withOptions({ startTransition }),
   searchDescriptions: searchDescriptionsParser.withOptions({ startTransition }),
   broken: brokenFilterParser.withOptions({ startTransition }),
-  hideGitHubOnly: hideGitHubOnlyParser.withOptions({ startTransition }),
   view: leaderboardViewParser,
 } as const;
 
@@ -118,7 +123,6 @@ export const homeParamUrlKeys = {
   maxInstalls: "max",
   searchDescriptions: "desc",
   broken: "broken",
-  hideGitHubOnly: "nogithub",
   view: "view",
 } as const satisfies UrlKeys<typeof homeParamParsers>;
 

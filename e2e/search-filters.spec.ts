@@ -14,6 +14,12 @@ const COUNTS: Record<string, { value: string; count: number }[]> = {
     { value: "0", count: 5 },
     { value: "4", count: 7 },
   ],
+  worstAuditStatus: [
+    { value: "pass", count: 4 },
+    { value: "warn", count: 2 },
+    { value: "fail", count: 6 },
+    { value: "unknown", count: 1 },
+  ],
   tags: [
     { value: "frontend", count: 3 },
     { value: "testing", count: 9 },
@@ -113,12 +119,30 @@ test("installs are a range, with how many skills are in it", async ({
   await expect(page).toHaveURL(/\?q=react$/);
 });
 
-test("one filter can hold two settings, and clears both", async ({ page }) => {
-  await open(page, "&audit=nofail&nogithub=true");
+test("security is any of the verdicts the skills wear", async ({ page }) => {
+  // A link from when this was one choice of two.
+  await open(page, "&audit=nofail");
+  await filter(page, "Security: All but failed").click();
+  const verdicts = page.getByRole("group", { name: "Security" });
+  await expect(verdicts.getByText("Failed", { exact: true })).toBeVisible();
   await expect(
-    filter(page, "Security: None failed, No GitHub-only"),
+    verdicts.getByRole("checkbox", { name: /^Failed/ }),
+  ).not.toBeChecked();
+  await verdicts.getByText("Not audited", { exact: true }).click();
+  await expect(page).toHaveURL(/audit=pass,warn$/);
+
+  // With all of them ticked nothing is left out, so the filter is off.
+  await verdicts.getByText("Not audited", { exact: true }).click();
+  await verdicts.getByText("Failed", { exact: true }).click();
+  await expect(page).toHaveURL(/\?q=react$/);
+});
+
+test("one filter can hold two settings, and clears both", async ({ page }) => {
+  await open(page, "&min=1000&broken=true");
+  await expect(
+    filter(page, "Installs: 1k+ installs, Installable"),
   ).toBeVisible();
-  await filter(page, "Remove the security filter").click();
+  await filter(page, "Remove the installs filter").click();
   await expect(page).toHaveURL(/\?q=react$/);
 });
 

@@ -209,16 +209,14 @@ Legend: **field** = backing data on `skillSummaries` (or noted table) ·
 
 - [x] **Official / curated only** · "All skills / Official only" select
       (`?official=true`), facet count in the item
-- [x] **Audit status** — "Any audit / Passed audit / No failed audits" select
-      (`?audit=pass|nofail`). **Our differentiator.** `pass` = only clean audits;
-      `nofail` = `worstAuditStatus:!=fail` (keeps warns + unaudited, drops the
-      ~1,900 failures). Works because the sync defaults missing
+- [x] **Audit status** — any of the four verdicts, with the icons the rows wear
+      (`?audit=pass,warn,fail,unknown`; the older `nofail` still works). **Our
+      differentiator.** Works because the sync defaults missing
       `worstAuditStatus` to `"unknown"` (Typesense skips docs missing a filtered
       field).
-- [x] **Minimum installs** — radio under "More" (Any / 100+ / 1k+ / 10k+,
-      `?min=<n>`). Demoted from a top-level select: popularity is already the
-      default sort, so a hard threshold is secondary. Presets (not a slider —
-      unusable over a 0–1.5M exponential range).
+- [x] **Installs** — a range slider (`?min=<n>&max=<n>`, up to but not including
+      `max`) whose steps grow (`src/lib/install-steps.ts`): an even scale is
+      unusable over a 0–1.5M exponential range.
 - [~] **Hide forks / copies** — kept as a hardcoded default (`isDuplicate:false`)
   but the **user toggle was removed**: `isDuplicate` is `false` on 100% of
   the catalog (skills.sh doesn't set it), so a control did nothing. A real

@@ -8,12 +8,12 @@ import {
 } from "@hugeicons/core-free-icons";
 import { useExplorerState } from "@/components/explorer-state";
 import {
-  AUDIT_LABELS,
   CategoryChoices,
   InstallChoices,
   PublisherChoices,
   SecurityChoices,
   SwitchChoice,
+  verdictsInWords,
 } from "@/components/filter-choices";
 import { installRangeLabel } from "@/lib/install-steps";
 import { Button } from "@/components/ui/cubby-ui/button";
@@ -110,7 +110,6 @@ function Filters() {
     category,
     publisher,
     audit,
-    hideGitHubOnly,
     minInstalls,
     maxInstalls,
     broken,
@@ -137,12 +136,9 @@ function Filters() {
       </Filter>
       <Filter
         name="Security"
-        chosen={[
-          ...(audit ? [AUDIT_LABELS[audit]] : []),
-          ...(hideGitHubOnly ? ["No GitHub-only"] : []),
-        ]}
-        onRemove={() => setParams({ audit: null, hideGitHubOnly: false })}
-        className="w-96"
+        chosen={verdictsInWords(audit)}
+        onRemove={() => setParams({ audit: [] })}
+        className="w-72"
       >
         <SecurityChoices />
       </Filter>

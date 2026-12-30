@@ -145,11 +145,8 @@ export type SkillSort = "relevance" | "installs";
 export interface SkillFilters {
   /** Only curated/official skills. */
   officialOnly?: boolean;
-  /**
-   * Audit narrowing: "pass" = passed audits only; "nofail" = anything except
-   * a failed verdict (pass/warn/unknown all allowed).
-   */
-  audit?: "pass" | "nofail";
+  /** Any of these audit verdicts. The index has one for every skill. */
+  verdicts?: string[];
   /** Hide forks/copies (defaults handled by the caller). */
   hideForks?: boolean;
   /** Drop skills whose SKILL.md fetch failed (install command may break). */
@@ -164,13 +161,6 @@ export interface SkillFilters {
   owners?: string[];
   /** Any of these category keys. */
   categories?: string[];
-  /**
-   * Hide GitHub-only skills (show only skills.sh-backed ones). Backed by the
-   * faceted isGitHubOnly doc field. Boolean on purpose — it mirrors the URL
-   * param and the sibling hide-toggles; widen to a tri-state only if a
-   * GitHub-only-only browse surface ever exists.
-   */
-  hideGitHubOnly?: boolean;
 }
 
 export interface SkillSearchArgs {
@@ -199,17 +189,11 @@ const field = (name: keyof TypesenseSkillDoc): string => name;
 function buildFilterBy(filters: SkillFilters = {}): string | undefined {
   const clauses: string[] = [];
   if (filters.officialOnly) clauses.push(`${field("isOfficial")}:true`);
-  if (filters.audit === "pass")
-    clauses.push(`${field("worstAuditStatus")}:=pass`);
-  if (filters.audit === "nofail")
-    clauses.push(`${field("worstAuditStatus")}:!=fail`);
+  if (filters.verdicts?.length)
+    clauses.push(
+      `${field("worstAuditStatus")}:=[${filters.verdicts.join(",")}]`,
+    );
   if (filters.hideForks) clauses.push(`${field("isDuplicate")}:false`);
-  // Typesense SKIPS docs missing a filtered field, so this clause only
-  // behaves once the collection schema carries isGitHubOnly and docs are
-  // synced (see the deploy note on skillsCollectionSchema in
-  // shared/typesense.ts). Default off adds no clause, so the baseline
-  // view never depends on it.
-  if (filters.hideGitHubOnly) clauses.push(`${field("isGitHubOnly")}:false`);
   if (filters.excludeBroken)
     clauses.push(`${field("hasContentFetchError")}:false`);
   if (filters.minInstalls !== undefined)
@@ -251,7 +235,7 @@ export function activeNarrowingKeys(
 ): (keyof SkillFilters)[] {
   const keys: (keyof SkillFilters)[] = [];
   if (filters.officialOnly) keys.push("officialOnly");
-  if (filters.audit) keys.push("audit");
+  if (filters.verdicts?.length) keys.push("verdicts");
   if (filters.excludeBroken) keys.push("excludeBroken");
   if (filters.minInstalls !== undefined) keys.push("minInstalls");
   if (filters.maxInstalls !== undefined) keys.push("maxInstalls");
@@ -260,7 +244,6 @@ export function activeNarrowingKeys(
     keys.push("owners");
   if (filters.categories !== undefined && filters.categories.length > 0)
     keys.push("categories");
-  if (filters.hideGitHubOnly) keys.push("hideGitHubOnly");
   return keys;
 }
 
@@ -669,7 +652,7 @@ export interface FacetScope {
 /** Value counts for one field over `scope`. `facetQuery` is the Publisher
  *  typeahead's prefix; only values with matching skills come back. */
 export function listFacetCounts(
-  facetField: "owner" | "tags",
+  facetField: "owner" | "tags" | "worstAuditStatus",
   opts: {
     scope: FacetScope;
     facetQuery?: string;
@@ -701,7 +684,7 @@ export async function countByInstalls(
 const INT32_MAX = 2_147_483_647;
 
 async function facetCounts(
-  facetField: "owner" | "tags" | "installs",
+  facetField: "owner" | "tags" | "worstAuditStatus" | "installs",
   facetBy: string,
   opts: {
     scope: FacetScope;

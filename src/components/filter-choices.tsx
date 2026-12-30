@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { hashKey, useQuery } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Search01Icon } from "@hugeicons/core-free-icons";
+import { AuditIcon } from "@/components/audit-status";
 import { useExplorerState, useFacetScope } from "@/components/explorer-state";
 import { InstallRange } from "@/components/install-range";
 import { Button } from "@/components/ui/cubby-ui/button";
@@ -18,7 +19,7 @@ import {
   isRefinement,
   useDebouncedQueryValue,
 } from "@/hooks/use-debounced-query-value";
-import type { AuditFilterValue } from "@/lib/search-params";
+import { VERDICTS, type Verdict } from "@/lib/search-params";
 import { listFacetCounts, type FacetScope } from "@/lib/search/typesense";
 import { cn, formatInstalls } from "@/lib/utils";
 import {
@@ -34,75 +35,57 @@ import {
  */
 export type Surface = "panel" | "sheet";
 
-/** One thing to pick. A real checkbox or radio under the paint. */
+/** One thing to tick. A real checkbox under the paint. */
 function Choice({
-  type,
   name,
   isOn,
   onPick,
-  hint,
+  icon,
   count,
   isPill = false,
-  isAny = false,
   children,
 }: {
-  type: "checkbox" | "radio";
   name: string;
   isOn: boolean;
   onPick: () => void;
-  hint?: string;
+  icon?: ReactNode;
   /** How many skills it would leave. None can't be picked. */
   count?: number;
   isPill?: boolean;
-  /** The choice that leaves nothing out. Ink means a filter is on, so this isn't ink. */
-  isAny?: boolean;
   children: ReactNode;
 }) {
   const isEmpty = count === 0 && !isOn;
-  const isInk = isOn && !isAny;
   return (
     <label
       className={cn(
         "relative flex min-w-0 items-center text-sm font-medium has-focus-visible:outline-2 has-focus-visible:outline-ring",
         isPill
-          ? "h-10 justify-center gap-2 rounded-full px-4 has-focus-visible:outline-offset-2"
-          : "min-h-9 justify-between gap-3 rounded-xl px-3 py-1.5 has-focus-visible:-outline-offset-2 pointer-coarse:min-h-11",
+          ? "h-10 gap-2 rounded-full px-4 has-focus-visible:outline-offset-2"
+          : "min-h-9 gap-3 rounded-xl px-3 py-1.5 has-focus-visible:-outline-offset-2 pointer-coarse:min-h-11",
         isEmpty ? "opacity-45" : "cursor-pointer",
-        isInk
+        isOn
           ? "bg-primary text-primary-foreground"
-          : isOn
-            ? "bg-foreground/12"
-            : isPill
-              ? "bg-foreground/5"
-              : !isEmpty && "hover:bg-muted",
+          : isPill
+            ? "bg-foreground/5"
+            : !isEmpty && "hover:bg-muted",
       )}
     >
       <input
-        type={type}
+        type="checkbox"
         name={name}
         checked={isOn}
         disabled={isEmpty}
         onChange={onPick}
         className="pointer-events-none absolute size-px opacity-0"
       />
-      <span className="min-w-0">
-        <span className="block truncate">{children}</span>
-        {hint && (
-          <span
-            className={cn(
-              "block pb-0.5 font-normal",
-              isInk ? "text-primary-foreground/75" : "text-muted-foreground",
-            )}
-          >
-            {hint}
-          </span>
-        )}
-      </span>
+      {icon}
+      <span className="min-w-0 truncate">{children}</span>
       {count !== undefined && (
         <span
           className={cn(
             "shrink-0 font-normal tabular-nums",
-            isInk ? "text-primary-foreground/75" : "text-muted-foreground",
+            !isPill && "ml-auto",
+            isOn ? "text-primary-foreground/75" : "text-muted-foreground",
           )}
         >
           {formatInstalls(count)}
@@ -227,7 +210,6 @@ export function CategoryChoices({ surface }: { surface: Surface }) {
         shown.map((key) => (
           <Choice
             key={key}
-            type="checkbox"
             name="category"
             isPill={isPill}
             isOn={category.includes(key)}
@@ -341,7 +323,6 @@ export function PublisherChoices({ surface }: { surface: Surface }) {
           rows.map(({ value, count }) => (
             <Choice
               key={value}
-              type="checkbox"
               name="publisher"
               isOn={publisher.includes(value)}
               onPick={() => toggle(value)}
@@ -366,48 +347,70 @@ export function PublisherChoices({ surface }: { surface: Surface }) {
 
 // ── Security ──────────────────────────────────────────────────────────────
 
-export const AUDIT_LABELS: Record<AuditFilterValue, string> = {
+const VERDICT_LABELS: Record<Verdict, string> = {
   pass: "No issues found",
-  nofail: "None failed",
+  warn: "Warning",
+  fail: "Failed",
+  unknown: "Not audited",
 };
 
+/** What the filter is set to, in words. With one left out, that's the point of it. */
+export function verdictsInWords(verdicts: readonly Verdict[]): string[] {
+  const leftOut = VERDICTS.filter((v) => !verdicts.includes(v));
+  return leftOut.length === 1
+    ? [`All but ${VERDICT_LABELS[leftOut[0]].toLowerCase()}`]
+    : verdicts.map((v) => VERDICT_LABELS[v]);
+}
+
+/** Any of the verdicts, with the icons the skills themselves wear. */
 export function SecurityChoices() {
-  const { audit, hideGitHubOnly, setParams } = useExplorerState();
-  const choices = [
-    [null, "Any", "Audited or not"],
-    ["pass", AUDIT_LABELS.pass, "Audited, and every auditor was happy"],
-    [
-      "nofail",
-      AUDIT_LABELS.nofail,
-      "Leaves out what an auditor failed, but not warnings",
-    ],
-  ] as const;
+  const { audit, setParams } = useExplorerState();
+  const scope = useFacetScope("verdicts");
+  const { data: counts } = useQuery({
+    queryKey: ["typesense-verdict-counts", scope],
+    queryFn: async ({ signal }) =>
+      new Map(
+        (await listFacetCounts("worstAuditStatus", { scope, signal })).map(
+          (c) => [c.value, c.count],
+        ),
+      ),
+    staleTime: COUNTS_STALE_MS,
+    gcTime: COUNTS_STALE_MS,
+  });
+  const pick = (verdicts: Verdict[]) =>
+    // All of them leaves nothing out, which is the filter being off.
+    setParams({ audit: verdicts.length === VERDICTS.length ? [] : verdicts });
   return (
-    <>
-      <div role="radiogroup" aria-label="Security" className="grid gap-0.5">
-        {choices.map(([value, label, hint]) => (
+    <div role="group" aria-label="Security" className="grid gap-0.5">
+      {VERDICTS.map((verdict) => {
+        const isOn = audit.includes(verdict);
+        return (
           <Choice
-            key={label}
-            type="radio"
+            key={verdict}
             name="audit"
-            isAny={value === null}
-            isOn={audit === value}
-            onPick={() => setParams({ audit: value })}
-            hint={hint}
+            isOn={isOn}
+            onPick={() =>
+              pick(
+                VERDICTS.filter((v) =>
+                  v === verdict ? !isOn : audit.includes(v),
+                ),
+              )
+            }
+            icon={
+              <span aria-hidden="true" className="flex">
+                <AuditIcon
+                  status={verdict}
+                  className={cn(isOn && "text-current opacity-100")}
+                />
+              </span>
+            }
+            count={counts && (counts.get(verdict) ?? 0)}
           >
-            {label}
+            {VERDICT_LABELS[verdict]}
           </Choice>
-        ))}
-      </div>
-      <div className="mt-2 border-t border-border pt-2">
-        <SwitchChoice
-          label="Hide GitHub-only skills"
-          hint="They aren’t on skills.sh, so nobody audits them"
-          isOn={hideGitHubOnly}
-          onChange={(v) => setParams({ hideGitHubOnly: v })}
-        />
-      </div>
-    </>
+        );
+      })}
+    </div>
   );
 }
 
