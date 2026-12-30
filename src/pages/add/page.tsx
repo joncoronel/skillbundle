@@ -18,6 +18,7 @@ import {
   type FoundRepo,
 } from "@/lib/add-skill";
 import type { PageMeta } from "@/lib/page-head";
+import { rawToBlobUrl } from "@/lib/github-urls";
 import { extractRepoSlug } from "@/lib/repo-match";
 import { skillHref } from "@/lib/skill-urls";
 import { cn, plural } from "@/lib/utils";
@@ -58,7 +59,9 @@ export default function AddPage() {
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    const url = link.trim();
+    // Without the query: a private file's Raw link has a token in it, and this goes in the
+    // address.
+    const url = rawToBlobUrl(link.trim().split("?")[0]!);
     const isRepo = extractRepoSlug(url) !== null;
     setIsWrong(!isRepo);
     if (!isRepo) return;
