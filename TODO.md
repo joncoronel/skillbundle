@@ -19,7 +19,7 @@ sitemap). Left to do:
 - Watch Search Console. Google stopped showing the site around Oct 22 2026, most likely for
   its many pages of other people's files. Since Dec 30 2026 only pages with a skill of
   5,000 installs may be listed (`src/lib/search-engines.ts`).
-- Upload `public/logos/skillpeep.png` where the old logo is: the status page, GitHub.
+- Upload `public/logos/skillpeep.png` where the old logo is: the status page.
 
 The Workers, databases, bucket, repository and the browser's stored list keep the old
 name. Nobody sees them, and renaming the last would empty people's lists.

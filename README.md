@@ -6,7 +6,7 @@ Find the right AI coding skills, and check them before you install.
 
 Skillpeep is built on the [skills.sh](https://www.skills.sh/docs/api) API. The skill catalog and install counts come from skills.sh, and Skillpeep adds search, comparison, and a change history on top. It is free and needs no account.
 
-<img width="1920" height="1440" alt="796_1x_shots_so" src="https://github.com/user-attachments/assets/5c9c8044-35e8-4751-b706-3a8ffed69e66" />
+![The Skillpeep home page: a search box with Peep looking over it, above the most installed skills](.github/skillpeep-home.png)
 
 ## Features
 
