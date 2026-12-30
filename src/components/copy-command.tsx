@@ -79,6 +79,9 @@ export function CopyTextButton({
 const SURFACE =
   "flex min-h-12 items-center rounded-2xl bg-muted max-sm:min-h-13 pointer-coarse:min-h-13";
 
+/** Clear space after the last word, `px-4`. */
+const END_SPACE = 16;
+
 /**
  * A command on one line, as in a terminal. A long one fades out at the edge and scrolls.
  * Its last word is the skill's name, and a mouse has no easy way to scroll sideways, so
@@ -107,8 +110,11 @@ export function CommandLine({
         viewport.current = el;
       }}
       onPointerEnter={(e) => {
-        if (e.pointerType === "mouse")
-          slideTo(viewport.current?.scrollWidth ?? 0);
+        const el = viewport.current;
+        if (e.pointerType !== "mouse" || !el) return;
+        // With only the space after it cut off, there's nothing to show.
+        if (el.scrollWidth - el.clientWidth > END_SPACE)
+          slideTo(el.scrollWidth);
       }}
       onPointerLeave={(e) => {
         if (e.pointerType === "mouse") slideTo(0);

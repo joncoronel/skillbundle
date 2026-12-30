@@ -54,6 +54,19 @@ test("the install command is one line, and pointing at it shows the end", async 
   expect(await hidden()).toBeGreaterThan(20);
   await line.hover();
   await expect.poll(hidden).toBeLessThanOrEqual(1);
+  await page.mouse.move(0, 0);
+  await expect.poll(() => line.evaluate((el) => el.scrollLeft)).toBe(0);
+
+  // With all of its words in view and only the space after them cut off, it stays put.
+  await line.evaluate((el) => {
+    const box = el.closest<HTMLElement>("[data-slot=scroll-area]")!;
+    box.style.flex = "none";
+    box.style.width = `${el.scrollWidth - 12}px`;
+  });
+  expect(await hidden()).toBe(12);
+  await line.hover({ position: { x: 20, y: 20 } });
+  await page.waitForTimeout(400);
+  expect(await line.evaluate((el) => el.scrollLeft)).toBe(0);
 });
 
 test("the install card doesn't move when the page starts to scroll", async ({
