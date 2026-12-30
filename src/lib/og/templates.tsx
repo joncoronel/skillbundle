@@ -23,7 +23,7 @@ import { FONT, loadOgFonts } from "./fonts";
 
 const PADDING = 72;
 
-/** Peep, as src/components/peep.tsx draws it. `width` is its width. */
+/** Peep behind an edge, as src/components/peep.tsx draws it. `width` is its width. */
 function Peep({ width }: { width: number }) {
   return (
     <svg width={width} height={(width * 36) / 50} viewBox="0 0 50 36">

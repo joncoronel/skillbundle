@@ -375,6 +375,7 @@ function InstallCard({
         className="absolute right-8 bottom-full h-8 overflow-hidden"
       >
         <Peep
+          isBehindEdge
           happy
           className={cn(
             "h-8 transition-transform duration-350 ease-[cubic-bezier(.34,1.4,.5,1)] motion-reduce:transition-none",

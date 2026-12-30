@@ -3,9 +3,13 @@ import { cn } from "@/lib/utils";
 /** The left edge of each. */
 const EYES = [13.75, 27.75];
 
+const ALONE = "M2 25a23 23 0 0 1 46 0v5a6 6 0 0 1-6 6H8a6 6 0 0 1-6-6z";
+/** Square at the bottom, so nothing shows between it and the edge. */
+const BEHIND_AN_EDGE = "M2 36V25a23 23 0 0 1 46 0v11z";
+
 /**
- * Peep, the logo: two eyes over an edge. Always sits on something (the search box, the
- * wordmark's baseline, a panel), because its flat bottom is where it goes behind it.
+ * Peep, the logo: two eyes over an edge. On its own its bottom corners are rounded.
+ * `isBehindEdge` squares them, for when it looks over something (the search box, a panel).
  *
  * `look` is where the eyes point, from -1 to 1 each way. `happy` closes them for a
  * moment, for when something worked.
@@ -15,12 +19,14 @@ export function Peep({
   look = [0.5, -0.3],
   happy = false,
   isReading = false,
+  isBehindEdge = false,
 }: {
   className?: string;
   look?: readonly [x: number, y: number];
   happy?: boolean;
   /** Eyes going along lines of text, while something is being worked out. */
   isReading?: boolean;
+  isBehindEdge?: boolean;
 }) {
   const [x, y] = look;
   return (
@@ -29,7 +35,7 @@ export function Peep({
       aria-hidden="true"
       className={cn("block h-6 w-auto shrink-0", className)}
     >
-      <path d="M2 36V25a23 23 0 0 1 46 0v11z" className="fill-yolk" />
+      <path d={isBehindEdge ? BEHIND_AN_EDGE : ALONE} className="fill-yolk" />
       <g
         className={cn(
           "transition-transform duration-300 ease-out-cubic motion-reduce:transition-none",

@@ -227,7 +227,7 @@ Large, soft corners at every size.
 - **Inside something round:** the outer corner less the gap between them, so the two curves run side by side, and the same gap on every side. In a slab that is 18px at 8px in, or 16px at 10px in. In an inset it is 14px at 6px in: a command's copy button, a filter's choices. A 36px row any rounder than that turns into a pill.
 - **Full**: tags and links to categories, the add button, bars and dots.
 
-Icons are HugeIcons line icons with a heavy stroke (2 to 2.4) to match Allo, 16 to 18px. Lines that carry data are 3px. Peep's flat bottom always sits on something: the box's edge, the wordmark's line, a card, a bar.
+Icons are HugeIcons line icons with a heavy stroke (2 to 2.4) to match Allo, 16 to 18px. Lines that carry data are 3px. On its own (the logo, a tab, a message) Peep's bottom corners are rounded a little. Where it looks over an edge (the search box, a card, a bar) they are square, so no gap shows.
 
 Cubby UI's toggle group is changed: `--toggle-group-inner-radius` is as round as the outside, where the registry has 3px. Keep it when the component is updated.
 

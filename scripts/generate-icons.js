@@ -1,7 +1,7 @@
 /**
  * Makes the icons and logo files from one drawing of Peep, the logo. The page draws its
  * own (src/components/peep.tsx), so a change to the shape goes in both, and in
- * src/lib/og/templates.tsx.
+ * src/lib/og/templates.tsx, where it is always behind the card's edge.
  *
  * Run with: node scripts/generate-icons.js
  */
@@ -36,7 +36,7 @@ const INK = "#1c1b19";
 
 // Peep, as src/components/peep.tsx draws it, looking a little up and to the side.
 const PEEP = `
-    <path d="M2 36V25a23 23 0 0 1 46 0v11z" fill="${YOLK}" />
+    <path d="M2 25a23 23 0 0 1 46 0v5a6 6 0 0 1-6 6H8a6 6 0 0 1-6-6z" fill="${YOLK}" />
     <rect x="15.25" y="12.5" width="8.5" height="14" rx="4.25" fill="${INK}" />
     <rect x="29.25" y="12.5" width="8.5" height="14" rx="4.25" fill="${INK}" />
     <circle cx="20.3" cy="16.8" r="2" fill="#fff" />

@@ -169,7 +169,7 @@ export function SearchBox({
           data-scene="peep"
           className="flex h-10 items-end justify-end overflow-hidden pr-24 sm:h-12 sm:pr-32"
         >
-          <Peep look={look} className="h-9 sm:h-11" />
+          <Peep isBehindEdge look={look} className="h-9 sm:h-11" />
         </div>
       )}
       <Autocomplete.Root

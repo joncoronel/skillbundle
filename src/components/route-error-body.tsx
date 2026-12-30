@@ -53,7 +53,7 @@ export function RouteErrorBody({
       tabIndex={-1}
       className="mx-auto flex max-w-[40rem] flex-col items-center px-4 pt-[14vh] text-center outline-none"
     >
-      <Peep look={[0, 1]} className="h-16" />
+      <Peep isBehindEdge look={[0, 1]} className="h-16" />
       <div className="h-1.5 w-56 rounded-full bg-foreground/85" />
       <h1 className="mt-10 text-display">That didn’t work</h1>
       <p className="mt-4 max-w-[44ch] text-base text-muted-foreground">
