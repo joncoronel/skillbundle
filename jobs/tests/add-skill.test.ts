@@ -282,6 +282,26 @@ describe("a repo we have never seen", () => {
     expect((await find()).standing).toBe("new");
   });
 
+  test("a listed repo that was gone when we looked is nobody's", async () => {
+    await list("deploy");
+    repo.gone = true;
+    await identify();
+    // Its name was taken after that.
+    repo.gone = false;
+    expect((await find()).standing).toBe("new");
+    await identify();
+    expect((await find()).standing).toBe("new");
+  });
+
+  test("a listed repo that is gone for a while is still itself", async () => {
+    await list("deploy");
+    await identify();
+    repo.gone = true;
+    await identify();
+    repo.gone = false;
+    expect((await find()).standing).toBe("known");
+  });
+
   test("an approval is for the repo it was asked for", async () => {
     await ask("skills/deploy/SKILL.md");
     await admin("approved");

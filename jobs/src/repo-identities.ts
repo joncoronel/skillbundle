@@ -75,7 +75,8 @@ export async function identifyRepos(
   await env.DB.prepare(
     `INSERT INTO repo_identities
        (repo, repo_id, first_repo_id, live_name, resolved_at)
-     SELECT value ->> 'repo', value ->> 'id', value ->> 'id', value ->> 'name', ?2
+     SELECT value ->> 'repo', value ->> 'id',
+            coalesce(value ->> 'id', ${NO_REPO}), value ->> 'name', ?2
      FROM json_each(?1) WHERE true
      ON CONFLICT (repo) DO UPDATE SET
        repo_id = excluded.repo_id,

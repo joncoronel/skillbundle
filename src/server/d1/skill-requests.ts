@@ -64,7 +64,8 @@ export async function getRepoState(
   ]);
   const live = rows.filter((r) => r.isDelisted === 0);
   // A name can be taken by someone else once its owner gives it up, so it has to be the
-  // repo we knew. Null is one whose id we haven't looked up yet.
+  // repo we knew. Null is one whose id we haven't looked up yet. One that was already gone
+  // when we did has -1, which nothing matches.
   const isSame = (id: number | null | undefined) =>
     id === null || id === gitHubId;
   const standing = (() => {
