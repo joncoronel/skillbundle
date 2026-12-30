@@ -215,7 +215,7 @@ export const SkillRow = memo(function SkillRow({
   return (
     <li
       className={cn(
-        "group/row relative rounded-[1.25rem]",
+        "group/row relative rounded-xl",
         isOpen ? "bg-muted" : "hover:bg-muted/70",
         // Rows off screen cost nothing until they're scrolled to. The length is a
         // guess for rows never drawn yet: one line of text, or two on a phone.
@@ -232,7 +232,7 @@ export const SkillRow = memo(function SkillRow({
           aria-controls={panelId}
           aria-label={`Quick look at ${skill.name}`}
           onClick={() => onToggle(key)}
-          className="absolute inset-0 cursor-pointer rounded-[1.25rem] outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+          className="absolute inset-0 cursor-pointer rounded-xl outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
         />
         <div className="pointer-events-none min-w-0">
           <p className="flex min-w-0 flex-wrap items-center gap-x-2 sm:flex-nowrap">

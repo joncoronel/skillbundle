@@ -767,7 +767,7 @@ edits silently. Keep this list to exactly what is still local — everything tha
 gets upstreamed should be deleted from it, or the list becomes a to-do nobody
 trusts.
 
-**Currently four entries.** An earlier round of this list had nine; the other eight
+**Currently five entries.** An earlier round of this list had nine; the other eight
 were fixed upstream in cubby-ui and came back in the next `shadcn add`, which is
 the outcome to aim for. That round is worth copying: the Switch's `squash`
 variant, CopyButton's `display: contents` wrapper and the `sr-only` removal from
@@ -787,6 +787,8 @@ either file. It added the Sheet entry. `shadcn
 add` does not delete files upstream removed, so three old Drawer hooks were
 deleted by hand.
 
+- **`button.tsx`**: `sm` is `rounded-md`. With our large `--radius` the shared `rounded-lg`
+  makes a 32px button a full pill. `xs` already has it upstream.
 - **`slider.tsx`**: a `getAriaValueText` prop, passed on to each thumb. The installs filter's
   steps are places in a list, so without it a screen reader says "7" for 1,000 installs.
   Add it upstream.

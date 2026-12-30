@@ -157,7 +157,9 @@ export function ComparePickerSheet({
         <SheetFooter className="px-4 sm:px-6">
           <SheetClose
             ref={close}
-            render={<Button className="h-12 w-full rounded-2xl" />}
+            render={
+              <Button className="h-12 w-full rounded-2xl sm:not-pointer-coarse:h-12" />
+            }
           >
             {picks.length < 2 ? "Done" : `Compare ${picks.length} skills`}
           </SheetClose>
@@ -228,7 +230,7 @@ function Choice({
   onToggle: () => void;
 }) {
   return (
-    <li className="group/choice relative flex items-center gap-3 rounded-[1.25rem] px-3 py-3 not-has-disabled:hover:bg-muted/70 sm:px-4">
+    <li className="group/choice relative flex items-center gap-3 rounded-xl px-3 py-3 not-has-disabled:hover:bg-muted/70 sm:px-4">
       {/* Under the words, which stay readable on their own: the whole row is the button. */}
       <button
         type="button"
@@ -236,7 +238,7 @@ function Choice({
         aria-label={`Compare ${skill.name} from ${skill.source}`}
         disabled={disabled}
         onClick={onToggle}
-        className="absolute inset-0 cursor-pointer rounded-[1.25rem] outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:cursor-default"
+        className="absolute inset-0 cursor-pointer rounded-xl outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:cursor-default"
       />
       <div className="pointer-events-none min-w-0 flex-1">
         <p className="flex min-w-0 flex-col sm:flex-row sm:items-baseline sm:gap-2">

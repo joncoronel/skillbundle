@@ -62,7 +62,7 @@ function Choice({
         "relative flex min-w-0 items-center text-sm font-medium has-focus-visible:outline-2 has-focus-visible:outline-ring",
         isPill
           ? "h-10 gap-2 rounded-full px-4 has-focus-visible:outline-offset-2"
-          : "min-h-9 gap-3 rounded-xl px-3 py-1.5 has-focus-visible:-outline-offset-2 pointer-coarse:min-h-11",
+          : "min-h-9 gap-3 rounded-md px-3 py-1.5 has-focus-visible:-outline-offset-2 pointer-coarse:min-h-11",
         isEmpty ? "opacity-45" : "cursor-pointer",
         isOn
           ? "bg-primary text-primary-foreground"
@@ -110,7 +110,7 @@ export function SwitchChoice({
   onChange: (isOn: boolean) => void;
 }) {
   return (
-    <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl px-3 py-2 text-sm">
+    <label className="flex cursor-pointer items-center justify-between gap-4 rounded-md px-3 py-2 text-sm">
       <span>
         <span className="block font-medium">{label}</span>
         {hint && <span className="block text-muted-foreground">{hint}</span>}
@@ -325,7 +325,7 @@ export function PublisherChoices({ surface }: { surface: Surface }) {
 
   return (
     <div>
-      <InputGroup className="[--input-group-radius:var(--radius-xl)]">
+      <InputGroup className="[--input-group-radius:var(--radius-md)]">
         <InputGroupAddon>
           {isLoading ? (
             <Spinner size="xs" />
@@ -348,8 +348,8 @@ export function PublisherChoices({ surface }: { surface: Surface }) {
         // so it doesn't jump with every letter.
         <ScrollArea
           fadeEdges="y"
-          className="-mx-2 -mb-2 h-80 w-auto"
-          contentClassName="p-2"
+          className="-mx-1.5 -mb-1.5 h-80 w-auto"
+          contentClassName="p-1.5"
         >
           {list}
         </ScrollArea>

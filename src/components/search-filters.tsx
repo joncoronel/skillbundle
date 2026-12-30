@@ -92,7 +92,9 @@ export function SearchFilters({
           </DrawerBody>
           <DrawerFooter>
             <DrawerClose
-              render={<Button className="h-12 w-full rounded-2xl" />}
+              render={
+                <Button className="h-12 w-full rounded-2xl sm:not-pointer-coarse:h-12" />
+              }
             >
               {found === null
                 ? "Show the skills"
@@ -162,7 +164,7 @@ function Filters() {
         aria-pressed={official}
         onClick={() => setParams({ official: !official })}
         className={cn(
-          PILL,
+          TRIGGER,
           official ? `${ON} pr-3` : `${OFF} pr-4`,
           "gap-1.5 pl-3",
         )}
@@ -179,8 +181,8 @@ function Filters() {
   );
 }
 
-const PILL =
-  "flex h-9 cursor-pointer items-center rounded-full text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+const TRIGGER =
+  "flex h-9 cursor-pointer items-center rounded-md text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const ON = "bg-primary text-primary-foreground";
 const OFF = "bg-foreground/5 hover:bg-foreground/9";
 
@@ -212,7 +214,7 @@ function Filter({
           ref={trigger}
           aria-label={isOn ? `${name}: ${chosen.join(", ")}` : name}
           className={cn(
-            PILL,
+            TRIGGER,
             "max-w-72 pl-4",
             isOn ? `${ON} pr-9` : `${OFF} pr-3 data-popup-open:bg-foreground/9`,
           )}
@@ -234,13 +236,9 @@ function Filter({
         <PopoverContent
           align="start"
           aria-label={name}
-          // The slab's corner by its value: `cn` doesn't know `rounded-slab`, so the
-          // popover's own would stay and win. A choice is 8px in and 8px less round.
-          className={cn(
-            "rounded-(--radius-slab) bg-surface-3 shadow-lift",
-            className,
-          )}
-          viewportClassName="p-2"
+          // A choice is 6px in and 6px less round.
+          className={cn("rounded-2xl bg-surface-3 shadow-lift", className)}
+          viewportClassName="p-1.5"
         >
           {children}
         </PopoverContent>
@@ -254,7 +252,7 @@ function Filter({
             // This button goes with it.
             trigger.current?.focus({ preventScroll: true });
           }}
-          className="absolute inset-y-1 right-1 grid w-7 cursor-pointer place-items-center rounded-full text-primary-foreground hover:bg-primary-foreground/20 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-foreground"
+          className="absolute inset-y-1 right-1 grid w-7 cursor-pointer place-items-center rounded-xs text-primary-foreground hover:bg-primary-foreground/20 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-foreground"
         >
           <Cross />
         </button>

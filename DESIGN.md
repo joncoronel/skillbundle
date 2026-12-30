@@ -220,10 +220,10 @@ In dark, both swap the outer hairline for a faint light one inside.
 Large, soft corners at every size.
 
 - **Slab** (26px, `rounded-slab`): slabs, the big search box, its suggestions, your list.
-- **Inset** (20px, `rounded-2xl`): wells, commands and the header's search box.
-- **Control** (16px, `rounded-lg`, from `--radius`): buttons, toggles and selects. At 36px tall they read as nearly round.
-- **Inside something round:** the outer corner less the gap between them, so the two curves run side by side, and the same gap on every side. In a slab that is 18px at 8px in, or 16px at 10px in. A command's copy button is 14px, 6px in.
-- **Full**: chips, pills, the add button, bars and dots.
+- **Inset** (20px, `rounded-2xl`): wells, commands, the filter panels and the header's search box.
+- **Control** (16px, `rounded-lg`, from `--radius`): buttons, toggles and selects. At 36px tall they read as nearly round, so the filters and the sort beside them are 14px.
+- **Inside something round:** the outer corner less the gap between them, so the two curves run side by side, and the same gap on every side. In a slab that is 18px at 8px in, or 16px at 10px in. In an inset it is 14px at 6px in: a command's copy button, a filter's choices. A 36px row any rounder than that turns into a pill.
+- **Full**: tags and links to categories, the add button, bars and dots.
 
 Icons are HugeIcons line icons with a heavy stroke (2 to 2.4) to match Allo, 16 to 18px. Lines that carry data are 3px. Peep's flat bottom always sits on something: the box's edge, the wordmark's line, a card, a bar.
 
@@ -258,7 +258,7 @@ The name that was clicked travels to become the next page's title in 320ms, and 
 ### Search filters
 
 - **The row:** Category, Publisher, Security, Installs, Official. Off is a tint with the filter's name. On is ink, says what was chosen ("Frontend +1") and has an × of its own. "Clear all" comes with the second one. Ink means a filter is on.
-- **Panels** open below, as lifted slabs. Each choice takes effect at once and says how many skills it would leave. Categories are all there, most matches first and read downwards, with the empty ones faded. Publishers start with the ones that match most. Security is the four verdicts with the icons the skills wear, and nothing to explain. Installs is a range slider whose steps grow (10, 20, 50, 100), under bars showing where the skills are: the count follows the drag, and letting go searches.
+- **Panels** open below, lifted, with the inset corner. Each choice takes effect at once and says how many skills it would leave. Categories are all there, most matches first and read downwards, with the empty ones faded. Publishers start with the ones that match most. Security is the four verdicts with the icons the skills wear, and nothing to explain. Installs is a range slider whose steps grow (10, 20, 50, 100), under bars showing where the skills are: the count follows the drag, and letting go searches.
 - **Order and scope** (sort, "Search descriptions too") are on the line with the number of results. They leave nothing out, so they aren't filters.
 - **On a phone** one button opens a sheet with every choice laid out, and nothing in it to open. Its button says how many skills there are.
 
