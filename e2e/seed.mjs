@@ -73,7 +73,11 @@ const RENAMED = { github_repo_id: 7, repo_live_name: "acme/new-name" };
 
 const SKILLS = [
   skill("vercel-labs/skills", "find-skills", 4_900_000, VERCEL),
-  skill("vercel-labs/skills", "write-skills", 12_000, VERCEL),
+  skill("vercel-labs/skills", "write-skills", 12_000, {
+    ...VERCEL,
+    // Long enough to be cut short on its page.
+    description: `A made-up skill for the tests. ${"It goes on for a while. ".repeat(40)}This is the end.`,
+  }),
   skill("vercel-labs/agent-browser", "agent-browser", 2_300_000, VERCEL),
   skill("open.feishu.cn", "lark-doc", 1_000_000, FEISHU),
   skill("open.feishu.cn", "lark-sheets", 990_000, FEISHU),

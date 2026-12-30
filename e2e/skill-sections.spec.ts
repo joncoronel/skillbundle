@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { HISTORY_SKILL_PATH } from "./fixtures";
+import { HISTORY_SKILL_PATH, LONG_SKILL_PATH } from "./fixtures";
 
 /** The list beside a skill's page, and the lens on it (src/components/skill-sections.tsx). */
 
@@ -62,4 +62,16 @@ test("the install card doesn't move when the page starts to scroll", async ({
   await page.evaluate(() => scrollTo({ top: 200, behavior: "instant" }));
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(200);
   expect((await card.boundingBox())!.y).toBe(start!.y);
+});
+
+test("a long description is cut short until it's opened", async ({ page }) => {
+  await page.goto(LONG_SKILL_PATH, { waitUntil: "networkidle" });
+  const text = page.getByText("This is the end.");
+  const height = async () => (await text.boundingBox())!.height;
+  const short = await height();
+  await page.getByRole("button", { name: "Read more" }).click();
+  await expect(page.getByRole("button", { name: "Show less" })).toBeFocused();
+  expect(await height()).toBeGreaterThan(short * 1.5);
+  await page.getByRole("button", { name: "Show less" }).click();
+  expect(await height()).toBe(short);
 });

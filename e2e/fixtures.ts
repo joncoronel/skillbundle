@@ -27,3 +27,6 @@ export const HISTORY_SKILL_PATH = "/pbakaus/impeccable/impeccable";
 /** A skill with copies, for the Copies section: its repo was renamed, and another repo has
  *  the same file. */
 export const COPIES_SKILL_PATH = "/acme/new-name/copied";
+
+/** A skill whose description is cut short, with a way to see the rest. */
+export const LONG_SKILL_PATH = "/vercel-labs/skills/write-skills";

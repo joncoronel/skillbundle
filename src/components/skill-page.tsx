@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Add01Icon,
-  ArrowDown01Icon,
   ArrowUpRight01Icon,
   GitCompareIcon,
   Tick02Icon,
@@ -28,6 +27,7 @@ import {
 import { DataErrorBoundary } from "@/components/data-error-boundary";
 import type { AskedChange } from "@/components/file-history";
 import { JsonLd } from "@/components/json-ld";
+import { LongText } from "@/components/long-text";
 import { TitleSkeleton, UpLink } from "@/components/page";
 import { Peep } from "@/components/peep";
 import { MIN_POINTS } from "@/components/skill-chart-shared";
@@ -164,9 +164,13 @@ export function SkillPage({
             )}
           </p>
           {skill.description && (
-            <p className="mt-4 max-w-[68ch] text-[0.9375rem] leading-relaxed">
+            <LongText
+              // The next skill's starts short again.
+              key={skillHref(source, skillId)}
+              className="mt-4 max-w-[68ch] text-[0.9375rem] leading-relaxed"
+            >
               {skill.description}
-            </p>
+            </LongText>
           )}
           <Notes skill={skill} copies={copies} />
         </>
@@ -554,10 +558,9 @@ function Installs({
 }
 
 /** Auditors say NONE or SAFE as well as LOW to CRITICAL. */
+const NO_RISK = "No risk found";
 const riskInWords = (level: string) =>
-  level === "NONE" || level === "SAFE"
-    ? "No risk found"
-    : `${inWords(level)} risk`;
+  level === "NONE" || level === "SAFE" ? NO_RISK : `${inWords(level)} risk`;
 
 /** "EXTERNAL_DOWNLOADS" to "External downloads". */
 const inWords = (code: string) =>
@@ -588,7 +591,7 @@ function Security({
   return (
     <>
       <p className="max-w-[62ch]">{verdictInWords(audits)}</p>
-      <ul className="mt-4 divide-y divide-border border-y border-border">
+      <ul className="mt-5 grid gap-5">
         {ranked.map((audit) => (
           <Audit
             key={audit.slug}
@@ -624,57 +627,71 @@ function verdictInWords(audits: SkillAudits) {
   return "Its auditors haven’t reached a verdict.";
 }
 
-/** One auditor on one line, and the rest of what it said when that's opened. */
+/** What one auditor said. Nearly all of them say a few words, and one writes a paragraph,
+ *  so there's nothing to open. */
 function Audit({ audit, href }: { audit: SkillAudits[number]; href: string }) {
   const day = Date.parse(audit.auditedAt);
   // NO_CODE is there when it found nothing to list.
   const noticed = (audit.categories ?? []).filter((c) => c !== "NO_CODE");
-  // The risk has its own place, so it isn't said twice.
-  const summary = (
-    audit.riskLevel
-      ? audit.summary.replace(/^\s*risk:\s*[a-z]+\b\s*[·•\-–:]?\s*/i, "")
-      : audit.summary
-  ).trim();
+  const said = audit.summary
+    // The risk comes first anyway.
+    .replace(/^\s*risk:\s*[a-z]+\b\s*[·•\-–:]?\s*/i, "")
+    .trim();
+  const isShort = said.length <= 70;
+  const risk = audit.riskLevel && riskInWords(audit.riskLevel);
+  // "Critical risk, 2 issues". That there's no risk goes without saying, unless it's all
+  // there is.
+  const inShort = [
+    risk !== NO_RISK || !isShort || said === "" ? risk : null,
+    ...(isShort ? said.split(" · ") : []),
+  ]
+    .filter((part) => !!part)
+    .map((part, i) =>
+      i === 0 ? part! : part!.charAt(0).toLowerCase() + part!.slice(1),
+    )
+    .join(", ");
   return (
-    <li>
-      <details className="group/audit">
-        <summary className="-mx-3 grid cursor-pointer list-none grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 rounded-xl px-3 py-3 text-sm hover:bg-foreground/4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:grid-cols-[auto_11rem_minmax(0,1fr)_auto] [&::-webkit-details-marker]:hidden">
-          <AuditIcon status={audit.status} />
-          <h3 className="font-semibold">{audit.provider}</h3>
-          <span className="truncate text-muted-foreground transition-opacity duration-150 group-open/audit:opacity-0 max-sm:hidden">
-            {summary || (audit.riskLevel && riskInWords(audit.riskLevel))}
-          </span>
-          <HugeiconsIcon
-            icon={ArrowDown01Icon}
-            strokeWidth={2.2}
-            className="size-4 text-muted-foreground transition-[rotate] duration-200 ease-out-cubic group-open/audit:rotate-180 motion-reduce:transition-none"
-          />
-        </summary>
-        <div className="pb-5 pl-7.5 text-sm">
-          <AuditPill status={audit.status} isRaised className="-ml-2" />
-          {summary && (
-            <p className="mt-2.5 max-w-[66ch] leading-relaxed">{summary}</p>
-          )}
-          {noticed.length > 0 && (
-            <p className="mt-1.5 max-w-[66ch] text-muted-foreground">
-              It noticed: {noticed.map(inWords).join(", ")}
-            </p>
-          )}
-          <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-muted-foreground">
-            {audit.riskLevel && <span>{riskInWords(audit.riskLevel)}</span>}
-            {!Number.isNaN(day) && <span>{formatDate(day)}</span>}
-            <a
-              href={href}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`${audit.provider}'s full report`}
-              className="font-medium text-foreground underline underline-offset-3"
-            >
-              Full report
-            </a>
+    <li className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 text-sm sm:grid-cols-[auto_10.5rem_minmax(0,1fr)_auto]">
+      <AuditIcon status={audit.status} className="mt-px" />
+      <h3 className="font-semibold">{audit.provider}</h3>
+      <div className="max-sm:order-last max-sm:col-span-2 max-sm:col-start-2">
+        {/* What somebody found stands out from what nobody did. */}
+        <p
+          className={
+            audit.status === "fail"
+              ? "font-medium text-danger-foreground"
+              : audit.status === "warn"
+                ? "font-medium text-warning-foreground"
+                : "text-muted-foreground"
+          }
+        >
+          {inShort}
+        </p>
+        {!isShort && (
+          <LongText className="mt-1 max-w-[62ch] leading-relaxed text-muted-foreground">
+            {said}
+          </LongText>
+        )}
+        {noticed.length > 0 && (
+          <p className="mt-1 max-w-[62ch] leading-relaxed text-muted-foreground">
+            Noticed: {noticed.map(inWords).join(", ").toLowerCase()}
           </p>
-        </div>
-      </details>
+        )}
+      </div>
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`${audit.provider}'s full report`}
+        className="inline-flex items-center gap-1 text-muted-foreground underline-offset-3 hover:text-foreground hover:underline"
+      >
+        {Number.isNaN(day) ? "Report" : formatDate(day)}
+        <HugeiconsIcon
+          icon={ArrowUpRight01Icon}
+          strokeWidth={2.2}
+          className="size-3.5"
+        />
+      </a>
     </li>
   );
 }
