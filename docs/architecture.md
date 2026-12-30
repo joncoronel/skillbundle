@@ -200,7 +200,7 @@ Who calls it:
   rank and the sparkline are **not** in the cached page; they load live in the
   browser (`src/hooks/use-live-insights.ts`), so the daily sync doesn't need to
   clear every skill page. Never put a daily-changing field in `getSkillPage`. The one
-  exception is the "more popular skill with this name" line: it carries no
+  exception is the "another skill has this name too" line: it carries no
   number, a week-old answer is harmless, and loading it live would push the
   install command down.
 - **Listings and `/official`** carry `skill-sync`, and **home** carries

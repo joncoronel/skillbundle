@@ -558,8 +558,9 @@ it corrects itself. The skill page doesn't use it: `getSkillCopies` looks the co
 whose repo isn't identified yet has no copies, or every skill with its file would look like one.
 
 The page of an old name links to the current one. A page also mentions a much more installed skill of the
-same name from another owner (`findPopularNamesake`). It doesn't say which one is genuine, since installs
-can be faked.
+same name from another owner (`findPopularNamesake`). It only says that the other one exists. Which one
+is genuine can't be told from installs, which can be faked, and most of these pages belong to someone who
+picked the same name in good faith.
 
 ### Dead-alias skip
 

@@ -488,7 +488,8 @@ function Notes({
         <p className="mt-5 max-w-[68ch] text-sm text-muted-foreground">
           {copies.renamedTo
             ? "This repo has a new name: "
-            : "A more popular skill has the same name: "}
+            : // Its author reads this too, so it says so and doesn't doubt the skill.
+              "Another skill has this name too: "}
           <Link
             href={skillHref(other.source, other.skillId)}
             className="font-medium text-foreground underline underline-offset-3"
@@ -497,7 +498,7 @@ function Notes({
           </Link>
           {copies.renamedTo
             ? ". Both install the same thing, but the installs here only count this one."
-            : ". Check that this is the one you want."}
+            : "."}
         </p>
       )}
     </>
@@ -846,7 +847,7 @@ function Similar({ source, skillId }: { source: string; skillId: string }) {
         <SkillList skills={data} />
       ) : (
         <p className="px-5 text-sm text-muted-foreground sm:px-6">
-          We haven’t found another skill like this one.
+          No similar skills to show yet.
         </p>
       )}
     </section>
