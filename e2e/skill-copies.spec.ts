@@ -40,7 +40,10 @@ test.describe("old tab addresses", () => {
           maxRedirects: 0,
         });
         expect(response.status()).toBe(301);
-        const { pathname, hash } = new URL(response.headers().location);
+        const { pathname, hash } = new URL(
+          response.headers().location,
+          response.url(),
+        );
         expect(pathname + hash).toBe(`${path}#${tab}`);
       }
     });

@@ -43,7 +43,9 @@ test.describe("old addresses", () => {
     test(`${path} redirects home`, async ({ request }) => {
       const response = await request.get(path, { maxRedirects: 0 });
       expect(response.status()).toBe(301);
-      expect(new URL(response.headers().location).pathname).toBe("/");
+      expect(
+        new URL(response.headers().location, response.url()).pathname,
+      ).toBe("/");
     });
   }
 
