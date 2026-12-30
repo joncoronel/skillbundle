@@ -68,6 +68,10 @@ export default defineConfig((ctx) => {
           name: production ? "hourly-lists-production" : "hourly-lists",
           ...every("15 * * * *"),
         }),
+        // Started by the site, when a skill is added on /add.
+        AddRequested: exports.workflow({
+          name: production ? "add-requested-production" : "add-requested",
+        }),
         // By hand only (src/rebuild-search.ts).
         RebuildSearch: exports.workflow({
           name: production ? "rebuild-search-production" : "rebuild-search",

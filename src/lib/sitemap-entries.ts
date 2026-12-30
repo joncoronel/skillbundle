@@ -148,7 +148,7 @@ export const RESERVED_ROOT_SEGMENTS: ReadonlySet<string> = new Set([
  * deploy. `/compare` appears in its bare form only, never with the `?skills=`
  * query `src/server/robots.ts` disallows.
  */
-const STATIC_PATHS = ["/compare", "/privacy", "/terms"] as const;
+const STATIC_PATHS = ["/compare", "/add", "/privacy", "/terms"] as const;
 
 /**
  * Listing pages whose content IS the catalog, so they inherit its newest

@@ -69,6 +69,13 @@ export default function PrivacyPage() {
           never the address itself, and Cloudflare&apos;s bot protection checks
           that the request came from a real browser.
         </p>
+        <p>
+          <strong>Skills you add.</strong> If you ask us to list a skill, we
+          read its file and some public facts about the repository from GitHub:
+          its stars and when its owner&apos;s account was created. We keep the
+          request, but not who made it. Requests are counted and checked for
+          bots in the same way as repository matching.
+        </p>
       </LegalSection>
 
       <LegalSection id="what-we-dont" heading="2. What we don't do">
@@ -111,10 +118,10 @@ export default function PrivacyPage() {
       <LegalSection id="retention" heading="5. How long we keep it">
         <p>
           Analytics are aggregate. Repository summaries are kept for up to 24
-          hours. The hashed IP counters used for repository matching hold no
-          address and are deleted within a week. Cloudflare keeps backups of our
-          database, so a deleted summary or counter can stay in one for up to 30
-          more days.
+          hours. The hashed IP counters used for repository matching and for
+          adding skills hold no address and are deleted within a week.
+          Cloudflare keeps backups of our database, so a deleted summary or
+          counter can stay in one for up to 30 more days.
         </p>
         <p>
           Skillpeep had accounts until December 2026. Those accounts and the

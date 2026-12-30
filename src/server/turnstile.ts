@@ -1,3 +1,5 @@
+import type { TurnstileAction } from "@/lib/turnstile";
+
 /**
  * Server-side check of a Turnstile token (src/lib/turnstile.tsx), per
  * Cloudflare's docs (developers.cloudflare.com/turnstile/get-started/
@@ -20,7 +22,7 @@ const SITEVERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 export async function verifyTurnstile(
   token: string | null,
   ip: string | undefined,
-  expectedAction: string,
+  expectedAction: TurnstileAction,
 ): Promise<TurnstileOutcome> {
   const secret = process.env.TURNSTILE_SECRET_KEY;
   if (!secret) return "off";

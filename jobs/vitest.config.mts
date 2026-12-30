@@ -29,6 +29,7 @@ export default defineConfig({
           DAILY_SYNC: { name: "daily-sync", className: "DailySync" },
           CLEAR_PAGES: { name: "clear-pages", className: "ClearPages" },
           HOURLY_LISTS: { name: "hourly-lists", className: "HourlyLists" },
+          ADD_REQUESTED: { name: "add-requested", className: "AddRequested" },
           REBUILD_SEARCH: {
             name: "rebuild-search",
             className: "RebuildSearch",

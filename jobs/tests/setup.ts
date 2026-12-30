@@ -13,6 +13,7 @@ declare global {
       CLEAR_PAGES: Workflow;
       HOURLY_LISTS: Workflow;
       REBUILD_SEARCH: Workflow;
+      ADD_REQUESTED: Workflow;
     }
   }
   type JobsEnv = Env;

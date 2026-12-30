@@ -437,6 +437,17 @@ function Hits({ query, isBehind }: { query: string; isBehind: boolean }) {
             ) : (
               <p>Try a shorter word, or the name of a tool you use.</p>
             )}
+            {query && (
+              <p>
+                Looking for one you made?{" "}
+                <Link
+                  href="/add"
+                  className="font-medium text-foreground underline underline-offset-3"
+                >
+                  Add it
+                </Link>
+              </p>
+            )}
           </EmptyList>
         </ResultsShell>
       ) : (

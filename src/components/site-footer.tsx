@@ -13,6 +13,7 @@ const LINKS = [
   { href: "/skills", label: "Categories" },
   { href: "/official", label: "Publishers" },
   { href: "/compare", label: "Compare" },
+  { href: "/add", label: "Add a skill" },
   { href: `mailto:${SUPPORT_EMAIL}`, label: "Support" },
   { href: "https://github.com/joncoronel/skillbundle", label: "GitHub" },
   { href: "/privacy", label: "Privacy" },

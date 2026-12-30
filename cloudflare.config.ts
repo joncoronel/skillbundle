@@ -35,6 +35,12 @@ const catalog = (name: string, id: string, suffix = "") => ({
       worker: `skillbundle-jobs${suffix}`,
       exportName: "DailySync",
     }),
+    // Lists the skills people added, once their repo is approved.
+    ADD_REQUESTED: bindings.workflow({
+      name: `add-requested${suffix}`,
+      worker: `skillbundle-jobs${suffix}`,
+      exportName: "AddRequested",
+    }),
   }),
 });
 

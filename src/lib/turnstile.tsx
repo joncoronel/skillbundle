@@ -3,15 +3,15 @@ import { Turnstile } from "@marsidev/react-turnstile";
 import { Button } from "@/components/ui/cubby-ui/button";
 
 /**
- * Cloudflare Turnstile for Match repo (it replaced Vercel's BotID
- * when the app moved to Workers). Rendered with
+ * Cloudflare Turnstile for Match repo and Add a skill (it replaced Vercel's
+ * BotID when the app moved to Workers). Rendered with
  * `@marsidev/react-turnstile`, the React library Cloudflare's docs recommend.
  *
- * `getTurnstileToken()` is called right before each match
- * (src/server/repo-match.ts). It mounts a fresh widget in
+ * `getTurnstileToken()` is called right before each request
+ * (src/server/repo-match.ts, src/server/add-skill.ts). It mounts a fresh widget in
  * `<TurnstileHost>` (in src/providers.tsx), waits for its token and removes
  * it again. A fresh widget per request because a token works once and
- * expires after 300 seconds. Nothing loads until the first match,
+ * expires after 300 seconds. Nothing loads until the first one,
  * so other pages never fetch Cloudflare's script.
  *
  * `appearance: "interaction-only"`: most visitors never see it. When
@@ -24,13 +24,15 @@ import { Button } from "@/components/ui/cubby-ui/button";
  * no token; the server then refuses only if it has a secret to check with.
  */
 const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY;
-/** What the server checks the token's `action` against. */
-export const TURNSTILE_ACTION = "repo_match";
+/** What the server checks the token's `action` against, so that a token for one can't be
+ *  spent on the other. */
+export type TurnstileAction = "repo_match" | "add_skill";
 /** Give up after this long (an unsolved interactive check, a blocked script). */
 const TIMEOUT_MS = 60_000;
 
 type Pending = {
   id: number;
+  action: TurnstileAction;
   resolve: (token: string | null) => void;
   /** The visitor backed out of the interactive check. */
   cancel: () => void;
@@ -58,7 +60,9 @@ function setPending(next: Pending | null) {
 /** A one-use Turnstile token, or null when there is no site key or the
  *  check failed. Rejects with `TurnstileCancelled` if the visitor cancels.
  *  Calls run one at a time, each with its own widget. */
-export function getTurnstileToken(): Promise<string | null> {
+export function getTurnstileToken(
+  action: TurnstileAction,
+): Promise<string | null> {
   if (!SITE_KEY || typeof window === "undefined") return Promise.resolve(null);
   const run = () =>
     new Promise<string | null>((resolve, reject) => {
@@ -76,7 +80,7 @@ export function getTurnstileToken(): Promise<string | null> {
         done();
         reject(new TurnstileCancelled());
       }
-      setPending({ id, resolve: finish, cancel, interactive: false });
+      setPending({ id, action, resolve: finish, cancel, interactive: false });
     });
   const result = queue.then(run, run);
   queue = result;
@@ -147,14 +151,14 @@ export function TurnstileHost() {
       >
         {current.interactive && (
           <p id={CHECK_LABEL_ID} className="mb-3">
-            One quick check before matching your repo.
+            One quick check before we read that repo.
           </p>
         )}
         <Turnstile
           key={current.id}
           siteKey={SITE_KEY}
           options={{
-            action: TURNSTILE_ACTION,
+            action: current.action,
             appearance: "interaction-only",
             theme: "auto",
             refreshExpired: "never",

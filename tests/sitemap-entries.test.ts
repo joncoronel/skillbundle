@@ -272,7 +272,7 @@ describe("lastModified", () => {
     const rows: SitemapSkillRow[] = [
       { source: "owner/repo", skillId: "a", contentUpdatedAt: JAN },
     ];
-    for (const path of ["/compare", "/privacy", "/terms"]) {
+    for (const path of ["/compare", "/add", "/privacy", "/terms"]) {
       const entry = find(rows, `${BASE}${path}`);
       expect(entry).toBeDefined();
       expect(entry?.lastModified).toBeUndefined();
@@ -370,6 +370,7 @@ describe("empty catalog", () => {
       `${BASE}/skills`,
       ...CATEGORY_KEYS.map((key) => `${BASE}${categoryHref(key)}`),
       `${BASE}/compare`,
+      `${BASE}/add`,
       `${BASE}/privacy`,
       `${BASE}/terms`,
     ]);

@@ -48,6 +48,7 @@ skills.sh already lists skills. What Skillpeep adds is what helps someone choose
 - Side-by-side skill comparison (`/compare`).
 - Quick look: any row opens in place to its description, audits, install trend and command.
 - Skill page: everything on one page. The install command, installs over time, security audits, changes, the rendered SKILL.md, copies across forks and old names, and similar skills.
+- Adding a skill (`/add`): paste a GitHub link and pick which of its skills to list. No sign-in. A repo that is new here is reviewed once on `/dev`, and after that its skills go straight in.
 - Version history per skill: step through every version, seeing what each edit changed or everything since.
 - Your list: add skills anywhere in the catalog, then copy one install command or compare up to three. Kept in the browser.
 

@@ -5,8 +5,9 @@ import {
 } from "../src/lib/repo-match";
 
 /**
- * Repo matching's limits. A match costs money or spends a shared budget: GitHub on the
- * server token, and Voyage embeddings. src/server/d1/match-limits.ts enforces them.
+ * The limits of repo matching and of adding a skill. A match costs money or spends a
+ * shared budget: GitHub on the server token, and Voyage embeddings.
+ * src/server/d1/match-limits.ts enforces them.
  *
  * Every limit is per visitor, keyed by an HMAC of the IP. Only work that costs
  * something is charged: a match served from cache is free, and
@@ -24,7 +25,11 @@ import {
  */
 
 export type MatchLimit =
-  "repoAnalysis" | "repoAnalysisAnonymous" | "repoAnalysisDaily";
+  | "repoAnalysis"
+  | "repoAnalysisAnonymous"
+  | "repoAnalysisDaily"
+  | "skillLookup"
+  | "skillRequest";
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -60,6 +65,19 @@ export const MATCH_LIMITS: Record<
     rate: 20,
     period: DAY,
     message: "You've tried a lot of repos today. Try again tomorrow.",
+    code: "rate_limited",
+  },
+  // Adding a skill (/add): reading a repo's skills, then asking for them.
+  skillLookup: {
+    rate: 30,
+    period: DAY,
+    message: "You've looked at a lot of repos today. Try again tomorrow.",
+    code: "rate_limited",
+  },
+  skillRequest: {
+    rate: 10,
+    period: DAY,
+    message: "You've added a lot today. Try again tomorrow.",
     code: "rate_limited",
   },
 };

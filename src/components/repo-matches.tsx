@@ -4,6 +4,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import type { AnalyzeRepoResult } from "@shared/repoMatch";
 import { useExplorerState } from "@/components/explorer-state";
+import Link from "@/components/link";
 import { Peep } from "@/components/peep";
 import { EmptyList, SkillList } from "@/components/skill-list";
 import {
@@ -250,7 +251,15 @@ function Matches({
   return (
     <div className="pt-6">
       <Heading title={`Skills that fit ${repoName}`}>
-        <p>{facts.join(". ") || "Matched by what the repo contains"}</p>
+        <p>
+          {facts.join(". ") || "Matched by what the repo contains"}.{" "}
+          <Link
+            href={`/add?repo=github.com/${repoName}`}
+            className="underline underline-offset-3 hover:text-foreground"
+          >
+            Add its own skills
+          </Link>
+        </p>
       </Heading>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 px-2 sm:px-3">
         <p role="status" className="text-sm text-muted-foreground tabular-nums">

@@ -20,6 +20,19 @@ order:
 The Workers, databases, bucket, repository and the browser's stored list keep the old
 name. Nobody sees them, and renaming the last would empty people's lists.
 
+## Release "Add a skill" (Dec 2026)
+
+Built on the `skillpeep-redesign` branch. In this order, and not while a daily sync is
+running. For each of staging and production:
+
+1. Apply `jobs/migrations/0007_skill_requests.sql` to the database.
+2. Deploy the jobs Worker. The site's config names its new `AddRequested` Workflow, so the
+   site can't deploy before it.
+3. Deploy the site.
+
+Then add a skill from a repo that isn't in the catalog, approve it on `/dev`, and see it
+listed a few minutes later. Delete this entry when production is done.
+
 ## Finish removing accounts (Dec 2026)
 
 The code and the account tables are gone, on dev and production
@@ -754,7 +767,7 @@ edits silently. Keep this list to exactly what is still local — everything tha
 gets upstreamed should be deleted from it, or the list becomes a to-do nobody
 trusts.
 
-**Currently three entries.** An earlier round of this list had nine; the other eight
+**Currently four entries.** An earlier round of this list had nine; the other eight
 were fixed upstream in cubby-ui and came back in the next `shadcn add`, which is
 the outcome to aim for. That round is worth copying: the Switch's `squash`
 variant, CopyButton's `display: contents` wrapper and the `sr-only` removal from
@@ -774,6 +787,9 @@ either file. It added the Sheet entry. `shadcn
 add` does not delete files upstream removed, so three old Drawer hooks were
 deleted by hand.
 
+- **`slider.tsx`**: a `getAriaValueText` prop, passed on to each thumb. The installs filter's
+  steps are places in a list, so without it a screen reader says "7" for 1,000 installs.
+  Add it upstream.
 - **`transition-panel.tsx` — `@starting-style` is gated on `hasActivated`, not
   on a mount effect.** Upstream holds a separate `mounted` flag, flipped in a
   `useEffect` deferred through one `requestAnimationFrame`. That defers around

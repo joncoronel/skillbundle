@@ -40,6 +40,7 @@ const ROUTES = [
   ["site", WELL_KNOWN_SOURCE_PATH, WELL_KNOWN_SOURCE_PATH],
   ["official", "/official", "/official"],
   ["compare", "/compare", "/compare"],
+  ["add a skill", "/add", ""],
   ["privacy", "/privacy", ""],
   ["terms", "/terms", ""],
 ] as const;

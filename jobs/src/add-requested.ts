@@ -1,0 +1,126 @@
+import {
+  WorkflowEntrypoint,
+  type WorkflowEvent,
+  type WorkflowStep,
+} from "cloudflare:workers";
+import { importDocuments } from "../../shared/typesense";
+import type { Env } from "./env";
+import { fetchFromGitHub } from "./fetch-files";
+import { clearListings, clearQueuedPages, isLive } from "./live";
+import { documentOf, INDEXED_COLUMNS, type IndexedRow } from "./search-index";
+import { RETRY } from "./steps";
+import { upsertSkills } from "./upsert-skills";
+
+/** People ask for 20 at most, so this is several of them at once. The daily sync, or the
+ *  next one asked for, takes the rest. */
+const LIMIT = 100;
+
+/**
+ * Lists the skills people added on /add whose repo is approved. The site starts it
+ * (src/server/start-listing.ts), so a skill is up within a few minutes. The daily sync
+ * runs `listRequested` too, in case it couldn't be started.
+ *
+ * Categories and the vector come with the next daily sync.
+ */
+export class AddRequested extends WorkflowEntrypoint<Env> {
+  async run(_event: WorkflowEvent<unknown>, step: WorkflowStep) {
+    const ids = await step.do("list requested", RETRY, () =>
+      listRequested(this.env),
+    );
+    if (ids.length === 0) return { listed: 0 };
+    // Rate limited, or no answer: they stay in the daily sync's queue.
+    await step.do("fetch files", RETRY, async () => {
+      const { changed, failed, unanswered } = await fetchFromGitHub(
+        this.env,
+        ids,
+      );
+      return { changed, failed, unanswered };
+    });
+    if (isLive(this.env)) {
+      await step.do("index", RETRY, () => indexSkills(this.env, ids));
+      await step.do("clear pages", RETRY, async () => {
+        await clearListings(this.env);
+        return clearQueuedPages(this.env);
+      });
+    }
+    return { listed: ids.length };
+  }
+}
+
+type Requested = {
+  source: string;
+  skill_id: string;
+  name: string;
+  file_url: string;
+  is_on_skills_sh: number;
+};
+
+/**
+ * Gives approved requests a row in the catalog and takes them off the list. Returns the
+ * new skills, whose files have to be fetched.
+ *
+ * Safe to repeat after stopping halfway: a request goes only once its skill has its file's
+ * address.
+ */
+export async function listRequested(env: Env): Promise<number[]> {
+  const { results } = await env.DB.prepare(
+    `SELECT q.source, q.skill_id, q.name, q.file_url,
+            EXISTS (SELECT 1 FROM skills s
+                    WHERE s.source = q.source AND s.skill_id = q.skill_id
+                      AND s.is_delisted = 0 AND s.is_github_only = 0)
+              AS is_on_skills_sh
+     FROM skill_requests q JOIN requested_repos r ON r.source = q.source
+     WHERE r.status = 'approved' ORDER BY q.requested_at LIMIT ?1`,
+  )
+    .bind(LIMIT)
+    .all<Requested>();
+  if (results.length === 0) return [];
+  // skills.sh listed the others meanwhile, and its version of a skill has installs.
+  const ours = results.filter((r) => r.is_on_skills_sh === 0);
+  await upsertSkills(
+    env.DB,
+    ours.map((r) => ({
+      source: r.source,
+      skillId: r.skill_id,
+      name: r.name,
+      installs: 0,
+      isDuplicate: false,
+    })),
+    { feed: "github" },
+  );
+  const [updated] = await env.DB.batch<{ id: number }>([
+    // The file that was reviewed. Looking for it could find another.
+    env.DB.prepare(
+      `UPDATE skills
+       SET skill_md_url = j.value ->> 'file_url',
+           needs_discovery = 0, needs_content_fetch = 1
+       FROM json_each(?1) j
+       WHERE skills.source = j.value ->> 'source'
+         AND skills.skill_id = j.value ->> 'skill_id'
+         AND skills.is_delisted = 0
+       RETURNING skills.id`,
+    ).bind(JSON.stringify(ours)),
+    env.DB.prepare(
+      `DELETE FROM skill_requests WHERE (source, skill_id) IN (
+         SELECT value ->> 'source', value ->> 'skill_id' FROM json_each(?1))`,
+    ).bind(JSON.stringify(results)),
+  ]);
+  return updated!.results.map((r) => r.id);
+}
+
+/** Puts just these in the search index. Their time is now, so a full run that is under way
+ *  doesn't take them for old ones. */
+export async function indexSkills(env: Env, ids: number[]): Promise<number> {
+  const { results } = await env.DB.prepare(
+    `SELECT ${INDEXED_COLUMNS} FROM skills
+     WHERE id IN (SELECT value FROM json_each(?1)) AND is_delisted = 0`,
+  )
+    .bind(JSON.stringify(ids))
+    .all<IndexedRow>();
+  if (results.length === 0) return 0;
+  const { imported, errors } = await importDocuments(
+    results.map((row) => documentOf(row, Date.now())),
+  );
+  if (errors.length > 0) console.error("Typesense refused skills", errors);
+  return imported;
+}

@@ -96,6 +96,9 @@ export async function lookUpDefaultBranch(
 }
 
 export interface RepoMetadata {
+  /** Stays the same when the repo is renamed. */
+  id: number;
+  stars: number;
   /** Current "owner/repo", which differs from the one asked for after a rename. */
   fullName: string;
   defaultBranch: string;
@@ -125,6 +128,8 @@ export async function fetchRepoMetadata(
     });
     if (!res.ok) return null;
     const data = (await res.json()) as {
+      id: number;
+      stargazers_count: number;
       full_name: string;
       default_branch: string;
       description: string | null;
@@ -132,6 +137,8 @@ export async function fetchRepoMetadata(
       private?: boolean;
     };
     return {
+      id: data.id,
+      stars: data.stargazers_count,
       fullName: data.full_name,
       defaultBranch: data.default_branch,
       description: data.description,

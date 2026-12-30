@@ -36,7 +36,7 @@ ideas get lost in chat.
   the site's handlers), then `pnpm test:jobs` (`jobs/tests/`, in workerd against a local D1)
 - `pnpm e2e` / `pnpm e2e:ui` — Playwright (`e2e/**/*.spec.ts`) against the
   staging build on a local, made-up catalog (`e2e/seed.mjs`): instant-navigation, landmark, search, search-filters, share-metadata,
-  floating-bar-clearance, no-accounts (with the admin gate) and skill-page guards
+  floating-bar-clearance, no-accounts (with the admin gate), add-skill and skill-page guards
 
 `pnpm dev` reads the deployed **staging** database, which needs `cf auth login`.
 `pnpm dev:local` uses a local one with a made-up catalog instead (`e2e/seed.mjs`).
@@ -168,6 +168,8 @@ Workflows, in `jobs/cloudflare.config.ts`:
 - **`HourlyLists`** (hourly): Trending and Hot, and deleting old repo-match data, which the
   privacy page promises.
 - **`ClearPages`** (every 10 minutes): clears changed skill pages from the site's cache.
+- **`AddRequested`** (started by the site): lists skills people added on `/add`, once their repo is
+  approved on `/dev` (docs/skill-lifecycle.md "Added by hand").
 - **`RebuildSearch`** (by hand): empties and refills the search index, for a change to its
   fields.
 
@@ -184,7 +186,7 @@ A change here needs both deploys. Read these headers before changing what they c
 - `blockedSources.ts`: sources refused as malicious or fake, and the steps to block one.
 - `sourceHold.ts`: keeps never-seen sources that arrive already popular, or in a group of
   accounts created on one day, out of the catalog until reviewed on `/dev`.
-- `matchLimits.ts`: the per-visitor repo-match limits, and why there is no app-wide one.
+- `matchLimits.ts`: the per-visitor limits of repo matching and `/add`, and why there is no app-wide one.
 - `wellKnownProbe.ts`: read before touching any `npx skills add` string. The command for a
   well-known source is not derivable from the source, and the obvious form is one the CLI
   resolves to a GitHub repo.

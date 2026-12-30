@@ -54,6 +54,7 @@ type Env = {
   CF_VERSION_METADATA?: { id: string };
   DB?: Database;
   DAILY_SYNC?: SyncRuns;
+  ADD_REQUESTED?: SyncRuns;
   ACCESS_TEAM?: string;
   ACCESS_AUDIENCE?: string;
 };
@@ -61,10 +62,9 @@ type Env = {
 // The build's own origin (VITE_SITE_URL, from the mode's env file).
 const SITE_HOST = new URL(import.meta.env.VITE_SITE_URL!).host;
 
-/** `/pricing`-style pages: only the exact address, since `/add/<repo>` could be
+/** `/pricing`-style pages: only the exact address, since `/pricing/<repo>` could be
  *  a real GitHub org's page. */
 const REMOVED_PAGES = new Set([
-  "/add",
   "/dashboard",
   "/pricing",
   "/settings",
@@ -123,6 +123,7 @@ const entry = {
         },
         db: env.DB,
         sync: env.DAILY_SYNC,
+        adding: env.ADD_REQUESTED,
         isLocal: import.meta.env.DEV,
       });
     }

@@ -41,6 +41,7 @@ const MAIN_ROUTES = [
   ["site", WELL_KNOWN_SOURCE_PATH],
   ["official", "/official"],
   ["compare", "/compare"],
+  ["add a skill", "/add"],
   ["admin sign-in", "/dev"],
   // notFound() from the org route, so this exercises `(main)/not-found.tsx`
   // rendering inside the layout rather than replacing it.

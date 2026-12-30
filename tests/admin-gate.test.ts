@@ -11,6 +11,7 @@ const AUDIENCE = "this-app";
 const ACTIONS = [
   ["GET", "overview"],
   ["POST", "decide"],
+  ["POST", "decide-request"],
   ["POST", "sync"],
   ["DELETE", "anything"],
 ] as const;

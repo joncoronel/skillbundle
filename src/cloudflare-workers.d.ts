@@ -8,6 +8,7 @@ declare module "cloudflare:workers" {
     DB?: import("./server/d1/database").Database;
     FILES?: import("./server/d1/database").FileStore;
     VECTORS?: import("./server/d1/database").VectorIndex;
+    ADD_REQUESTED?: import("./server/d1/admin").SyncRuns;
   };
   type PurgeOptions =
     { tags?: string[]; pathPrefixes?: string[] } | { purgeEverything: true };

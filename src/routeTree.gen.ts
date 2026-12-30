@@ -25,6 +25,7 @@ import { Route as metaSitemap6DotxmlRouteImport } from './routes/(meta)/sitemap-
 import { Route as metaSitemapDotxmlRouteImport } from './routes/(meta)/sitemap[.]xml'
 import { Route as ogOpengraphImageRouteImport } from './routes/(og)/opengraph-image'
 import { Route as MainIndexRouteImport } from './routes/_main/index'
+import { Route as MainAddRouteImport } from './routes/_main/add'
 import { Route as MainCompareRouteImport } from './routes/_main/compare'
 import { Route as MainOfficialRouteImport } from './routes/_main/official'
 import { Route as MainPrivacyRouteImport } from './routes/_main/privacy'
@@ -126,6 +127,11 @@ const ogOpengraphImageRoute = ogOpengraphImageRouteImport.update({
 const MainIndexRoute = MainIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => MainRoute,
+} as any)
+const MainAddRoute = MainAddRouteImport.update({
+  id: '/add',
+  path: '/add',
   getParentRoute: () => MainRoute,
 } as any)
 const MainCompareRoute = MainCompareRouteImport.update({
@@ -260,6 +266,7 @@ export interface FileRoutesByFullPath {
   '/sitemap-6.xml': typeof metaSitemap6DotxmlRoute
   '/sitemap.xml': typeof metaSitemapDotxmlRoute
   '/opengraph-image': typeof ogOpengraphImageRoute
+  '/add': typeof MainAddRoute
   '/compare': typeof MainCompareRoute
   '/official': typeof MainOfficialRoute
   '/privacy': typeof MainPrivacyRoute
@@ -298,6 +305,7 @@ export interface FileRoutesByTo {
   '/sitemap-6.xml': typeof metaSitemap6DotxmlRoute
   '/sitemap.xml': typeof metaSitemapDotxmlRoute
   '/opengraph-image': typeof ogOpengraphImageRoute
+  '/add': typeof MainAddRoute
   '/compare': typeof MainCompareRoute
   '/official': typeof MainOfficialRoute
   '/privacy': typeof MainPrivacyRoute
@@ -339,6 +347,7 @@ export interface FileRoutesById {
   '/(meta)/sitemap-6.xml': typeof metaSitemap6DotxmlRoute
   '/(meta)/sitemap.xml': typeof metaSitemapDotxmlRoute
   '/(og)/opengraph-image': typeof ogOpengraphImageRoute
+  '/_main/add': typeof MainAddRoute
   '/_main/compare': typeof MainCompareRoute
   '/_main/official': typeof MainOfficialRoute
   '/_main/privacy': typeof MainPrivacyRoute
@@ -381,6 +390,7 @@ export interface FileRouteTypes {
     | '/sitemap-6.xml'
     | '/sitemap.xml'
     | '/opengraph-image'
+    | '/add'
     | '/compare'
     | '/official'
     | '/privacy'
@@ -419,6 +429,7 @@ export interface FileRouteTypes {
     | '/sitemap-6.xml'
     | '/sitemap.xml'
     | '/opengraph-image'
+    | '/add'
     | '/compare'
     | '/official'
     | '/privacy'
@@ -459,6 +470,7 @@ export interface FileRouteTypes {
     | '/(meta)/sitemap-6.xml'
     | '/(meta)/sitemap.xml'
     | '/(og)/opengraph-image'
+    | '/_main/add'
     | '/_main/compare'
     | '/_main/official'
     | '/_main/privacy'
@@ -626,6 +638,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MainIndexRouteImport
       parentRoute: typeof MainRoute
     }
+    '/_main/add': {
+      id: '/_main/add'
+      path: '/add'
+      fullPath: '/add'
+      preLoaderRoute: typeof MainAddRouteImport
+      parentRoute: typeof MainRoute
+    }
     '/_main/compare': {
       id: '/_main/compare'
       path: '/compare'
@@ -784,6 +803,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface MainRouteChildren {
+  MainAddRoute: typeof MainAddRoute
   MainCompareRoute: typeof MainCompareRoute
   MainOfficialRoute: typeof MainOfficialRoute
   MainPrivacyRoute: typeof MainPrivacyRoute
@@ -800,6 +820,7 @@ interface MainRouteChildren {
 }
 
 const MainRouteChildren: MainRouteChildren = {
+  MainAddRoute: MainAddRoute,
   MainCompareRoute: MainCompareRoute,
   MainOfficialRoute: MainOfficialRoute,
   MainPrivacyRoute: MainPrivacyRoute,
