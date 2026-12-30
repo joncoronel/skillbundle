@@ -10,6 +10,7 @@ import { PLUS_TICK, PlusTick, SLAB } from "@/components/skill-row";
 import { Button } from "@/components/ui/cubby-ui/button";
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
 import { useHydrated } from "@/hooks/use-hydrated";
+import { FLOATING } from "@/lib/floating";
 import {
   folderInLink,
   isInFolder,
@@ -276,7 +277,12 @@ function Found({ repo, link }: { repo: FoundRepo; link: string }) {
       )}
       {open.length > 0 && (
         // In view the whole way down a long list, and over your list's bar when that's open.
-        <div className="sticky bottom-5 z-10 mt-4 flex items-center justify-between gap-4 rounded-slab bg-surface-3 p-2.5 pl-6 shadow-lift [body:has([data-floating-bar][data-open])_&]:bottom-28">
+        <div
+          className={cn(
+            FLOATING,
+            "sticky bottom-5 z-10 mt-4 flex items-center justify-between gap-4 rounded-slab p-2.5 pl-6 [body:has([data-floating-bar][data-open])_&]:bottom-28",
+          )}
+        >
           <p className="text-sm text-muted-foreground">
             {isFull
               ? `${MAX_PER_REQUEST} at a time is the most.`

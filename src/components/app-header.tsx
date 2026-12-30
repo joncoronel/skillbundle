@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/cubby-ui/dropdown-menu";
 import { focusSearch, useHomeScene } from "@/lib/home-scene";
+import { FLOATING, FLOATING_LEVEL } from "@/lib/floating";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -117,7 +118,11 @@ export function AppHeader() {
             >
               <HugeiconsIcon icon={Menu01Icon} strokeWidth={2.2} />
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="min-w-52">
+            <DropdownMenuContent
+              align="end"
+              level={FLOATING_LEVEL}
+              className={cn("min-w-52", FLOATING)}
+            >
               {NAV.map(({ href, label }) => (
                 <DropdownMenuItem key={href} render={<Link href={href} />}>
                   {label}

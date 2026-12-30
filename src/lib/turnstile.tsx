@@ -1,3 +1,4 @@
+import { FLOATING } from "@/lib/floating";
 import { useSyncExternalStore } from "react";
 import { Turnstile } from "@marsidev/react-turnstile";
 import { Button } from "@/components/ui/cubby-ui/button";
@@ -145,7 +146,7 @@ export function TurnstileHost() {
         }}
         className={
           current.interactive
-            ? "rounded-xl border bg-popover p-4 text-sm text-popover-foreground shadow-lg outline-none"
+            ? `rounded-xl p-4 text-sm text-popover-foreground outline-none ${FLOATING}`
             : undefined
         }
       >

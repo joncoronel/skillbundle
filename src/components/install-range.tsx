@@ -116,7 +116,7 @@ export function InstallRange() {
             setParams(fromStops(next as [number, number]))
           }
           // Up against the bars, which stand on it.
-          className="-mt-2 **:data-[slot=slider-thumb]:border-3 **:data-[slot=slider-thumb]:border-primary **:data-[slot=slider-thumb]:bg-surface-3 **:data-[slot=slider-track]:h-1"
+          className="-mt-2 **:data-[slot=slider-thumb]:border-3 **:data-[slot=slider-thumb]:border-primary **:data-[slot=slider-thumb]:bg-surface-5 **:data-[slot=slider-track]:h-1"
         />
         <div
           aria-hidden="true"

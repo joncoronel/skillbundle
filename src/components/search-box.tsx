@@ -21,6 +21,7 @@ import {
   searchResultCache,
   useDebouncedQueryValue,
 } from "@/hooks/use-debounced-query-value";
+import { FLOATING } from "@/lib/floating";
 import { focusSearch, useHomeScene } from "@/lib/home-scene";
 import { extractRepoSlug } from "@/lib/repo-match";
 import { renderHighlight } from "@/lib/search/highlight";
@@ -302,7 +303,12 @@ export function SearchBox({
             }
             className="z-50 w-(--anchor-width) outline-none"
           >
-            <Autocomplete.Popup className="origin-top rounded-slab bg-surface-3 p-2 shadow-lift transition-[opacity,translate] duration-150 ease-out-cubic outline-none data-ending-style:opacity-0 data-starting-style:-translate-y-1 data-starting-style:opacity-0 motion-reduce:transition-none">
+            <Autocomplete.Popup
+              className={cn(
+                FLOATING,
+                "origin-top rounded-slab p-2 transition-[opacity,translate] duration-150 ease-out-cubic outline-none data-ending-style:opacity-0 data-starting-style:-translate-y-1 data-starting-style:opacity-0 motion-reduce:transition-none",
+              )}
+            >
               <Autocomplete.List className="max-h-[min(26rem,calc(var(--available-height)-1rem))] scroll-pb-12 overflow-y-auto">
                 {(item: Suggestion) => (
                   <Autocomplete.Item
@@ -329,7 +335,7 @@ export function SearchBox({
                       "flex cursor-pointer items-center gap-3 rounded-[1.125rem] px-4 py-2.5 text-left outline-none data-highlighted:bg-muted",
                       // In view however far the list scrolls.
                       item.kind === "add" &&
-                        "sticky bottom-0 bg-surface-3 py-3",
+                        "sticky bottom-0 bg-surface-5 py-3",
                       item.kind === "add" &&
                         !item.isOnly &&
                         "rounded-t-none before:absolute before:inset-x-4 before:top-0 before:h-px before:bg-border",

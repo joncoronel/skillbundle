@@ -124,7 +124,8 @@ A nearly neutral grey (hue 85) with one yellow. `src/globals.css` holds the valu
 ### Neutral
 
 - **Housing** (`--background`): the page and the header.
-- **Slab** (`--card`, `--surface-3`): slabs, the search box, menus, and controls that sit on a well.
+- **Slab** (`--card`, `--surface-3`): slabs, the search box, and controls that sit on a well.
+- **Floating** (`--surface-5`): menus, panels, suggestions and bars over a slab. White in light, two steps lighter than the slab in dark.
 - **Well** (`--muted`): a sunken area in a slab. An open row, a command, a diff, a bar's track, the row under the pointer.
 - **Control** (`--secondary`): secondary buttons and the soft toggle track.
 - **Muted Ink** (`--muted-foreground`): sources, captions, notes, axis labels. 5.3:1 on the housing.
@@ -208,7 +209,7 @@ Depth is mostly tone: housing, slab, well. Two soft shadows say how far somethin
 ### Shadow Vocabulary
 
 - **Slab** (`--slab-shadow`, `0 0 0 1px oklch(0 0 0 / 0.025), 0 2px 3px oklch(0 0 0 / 0.035), 0 20px 40px -24px oklch(0 0 0 / 0.16)`): slabs, and the search box in the header.
-- **Lift** (`--lift-shadow`, `0 0 0 1px oklch(0 0 0 / 0.03), 0 2px 4px oklch(0 0 0 / 0.05), 0 22px 44px -16px oklch(0 0 0 / 0.2)`): what floats. The big search box, its suggestions, and your list at the bottom.
+- **Lift** (`--lift-shadow`, `0 0 0 1px oklch(0 0 0 / 0.03), 0 2px 4px oklch(0 0 0 / 0.05), 0 22px 44px -16px oklch(0 0 0 / 0.2)`): what floats. The big search box, its suggestions, menus, filter panels, and your list at the bottom.
 
 In dark, both swap the outer hairline for a faint light one inside.
 
@@ -295,6 +296,7 @@ Rows sit in one slab (`SkillList`): name, source and a line of description, then
 
 ### Do:
 
+- **Do** use `FLOATING` (`src/lib/floating.ts`) for anything that opens or floats over a slab. On the slab's own colour it can't be told apart in dark.
 - **Do** use `SLAB` for a new surface, and a well (`--muted`) for a group inside it.
 - **Do** say what a verdict means in words: "No issues found", "Warning", "Failed", "Not audited".
 - **Do** give every movement a reduced-motion version. The change still happens, without the travel.

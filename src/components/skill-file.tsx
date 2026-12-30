@@ -26,6 +26,7 @@ import {
   ToggleGroupItem,
 } from "@/components/ui/cubby-ui/toggle-group";
 import type { PreHighlightedCode } from "@/lib/code-key";
+import { FLOATING, FLOATING_LEVEL } from "@/lib/floating";
 import { rawToBlobUrl } from "@/lib/github-urls";
 import { extractOutline, normalizeOutline } from "@/lib/markdown-outline";
 import { SKILL_VERSION_LIMIT } from "@/lib/skill-copies";
@@ -156,7 +157,8 @@ export function SkillFile({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
                   align="end"
-                  className="max-h-96 max-w-80 overflow-y-auto"
+                  level={FLOATING_LEVEL}
+                  className={cn("max-h-96 max-w-80 overflow-y-auto", FLOATING)}
                 >
                   {outline.map((heading) => (
                     <DropdownMenuItem

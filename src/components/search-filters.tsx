@@ -15,6 +15,7 @@ import {
   SwitchChoice,
   verdictsInWords,
 } from "@/components/filter-choices";
+import { FLOATING, FLOATING_LEVEL } from "@/lib/floating";
 import { installRangeLabel } from "@/lib/install-steps";
 import { Button } from "@/components/ui/cubby-ui/button";
 import {
@@ -237,7 +238,8 @@ function Filter({
           align="start"
           aria-label={name}
           // A choice is 6px in and 6px less round.
-          className={cn("rounded-2xl bg-surface-3 shadow-lift", className)}
+          level={FLOATING_LEVEL}
+          className={cn("rounded-2xl", FLOATING, className)}
           viewportClassName="p-1.5"
         >
           {children}
