@@ -1,4 +1,10 @@
-import { useCallback, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   skillKey,
   SkillRow,
@@ -8,6 +14,7 @@ import {
 } from "@/components/skill-row";
 import { Button } from "@/components/ui/cubby-ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { useInfiniteScrollSentinel } from "@/hooks/use-infinite-scroll-sentinel";
 import { cn } from "@/lib/utils";
 
 /**
@@ -79,35 +86,81 @@ export function EmptyList({
   );
 }
 
-/** What a list that keeps going ends in. */
+/** Pages a list loads by itself, the first one included. After that it asks, or the page
+ *  would keep growing and its footer could never be reached. */
+const PAGES_BY_SCROLLING = 3;
+
+/** What a list that keeps going ends in: the next rows as it's scrolled, then a button. */
 export function MoreRows({
-  sentinelRef,
-  isLoading,
-  hasFailed,
-  onRetry,
+  pageCount,
+  hasNextPage,
+  isFetchingNextPage,
+  isFetchNextPageError,
+  fetchNextPage,
 }: {
-  sentinelRef: React.Ref<HTMLDivElement>;
-  isLoading: boolean;
-  hasFailed: boolean;
-  onRetry: () => void;
+  pageCount: number;
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
+  isFetchNextPageError: boolean;
+  fetchNextPage: () => unknown;
 }) {
+  const isAsking = pageCount >= PAGES_BY_SCROLLING;
+  const sentinelRef = useInfiniteScrollSentinel({
+    hasNextPage: hasNextPage && !isAsking,
+    isFetchingNextPage,
+    hasFailed: isFetchNextPageError,
+    fetchNextPage,
+  });
+
+  // From the keyboard, the button leads into the rows it brought. They land above it, so
+  // the next Tab would skip them all.
+  const focusRow = useRef<number | null>(null);
+  useEffect(() => {
+    if (focusRow.current === null) return;
+    const rows = sentinelRef.current?.previousElementSibling?.children;
+    rows?.[focusRow.current]?.querySelector("a")?.focus();
+    focusRow.current = null;
+  }, [pageCount, sentinelRef]);
+
   return (
     <>
       <div ref={sentinelRef} aria-hidden="true" className="h-px" />
-      {isLoading ? (
-        <p className="flex items-center justify-center gap-2.5 py-5 text-sm text-muted-foreground">
-          <Spinner size="xs" />
-          Loading more skills
-        </p>
-      ) : hasFailed ? (
+      {isFetchNextPageError && !isFetchingNextPage ? (
         <p
           role="status"
           className="flex items-center justify-center gap-3 py-4 text-sm text-muted-foreground"
         >
           The next skills didn’t load.
-          <Button onClick={onRetry} size="sm" variant="secondary">
+          <Button
+            onClick={() => void fetchNextPage()}
+            size="sm"
+            variant="secondary"
+          >
             Try again
           </Button>
+        </p>
+      ) : isAsking && hasNextPage ? (
+        <div className="flex justify-center pt-3 pb-2">
+          <Button
+            variant="secondary"
+            loading={isFetchingNextPage}
+            onClick={(event) => {
+              // No clicks counted means a key pressed it.
+              focusRow.current =
+                event.detail === 0
+                  ? (sentinelRef.current?.previousElementSibling?.children
+                      .length ?? null)
+                  : null;
+              void fetchNextPage();
+            }}
+          >
+            Show more
+          </Button>
+        </div>
+      ) : isFetchingNextPage ? (
+        <p className="flex items-center justify-center gap-2.5 py-5 text-sm text-muted-foreground">
+          <Spinner size="xs" />
+          Loading more skills
         </p>
       ) : null}
     </>

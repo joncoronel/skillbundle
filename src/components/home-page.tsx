@@ -22,7 +22,6 @@ import {
   useDebouncedQueryValue,
 } from "@/hooks/use-debounced-query-value";
 import { useHydrated } from "@/hooks/use-hydrated";
-import { useInfiniteScrollSentinel } from "@/hooks/use-infinite-scroll-sentinel";
 import { useForgetScene, useHomeScene, useSetHeroGone } from "@/lib/home-scene";
 import { hotQuery, trendingQuery } from "@/lib/live-queries";
 import { searchPublishers } from "@/lib/search/typesense";
@@ -210,21 +209,16 @@ function PopularPages({ popular }: { popular: PopularPage }) {
     () => query.data.pages.flatMap((p) => p.page),
     [query.data.pages],
   );
-  const sentinelRef = useInfiniteScrollSentinel({
-    hasNextPage: query.hasNextPage,
-    isFetchingNextPage: query.isFetchingNextPage,
-    hasFailed: query.isFetchNextPageError,
-    fetchNextPage: query.fetchNextPage,
-  });
   return (
     <SkillList
       skills={skills}
       footer={
         <MoreRows
-          sentinelRef={sentinelRef}
-          isLoading={query.isFetchingNextPage}
-          hasFailed={query.isFetchNextPageError}
-          onRetry={() => void query.fetchNextPage()}
+          pageCount={query.data.pages.length}
+          hasNextPage={query.hasNextPage}
+          isFetchingNextPage={query.isFetchingNextPage}
+          isFetchNextPageError={query.isFetchNextPageError}
+          fetchNextPage={query.fetchNextPage}
         />
       }
     />
@@ -366,12 +360,6 @@ function Hits({ query, isBehind }: { query: string; isBehind: boolean }) {
     filters,
     searchDescriptions,
   });
-  const sentinelRef = useInfiniteScrollSentinel({
-    hasNextPage: search.hasNextPage,
-    isFetchingNextPage: search.isFetchingNextPage,
-    hasFailed: search.isFetchNextPageError,
-    fetchNextPage: search.fetchNextPage,
-  });
 
   if (search.failed)
     return (
@@ -459,10 +447,11 @@ function Hits({ query, isBehind }: { query: string; isBehind: boolean }) {
             skills={search.hits}
             footer={
               <MoreRows
-                sentinelRef={sentinelRef}
-                isLoading={search.isFetchingNextPage}
-                hasFailed={search.isFetchNextPageError}
-                onRetry={() => void search.fetchNextPage()}
+                pageCount={search.pageCount}
+                hasNextPage={search.hasNextPage}
+                isFetchingNextPage={search.isFetchingNextPage}
+                isFetchNextPageError={search.isFetchNextPageError}
+                fetchNextPage={search.fetchNextPage}
               />
             }
           />

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 
 /**
- * Infinite-scroll sentinel, shared by every paginated list (home catalog,
- * search results). Attach the returned ref to an invisible
- * marker element after the rows; when it comes within `rootMargin` of the
- * viewport and more pages exist, the next page is fetched.
+ * Loads the next page as a list is scrolled. MoreRows (src/components/skill-list.tsx)
+ * uses it for the first few pages, then stops it (`hasNextPage: false`) for a button.
+ * Attach the returned ref to an invisible marker element after the rows; when it comes
+ * within `rootMargin` of the viewport and more pages exist, the next page is fetched.
  *
  * The margin is two viewports below, not a fixed pixel count, and it was
  * measured. A 30-row page is ~1340px on desktop (1.5 viewports) and a fetch

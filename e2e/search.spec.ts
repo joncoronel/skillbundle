@@ -92,6 +92,41 @@ test("a row opens in place, and nothing else moves", async ({ page }) => {
   await expect(page).toHaveURL(/\/$/);
 });
 
+test("the list stops at a button, so the footer can be reached", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  const looks = page.getByRole("button", { name: /^Quick look at / });
+  const more = page.getByRole("button", { name: "Show more" });
+  await expect(looks).toHaveCount(30);
+  await expect(more).toHaveCount(0);
+
+  const toBottom = () =>
+    page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(async () => {
+    await toBottom();
+    await expect(more).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await expect(looks).toHaveCount(90);
+  await toBottom();
+  await page.waitForTimeout(500);
+  await expect(looks).toHaveCount(90);
+  await expect(
+    page.getByRole("contentinfo").getByRole("link", { name: "Privacy" }),
+  ).toBeInViewport();
+
+  // From the keyboard, it goes on to the first of the new rows.
+  await more.press("Enter");
+  await expect(looks).toHaveCount(120);
+  await expect(
+    page.locator("main li").filter({ has: looks }).nth(90).locator("a").first(),
+  ).toBeFocused();
+  await more.click();
+  await expect(more).toHaveCount(0);
+  await expect(looks).toHaveCount(129);
+});
+
 test("a publisher is suggested by a few letters of the name", async ({
   page,
 }) => {

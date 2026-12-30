@@ -52,7 +52,7 @@ interface UseCatalogSearchOptions {
 
 /**
  * The active-state catalog query: text search + filters + sort against
- * Typesense (browser-direct), with page-based infinite scroll.
+ * Typesense (browser-direct), a page at a time (MoreRows in skill-list.tsx).
  *
  * IMPORTANT: useInfiniteQuery's observer reads Date.now() during render, so
  * this hook must only run in components mounted AFTER hydration — i.e. inside
@@ -105,6 +105,7 @@ export function useCatalogSearch({
 
   return {
     hits,
+    pageCount: query.data?.pages.length ?? 0,
     found: firstPage?.found ?? 0,
     /** Page-1 probe verdict — the narrowing filters hid every exact match
      *  for a real word. searchSkills already disowns the engine's fabricated

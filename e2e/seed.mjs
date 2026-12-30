@@ -88,8 +88,8 @@ const SKILLS = [
     github_repo_id: 8,
     repo_live_name: "someone/fork",
   }),
-  // Enough for the popular list to have a second page.
-  ...Array.from({ length: 40 }, (_, i) =>
+  // Enough for the popular list to have five pages.
+  ...Array.from({ length: 120 }, (_, i) =>
     skill("example/many", `skill-${i + 1}`, 200 - i),
   ),
 ];
