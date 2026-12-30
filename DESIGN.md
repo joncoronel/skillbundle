@@ -252,6 +252,8 @@ No breadcrumbs. They'd repeat the title, the logo and the line under the title. 
 
 ### Page changes
 
+**Steps** on one page (Add a skill) turn into each other with `changeStep`: the sheet moves and changes size in 420ms while what's on it fades, and the rest of the page holds still.
+
 The name that was clicked travels to become the next page's title in 320ms, and goes back to its row on Back. Around it the old page fades in 100ms and the new one comes in over 250ms, 8px from below, or from above on Back. The header and the selection bar hold still. With reduced motion the page just changes. See `src/lib/page-transition.ts`.
 
 ### Buttons

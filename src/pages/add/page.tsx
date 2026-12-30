@@ -21,6 +21,7 @@ import {
 import type { PageMeta } from "@/lib/page-head";
 import { rawToBlobUrl } from "@/lib/github-urls";
 import { extractRepoSlug } from "@/lib/repo-match";
+import { changeStep } from "@/lib/scene";
 import { skillHref } from "@/lib/skill-urls";
 import { cn, plural } from "@/lib/utils";
 import { askForSkills, findRepoSkills } from "@/server/add-skill";
@@ -31,6 +32,12 @@ export const metadata: PageMeta = {
     "Published a skill for AI coding agents on GitHub? Paste the repo’s link to have it listed.",
   path: "/add",
 };
+
+/** What's under the link. Nothing is how it works, or what went wrong. */
+type Step =
+  | null
+  | { at: "reading" }
+  | { at: "found"; id: number; repo: FoundRepo; link: string };
 
 /** Turns a refusal into an error, with its message for the visitor. Null when they
  *  cancelled the bot check. */
@@ -53,8 +60,14 @@ export default function AddPage() {
   );
   const [link, setLink] = useState(asked);
   const isHydrated = useHydrated();
+  const [step, setStep] = useState<Step>(null);
   const find = useMutation({
     mutationFn: (url: string) => resultOf(findRepoSkills(url)),
+    onSuccess: (repo, link) =>
+      changeStep(() =>
+        setStep(repo && { at: "found", id: Date.now(), repo, link }),
+      ),
+    onError: () => changeStep(() => setStep(null)),
   });
   const [isWrong, setIsWrong] = useState(false);
 
@@ -67,6 +80,7 @@ export default function AddPage() {
     setIsWrong(!isRepo);
     if (!isRepo) return;
     void setAsked(url);
+    changeStep(() => setStep({ at: "reading" }));
     find.mutate(url);
   }
 
@@ -127,14 +141,14 @@ export default function AddPage() {
           {problem}
         </p>
         <div className="mt-8" aria-live="polite" aria-busy={find.isPending}>
-          {find.isPending ? (
+          {step?.at === "reading" ? (
             <Reading />
-          ) : find.data ? (
+          ) : step ? (
             <Found
               // A new look at a repo starts over.
-              key={find.submittedAt}
-              repo={find.data}
-              link={find.variables}
+              key={step.id}
+              repo={step.repo}
+              link={step.link}
             />
           ) : (
             !problem && <HowItWorks />
@@ -147,7 +161,10 @@ export default function AddPage() {
 
 function HowItWorks() {
   return (
-    <ol className="grid gap-5 px-3 text-sm sm:grid-cols-3">
+    <ol
+      data-scene="sheet-words"
+      className="grid gap-5 px-3 text-sm sm:grid-cols-3"
+    >
       {[
         ["Paste a link", "To a public repo, or to one skill’s folder in it."],
         [
@@ -174,11 +191,15 @@ function HowItWorks() {
 function Reading() {
   return (
     <>
-      <div className="mb-3 flex items-end gap-3 px-3">
+      <div data-scene="sheet-words" className="mb-3 flex items-end gap-3 px-3">
         <Peep isReading className="h-7" />
         <p className="text-sm">Reading the repo</p>
       </div>
-      <div aria-hidden="true" className={cn(SLAB, "space-y-7 p-6")}>
+      <div
+        data-scene="sheet"
+        aria-hidden="true"
+        className={cn(SLAB, "space-y-7 p-6")}
+      >
         {["w-40", "w-32", "w-48"].map((width) => (
           <div key={width} className="space-y-2.5">
             <Skeleton className={cn("h-4", width)} />
@@ -203,15 +224,19 @@ function Found({ repo, link }: { repo: FoundRepo; link: string }) {
         .map((s) => s.path),
     );
   });
+  const [sent, setSent] = useState<{ isKnown: boolean } | null>(null);
   const ask = useMutation({
     mutationFn: () => resultOf(askForSkills(link, [...picked])),
+    onSuccess: (answer) => answer && changeStep(() => setSent(answer)),
   });
-  const isKnown = ask.data?.isKnown ?? repo.standing === "known";
+  // Until the next step is on screen, too.
+  const isSending = ask.isPending || Boolean(ask.data);
+  const isKnown = sent?.isKnown ?? repo.standing === "known";
   const isFull = picked.size >= MAX_PER_REQUEST;
 
   if (skills.length === 0)
     return (
-      <div className={cn(SLAB, "px-6 py-12 text-center")}>
+      <div data-scene="sheet" className={cn(SLAB, "px-6 py-12 text-center")}>
         <p className="text-title">No skills found in {fullName}</p>
         <p className="mx-auto mt-2 max-w-[46ch] text-sm text-muted-foreground">
           A skill is a folder with a SKILL.md that starts with a name and a
@@ -221,17 +246,24 @@ function Found({ repo, link }: { repo: FoundRepo; link: string }) {
       </div>
     );
 
-  if (ask.data)
+  if (sent)
     return (
-      <div role="status" className={cn(SLAB, "px-6 py-12 text-center")}>
-        <Peep happy className="mx-auto h-11" />
+      <div
+        data-scene="sheet"
+        role="status"
+        className={cn(SLAB, "scroll-mt-24 px-6 py-12 text-center")}
+      >
+        {/* Comes up once the sheet has nearly settled. */}
+        <div className="overflow-clip pt-2 [--peep-pop-delay:220ms]">
+          <Peep happy className="peep-pop mx-auto h-11" />
+        </div>
         <p className="mt-5 text-title">
-          {isKnown ? "Added" : "Sent. Thank you"}
+          {isKnown ? "Added" : "Sent for review"}
         </p>
-        <p className="mx-auto mt-2 max-w-[46ch] text-sm text-muted-foreground">
+        <p className="mx-auto mt-2 max-w-[46ch] text-sm text-balance text-muted-foreground">
           {isKnown
             ? `${plural(picked.size, "skill")} from ${fullName} will be listed in a minute or so.`
-            : `We look at ${fullName} first, because it’s new here. Paste the same link again to see how it’s going.`}
+            : `${fullName} is new here, so we’ll check it before listing the ${picked.size === 1 ? "skill" : `${picked.size} skills`} you picked. To see if ${picked.size === 1 ? "it’s" : "they’re"} listed yet, paste the link here again.`}
         </p>
       </div>
     );
@@ -243,13 +275,13 @@ function Found({ repo, link }: { repo: FoundRepo; link: string }) {
         ask.mutate();
       }}
     >
-      <div className="mb-3 px-3 text-sm">
+      <div data-scene="sheet-words" className="mb-3 px-3 text-sm">
         <h2 className="font-semibold">
           {plural(skills.length, "skill")} in {fullName}
         </h2>
         <p className="text-muted-foreground">{STANDING[repo.standing]}</p>
       </div>
-      <ul className={cn(SLAB, "p-2")}>
+      <ul data-scene="sheet" className={cn(SLAB, "scroll-mt-24 p-2")}>
         {skills.map((skill) => (
           <li key={skill.path}>
             <SkillChoice
@@ -293,10 +325,10 @@ function Found({ repo, link }: { repo: FoundRepo; link: string }) {
           <Button
             type="submit"
             size="lg"
-            disabled={picked.size === 0 || ask.isPending}
+            disabled={picked.size === 0 || isSending}
             className="h-11 rounded-lg px-5 font-semibold sm:not-pointer-coarse:h-11"
           >
-            {ask.isPending
+            {isSending
               ? "Sending"
               : isKnown
                 ? "Add to Skillpeep"

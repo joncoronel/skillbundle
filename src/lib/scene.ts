@@ -1,7 +1,11 @@
 import { flushSync } from "react-dom";
 
 /** Marks on <html> while a change runs. globals.css names what travels by them. */
-export type SceneMarks = { sceneChange?: string; pageChange?: string };
+export type SceneMarks = {
+  sceneChange?: string;
+  pageChange?: string;
+  stepChange?: string;
+};
 
 let undoLast: (() => void) | undefined;
 
@@ -43,6 +47,7 @@ export function runScene(
     removeEventListener("click", pressed);
     delete root.dataset.sceneChange;
     delete root.dataset.pageChange;
+    delete root.dataset.stepChange;
     cleanUp?.();
   };
   undoLast = undo;
@@ -64,4 +69,33 @@ export function changeScene(change: () => void, after?: () => void) {
   };
   if (canAnimateScene()) void runScene(run, { sceneChange: "" });
   else run();
+}
+
+/**
+ * Moves on to the next step of something on the same page. Its sheet, marked
+ * `data-scene="sheet"`, turns into the next step's: it moves and changes size, and what's
+ * on it fades. So do the words over it, marked `data-scene="sheet-words"`. The rest of the
+ * page holds still. A sheet further up than the screen is
+ * brought back on it.
+ */
+export function changeStep(change: () => void) {
+  const sheet = () => document.querySelector<HTMLElement>("[data-scene=sheet]");
+  const had = sheet() !== null;
+  const run = () => {
+    flushSync(change);
+    const now = sheet();
+    if (now && now.getBoundingClientRect().top < 0)
+      now.scrollIntoView({ block: "start", behavior: "instant" });
+    return had && now ? "on" : now ? "in" : "out";
+  };
+  if (!canAnimateScene()) {
+    run();
+    return;
+  }
+  void runScene(
+    () => {
+      document.documentElement.dataset.stepChange = run();
+    },
+    { stepChange: "on" },
+  );
 }

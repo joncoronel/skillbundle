@@ -2,8 +2,8 @@ import { expect, test } from "@playwright/test";
 
 /**
  * Adding a skill (src/pages/add/page.tsx). Reading a repo needs GitHub, so what happens to
- * one is tested in jobs/tests/add-skill.test.ts. These look at how the page is reached and
- * what it does with a link that can't be right.
+ * one is tested in jobs/tests/add-skill.test.ts. These look at how the page is reached, what
+ * it does with a link that can't be right, and its steps, with made-up answers.
  */
 
 const link = "Link to the GitHub repo";
@@ -81,3 +81,54 @@ test("the header leads to it, and a link can carry the repo", async ({
   await page.goto("/add?repo=github.com/owner/repo");
   await expect(page.getByLabel(link)).toHaveValue("github.com/owner/repo");
 });
+
+for (const isKnown of [false, true])
+  test(`picking skills and sending them, from a ${isKnown ? "known" : "new"} repo`, async ({
+    page,
+  }) => {
+    const skills = Array.from({ length: 20 }, (_, i) => ({
+      skillId: `skill-${i}`,
+      name: `skill-${i}`,
+      description: "A made-up skill.",
+      path: `skills/skill-${i}/SKILL.md`,
+      state: "new",
+    }));
+    const answers: unknown[] = [
+      {
+        source: "acme/ui",
+        fullName: "acme/ui",
+        standing: isKnown ? "known" : "new",
+        skills,
+        hasMore: false,
+      },
+      { isKnown },
+    ];
+    await page.route("**/_serverFn/**", (route) =>
+      route.request().method() === "POST"
+        ? route.fulfill({
+            json: { result: { ok: true, result: answers.shift() } },
+          })
+        : route.continue(),
+    );
+    await page.goto("/add", { waitUntil: "networkidle" });
+    await page.getByLabel(link).fill("github.com/acme/ui");
+    await page.getByRole("button", { name: "Find skills" }).click();
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText(
+      "20 skills in acme/ui",
+    );
+    // A long list doesn't move the page when it comes.
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+
+    await page.getByText("skill-0", { exact: true }).click();
+    await page.getByText("skill-19", { exact: true }).click();
+    await page
+      .getByRole("button", {
+        name: isKnown ? "Add to Skillpeep" : "Send for review",
+      })
+      .click();
+    const done = page.getByRole("status").filter({ hasText: "acme/ui" });
+    await expect(done).toContainText(isKnown ? "Added" : "Sent for review");
+    await expect(done).toContainText("2 skills");
+    // Sent from the end of the list, and the answer is on screen.
+    await expect(done).toBeInViewport({ ratio: 1 });
+  });

@@ -813,11 +813,73 @@ html {
 [data-page-change="back"] {
   --page-shift: -8px;
 }
+/* The next step of the same thing (changeStep in src/lib/scene.ts). The moving frame is the
+   sheet: it has the colour, the corners and the shadow, and cuts off what doesn't fit. */
+[data-step-change] [data-scene="sheet"] {
+  view-transition-name: sheet;
+  box-shadow: none;
+}
+::view-transition-group(sheet) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+::view-transition-image-pair(sheet) {
+  overflow: clip;
+  border-radius: var(--radius-slab);
+  background: var(--card);
+  box-shadow: var(--slab-shadow);
+}
+/* At their own size, from the top. */
+::view-transition-old(sheet),
+::view-transition-new(sheet) {
+  height: 100%;
+  width: 100%;
+  object-fit: none;
+  object-position: top;
+}
+::view-transition-old(sheet) {
+  animation: scene-out 120ms ease-out both;
+}
+::view-transition-new(sheet) {
+  animation: scene-fade 260ms 120ms ease-out both;
+}
+/* With no sheet on one side, it comes or goes as a whole. */
+[data-step-change="in"]::view-transition-image-pair(sheet) {
+  animation: scene-in 320ms 60ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+[data-step-change="out"]::view-transition-image-pair(sheet) {
+  animation: scene-out 160ms ease-out both;
+}
+/* The words over it go before the new ones come, or both show at once. */
+[data-step-change] [data-scene="sheet-words"] {
+  view-transition-name: sheet-words;
+}
+::view-transition-old(sheet-words),
+::view-transition-new(sheet-words) {
+  height: auto;
+}
+::view-transition-old(sheet-words) {
+  animation: scene-out 90ms ease-out both;
+}
+::view-transition-new(sheet-words) {
+  animation: scene-fade 220ms 110ms ease-out both;
+}
+/* What's the same on both sides doesn't flicker. */
+[data-step-change]::view-transition-old(root),
+[data-step-change]::view-transition-new(root) {
+  animation: scene-out 240ms linear both;
+  mix-blend-mode: plus-lighter;
+}
+[data-step-change]::view-transition-new(root) {
+  animation-name: scene-fade;
+}
 /* These two hold still between scenes as well as pages. */
-:is([data-page-change], [data-scene-change]) [data-scene="header"] {
+:is([data-page-change], [data-scene-change], [data-step-change])
+  [data-scene="header"] {
   view-transition-name: header;
 }
-:is([data-page-change], [data-scene-change]) [data-scene="bar"] {
+:is([data-page-change], [data-scene-change], [data-step-change])
+  [data-scene="bar"] {
   view-transition-name: bar;
 }
 ::view-transition-group(header),
@@ -1068,5 +1130,6 @@ html {
   }
   .peep-pop {
     animation: peep-pop 420ms cubic-bezier(0.34, 1.4, 0.5, 1) both;
+    animation-delay: var(--peep-pop-delay, 0ms);
   }
 }
