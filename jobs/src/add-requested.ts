@@ -4,11 +4,13 @@ import {
   type WorkflowStep,
 } from "cloudflare:workers";
 import { importDocuments } from "../../shared/typesense";
+import { EMBEDDINGS_PER_STEP, embedSkills } from "./embed-skills";
 import type { Env } from "./env";
 import { fetchFromGitHub } from "./fetch-files";
 import { clearListings, clearQueuedPages, isLive } from "./live";
 import { documentOf, INDEXED_COLUMNS, type IndexedRow } from "./search-index";
-import { RETRY } from "./steps";
+import { inChunks, RETRY } from "./steps";
+import { TAGS_PER_STEP, tagSkills } from "./tag-skills";
 import { upsertSkills } from "./upsert-skills";
 
 /** People ask for 20 at most, so this is several of them at once. The daily sync, or the
@@ -20,7 +22,8 @@ const LIMIT = 100;
  * (src/server/start-listing.ts), so a skill is up in a minute or so. The daily sync
  * runs `listRequested` too, in case it couldn't be started.
  *
- * Categories and the vector come with the next daily sync.
+ * Their categories and vectors come right after, so that the page has its similar skills
+ * when its author looks. If a service is down they wait for the daily sync.
  */
 export class AddRequested extends WorkflowEntrypoint<Env> {
   async run(_event: WorkflowEvent<unknown>, step: WorkflowStep) {
@@ -36,14 +39,43 @@ export class AddRequested extends WorkflowEntrypoint<Env> {
       );
       return { changed, failed, unanswered };
     });
-    if (isLive(this.env)) {
-      await step.do("index", RETRY, () => indexSkills(this.env, ids));
-      await step.do("clear pages", RETRY, async () => {
-        await clearListings(this.env);
-        return clearQueuedPages(this.env);
-      });
-    }
+    await this.show(step, "listed", ids);
+
+    const withFile = await step.do("list files", RETRY, () =>
+      haveFiles(this.env, ids),
+    );
+    const none = () => {};
+    await Promise.all([
+      inChunks(
+        step,
+        "vector",
+        withFile,
+        EMBEDDINGS_PER_STEP,
+        (chunk) => embedSkills(this.env, chunk),
+        none,
+      ).catch((e) => console.error("Added skills wait for vectors", e)),
+      inChunks(
+        step,
+        "category",
+        withFile,
+        TAGS_PER_STEP,
+        (chunk) => tagSkills(this.env, chunk),
+        none,
+      ).catch((e) => console.error("Added skills wait for categories", e)),
+    ]);
+    // Again, for the categories.
+    await this.show(step, "enriched", ids);
     return { listed: ids.length };
+  }
+
+  /** Puts the skills as they are now in search, and in the site's pages. */
+  private async show(step: WorkflowStep, stage: string, ids: number[]) {
+    if (!isLive(this.env)) return;
+    await step.do(`index ${stage}`, RETRY, () => indexSkills(this.env, ids));
+    await step.do(`clear pages ${stage}`, RETRY, async () => {
+      await clearListings(this.env);
+      return clearQueuedPages(this.env);
+    });
   }
 }
 
@@ -106,6 +138,17 @@ export async function listRequested(env: Env): Promise<number[]> {
     ).bind(JSON.stringify(results)),
   ]);
   return updated!.results.map((r) => r.id);
+}
+
+/** The ones whose file was read. Without it there is only a name to go by. */
+async function haveFiles(env: Env, ids: number[]): Promise<number[]> {
+  const { results } = await env.DB.prepare(
+    `SELECT id FROM skills
+     WHERE id IN (SELECT value FROM json_each(?1)) AND content_hash IS NOT NULL`,
+  )
+    .bind(JSON.stringify(ids))
+    .all<{ id: number }>();
+  return results.map((r) => r.id);
 }
 
 /** Puts just these in the search index. Their time is now, so a full run that is under way

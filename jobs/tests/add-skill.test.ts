@@ -353,13 +353,56 @@ describe("what is asked for", () => {
   });
 });
 
+/** Voyage, over what `beforeEach` answers. */
+const voyage = (answer: () => Response) => {
+  const github = globalThis.fetch;
+  vi.stubGlobal("fetch", async (input: string | URL, init?: RequestInit) =>
+    String(input).startsWith("https://api.voyageai.com/")
+      ? answer()
+      : github(input, init),
+  );
+};
+async function runJob() {
+  await using run = await introspectWorkflowInstance(env.ADD_REQUESTED, "job");
+  await run.modify((m) => m.disableRetryDelays());
+  await env.ADD_REQUESTED.create({ id: "job" });
+  await run.waitForStatus("complete");
+  return run.getOutput();
+}
+
+test("the job makes its vector too, without waiting for the daily sync", async () => {
+  await ask("skills/deploy/SKILL.md");
+  await decideRequest(env.DB, SOURCE, "approved");
+  voyage(() =>
+    Response.json({
+      data: [{ index: 0, embedding: Array(1024).fill(0.5) }],
+      usage: { total_tokens: 1 },
+    }),
+  );
+  expect(await runJob()).toEqual({ listed: 1 });
+  expect(await skillRow("deploy")).toMatchObject({
+    has_embedding: 1,
+    needs_embedding: 0,
+  });
+});
+
+test("with those services down it's listed all the same, and they wait", async () => {
+  await ask("skills/deploy/SKILL.md");
+  await decideRequest(env.DB, SOURCE, "approved");
+  voyage(() => new Response("down", { status: 503 }));
+  expect(await runJob()).toEqual({ listed: 1 });
+  expect(await skillRow("deploy")).toMatchObject({
+    description: "About deploy",
+    has_embedding: 0,
+    needs_embedding: 1,
+    needs_tagging: 1,
+  });
+});
+
 test("the job lists it with its file, and skills.sh can adopt it later", async () => {
   await ask("skills/deploy/SKILL.md");
   await decideRequest(env.DB, SOURCE, "approved");
-  await using run = await introspectWorkflowInstance(env.ADD_REQUESTED, "one");
-  await env.ADD_REQUESTED.create({ id: "one" });
-  await run.waitForStatus("complete");
-  expect(await run.getOutput()).toEqual({ listed: 1 });
+  expect(await runJob()).toEqual({ listed: 1 });
   expect(await skillRow("deploy")).toMatchObject({
     description: "About deploy",
     needs_content_fetch: 0,

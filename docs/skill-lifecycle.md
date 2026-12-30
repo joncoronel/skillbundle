@@ -116,6 +116,7 @@ the catalog.
   and which files: names, descriptions and addresses are read from GitHub again when it's sent.
 - **The jobs list** (`jobs/src/add-requested.ts`). Approving starts the `AddRequested` Workflow, which
   gives the skills a row, fetches their files and puts them in the search index, in a minute or so.
+  Then it makes their vectors and categories, so their pages have similar skills from the start.
   The daily sync does the same for whatever it finds left over.
 - **The file that was reviewed is the one that is listed.** Its address is saved with the request, so the
   usual search for a SKILL.md can't settle on another.

@@ -80,9 +80,11 @@ export const fetchCopies = createServerFn({ method: "GET" })
 /** It only moves when a file or the catalog does, so a day is fresh enough. */
 export const fetchSimilar = createServerFn({ method: "GET" })
   .validator(skillRef)
-  .handler(async ({ data: ref }) =>
-    live(await getSimilarSkills(database(), optionalVectors(), ref), 86_400),
-  );
+  .handler(async ({ data: ref }) => {
+    const similar = await getSimilarSkills(database(), optionalVectors(), ref);
+    // None is mostly a skill just added, whose category is on its way.
+    return live(similar, similar.length > 0 ? 86_400 : 60);
+  });
 
 /** The jobs refresh both boards every hour, so an hour's cache could be two behind. */
 const LEADERBOARD_SECONDS = 600;
