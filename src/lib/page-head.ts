@@ -40,6 +40,8 @@ export function listingHead(
   description: string,
   path: string,
   imageAlt?: string,
+  /** `robotsMeta` (src/lib/search-engines.ts), for pages search engines may not list. */
+  robots: { name: string; content: string }[] = [],
 ) {
   const url = `${SITE_URL}${path}`;
   return {
@@ -51,6 +53,7 @@ export function listingHead(
       { property: "og:type", content: "website" },
       { property: "og:url", content: url },
       ...(imageAlt ? ogImageMeta(`${path}/opengraph-image`, imageAlt) : []),
+      ...robots,
     ],
     links: [{ rel: "canonical", href: url }],
   };

@@ -240,7 +240,8 @@ A few skills were added straight from a GitHub repo and aren't on skills.sh at a
   rules apply. It matches on source and slug, so if skills.sh uses another slug you get a second row
   instead.
 - **What they lack.** No installs, no rank, no chart, and the audit is "unknown".
-- **Search engines.** Their pages carry `noindex` and they aren't in the sitemap until they are adopted.
+- **Search engines.** Their pages carry `noindex` and they aren't in the sitemap, like any skill with
+  few installs (`src/lib/search-engines.ts`).
   Our own search includes them.
 
 ## Dead-but-installable skills & the "Fix 2" decision

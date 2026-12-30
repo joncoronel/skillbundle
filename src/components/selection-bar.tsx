@@ -82,7 +82,7 @@ export function SelectionBar() {
       toast({
         title: "Couldn't check these skills",
         description:
-          "We check for sources reported as malicious before copying. Reload the page and try again.",
+          "We check for skills we've taken down before copying. Reload the page and try again.",
       });
       return;
     }
@@ -94,7 +94,7 @@ export function SelectionBar() {
     if (left.length > 0) {
       toast({
         title: `Left out ${left.length} blocked skill${left.length !== 1 ? "s" : ""}`,
-        description: `Reported as malicious: ${[...new Set(left.map((s) => s.source))].join(", ")}. Remove ${left.length !== 1 ? "them" : "it"} from your agent if you installed ${left.length !== 1 ? "them" : "it"}.`,
+        description: `We took down ${[...new Set(left.map((s) => s.source))].join(", ")} as harmful or unsuitable. Remove ${left.length !== 1 ? "them" : "it"} from your agent if you installed ${left.length !== 1 ? "them" : "it"}.`,
       });
       if (text === "") return;
     }

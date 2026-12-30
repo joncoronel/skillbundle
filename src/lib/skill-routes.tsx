@@ -53,6 +53,7 @@ import {
   type SkillTab,
 } from "@/lib/skill-urls";
 import { SITE_URL } from "@/lib/site-url";
+import { robotsMeta } from "@/lib/search-engines";
 import { ogImageMeta } from "./og-meta";
 import { skillPageCacheHeaders } from "../server/cache-headers";
 import { skillDocumentQuery, skillPageQuery } from "./skill-page-query";
@@ -196,7 +197,6 @@ export async function loadSkillOverview(qc: QueryClient, ref: SkillRef) {
         name: data.skill.name,
         installs: data.skill.installs,
         description: data.skill.description,
-        isGitHubOnly: data.skill.isGitHubOnly,
       }
     : null;
 }
@@ -224,9 +224,7 @@ export function skillOverviewHead(
       { property: "og:type", content: "article" },
       { property: "og:url", content: url },
       ...skillOgImageMeta(ref),
-      ...(loaderData.isGitHubOnly
-        ? [{ name: "robots", content: "noindex, follow" }]
-        : []),
+      ...robotsMeta(loaderData.installs),
     ],
     links: [{ rel: "canonical", href: url }],
   };
