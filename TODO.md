@@ -13,8 +13,6 @@ beside the old one. It answers nothing until the release deploys `cloudflare.con
 
 At the release, in this order:
 
-- Cloudflare: copy skillbundle.dev's custom firewall rules (scrapers and junk crawlers) to
-  skillpeep.dev, which has none. They are per domain.
 - Set `VITE_SITE_URL` to `https://skillpeep.dev` in `.env.production.local` and in the
   production Worker's build variables. Deploy the site.
 - Set the production jobs' `SITE_REVALIDATE_URL` to `https://skillpeep.dev/api/revalidate`.
@@ -37,12 +35,12 @@ name. Nobody sees them, and renaming the last would empty people's lists.
 ## Release "Add a skill" (Dec 2026)
 
 Built on the `skillpeep-redesign` branch. In this order, and not while a daily sync is
-running. For each of staging and production:
+running. Staging is done. For production, the database has its new tables (Dec 30 2026).
+Merging into `master` deploys the site by itself, so step 1 comes before the merge:
 
-1. Apply `jobs/migrations/0007_skill_requests.sql` to the database.
-2. Deploy the jobs Worker. The site's config names its new `AddRequested` Workflow, so the
+1. Deploy the jobs Worker. The site's config names its new `AddRequested` Workflow, so the
    site can't deploy before it.
-3. Deploy the site.
+2. Deploy the site.
 
 Then add a skill from a repo that isn't in the catalog, approve it on `/dev`, and see it
 listed a minute or so later. Delete this entry when production is done.
