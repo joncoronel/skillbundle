@@ -165,7 +165,7 @@ test("a new search doesn't show the last one's results", async ({ page }) => {
   await page.goto("/");
   await page.waitForLoadState("networkidle");
   await page.locator(box).fill("first");
-  await expect(option).toContainText(["first-skill"]);
+  await expect(option).toContainText(["first-skill", "Add a skill"]);
 
   await page.locator(box).fill("");
   await page.locator(box).fill("second");
@@ -173,7 +173,7 @@ test("a new search doesn't show the last one's results", async ({ page }) => {
   await page.waitForTimeout(500);
   await expect(option).toHaveCount(0);
   release();
-  await expect(option).toContainText(["second-skill"]);
+  await expect(option).toContainText(["second-skill", "Add a skill"]);
 });
 
 test("emptying a search opened from a link stays on the results", async ({

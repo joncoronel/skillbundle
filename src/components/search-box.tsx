@@ -37,7 +37,9 @@ const isRepoLink = (text: string) =>
 type Suggestion =
   | { kind: "skill"; id: string; hit: SkillHit }
   | { kind: "publisher"; id: string; publisher: PublisherHit }
-  | { kind: "repo"; id: "repo"; repo: string };
+  | { kind: "repo"; id: "repo"; repo: string }
+  /** The way to add one that isn't here, always last. */
+  | { kind: "add"; id: "add"; repo: string | null; isOnly: boolean };
 
 const suggestionsKey = (query: string) => ["search-suggestions", query];
 
@@ -59,17 +61,10 @@ function useSuggestions(text: string, enabled: boolean) {
     id: publisher.owner,
     publisher,
   }));
-  const slug = extractRepoSlug(wanted);
+  const slug = enabled ? extractRepoSlug(text) : null;
+  const repo = slug && `${slug.owner}/${slug.repo}`;
   const items: Suggestion[] = [
-    ...(slug
-      ? [
-          {
-            kind: "repo" as const,
-            id: "repo" as const,
-            repo: `${slug.owner}/${slug.repo}`,
-          },
-        ]
-      : []),
+    ...(repo ? [{ kind: "repo" as const, id: "repo" as const, repo }] : []),
     ...publishers.filter((p) => isKnown(p.publisher)),
     ...(found?.hits ?? []).map((hit) => ({
       kind: "skill" as const,
@@ -78,6 +73,9 @@ function useSuggestions(text: string, enabled: boolean) {
     })),
     ...publishers.filter((p) => !isKnown(p.publisher)),
   ];
+  // Once the answer is in, or it would say there's nothing before looking.
+  if (repo || (found && query !== ""))
+    items.push({ kind: "add", id: "add", repo, isOnly: items.length === 0 });
   return {
     items,
     loading: deriveInputLoading(wanted.trim(), query, result),
@@ -305,7 +303,7 @@ export function SearchBox({
             className="z-50 w-(--anchor-width) outline-none"
           >
             <Autocomplete.Popup className="origin-top rounded-slab bg-surface-3 p-2 shadow-lift transition-[opacity,translate] duration-150 ease-out-cubic outline-none data-ending-style:opacity-0 data-starting-style:-translate-y-1 data-starting-style:opacity-0 motion-reduce:transition-none">
-              <Autocomplete.List className="max-h-[min(26rem,calc(var(--available-height)-1rem))] overflow-y-auto">
+              <Autocomplete.List className="max-h-[min(26rem,calc(var(--available-height)-1rem))] scroll-pb-12 overflow-y-auto">
                 {(item: Suggestion) => (
                   <Autocomplete.Item
                     key={item.id}
@@ -318,12 +316,24 @@ export function SearchBox({
                       setOpen(false);
                       void navigate({
                         href:
-                          item.kind === "publisher"
-                            ? ownerHref(item.publisher.owner)
-                            : skillHref(item.hit.source, item.hit.skillId),
+                          item.kind === "add"
+                            ? item.repo
+                              ? `/add?repo=github.com/${item.repo}`
+                              : "/add"
+                            : item.kind === "publisher"
+                              ? ownerHref(item.publisher.owner)
+                              : skillHref(item.hit.source, item.hit.skillId),
                       });
                     }}
-                    className="flex cursor-pointer items-center gap-3 rounded-[1.125rem] px-4 py-2.5 text-left outline-none data-highlighted:bg-muted"
+                    className={cn(
+                      "flex cursor-pointer items-center gap-3 rounded-[1.125rem] px-4 py-2.5 text-left outline-none data-highlighted:bg-muted",
+                      // In view however far the list scrolls.
+                      item.kind === "add" &&
+                        "sticky bottom-0 bg-surface-3 py-3",
+                      item.kind === "add" &&
+                        !item.isOnly &&
+                        "rounded-t-none before:absolute before:inset-x-4 before:top-0 before:h-px before:bg-border",
+                    )}
                   >
                     {item.kind === "repo" ? (
                       <>
@@ -337,6 +347,17 @@ export function SearchBox({
                           <span className="font-semibold">{item.repo}</span>
                         </span>
                       </>
+                    ) : item.kind === "add" ? (
+                      <span className="min-w-0 truncate text-sm text-muted-foreground">
+                        {item.repo
+                          ? "Is it yours? "
+                          : item.isOnly
+                            ? "Nothing matches. "
+                            : "Not here? "}
+                        <span className="font-medium text-foreground">
+                          {item.repo ? "Add its skills" : "Add a skill"}
+                        </span>
+                      </span>
                     ) : item.kind === "publisher" ? (
                       <PublisherLine publisher={item.publisher} />
                     ) : (
