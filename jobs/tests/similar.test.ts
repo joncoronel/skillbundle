@@ -85,6 +85,35 @@ test("its category's when the index is down, and only for a moment", async () =>
   error.mockRestore();
 });
 
+test("a small skill's own vector comes from the database", async () => {
+  const self = await addSkill("a/b/me", { has_embedding: 1, installs: 120 });
+  const near = await addSkill("c/d/near");
+  await env.DB.prepare(`INSERT INTO small_skill_vectors VALUES (?, ?)`)
+    .bind(self, new Float32Array([0.5, -0.25]).buffer)
+    .run();
+  const asked: number[][] = [];
+  const vectors: VectorIndex = {
+    getByIds: async () => [],
+    query: async (vector) => {
+      asked.push(vector);
+      return { matches: [{ id: String(near) }] };
+    },
+  };
+  expect(await names(vectors, "a/b/me")).toEqual(["c/d/near"]);
+  expect(asked).toEqual([[0.5, -0.25]]);
+  expect(settled).toBe(true);
+});
+
+test("a vector the index is still adding is asked for again soon", async () => {
+  await addSkill("x/y/me", { has_embedding: 1 });
+  const adding: VectorIndex = {
+    getByIds: async () => [],
+    query: async () => ({ matches: [] }),
+  };
+  expect(await names(adding, "x/y/me")).toEqual([]);
+  expect(settled).toBe(false);
+});
+
 test("none yet is asked again soon, and none at all isn't", async () => {
   await addSkill("x/y/new", { needs_tagging: 1 });
   await addSkill("x/y/small");

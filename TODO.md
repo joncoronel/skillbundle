@@ -73,9 +73,9 @@ The prod re-embed is done (Dec 2026). To embed everything again, set
 `needs_embedding = 1` on every listed skill in D1. The next daily sync does the
 ones over the install floor (`jobs/src/embed-skills.ts`).
 
-**Watch voyage-4-lite's free tokens.** 130M of 200M were used by Dec 6, well
-past the ~50M the re-embed was estimated at. Check how fast the daily embedding
-chain is spending the rest before it starts costing money.
+**voyage-4-lite's free tokens run out around February 2027.** 156M of 200M were used by
+Dec 30 2026, and a normal month takes 30M. Embedding skills from 100 installs uses up
+the rest sooner. After that it costs $0.02 per million, about $1 a month.
 
 ### Still open
 
@@ -474,7 +474,7 @@ false. What is still true is that **their embeddings only answer query → skill
 Nobody uses embeddings for structure**: skill ↔ skill relationships, clustering,
 overlap, mapping. Every idea below lives in that gap, and all of them run over
 the 512-dim `voyage-4-lite` vectors already sitting in Vectorize (500+
-install skills only since Oct 2026; see `shared/aiFloor.ts`).
+install skills only; the vectors from 100 are in D1, see `shared/aiFloor.ts`).
 
 The pairwise math is already written: `cosine` in `src/server/d1/repo-match.ts`.
 What a score means, measured for voyage-4-lite in Oct 2026: ~1.00

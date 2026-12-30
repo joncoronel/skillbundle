@@ -1,4 +1,8 @@
-import { AI_MIN_INSTALLS } from "../../shared/aiFloor";
+import {
+  EMBED_MIN_INSTALLS,
+  MATCH_MIN_INSTALLS,
+  TAG_MIN_INSTALLS,
+} from "../../shared/aiFloor";
 import { appDay } from "../../shared/appDay";
 import { isBlockedSource } from "../../shared/blockedSources";
 import { isGitHubSource } from "../../shared/source";
@@ -130,7 +134,7 @@ export async function upsertSkills(
   const changed: ChangedRow[] = [];
   const newCounts: CountRow[] = [];
   const relisted: RelistedRow[] = [];
-  const crossedFloor: { id: number }[] = [];
+  const crossedFloor: { id: number; embed: number; tag: number }[] = [];
   const pages: { tag: string }[] = [];
   const unknown: FeedSkill[] = [];
 
@@ -181,13 +185,14 @@ export async function upsertSkills(
       relisted.push({ id: row.id, isGitHub: Number(isGitHub) });
     }
     // Nothing else flags a skill whose file didn't change, and the workers
-    // cleared its flags while it was under the floor (shared/aiFloor.ts).
-    if (
-      installsChanged &&
-      row.installs < AI_MIN_INSTALLS &&
-      skill.installs >= AI_MIN_INSTALLS
-    ) {
-      crossedFloor.push({ id: row.id });
+    // cleared its flags while it was under the floors (shared/aiFloor.ts).
+    const crossed = (floor: number) =>
+      installsChanged && row.installs < floor && skill.installs >= floor;
+    // Twice: past the second, its vector moves to where repo matching looks.
+    const embed = crossed(EMBED_MIN_INSTALLS) || crossed(MATCH_MIN_INSTALLS);
+    const tag = crossed(TAG_MIN_INSTALLS);
+    if (embed || tag) {
+      crossedFloor.push({ id: row.id, embed: Number(embed), tag: Number(tag) });
     }
   }
 
@@ -260,8 +265,10 @@ export async function upsertSkills(
       relisted,
     ),
     ...write(
-      `UPDATE skills SET needs_embedding = 1, needs_tagging = 1
-       WHERE id IN (SELECT value ->> 'id' FROM json_each(?1))`,
+      `UPDATE skills
+       SET needs_embedding = max(needs_embedding, j.value ->> 'embed'),
+           needs_tagging = max(needs_tagging, j.value ->> 'tag')
+       FROM json_each(?1) j WHERE skills.id = j.value ->> 'id'`,
       crossedFloor,
     ),
     // The hold is checked again here, because an admin can reject a source after

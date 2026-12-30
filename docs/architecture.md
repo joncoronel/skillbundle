@@ -617,7 +617,7 @@ minutes for Trending and Hot, or a day for similar skills (`liveCacheHeaders`). 
 cached a day and cleared with the home page.
 
 **Similar skills** (`src/server/d1/similar.ts`) are the nearest in Vectorize to the skill's
-own vector, minus copies, namesakes and delisted ones. A skill without a vector
+own vector, minus copies, namesakes and delisted ones. Under 500 installs that vector is in D1. A skill without a vector
 (`shared/aiFloor.ts`) gets the most installed of its category. Local builds have no
 Vectorize, so they always show the second kind.
 

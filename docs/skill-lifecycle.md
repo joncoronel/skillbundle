@@ -501,20 +501,28 @@ first.
 
 ## Embedding & tagging install floor
 
-Only skills with **500 or more installs** get the two paid steps: a Voyage vector for repo matching
-(`jobs/src/embed-skills.ts`) and categories. GitHub-only and official skills are exempt
-(`shared/aiFloor.ts`, `jobs/src/ai-floor.ts`). Everything else is still listed and searchable. It just
-never comes up as a repo match.
+The two paid steps have a floor each. A Voyage vector, for similar skills and repo matching
+(`jobs/src/embed-skills.ts`), takes **100 or more installs**, and categories take **500**. GitHub-only and
+official skills are exempt (`shared/aiFloor.ts`, `jobs/src/ai-floor.ts`). Everything else is still listed
+and searchable. It just has no similar skills and never comes up as a repo match.
+
+**Under 500 installs the vector is in D1** (`small_skill_vectors`) and not in Vectorize
+(`jobs/src/vectors.ts`). Its page uses it to find similar skills, but repo matching and other pages never
+return the skill. Repo matching goes by closeness and hardly by installs, so on 20 repos (Dec 2026)
+skills with 100 to 499 installs put poor fits near the top.
 
 **Why.** The leaderboard grew from about 16,000 to 93,000 skills between Sep and Oct 2026, nearly all
 long tail. Rank 16,000 had about 650 installs, rank 50,000 about 100. Paying for each one bought almost
 no useful matches. 500 kept roughly the top 19,000.
+Vectors went down to 100 in Dec 2026, because so many skill pages had no similar skills and
+`voyage-4-lite` is cheap: about $2 for the 39,000 it added. Categories cost six times more a skill.
 
 - **The flags are set for everyone.** `dropBelowFloor` clears them for small skills, before the paid
   services are called, so one being down never leaves small skills in the queue.
 - **A small skill whose file changed loses its vector,** which describes the old text. Tags stay, since
   they cost nothing.
-- **Climbing past 500 queues both** (`upsertSkills`). Falling below does nothing until the file changes.
+- **Climbing past a floor queues that step** (`upsertSkills`). Past 500 the vector is made again, which
+  moves it to Vectorize. Falling below does nothing until the file changes.
 - **A text too long for Voyage** is tried without its body, and refused if that is still too long
   (`embedding_skip_reason`).
 
@@ -638,7 +646,9 @@ The tags are in `src/lib/cache-tags.ts`. The cache itself is described in
 | `HOLD_MIN_INSTALLS`    | 500 on first sight of a source             | `shared/sourceHold.ts`        |
 | `SAME_DAY_ACCOUNTS`    | 5, first seen within 30 days               | `shared/sourceHold.ts`        |
 | ages in `markStale`    | 20 hours, 7 days, 30 days                  | `jobs/src/mark-stale.ts`      |
-| `AI_MIN_INSTALLS`      | 500: vectors and categories only           | `shared/aiFloor.ts`           |
+| `EMBED_MIN_INSTALLS`   | 100, for a vector                          | `shared/aiFloor.ts`           |
+| `MATCH_MIN_INSTALLS`   | 500, for repo matching                     | `shared/aiFloor.ts`           |
+| `TAG_MIN_INSTALLS`     | 500, for categories                        | `shared/aiFloor.ts`           |
 | `REFRESH_AFTER_MS`     | 7 days between audits                      | `jobs/src/audits.ts`          |
 | `CHECK_AGAIN_AFTER_MS` | 14 days between looks at a repo's identity | `jobs/src/repo-identities.ts` |
 | `KEEP_DAYS`            | 180 days of install history                | `jobs/src/prune-history.ts`   |

@@ -40,13 +40,15 @@ export async function getSimilarSkills(
 
   const isOther = `s.id <> ?2 AND s.skill_id <> ?3 AND s.content_hash IS NOT ?4
     AND is_delisted = 0 AND is_duplicate = 0`;
-  let isDown = false;
+  // Has a vector, but the index didn't give it: it's down, or it is still adding a new
+  // one, which takes a minute or two.
+  let isMissing = false;
   if (vectors && self.hasEmbedding === 1) {
-    const matches = await nearest(vectors, self.id).catch((e: unknown) => {
+    const matches = await nearest(db, vectors, self.id).catch((e: unknown) => {
       console.error("Vectorize gave no similar skills", e);
-      isDown = true;
       return null;
     });
+    isMissing = !matches;
     if (matches) {
       const { results } = await db
         .prepare(
@@ -70,7 +72,7 @@ export async function getSimilarSkills(
   }
 
   if (!self.category)
-    return { similar: [], isSettled: !isDown && self.isWaiting === 0 };
+    return { similar: [], isSettled: !isMissing && self.isWaiting === 0 };
   const { results } = await db
     .prepare(
       `SELECT ${LIST_COLUMNS} FROM skills s
@@ -82,17 +84,29 @@ export async function getSimilarSkills(
     .all<Raw<SkillListRow>>();
   return {
     similar: onePerName(results.map(toListRow)),
-    isSettled: !isDown,
+    isSettled: !isMissing,
   };
 }
 
-async function nearest(vectors: VectorIndex, id: number) {
-  const [own] = await vectors.getByIds([String(id)]);
+async function nearest(db: Database, vectors: VectorIndex, id: number) {
+  const own = await ownVector(db, vectors, id);
   if (!own) return null;
-  const { matches } = await vectors.query(Array.from(own.values), {
-    topK: NEAREST,
-  });
+  const { matches } = await vectors.query(own, { topK: NEAREST });
   return matches;
+}
+
+/** From one of the two places it can be in (jobs/src/vectors.ts). */
+async function ownVector(db: Database, vectors: VectorIndex, id: number) {
+  const small = await db
+    .prepare(`SELECT vector FROM small_skill_vectors WHERE skill = ?1`)
+    .bind(id)
+    // D1 gives a BLOB back as a list of bytes.
+    .first<{ vector: number[] }>();
+  if (small) {
+    return Array.from(new Float32Array(new Uint8Array(small.vector).buffer));
+  }
+  const [large] = await vectors.getByIds([String(id)]);
+  return large && Array.from(large.values);
 }
 
 /** The same skill is often published by several people. One of each is enough. */

@@ -190,7 +190,7 @@ A change here needs both deploys. Read these headers before changing what they c
 - `wellKnownProbe.ts`: read before touching any `npx skills add` string. The command for a
   well-known source is not derivable from the source, and the obvious form is one the CLI
   resolves to a GitHub repo.
-- `aiFloor.ts`: the 500-install floor for vectors and categories.
+- `aiFloor.ts`: the install floors for vectors (100), repo matching (500) and categories (500).
 - `relayToken.ts`: how the jobs sign in to skills.sh.
 
 ### Charts

@@ -4,7 +4,8 @@ import {
   MAX_INPUT_CHARS,
 } from "../../shared/embeddings";
 import type { Env } from "./env";
-import { deleteVectors } from "./vectors";
+import { IS_MATCHABLE } from "./ai-floor";
+import { deleteVectors, saveVectors } from "./vectors";
 
 export const EMBEDDINGS_PER_STEP = 50;
 
@@ -20,6 +21,7 @@ type Row = {
   description: string | null;
   body: string | null;
   content_updated_at: number | null;
+  matchable: number;
 };
 type Mode = "full" | "minimal";
 
@@ -29,14 +31,14 @@ const textOf = (row: Row, mode: Mode) =>
     .filter(Boolean)
     .join("\n\n");
 
-/** Makes the vectors that repo matching searches. */
+/** Makes the vectors for repo matching and similar skills. */
 export async function embedSkills(
   env: Env,
   ids: number[],
 ): Promise<EmbedResult> {
   const { results: rows } = await env.DB.prepare(
     `SELECT s.id, s.name, s.description, s.content_updated_at,
-            substr(c.body, 1, ?2) AS body
+            substr(c.body, 1, ?2) AS body, ${IS_MATCHABLE} AS matchable
      FROM json_each(?1) j
      CROSS JOIN skills s ON s.id = j.value
      LEFT JOIN skill_content c ON c.skill = s.id
@@ -72,11 +74,14 @@ export async function embedSkills(
   const vectors = todo.map((t, i) => ({ ...t, values: values[i]! }));
 
   // Vectors first: if the database write then fails, the skills stay queued.
-  if (vectors.length > 0) {
-    await env.VECTORS.upsert(
-      vectors.map(({ row, values }) => ({ id: String(row.id), values })),
-    );
-  }
+  await saveVectors(
+    env,
+    vectors.map(({ row, values }) => ({
+      id: row.id,
+      values,
+      matchable: row.matchable === 1,
+    })),
+  );
   await deleteVectors(
     env,
     refused.map((r) => r.id),

@@ -25,8 +25,8 @@ export type EnrichResult = {
 };
 
 /** What a skill gets besides its file: security verdicts, a vector for repo
- *  matching, and categories. Only popular skills get the last two, which are paid
- *  for by the skill. */
+ *  matching and similar skills, and categories. The last two are paid for by the
+ *  skill, so each has a floor of installs (shared/aiFloor.ts). */
 export async function enrich(
   env: Env,
   step: WorkflowStep,
