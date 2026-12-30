@@ -14,8 +14,8 @@ export type Env = {
   GITHUB_TOKEN: string;
   /** Read as `process.env` by shared/embeddings.ts. */
   VOYAGE_API_KEY: string;
-  /** Read as `process.env` by shared/jev.ts. */
-  TYPESAFE_API_KEY: string;
+  /** Read as `process.env` by shared/categorize.ts. */
+  CELERIS_API_KEY: string;
   /** "on" lets it change the search index and the site's cached pages (live.ts). */
   LIVE_EFFECTS: string;
   /** The rest are read as `process.env` by shared/typesense.ts and

@@ -1,9 +1,13 @@
 /**
- * Skill categorization via TypeSafe's Jev model (docs.typesafe.ai). One
- * request per skill: a yes/no per category plus a "pick one" main category.
- * `deriveTags` turns the answers into tags. About 8k input tokens (~$0.0003)
- * per skill. The SDK is fetch-based and
- * retries 429/529 itself.
+ * Skill categorization via Celeris's decision model (docs.celeris.ai/decisions.md).
+ * One request per skill: a yes/no per category plus a "pick one" main category.
+ * `deriveTags` turns the answers into tags. About 7k input tokens (~$0.00003) per
+ * skill.
+ *
+ * It was TypeSafe's Jev until Dec 2026, at ten times the price. On 483 skills the two
+ * picked the same main category for 82%, and the rest were about as often right either
+ * way. Celeris speaks TypeSafe's API, so this uses their SDK, and going back is the
+ * address, the key and `TAGS_MODEL`.
  */
 import {
   BadRequestError,
@@ -21,13 +25,13 @@ import {
 } from "./categories";
 import { CATEGORY_DEFINITIONS } from "./categoryDefinitions";
 
-/** Jev's accuracy drops as state fills with irrelevant text; the opening of
+/** Accuracy drops as state fills with irrelevant text; the opening of
  *  a SKILL.md says what the skill is for. */
 export const SKILL_CONTENT_CHARS = 6000;
 
 const OTHER = "Other";
 
-// Option names are part of what Jev reads, so options are labels, not keys.
+// Option names are part of what the model reads, so options are labels, not keys.
 const LABEL_TO_KEY = new Map<string, CategoryKey>(
   CATEGORY_KEYS.map((key) => [CATEGORY_LABELS[key], key]),
 );
@@ -70,13 +74,13 @@ export type SkillCategorization = {
   model: string;
 };
 
-/** Jev refused the input (400/422); retrying won't help. */
+/** The model refused the input (400/422); retrying won't help. */
 export class TaggingInputRejectedError extends Error {}
 
 let client: TypeSafeClient | undefined;
 
-export function hasTypeSafeKey(): boolean {
-  return !!process.env.TYPESAFE_API_KEY;
+export function hasCategorizeKey(): boolean {
+  return !!process.env.CELERIS_API_KEY;
 }
 
 export async function categorizeSkill(skill: {
@@ -84,7 +88,14 @@ export async function categorizeSkill(skill: {
   description?: string;
   content?: string;
 }): Promise<SkillCategorization> {
-  client ??= new TypeSafeClient({ defaultModel: TAGS_MODEL, timeout: 30_000 });
+  client ??= new TypeSafeClient({
+    apiKey: process.env.CELERIS_API_KEY,
+    baseURL: "https://inference.celeris.ai/celeris-1-decision",
+    defaultModel: TAGS_MODEL,
+    timeout: 30_000,
+    // It is briefly too busy now and then: 3% of 538 requests failed with the usual 2.
+    retry: { maxRetries: 5 },
+  });
 
   let res;
   try {

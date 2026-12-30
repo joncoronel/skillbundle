@@ -47,20 +47,12 @@ copies in Convex are gone: both deployments were deleted on Dec 28 2026.
 - **Unused secrets:** on the Workers, remove `CLERK_SECRET_KEY`. On GitHub, remove
   `E2E_CLERK_PUBLISHABLE_KEY`, `E2E_CLERK_SECRET_KEY` and `E2E_BUNDLE_ID`.
 
-## Category tagging is paused: out of TypeSafe credits (Dec 2026)
+## Celeris credit for categories (Dec 2026)
 
-No skill has been tagged since Dec 22 2026, when the credits ran out. Jonny may look
-for a cheaper service. On Dec 26, 1,220 skills over the install floor were waiting, 79
-of them with no categories at all. Nothing is lost: they stay queued, and tagging
-carries on by itself once a key works.
-
-- **Topping up:** about $0.0003 a skill (`shared/jev.ts`), so the queue is under
-  $1. The bulk re-tag on Dec 18 to 22 was about 12,900 skills, or $4.
-- **Switching service:** `categorizeSkill` in `shared/jev.ts` is the only code that
-  talks to TypeSafe, and only the jobs Worker uses it (`jobs/src/tag-skills.ts`). A new one has to give
-  a score from 0 to 1 for each category and one main category. Compare it with the
-  tags stored now, since the cut-offs in `shared/categories.ts` were tuned for Jev,
-  and re-tag everything after switching so all skills are judged alike.
+Categories moved from TypeSafe's Jev to Celeris (`shared/categorize.ts`), prepaid with $5.
+Tagging every skill again takes about $2.20 of it, and a normal month about $0.50, so it
+lasts until around June 2027. When it runs out nothing is lost: skills stay queued, and the
+daily sync reports "categories" as failed.
 
 ## Embedding model: voyage-4-lite (Oct 2026)
 
@@ -547,7 +539,7 @@ invent options, it is weak on counting, dates and long irrelevant context, and
 text written to steer it can move its answers. The JS SDK is `fetch`-based, so
 it runs in the jobs Worker with the key server-side.
 
-**Category tags are built** (`shared/jev.ts`, `jobs/src/tag-skills.ts`, Sep
+**Category tags are built** (`shared/categorize.ts`, `jobs/src/tag-skills.ts`, Sep
 2026): 28 categories, a Category filter on the home page, and a Categories
 block in the skill page sidebar. The tuning lessons are in
 `shared/categoryDefinitions.ts`.

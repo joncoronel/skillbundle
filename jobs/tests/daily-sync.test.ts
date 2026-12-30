@@ -51,7 +51,7 @@ function skillsSh(
               name: `Skill ${page}`,
               source: "example.com",
               // Under the floor for a vector and categories.
-              installs: 400 - page,
+              installs: 90 - page,
             },
           ],
           pagination: { page, hasMore: page < LAST_PAGE },

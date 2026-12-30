@@ -5,7 +5,7 @@ import { MAX_INPUT_CHARS } from "../../shared/embeddings";
 import {
   type categorizeSkill,
   TaggingInputRejectedError,
-} from "../../shared/jev";
+} from "../../shared/categorize";
 import type { V1AuditEntry } from "../../shared/skillsApi";
 import { skillPageTag } from "../../src/lib/cache-tags";
 import { dropBelowFloor, listWaiting } from "../src/ai-floor";
@@ -13,14 +13,14 @@ import { fetchAudits, listAuditsDue } from "../src/audits";
 import { embedSkills } from "../src/embed-skills";
 import { tagSkills } from "../src/tag-skills";
 
-const jev = vi.fn<typeof categorizeSkill>();
+const model = vi.fn<typeof categorizeSkill>();
 const DAY = 86_400_000;
 const SITE = "docs.example.com";
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.spyOn(console, "warn").mockImplementation(() => {});
-  jev.mockReset();
+  model.mockReset();
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -239,7 +239,7 @@ describe("the floor for paid work", () => {
     expect((await listWaiting(env, "needs_tagging")).sort()).toEqual(ids);
   });
 
-  test("a vector takes 100 installs, and categories 500", async () => {
+  test("both take 100 installs, and an old vector stays until the new one", async () => {
     const middle = await add("middle", {
       ...both,
       installs: 100,
@@ -248,17 +248,15 @@ describe("the floor for paid work", () => {
     });
     await add("almost", { ...both, installs: 99 });
     const popular = await add("popular", { ...both, installs: 500 });
-    await add("under", { ...both, installs: 499 });
-    expect(await dropBelowFloor(env)).toBe(3);
-    // Still waiting for its new vector, and it keeps the old one until then.
+    expect(await dropBelowFloor(env)).toBe(1);
     expect(await skill(middle)).toMatchObject({
-      needs_embedding: 1,
-      needs_tagging: 0,
+      ...both,
       has_embedding: 1,
       embedding_mode: "full",
     });
-    expect(await listWaiting(env, "needs_embedding")).toHaveLength(3);
-    expect(await listWaiting(env, "needs_tagging")).toEqual([popular]);
+    for (const flag of ["needs_embedding", "needs_tagging"] as const) {
+      expect((await listWaiting(env, flag)).sort()).toEqual([middle, popular]);
+    }
   });
 
   test("a small skill leaves both queues, with its old vector but not its tags", async () => {
@@ -446,13 +444,15 @@ describe("categories", () => {
       ),
       primary,
       primaryConfidence: primary ? 0.9 : 0,
-      model: "jev-test",
+      model: "test-model",
     }) as Awaited<ReturnType<typeof categorizeSkill>>;
 
   test("the main one comes first, and the page is rebuilt when they change", async () => {
     const id = await add("a", { ...waiting, tag_skip_reason: "old" });
-    jev.mockResolvedValue(answer({ testing: 0.95, frontend: 0.2 }, "frontend"));
-    expect(await tagSkills(env, [id], jev)).toEqual({
+    model.mockResolvedValue(
+      answer({ testing: 0.95, frontend: 0.2 }, "frontend"),
+    );
+    expect(await tagSkills(env, [id], model)).toEqual({
       tagged: 1,
       refused: 0,
       failed: 0,
@@ -463,7 +463,7 @@ describe("categories", () => {
       tags: '["frontend","testing"]',
       primary_category: "frontend",
       primary_category_confidence: 0.9,
-      tags_model: "jev-test",
+      tags_model: "test-model",
       tags_version: CATEGORIES_VERSION,
       tagged_at: expect.any(Number),
       tag_skip_reason: null,
@@ -475,15 +475,15 @@ describe("categories", () => {
 
     await run("DELETE FROM pending_purges");
     await run("UPDATE skills SET needs_tagging = 1");
-    await tagSkills(env, [id], jev);
+    await tagSkills(env, [id], model);
     expect(await purges()).toEqual([]);
   });
 
-  test("Jev gets the opening of a long file", async () => {
+  test("the model gets the opening of a long file", async () => {
     const id = await add("a", waiting, "x".repeat(20_000));
-    jev.mockResolvedValue(answer({}));
-    await tagSkills(env, [id], jev);
-    const [sent] = jev.mock.calls[0]!;
+    model.mockResolvedValue(answer({}));
+    await tagSkills(env, [id], model);
+    const [sent] = model.mock.calls[0]!;
     expect(sent.content).toHaveLength(6000);
   });
 
@@ -491,12 +491,12 @@ describe("categories", () => {
     const refused = await add("refused", { ...waiting, tags: '["mobile"]' });
     const failed = await add("failed", waiting);
     const fine = await add("fine", waiting);
-    jev.mockImplementation(async ({ name }) => {
+    model.mockImplementation(async ({ name }) => {
       if (name === "refused") throw new TaggingInputRejectedError("no");
       if (name === "failed") throw new Error("503");
       return answer({}, "frontend");
     });
-    expect(await tagSkills(env, [refused, failed, fine], jev)).toEqual({
+    expect(await tagSkills(env, [refused, failed, fine], model)).toEqual({
       tagged: 1,
       refused: 1,
       failed: 1,
@@ -513,22 +513,22 @@ describe("categories", () => {
   test("a file that changes meanwhile is judged again", async () => {
     const a = await add("a", waiting);
     const b = await add("b", waiting);
-    jev.mockImplementation(async ({ name }) => {
+    model.mockImplementation(async ({ name }) => {
       await run("UPDATE skills SET content_updated_at = 2");
       if (name === "b") throw new TaggingInputRejectedError("no");
       return answer({});
     });
-    await tagSkills(env, [a, b], jev);
+    await tagSkills(env, [a, b], model);
     expect(await skill(a)).toMatchObject({ needs_tagging: 1 });
     expect(await skill(b)).toMatchObject({ needs_tagging: 1 });
   });
 
-  test("when Jev answers for none, the step fails and says why", async () => {
+  test("when the model answers for none, the step fails and says why", async () => {
     const ids = [];
     for (let i = 0; i < 5; i++) ids.push(await add(`s${i}`, waiting));
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    jev.mockRejectedValue(new Error("no credit left"));
-    await expect(tagSkills(env, ids, jev)).rejects.toThrow("none of 5");
+    model.mockRejectedValue(new Error("no credit left"));
+    await expect(tagSkills(env, ids, model)).rejects.toThrow("none of 5");
     expect(error).toHaveBeenCalledWith(
       expect.stringContaining("5 skills"),
       expect.objectContaining({ message: "no credit left" }),

@@ -1,6 +1,6 @@
 /**
  * The category list and the tag rule. Imported by the frontend too, so the
- * definitions Jev reads live server-only in `categoryDefinitions.ts`.
+ * definitions the model reads live server-only in `categoryDefinitions.ts`.
  *
  * Keys are stored on rows, in the search index and in `?cat=` links, so
  * renaming one needs a re-tag and breaks shared links. Labels are display-only.
@@ -73,8 +73,9 @@ export function categoryKeyFromSlug(slug: string): CategoryKey | undefined {
  *  judge again. */
 export const CATEGORIES_VERSION = 3;
 
-/** Pinned, not `jev-latest`, so an upstream release can't move tags. */
-export const TAGS_MODEL = "jev-1.13.0";
+/** Pinned, so an upstream release can't move tags. Changing it means tagging every skill
+ *  again (`needs_tagging = 1` in D1), so that all are judged alike. */
+export const TAGS_MODEL = "celeris-1.1-decision";
 
 // Tuned on a sample. The two questions are answered independently and can
 // disagree (`branding`: Marketing 0.98 from the pick-one, 0.21 from its
@@ -84,7 +85,7 @@ export const PRIMARY_CONFIDENCE_MIN = 0.5;
 export const EXTRA_TAG_MIN = 0.6;
 
 /** Main category first, then extras by score. Pure, so a threshold change
- *  can be re-applied to stored scores without calling Jev. */
+ *  can be re-applied to stored scores without calling the model. */
 export function deriveTags(
   scores: Record<string, number>,
   primary: string | undefined,

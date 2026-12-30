@@ -47,7 +47,7 @@ test("extras need the cutoff, not just a majority", () => {
 });
 
 // Presence of every label and definition is enforced by their Record types.
-test("labels are unique, since they double as Jev's choice options", () => {
+test("labels are unique, since they double as the model's choice options", () => {
   expect(new Set(Object.values(CATEGORY_LABELS)).size).toBe(
     CATEGORY_KEYS.length,
   );

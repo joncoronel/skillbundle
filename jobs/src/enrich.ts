@@ -1,5 +1,5 @@
 import type { WorkflowStep } from "cloudflare:workers";
-import { hasTypeSafeKey } from "../../shared/jev";
+import { hasCategorizeKey } from "../../shared/categorize";
 import { dropBelowFloor, listWaiting } from "./ai-floor";
 import {
   AUDITS_PER_STEP,
@@ -70,7 +70,7 @@ export async function enrich(
     );
   });
   await part("categories", async () => {
-    if (!hasTypeSafeKey()) throw new Error("TYPESAFE_API_KEY is not set");
+    if (!hasCategorizeKey()) throw new Error("CELERIS_API_KEY is not set");
     const ids = await step.do("list categories", RETRY, () =>
       listWaiting(env, "needs_tagging"),
     );

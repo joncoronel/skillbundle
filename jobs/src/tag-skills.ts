@@ -4,7 +4,7 @@ import {
   SKILL_CONTENT_CHARS,
   TaggingInputRejectedError,
   type SkillCategorization,
-} from "../../shared/jev";
+} from "../../shared/categorize";
 import type { Env } from "./env";
 import { queuePages } from "./queue-pages";
 import { eachOf } from "./steps";
@@ -17,7 +17,7 @@ const OUTAGE_MIN = 5;
 
 export type TagResult = {
   tagged: number;
-  /** Refused by Jev. They keep the tags they had. */
+  /** Refused by the model. They keep the tags they had. */
   refused: number;
   /** No answer. Still waiting. */
   failed: number;
@@ -34,7 +34,7 @@ type Row = {
   content_updated_at: number | null;
 };
 
-/** Has Jev pick each skill's categories. */
+/** Has the model pick each skill's categories. */
 export async function tagSkills(
   env: Env,
   ids: number[],
@@ -128,7 +128,9 @@ export async function tagSkills(
     ),
   ]);
   if (failed >= OUTAGE_MIN && failed === rows.length) {
-    throw new Error(`Jev answered for none of ${failed} skills`);
+    throw new Error(
+      `The categories model answered for none of ${failed} skills`,
+    );
   }
   return { tagged: tagged.length, refused: refused.length, failed };
 }
