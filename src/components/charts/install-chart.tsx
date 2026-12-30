@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useRef, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { barY, defineChart, dot, lineY } from "@tanstack/charts";
 import { focusGuideX } from "@tanstack/charts/focus/guide";
 import { scaleUtc } from "d3-scale";
@@ -19,7 +19,7 @@ import {
   axisCounts,
   calendarTicks,
   CHART_HOST_STYLE,
-  CHART_THEME,
+  CHART_FRAME,
   chartMotion,
   CURSOR_MOTION,
   CURVE,
@@ -27,6 +27,7 @@ import {
   TICK_LABELS,
   DAY_MS,
   toDays,
+  useDayFocus,
   type Day,
   type RangeDays,
 } from "./kit";
@@ -348,25 +349,9 @@ const Plot = memo(function Plot({
           grid: false,
         },
       },
-      margin: MARGIN,
-      theme: CHART_THEME,
-      focus: "group-x" as const,
-      maxFocusDistance: Number.POSITIVE_INFINITY,
-      focusRing: false,
+      ...CHART_FRAME,
     }));
   }, [days, anchor]);
-
-  // It also fires when nothing moved, which would loop.
-  const last = useRef<string | null>(null);
-  const handleFocus = useCallback(
-    (point: { datum: Day } | null) => {
-      const day = point?.datum ?? null;
-      if ((day?.day ?? null) === last.current) return;
-      last.current = day?.day ?? null;
-      onPick(day);
-    },
-    [onPick],
-  );
 
   return (
     <Chart
@@ -378,7 +363,7 @@ const Plot = memo(function Plot({
       ariaLabel={`Installs ${seriesSummary(
         days.map((d) => ({ day: d.day, installs: d.total })),
       )}.`}
-      onFocusChange={handleFocus}
+      onFocusChange={useDayFocus(onPick)}
     />
   );
 });

@@ -26,6 +26,28 @@ test("a section's link goes to it", async ({ page }) => {
   );
 });
 
+test("the keyboard's focus shows on a link under the lens", async ({
+  page,
+}) => {
+  const link = page
+    .getByRole("navigation", { name: "On this page" })
+    .getByRole("link")
+    .first();
+  // The lens is over it, with a copy of its words.
+  const copy = page.locator(LENS).locator("> div").first();
+  await expect(copy).toHaveCSS("outline-style", "none");
+  await page
+    .getByRole("complementary", { name: "Install" })
+    .getByRole("button", { name: "Compare" })
+    .focus();
+  for (let i = 0; i < 10; i++) {
+    if (await link.evaluate((el) => el === document.activeElement)) break;
+    await page.keyboard.press("Tab");
+  }
+  await expect(link).toBeFocused();
+  await expect(copy).toHaveCSS("outline-style", "solid");
+});
+
 test("dragging the lens moves the page", async ({ page }) => {
   const list = page.getByRole("navigation", { name: "On this page" });
   const first = (await list.getByRole("link").first().boundingBox())!;

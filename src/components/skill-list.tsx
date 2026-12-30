@@ -1,9 +1,12 @@
 import {
+  createContext,
+  use,
   useCallback,
   useEffect,
   useRef,
   useState,
   type ReactNode,
+  type RefObject,
 } from "react";
 import {
   skillKey,
@@ -16,6 +19,11 @@ import { Button } from "@/components/ui/cubby-ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useInfiniteScrollSentinel } from "@/hooks/use-infinite-scroll-sentinel";
 import { cn } from "@/lib/utils";
+
+/** The list a footer is under. */
+const ListContext = createContext<RefObject<HTMLUListElement | null> | null>(
+  null,
+);
 
 /**
  * Rows of skills on a white slab. A Quick look stays open until it's closed: closing one
@@ -43,9 +51,10 @@ export function SkillList({
       }),
     [],
   );
+  const list = useRef<HTMLUListElement>(null);
   return (
     <div className={cn(SLAB, "p-2")}>
-      <ul>
+      <ul ref={list}>
         {skills.map((skill) => {
           const key = skillKey(skill);
           return (
@@ -60,7 +69,7 @@ export function SkillList({
           );
         })}
       </ul>
-      {footer}
+      <ListContext value={list}>{footer}</ListContext>
     </div>
   );
 }
@@ -90,7 +99,8 @@ export function EmptyList({
  *  would keep growing and its footer could never be reached. */
 const PAGES_BY_SCROLLING = 3;
 
-/** What a list that keeps going ends in: the next rows as it's scrolled, then a button. */
+/** What a list that keeps going ends in, as its `footer`: the next rows as it's scrolled,
+ *  then a button. */
 export function MoreRows({
   pageCount,
   hasNextPage,
@@ -114,13 +124,14 @@ export function MoreRows({
 
   // From the keyboard, the button leads into the rows it brought. They land above it, so
   // the next Tab would skip them all.
+  const list = use(ListContext);
   const focusRow = useRef<number | null>(null);
   useEffect(() => {
     if (focusRow.current === null) return;
-    const rows = sentinelRef.current?.previousElementSibling?.children;
-    rows?.[focusRow.current]?.querySelector("a")?.focus();
+    const row = list?.current?.children[focusRow.current];
+    row?.querySelector("a")?.focus();
     focusRow.current = null;
-  }, [pageCount, sentinelRef]);
+  }, [pageCount, list]);
 
   return (
     <>
@@ -148,8 +159,7 @@ export function MoreRows({
               // No clicks counted means a key pressed it.
               focusRow.current =
                 event.detail === 0
-                  ? (sentinelRef.current?.previousElementSibling?.children
-                      .length ?? null)
+                  ? (list?.current?.children.length ?? null)
                   : null;
               void fetchNextPage();
             }}

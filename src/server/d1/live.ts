@@ -16,7 +16,7 @@ import type { Database } from "./database";
 const HISTORY_DAYS = 90;
 const DAY_MS = 86_400_000;
 
-/** A skill's count, rank and history, always with all 90 days: a shorter answer would read as much
+/** A skill's count, rank, last change and history, always with all 90 days: a shorter answer would read as much
  *  and be cached apart. */
 export async function getInsights(
   db: Database,
@@ -24,9 +24,15 @@ export async function getInsights(
   now = Date.now(),
 ): Promise<SkillInsights> {
   const [skill] = await readInsights(db, [ref], now);
-  if (!skill) return { snapshots: [], installs: null, installRank: null };
-  const { installs, installRank, snapshots } = skill;
-  return { installs, installRank, snapshots };
+  if (!skill)
+    return {
+      snapshots: [],
+      installs: null,
+      installRank: null,
+      contentUpdatedAt: null,
+    };
+  const { installs, installRank, contentUpdatedAt, snapshots } = skill;
+  return { installs, installRank, contentUpdatedAt, snapshots };
 }
 
 /** The same for several. A skill we don't have is there with no history, so
@@ -45,6 +51,7 @@ export async function getCompareInsights(
         name: skillId,
         installs: 0,
         installRank: null,
+        contentUpdatedAt: null,
         snapshots: [],
       }),
     })),
@@ -65,7 +72,7 @@ async function readInsights(
   const { results } = await db
     .prepare(
       `SELECT j.key AS i, name, installs, install_rank AS installRank,
-              counted_day AS countedDay,
+              counted_day AS countedDay, content_updated_at AS contentUpdatedAt,
               (SELECT json_group_array(json_array(day, installs))
                FROM install_history
                WHERE skill = s.id AND day >= coalesce(
@@ -81,6 +88,7 @@ async function readInsights(
       installs: number;
       installRank: number | null;
       countedDay: string | null;
+      contentUpdatedAt: number | null;
       changes: string;
     }>();
   const found: (Insights | undefined)[] = refs.map(() => undefined);

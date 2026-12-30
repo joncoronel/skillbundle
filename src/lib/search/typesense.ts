@@ -218,8 +218,8 @@ function buildFilterBy(filters: SkillFilters = {}): string | undefined {
 /**
  * Which filters narrow beyond the catalog baseline — THE enumeration of the
  * narrowing set; everything else derives from it (probe gating and the
- * verdict's officialOnly here, and the explorer's "Show all N matches"
- * action resets the same set — see clearSheetFilters in explorer-state.tsx).
+ * verdict's officialOnly here, and in explorer-state.tsx whether any is on; what
+ * turns them off is NO_FILTERS there).
  * `hideForks` is NOT narrowing: it's the always-on default every catalog
  * surface applies (and matches the entire catalog today — see
  * explorer-state.tsx), so it belongs on BOTH sides of the hidden-by-filters

@@ -1,9 +1,9 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon, Search01Icon } from "@hugeicons/core-free-icons";
 import { AuditIcon } from "@/components/audit-status";
-import { COMPARE_COLORS } from "@/components/charts/compare-chart";
+import { COMPARE_COLORS } from "@/components/charts/load";
 import {
   PlusTick,
   PLUS_TICK,
@@ -28,10 +28,7 @@ import {
 } from "@/components/ui/cubby-ui/sheet";
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import {
-  skillPickerSearchOptions,
-  useSkillPickerSearch,
-} from "@/hooks/use-skill-picker-search";
+import { useSkillPickerSearch } from "@/hooks/use-skill-picker-search";
 import { homePopularQuery } from "@/lib/catalog-queries";
 import { MAX_COMPARE_SKILLS, type SkillRef } from "@/lib/compare";
 import { renderHighlight } from "@/lib/search/highlight";
@@ -57,7 +54,27 @@ export function ComparePickerSheet({
   const [text, setText] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const close = useRef<HTMLButtonElement>(null);
-  const { effectiveQuery, isInputLoading } = useSkillPickerSearch(text);
+  const { effectiveQuery, search, isInputLoading } = useSkillPickerSearch(text);
+  // What there is before anything is typed: the home page's list, which is already loaded
+  // when coming from there.
+  const popular = useQuery({
+    ...homePopularQuery(),
+    enabled: open && !effectiveQuery,
+  });
+  const { isPending, isLoadingError, refetch } = effectiveQuery
+    ? search
+    : popular;
+  const skills: readonly SkillData[] =
+    (effectiveQuery ? search.data?.hits : popular.data?.page) ?? [];
+  // The first letters of a new search aren't asked for at once.
+  const isWaiting = isPending || (text.trim() !== "" && effectiveQuery === "");
+  const nothing = isLoadingError
+    ? effectiveQuery
+      ? "Search didn’t load."
+      : "The popular skills didn’t load. You can still search."
+    : effectiveQuery
+      ? `No skill called “${effectiveQuery}”`
+      : "No skills to show";
   const picked = new Set(picks.map(skillKey));
   const isFull = picks.length >= MAX_COMPARE_SKILLS;
 
@@ -79,7 +96,12 @@ export function ComparePickerSheet({
                 key={picks[i] ? skillKey(picks[i]) : i}
                 pick={picks[i]}
                 index={i}
-                onRemove={onRemove}
+                onRemove={(source, skillId) => {
+                  onRemove(source, skillId);
+                  // The button goes with the pick. Not on touch, as above.
+                  if (matchMedia("(pointer: fine)").matches)
+                    input.current?.focus();
+                }}
               />
             ))}
           </ul>
@@ -118,24 +140,37 @@ export function ComparePickerSheet({
               </InputGroupAddon>
             )}
           </InputGroup>
-          <p role="status" className="px-2 text-sm text-muted-foreground">
+          <p className="px-2 text-sm text-muted-foreground">
             {isFull
               ? "That’s all three. Remove one to swap it."
               : text.trim()
                 ? "Best matches"
                 : "Popular skills"}
-            <span className="sr-only">
-              , {picks.length} of {MAX_COMPARE_SKILLS} picked
-            </span>
+          </p>
+          <p role="status" className="sr-only">
+            {picks.length} of {MAX_COMPARE_SKILLS} picked.{" "}
+            {isWaiting || isInputLoading
+              ? ""
+              : skills.length > 0
+                ? effectiveQuery && plural(skills.length, "match", "matches")
+                : nothing}
           </p>
         </SheetHeader>
         <SheetBody className="px-2 sm:px-4">
-          <Choices
-            query={effectiveQuery}
-            isStarting={text.trim() !== "" && effectiveQuery === ""}
-          >
-            {(skills) =>
-              skills.map((skill) => {
+          {isWaiting ? (
+            <ChoicesSkeleton />
+          ) : skills.length === 0 ? (
+            <div className="flex flex-col items-center gap-4 px-6 py-12 text-center text-sm text-muted-foreground">
+              <p className="wrap-anywhere">{nothing}</p>
+              {isLoadingError && (
+                <Button variant="secondary" onClick={() => void refetch()}>
+                  Try again
+                </Button>
+              )}
+            </div>
+          ) : (
+            <ul aria-label={plural(skills.length, "skill")}>
+              {skills.map((skill) => {
                 const isPicked = picked.has(skillKey(skill));
                 return (
                   <Choice
@@ -150,9 +185,9 @@ export function ComparePickerSheet({
                     }
                   />
                 );
-              })
-            }
-          </Choices>
+              })}
+            </ul>
+          )}
         </SheetBody>
         <SheetFooter className="px-4 sm:px-6">
           <SheetClose
@@ -277,63 +312,6 @@ function Choice({
         <PlusTick isOn={isPicked} />
       </span>
     </li>
-  );
-}
-
-/** The skills to choose from: what the search found, or the home page's popular list,
- *  which is already loaded when coming from there. */
-function Choices({
-  query,
-  isStarting,
-  children,
-}: {
-  query: string;
-  /** A new search is typed and not asked for yet. */
-  isStarting: boolean;
-  children: (skills: readonly SkillData[]) => ReactNode;
-}) {
-  const popular = useQuery({ ...homePopularQuery(), enabled: !query });
-  // The same query as useSkillPickerSearch in the sheet, so it runs once.
-  const search = useQuery({
-    ...skillPickerSearchOptions(query),
-    enabled: query !== "",
-  });
-  const { isPending, isLoadingError, refetch } = query ? search : popular;
-  const skills: readonly SkillData[] =
-    (query ? search.data?.hits : popular.data?.page) ?? [];
-
-  if (isStarting || isPending) return <ChoicesSkeleton />;
-  if (isLoadingError)
-    return (
-      <Note>
-        <p>
-          {query
-            ? "Search didn’t load."
-            : "The popular skills didn’t load. You can still search."}
-        </p>
-        <Button variant="secondary" onClick={() => void refetch()}>
-          Try again
-        </Button>
-      </Note>
-    );
-  if (skills.length === 0)
-    return (
-      <Note>
-        <p className="wrap-anywhere">
-          {query ? `No skill called “${query}”` : "No skills to show"}
-        </p>
-      </Note>
-    );
-  return (
-    <ul aria-label={plural(skills.length, "skill")}>{children(skills)}</ul>
-  );
-}
-
-function Note({ children }: { children: ReactNode }) {
-  return (
-    <div className="flex flex-col items-center gap-4 px-6 py-12 text-center text-sm text-muted-foreground">
-      {children}
-    </div>
   );
 }
 

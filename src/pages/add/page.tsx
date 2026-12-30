@@ -58,16 +58,39 @@ export default function AddPage() {
     "repo",
     parseAsString.withDefault(""),
   );
+  // Another repo in the address, from the header's search or the Back button, starts the
+  // page over. The one just sent from here is in it already.
+  const [visit, setVisit] = useState({ asked, sent: asked, id: 0 });
+  if (asked !== visit.asked)
+    setVisit({
+      asked,
+      sent: asked,
+      id: asked === visit.sent ? visit.id : visit.id + 1,
+    });
+  return (
+    <AddSkill
+      key={visit.id}
+      asked={asked}
+      onAsk={(url) => {
+        setVisit((now) => ({ ...now, sent: url }));
+        void setAsked(url);
+      }}
+    />
+  );
+}
+
+function AddSkill({
+  asked,
+  onAsk,
+}: {
+  asked: string;
+  onAsk: (url: string) => void;
+}) {
   const [link, setLink] = useState(asked);
   const isHydrated = useHydrated();
   const [step, setStep] = useState<Step>(null);
   const find = useMutation({
     mutationFn: (url: string) => resultOf(findRepoSkills(url)),
-    onSuccess: (repo, link) =>
-      changeStep(() =>
-        setStep(repo && { at: "found", id: Date.now(), repo, link }),
-      ),
-    onError: () => changeStep(() => setStep(null)),
   });
   const [isWrong, setIsWrong] = useState(false);
 
@@ -79,9 +102,16 @@ export default function AddPage() {
     const isRepo = extractRepoSlug(url) !== null;
     setIsWrong(!isRepo);
     if (!isRepo) return;
-    void setAsked(url);
+    onAsk(url);
     changeStep(() => setStep({ at: "reading" }));
-    find.mutate(url);
+    // Here and not in `useMutation`, which would run them after the visitor has left.
+    find.mutate(url, {
+      onSuccess: (repo) =>
+        changeStep(() =>
+          setStep(repo && { at: "found", id: Date.now(), repo, link: url }),
+        ),
+      onError: () => changeStep(() => setStep(null)),
+    });
   }
 
   const problem = isWrong
@@ -140,7 +170,13 @@ export default function AddPage() {
         >
           {problem}
         </p>
-        <div className="mt-8" aria-live="polite" aria-busy={find.isPending}>
+        <p role="status" className="sr-only">
+          {step?.at === "reading"
+            ? "Reading the repo"
+            : step &&
+              `${plural(step.repo.skills.length, "skill")} found in ${step.repo.fullName}`}
+        </p>
+        <div className="mt-8" aria-busy={find.isPending}>
           {step?.at === "reading" ? (
             <Reading />
           ) : step ? (
@@ -227,7 +263,6 @@ function Found({ repo, link }: { repo: FoundRepo; link: string }) {
   const [sent, setSent] = useState<{ isKnown: boolean } | null>(null);
   const ask = useMutation({
     mutationFn: () => resultOf(askForSkills(link, [...picked])),
-    onSuccess: (answer) => answer && changeStep(() => setSent(answer)),
   });
   // Until the next step is on screen, too.
   const isSending = ask.isPending || Boolean(ask.data);
@@ -250,17 +285,26 @@ function Found({ repo, link }: { repo: FoundRepo; link: string }) {
     return (
       <div
         data-scene="sheet"
-        role="status"
         className={cn(SLAB, "scroll-mt-24 px-6 py-12 text-center")}
       >
         {/* Comes up once the sheet has nearly settled. */}
         <div className="overflow-clip pt-2 [--peep-pop-delay:220ms]">
           <Peep happy className="peep-pop mx-auto h-11" />
         </div>
-        <p className="mt-5 text-title">
+        {/* The button that was pressed is gone, so the answer takes its focus, and is
+            read out for it. */}
+        <h2
+          ref={focus}
+          tabIndex={-1}
+          aria-describedby="add-sent"
+          className="mt-5 text-title outline-none"
+        >
           {isKnown ? "Added" : "Sent for review"}
-        </p>
-        <p className="mx-auto mt-2 max-w-[46ch] text-sm text-balance text-muted-foreground">
+        </h2>
+        <p
+          id="add-sent"
+          className="mx-auto mt-2 max-w-[46ch] text-sm text-balance text-muted-foreground"
+        >
           {isKnown
             ? `${plural(picked.size, "skill")} from ${fullName} will be listed in a minute or so.`
             : `${fullName} is new here, so we’ll check it before listing the ${picked.size === 1 ? "skill" : `${picked.size} skills`} you picked. To see if ${picked.size === 1 ? "it’s" : "they’re"} listed yet, paste the link here again.`}
@@ -272,7 +316,9 @@ function Found({ repo, link }: { repo: FoundRepo; link: string }) {
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        ask.mutate();
+        ask.mutate(undefined, {
+          onSuccess: (answer) => answer && changeStep(() => setSent(answer)),
+        });
       }}
     >
       <div data-scene="sheet-words" className="mb-3 px-3 text-sm">
@@ -346,6 +392,8 @@ function Found({ repo, link }: { repo: FoundRepo; link: string }) {
   );
 }
 
+const focus = (el: HTMLElement | null) => el?.focus({ preventScroll: true });
+
 const STANDING: Record<FoundRepo["standing"], string> = {
   new: "This repo is new here, so we look at it once before listing its skills.",
   waiting:
@@ -384,7 +432,7 @@ function SkillChoice({
         <span className="shrink-0 text-sm">
           {skill.state === "listed" ? (
             <Link
-              href={skillHref(source, skill.skillId)}
+              href={skillHref(skill.listedUnder ?? source, skill.skillId)}
               className="font-medium underline underline-offset-3"
             >
               Listed

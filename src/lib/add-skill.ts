@@ -1,3 +1,5 @@
+import { safeDecode } from "@shared/safeDecode";
+
 /**
  * Adding a skill from a GitHub repo (/add): what the server answers, for the page and the
  * server both. How it works: docs/skill-lifecycle.md "Added by hand".
@@ -34,7 +36,11 @@ export type FoundRepo = {
   /** As GitHub writes it. */
   fullName: string;
   standing: RepoStanding;
-  skills: (RepoSkill & { state: SkillState })[];
+  skills: (RepoSkill & {
+    state: SkillState;
+    /** When listed: the source its page is under, the repo's old name if it was renamed. */
+    listedUnder?: string;
+  })[];
   /** There are more than we read. A link to one folder finds the skills in it. */
   hasMore: boolean;
 };
@@ -50,7 +56,7 @@ export function folderInLink(link: string): string {
     .trim()
     .split(/[?#]/)[0]!
     .match(/github\.com\/[^/]+\/[^/]+\/(?:tree|blob)\/[^/]+\/(.+)$/i)?.[1];
-  return (path ?? "").replace(/\/?(SKILL\.md)?\/*$/i, "");
+  return safeDecode(path ?? "").replace(/\/?(SKILL\.md)?\/*$/i, "");
 }
 
 export const isInFolder = (path: string, folder: string) =>

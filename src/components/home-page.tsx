@@ -144,7 +144,8 @@ function Catalog({ popular }: { popular: PopularPage }) {
               type="button"
               aria-pressed={b === current}
               onClick={() => setParams({ view: b.view })}
-              className="cursor-pointer rounded-lg text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring aria-pressed:text-foreground"
+              // As tall as a finger needs, without moving anything apart.
+              className="-my-1.5 flex min-h-10 cursor-pointer items-center rounded-lg text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring aria-pressed:text-foreground"
             >
               {b.label}
             </button>
@@ -391,19 +392,21 @@ function Hits({ query, isBehind }: { query: string; isBehind: boolean }) {
       )}
     >
       {hidden ? (
-        <EmptyList
-          title={
-            hidden.officialOnly
-              ? `No official skill matches “${hidden.query}”`
-              : `Nothing matches “${hidden.query}” with these filters`
-          }
-        >
-          <Button variant="secondary" onClick={clearFilters}>
-            {hidden.count === 1
-              ? "Show the one it hides"
-              : `Show the ${hidden.count.toLocaleString("en-US")} they hide`}
-          </Button>
-        </EmptyList>
+        <ResultsShell title={null} query={query}>
+          <EmptyList
+            title={
+              hidden.officialOnly
+                ? `No official skill matches “${hidden.query}”`
+                : `Nothing matches “${hidden.query}” with these filters`
+            }
+          >
+            <Button variant="secondary" onClick={clearFilters}>
+              {hidden.count === 1
+                ? "Show the one it hides"
+                : `Show the ${hidden.count.toLocaleString("en-US")} they hide`}
+            </Button>
+          </EmptyList>
+        </ResultsShell>
       ) : search.hits.length === 0 ? (
         <ResultsShell title={null} query={query}>
           <EmptyList

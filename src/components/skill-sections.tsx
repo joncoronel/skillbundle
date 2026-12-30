@@ -40,6 +40,8 @@ export function SkillSections({
   const drag = useRef<{ from: number; offset: number; moved: boolean }>(null);
   const [held, setHeld] = useState<Rows | null>(null);
   const [reading, setReading] = useState(-1);
+  // The lens is over the link that has the keyboard's focus, so it draws the ring too.
+  const [focused, setFocused] = useState<string | null>(null);
   const [isDragging, setDragging] = useState(false);
   const ids = sections.map((s) => s.id).join(" ");
 
@@ -145,6 +147,10 @@ export function SkillSections({
               <a
                 href={`#${id}`}
                 draggable={false}
+                onFocus={(e) => {
+                  if (e.target.matches(":focus-visible")) setFocused(id);
+                }}
+                onBlur={() => setFocused(null)}
                 aria-current={reading === i ? "location" : undefined}
                 onClick={(e) => {
                   // From the keyboard it stays a plain link, which moves the focus too.
@@ -196,7 +202,11 @@ export function SkillSections({
                 data-active={
                   (held && i >= held.first && i <= held.last) || undefined
                 }
-                className={row}
+                className={cn(
+                  row,
+                  focused === id &&
+                    "rounded-xl outline-2 -outline-offset-2 outline-ring",
+                )}
               >
                 {label}
                 {mini}

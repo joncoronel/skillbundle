@@ -35,6 +35,8 @@ export type SkillInsights = {
   /** null for a skill we don't have: show a dash rather than a zero. */
   installs: number | null;
   installRank: number | null;
+  /** When its file last changed, null when we haven't seen it change. */
+  contentUpdatedAt: number | null;
   /** Oldest first. */
   snapshots: { day: string; installs: number }[];
 };

@@ -8,6 +8,9 @@ Three charts, all on **TanStack Charts** (`@tanstack/charts`), in `src/component
 - `compare-chart.tsx`: up to three skills, one line each, as installs or as growth.
 - `spark.tsx`: the shape of three months, in Quick look.
 
+Import them from `load.ts` and nowhere else. It loads each one when it's drawn. A plain
+import of any of them puts the library, about 70 KB, in the file every page loads.
+
 `kit.ts` has what they share: colours, motion, ranges, date ticks. `charts.css` styles the
 nodes the library draws and we can't put a class on.
 

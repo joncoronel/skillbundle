@@ -36,9 +36,25 @@ export function runScene(
     scene.skipTransition();
     const under = document
       .elementFromPoint(e.clientX, e.clientY)
-      ?.closest<HTMLElement>("a, button, input, [tabindex]");
-    under?.focus({ preventScroll: true });
-    under?.click();
+      ?.closest<HTMLElement>("a, button, input, label, [tabindex]");
+    const control = under instanceof HTMLLabelElement ? under.control : under;
+    control?.focus({ preventScroll: true });
+    // Not `click()`, which forgets that a key was held for a new tab.
+    under?.dispatchEvent(
+      new MouseEvent("click", {
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+        view: window,
+        detail: e.detail,
+        clientX: e.clientX,
+        clientY: e.clientY,
+        ctrlKey: e.ctrlKey,
+        metaKey: e.metaKey,
+        shiftKey: e.shiftKey,
+        altKey: e.altKey,
+      }),
+    );
   };
   addEventListener("click", pressed);
   const undo = () => {

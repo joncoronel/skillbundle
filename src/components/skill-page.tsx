@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -7,18 +7,10 @@ import {
   GitCompareIcon,
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
-import type {
-  SkillAudits,
-  SkillDetail,
-  SkillVersion,
-} from "@/lib/catalog-types";
+import type { SkillDetail, SkillVersion } from "@/lib/catalog-types";
 import Link from "@/components/link";
-import {
-  AuditIcon,
-  AuditPill,
-  worstAuditStatus,
-} from "@/components/audit-status";
-import { InstallChart } from "@/components/charts/install-chart";
+import { AuditPill, worstAuditStatus } from "@/components/audit-status";
+import { InstallChart, useEarlyInstallChart } from "@/components/charts/load";
 import {
   CommandLine,
   CopyTextButton,
@@ -33,7 +25,10 @@ import { Peep } from "@/components/peep";
 import { MIN_POINTS } from "@/components/skill-chart-shared";
 import { SkillFile } from "@/components/skill-file";
 import { SkillList } from "@/components/skill-list";
-import { OfficialMark, SkillRowsSkeleton, SLAB } from "@/components/skill-row";
+import { OfficialMark } from "@/components/official-mark";
+import { SkillCopies } from "@/components/skill-copies";
+import { SkillRowsSkeleton, SLAB } from "@/components/skill-row";
+import { SkillSecurity } from "@/components/skill-security";
 import {
   CopiesMini,
   FileMini,
@@ -51,19 +46,21 @@ import {
   buildSkillInstallCommand,
   uncoveredReason,
 } from "@/lib/install-commands";
-import { copiesQuery, similarQuery } from "@/lib/live-queries";
-import { useIsSkillSelected, useSelectionActions } from "@/lib/selection";
+import { similarQuery } from "@/lib/live-queries";
+import {
+  useIsSelectionAtCap,
+  useIsSkillSelected,
+  useSelectionActions,
+} from "@/lib/selection";
 import { copyCount } from "@/lib/skill-copies";
 import {
   categoryHref,
-  externalAuditDetailUrl,
   isGitHubSource,
   skillHref,
   sourceHref,
 } from "@/lib/skill-urls";
 import { skillBreadcrumbLd, skillLd } from "@/lib/structured-data";
-import { cn, formatDate, formatInstalls, plural } from "@/lib/utils";
-import type { PreHighlightedCode } from "@/lib/code-key";
+import { cn, formatDate, formatInstalls } from "@/lib/utils";
 import type { SkillPageData } from "@/server/skill-page";
 import { CATEGORY_LABELS, isCategoryKey } from "@shared/categories";
 
@@ -82,14 +79,12 @@ export function SkillPage({
   source,
   skillId,
   data,
-  highlighted,
 }: {
   source: string;
   skillId: string;
   data: SkillPageData;
-  highlighted?: PreHighlightedCode;
 }) {
-  const { skill, audits, relations, stars, wellKnown } = data;
+  const { skill, audits, relations, stars, wellKnown, highlighted } = data;
   const { copies, versions } = relations;
   const [asked, setAsked] = useState<AskedChange | null>(null);
   const isGitHub = isGitHubSource(source);
@@ -249,7 +244,7 @@ export function SkillPage({
         />
       </DataErrorBoundary>
       <Section id="security" title="Security">
-        <Security
+        <SkillSecurity
           source={source}
           skillId={skillId}
           audits={audits}
@@ -274,7 +269,7 @@ export function SkillPage({
       <Similar source={source} skillId={skillId} />
       {places > 0 && (
         <Section id="copies" title="Copies">
-          <Copies source={source} skillId={skillId} rows={places + 1} />
+          <SkillCopies source={source} skillId={skillId} rows={places + 1} />
         </Section>
       )}
     </Layout>
@@ -422,11 +417,13 @@ function InstallCard({
 
 function AddToList(skill: { source: string; skillId: string; name: string }) {
   const isAdded = useIsSkillSelected(skill.source, skill.skillId);
+  const isFull = useIsSelectionAtCap() && !isAdded;
   const { toggleSkill } = useSelectionActions();
   return (
     <Button
       variant="secondary"
       aria-pressed={isAdded}
+      disabled={isFull}
       onClick={() => toggleSkill(skill)}
       className={cn(
         isAdded &&
@@ -439,7 +436,15 @@ function AddToList(skill: { source: string; skillId: string; name: string }) {
         />
       }
     >
-      <TextMorph value={isAdded ? "In your list" : "Add to list"} />
+      <TextMorph
+        value={
+          isAdded
+            ? "In your list"
+            : isFull
+              ? "Your list is full"
+              : "Add to list"
+        }
+      />
     </Button>
   );
 }
@@ -508,6 +513,26 @@ function Notes({
 
 // ── Sections ──────────────────────────────────────────────────────────────
 
+/** In the chart's place, so that what's under it stays where it was. */
+function NoChart({
+  className,
+  children,
+}: {
+  className: string;
+  children: ReactNode;
+}) {
+  return (
+    <p
+      className={cn(
+        "grid place-items-center rounded-2xl bg-foreground/4 px-6 text-center text-sm text-balance text-muted-foreground",
+        className,
+      )}
+    >
+      {children}
+    </p>
+  );
+}
+
 const CHART_HEIGHT = "min-h-[22.25rem]";
 
 function Installs({
@@ -522,302 +547,51 @@ function Installs({
   onOpenChange: (versionId: string) => void;
 }) {
   const { data, failed } = useLiveInsights(source, skillId);
+  useEarlyInstallChart();
+  const loading = (
+    <div className={CHART_HEIGHT} aria-busy="true">
+      <Skeleton className="h-10 w-44" />
+      <Skeleton className="mt-3 h-4 w-40" />
+    </div>
+  );
   if (failed)
     return (
-      <p className="text-sm text-muted-foreground">
+      <NoChart className={CHART_HEIGHT}>
         The install numbers didn’t load. Reload the page to try again.
-      </p>
+      </NoChart>
     );
-  if (!data)
-    return (
-      <div className={CHART_HEIGHT} aria-busy="true">
-        <Skeleton className="h-10 w-44" />
-        <Skeleton className="mt-3 h-4 w-40" />
-      </div>
-    );
+  if (!data) return loading;
   if (data.snapshots.length < MIN_POINTS)
     return (
-      <>
+      <div className={cn(CHART_HEIGHT, "flex flex-col")}>
         <p className="text-[2.5rem] leading-none font-bold tabular-nums">
           {data.installs === null
             ? "Unknown"
             : data.installs.toLocaleString("en-US")}
         </p>
-        <p className="mt-3 text-sm text-muted-foreground">
+        <NoChart className="mt-4 flex-1">
           We count once a day. The chart starts when there are two days to draw.
-        </p>
-      </>
-    );
-  return (
-    <div className={CHART_HEIGHT}>
-      <InstallChart
-        insights={data}
-        versions={versions}
-        onOpenChange={onOpenChange}
-      />
-    </div>
-  );
-}
-
-/** Auditors say NONE or SAFE as well as LOW to CRITICAL. */
-const NO_RISK = "No risk found";
-const riskInWords = (level: string) =>
-  level === "NONE" || level === "SAFE" ? NO_RISK : `${inWords(level)} risk`;
-
-/** "EXTERNAL_DOWNLOADS" to "External downloads". */
-const inWords = (code: string) =>
-  code.charAt(0) + code.slice(1).replace(/_/g, " ").toLowerCase();
-
-function Security({
-  source,
-  skillId,
-  audits,
-  isGitHubOnly,
-}: {
-  source: string;
-  skillId: string;
-  audits: SkillAudits | null;
-  isGitHubOnly: boolean;
-}) {
-  if (!audits?.length)
-    return (
-      <p className="max-w-[62ch] text-sm text-muted-foreground">
-        {isGitHubOnly
-          ? "Audits come from skills.sh, and this skill isn’t on it."
-          : "Nobody has audited this skill yet."}{" "}
-        Read its file before you install it.
-      </p>
-    );
-  // What somebody found comes first.
-  const ranked = audits.toSorted((a, b) => badness(b) - badness(a));
-  return (
-    <>
-      <p className="max-w-[62ch]">{verdictInWords(audits)}</p>
-      <ul className="mt-5 grid gap-5">
-        {ranked.map((audit) => (
-          <Audit
-            key={audit.slug}
-            audit={audit}
-            href={externalAuditDetailUrl(source, skillId, audit.slug)}
-          />
-        ))}
-      </ul>
-    </>
-  );
-}
-
-const badness = ({ status }: SkillAudits[number]) =>
-  ["unknown", "pass", "warn", "fail"].indexOf(status);
-
-/** All of them in a sentence. Never better than "found nothing": auditors have passed
- *  thousands of malicious skills. */
-function verdictInWords(audits: SkillAudits) {
-  const count = (status: string) =>
-    audits.filter((a) => a.status === status).length;
-  const [failed, warned, passed] = [
-    count("fail"),
-    count("warn"),
-    count("pass"),
-  ];
-  const of = `of ${plural(audits.length, "auditor")}`;
-  if (failed && warned)
-    return `${failed} ${of} failed this skill, and ${warned} raised a warning.`;
-  if (failed) return `${failed} ${of} failed this skill.`;
-  if (warned) return `${warned} ${of} raised a warning.`;
-  if (passed)
-    return `${passed} ${of} looked and found nothing. That isn’t a promise that it’s safe.`;
-  return "Its auditors haven’t reached a verdict.";
-}
-
-/** What one auditor said. Nearly all of them say a few words, and one writes a paragraph,
- *  so there's nothing to open. */
-function Audit({ audit, href }: { audit: SkillAudits[number]; href: string }) {
-  const day = Date.parse(audit.auditedAt);
-  // NO_CODE is there when it found nothing to list.
-  const noticed = (audit.categories ?? []).filter((c) => c !== "NO_CODE");
-  const said = audit.summary
-    // The risk comes first anyway.
-    .replace(/^\s*risk:\s*[a-z]+\b\s*[·•\-–:]?\s*/i, "")
-    .trim();
-  const isShort = said.length <= 70;
-  const risk = audit.riskLevel && riskInWords(audit.riskLevel);
-  // "Critical risk, 2 issues". That there's no risk goes without saying, unless it's all
-  // there is.
-  const inShort = [
-    risk !== NO_RISK || !isShort || said === "" ? risk : null,
-    ...(isShort ? said.split(" · ") : []),
-  ]
-    .filter((part) => !!part)
-    .map((part, i) =>
-      i === 0 ? part! : part!.charAt(0).toLowerCase() + part!.slice(1),
-    )
-    .join(", ");
-  return (
-    <li className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 text-sm sm:grid-cols-[auto_10.5rem_minmax(0,1fr)_auto]">
-      <AuditIcon status={audit.status} className="mt-px" />
-      <h3 className="font-semibold">{audit.provider}</h3>
-      <div className="max-sm:order-last max-sm:col-span-2 max-sm:col-start-2">
-        {/* What somebody found stands out from what nobody did. */}
-        <p
-          className={
-            audit.status === "fail"
-              ? "font-medium text-danger-foreground"
-              : audit.status === "warn"
-                ? "font-medium text-warning-foreground"
-                : "text-muted-foreground"
-          }
-        >
-          {inShort}
-        </p>
-        {!isShort && (
-          <LongText className="mt-1 max-w-[62ch] leading-relaxed text-muted-foreground">
-            {said}
-          </LongText>
-        )}
-        {noticed.length > 0 && (
-          <p className="mt-1 max-w-[62ch] leading-relaxed text-muted-foreground">
-            Noticed: {noticed.map(inWords).join(", ").toLowerCase()}
-          </p>
-        )}
+        </NoChart>
       </div>
-      <a
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={`${audit.provider}'s full report`}
-        className="inline-flex items-center gap-1 text-muted-foreground underline-offset-3 hover:text-foreground hover:underline"
-      >
-        {Number.isNaN(day) ? "Report" : formatDate(day)}
-        <HugeiconsIcon
-          icon={ArrowUpRight01Icon}
-          strokeWidth={2.2}
-          className="size-3.5"
+    );
+  return (
+    <Suspense fallback={loading}>
+      <div className={CHART_HEIGHT}>
+        <InstallChart
+          insights={data}
+          versions={versions}
+          onOpenChange={onOpenChange}
         />
-      </a>
-    </li>
-  );
-}
-
-/** How many copies show at first. After the first few they are nearly always tiny. */
-const COPIES_SHOWN = 3;
-
-/** Everywhere the same file is published, most installed first. The bars are against
- *  the first, so they show which one people really use. */
-function Copies({
-  source,
-  skillId,
-  rows,
-}: {
-  source: string;
-  skillId: string;
-  rows: number;
-}) {
-  const { data: self } = useLiveInsights(source, skillId);
-  const copies = useQuery(copiesQuery({ source, skillId }));
-  const [showsAll, setShowsAll] = useState(false);
-  if (copies.isLoadingError)
-    return (
-      <p className="text-sm text-muted-foreground">
-        The copies didn’t load. Reload the page to try again.
-      </p>
-    );
-  if (!copies.data || !self)
-    return (
-      <div aria-busy="true" className="grid gap-5 py-2">
-        {Array.from({ length: Math.min(rows, COPIES_SHOWN) }, (_, i) => (
-          <Skeleton key={i} className="h-5 w-full" />
-        ))}
       </div>
-    );
-  const places = [
-    { source, skillId, installs: self.installs ?? 0, note: "This page" },
-    ...copies.data.aliases.map((a) => ({
-      ...a,
-      note: a.isLive ? "The repo’s name now" : "An old name of the repo",
-    })),
-    ...copies.data.forks.map((f) => ({ ...f, note: null })),
-  ].sort((a, b) => b.installs - a.installs);
-  const most = Math.max(1, places[0].installs);
-  const isThis = (p: { source: string; skillId: string }) =>
-    p.source === source && p.skillId === skillId;
-  // This page's own place is always among them, or there's nothing to compare it to.
-  const shown =
-    showsAll || places.length <= COPIES_SHOWN + 1
-      ? places
-      : places.filter((p, i) => i < COPIES_SHOWN || isThis(p));
-  return (
-    <>
-      <p className="-mt-1.5 mb-3 max-w-[62ch] text-sm text-muted-foreground">
-        The same file is in {plural(places.length, "place")}, and each counts
-        its own installs.
-      </p>
-      <ul className="-mx-3">
-        {shown.map((p) => {
-          const isSelf = isThis(p);
-          const row = (
-            <span className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2 px-3 py-2.5 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_4rem]">
-              <span className="min-w-0">
-                <span className="block truncate text-sm font-semibold">
-                  {p.source}
-                </span>
-                {p.note && (
-                  <span className="text-sm text-muted-foreground">
-                    {p.note}
-                  </span>
-                )}
-              </span>
-              <span
-                aria-hidden="true"
-                className="order-last col-span-2 h-2.5 overflow-hidden rounded-full bg-foreground/8 sm:order-none sm:col-span-1"
-              >
-                <span
-                  className={cn(
-                    "block h-full rounded-full",
-                    isSelf ? "bg-yolk" : "bg-foreground/70",
-                  )}
-                  style={{
-                    width: `${Math.max(2, (p.installs / most) * 100)}%`,
-                  }}
-                />
-              </span>
-              <span className="text-right text-sm font-semibold tabular-nums">
-                {formatInstalls(p.installs)}
-                <span className="sr-only"> installs</span>
-              </span>
-            </span>
-          );
-          return (
-            <li key={`${p.source}/${p.skillId}`}>
-              {isSelf ? (
-                row
-              ) : (
-                <Link
-                  href={skillHref(p.source, p.skillId)}
-                  className="block rounded-2xl hover:bg-foreground/4 focus-visible:outline-2 focus-visible:outline-ring"
-                >
-                  {row}
-                </Link>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      {shown.length < places.length && (
-        <Button
-          variant="secondary"
-          className="mt-3"
-          onClick={() => setShowsAll(true)}
-        >
-          Show all {places.length}
-        </Button>
-      )}
-    </>
+    </Suspense>
   );
 }
 
 /** Not a slab of its own: it's a list like any other. */
 function Similar({ source, skillId }: { source: string; skillId: string }) {
-  const { data, isPending } = useQuery(similarQuery({ source, skillId }));
+  const { data, isPending, isLoadingError } = useQuery(
+    similarQuery({ source, skillId }),
+  );
   return (
     <section
       id="similar"
@@ -848,7 +622,9 @@ function Similar({ source, skillId }: { source: string; skillId: string }) {
         <SkillList skills={data} />
       ) : (
         <p className="px-5 text-sm text-muted-foreground sm:px-6">
-          No similar skills to show yet.
+          {isLoadingError
+            ? "The similar skills didn’t load. Reload the page to try again."
+            : "No similar skills to show yet."}
         </p>
       )}
     </section>

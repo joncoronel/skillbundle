@@ -1,8 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest, setResponseHeaders } from "@tanstack/react-start/server";
+import { setResponseHeaders } from "@tanstack/react-start/server";
 import { loadSkillRelations } from "@/lib/skill-cache";
 import { skillPageTag } from "@/lib/cache-tags";
-import { SERVER_FN_PATH } from "@/lib/server-fn-path";
 import { isSafeSkillRef } from "@/lib/install-commands";
 import { loadWellKnownIndexes } from "@/lib/well-known-index";
 import { database } from "./d1/bindings";
@@ -28,8 +27,7 @@ function validateSkillRef(input: { source: string; skillId: string }) {
  * purge clears both.
  *
  * Install counts, rank and the sparkline are not here: they load live in the
- * browser (src/hooks/use-live-insights.ts). Neither is the highlighted
- * SKILL.md: `getSkillDocument` below.
+ * browser (src/hooks/use-live-insights.ts).
  *
  * `wellKnown` is the site's skills-index probe result, which decides whether a
  * well-known skill's Overview can show an install command (shared/wellKnownProbe.ts
@@ -58,6 +56,9 @@ export const getSkillPage = createServerFn({ method: "GET" })
         loadWellKnownIndexes(source),
       ]);
     const starsFailed = starsResult === "failed";
+    const highlighted = skill?.content
+      ? await highlightMarkdownHtml(skill.content)
+      : undefined;
 
     // Only once everything is in: a server function that throws still
     // answers 200 (the error is in the body), so headers set earlier would
@@ -73,6 +74,8 @@ export const getSkillPage = createServerFn({ method: "GET" })
 
     return {
       skill,
+      /** The SKILL.md's code blocks. */
+      highlighted,
       audits,
       relations,
       stars: starsFailed ? null : starsResult,
@@ -84,29 +87,3 @@ export const getSkillPage = createServerFn({ method: "GET" })
 export type SkillPageData = NonNullable<
   Awaited<ReturnType<typeof getSkillPage>>
 >;
-
-/**
- * The SKILL.md's code blocks, highlighted. Its own call, which reads the skill again, from
- * when a skill had four more pages that didn't show the file.
- *
- * Cached like the page (same headers and tag, so a purge clears it too), but only when it
- * answers its own request on a client navigation. During a page render the route's
- * `headers()` and `getSkillPage` set the page's, and a week from here could overwrite the
- * hour that `getSkillPage` asks for when the star count failed.
- */
-export const getSkillDocument = createServerFn({ method: "GET" })
-  .validator(validateSkillRef)
-  .handler(async ({ data: { source, skillId } }) => {
-    if (!isSafeSkillRef(source, skillId)) return null;
-    const skill = await getSkill(database(), source, skillId);
-    const preHighlighted = skill?.content
-      ? await highlightMarkdownHtml(skill.content)
-      : null;
-
-    if (new URL(getRequest().url).pathname.startsWith(SERVER_FN_PATH)) {
-      setResponseHeaders(
-        new Headers(skillPageCacheHeaders(skillPageTag(source, skillId))),
-      );
-    }
-    return preHighlighted;
-  });

@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowRight02Icon, GitCompareIcon } from "@hugeicons/core-free-icons";
 import Link from "@/components/link";
 import { AuditPill } from "@/components/audit-status";
-import { Spark } from "@/components/charts/spark";
+import { Spark, useEarlySpark } from "@/components/charts/load";
 import {
   CopyCommand,
   CopyCommandSkeleton,
@@ -21,7 +21,7 @@ import {
   buildSkillInstallCommand,
   uncoveredReason,
 } from "@/lib/install-commands";
-import { auditsQuery, skillQuery } from "@/lib/live-queries";
+import { auditsQuery } from "@/lib/live-queries";
 import { skillHref } from "@/lib/skill-urls";
 import { cn, formatDate } from "@/lib/utils";
 
@@ -64,11 +64,10 @@ function Look({ skill }: { skill: SkillData }) {
   const ref = { source, skillId };
   const { data: insights, failed } = useLiveInsights(source, skillId);
   const audits = useQuery(auditsQuery(ref));
-  const detail = useQuery(skillQuery(ref));
   const { indexes, pending } = useWellKnownIndexes([ref]);
   const command = buildSkillInstallCommand(source, skillId, indexes);
   const gain = insights && weekGain(insights.snapshots);
-  const changed = detail.data?.contentUpdatedAt;
+  useEarlySpark();
 
   return (
     <div className="grid gap-x-10 gap-y-5 px-4 pt-1 pb-5 sm:px-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -125,17 +124,23 @@ function Look({ skill }: { skill: SkillData }) {
           </p>
           <div className="h-21">
             {insights && insights.snapshots.length >= MIN_POINTS ? (
-              <Spark snapshots={insights.snapshots} />
+              <Suspense>
+                <Spark snapshots={insights.snapshots} />
+              </Suspense>
             ) : null}
           </div>
           <p className="flex min-h-5 items-baseline justify-between gap-4 text-sm">
             <span className="text-muted-foreground">Last changed</span>
-            {detail.isPending ? (
-              <Skeleton className="h-4 w-24" />
-            ) : (
+            {insights ? (
               <span className="font-semibold">
-                {changed ? formatDate(changed) : "No changes seen"}
+                {insights.contentUpdatedAt
+                  ? formatDate(insights.contentUpdatedAt)
+                  : "No changes seen"}
               </span>
+            ) : failed ? (
+              "Didn’t load"
+            ) : (
+              <Skeleton className="h-4 w-24" />
             )}
           </p>
         </div>

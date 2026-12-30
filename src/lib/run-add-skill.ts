@@ -68,7 +68,7 @@ const found = (
   source: string,
   state: {
     standing: FoundRepo["standing"];
-    listed: Set<string>;
+    listed: Map<string, string>;
     asked: Set<string>;
   },
   { skills, hasMore }: Awaited<ReturnType<typeof listRepoSkills>>,
@@ -77,14 +77,14 @@ const found = (
   fullName: repo.fullName,
   standing: state.standing,
   hasMore,
-  skills: skills.map((skill) => ({
-    ...skill,
-    state: state.listed.has(skill.skillId)
-      ? "listed"
-      : state.asked.has(skill.skillId)
-        ? "asked"
-        : "new",
-  })),
+  skills: skills.map((skill) => {
+    const listedUnder = state.listed.get(skill.skillId);
+    if (listedUnder) return { ...skill, state: "listed", listedUnder };
+    return {
+      ...skill,
+      state: state.asked.has(skill.skillId) ? "asked" : "new",
+    };
+  }),
 });
 
 export async function findSkills(
@@ -130,6 +130,7 @@ export async function requestSkills(
     await saveRequest(db, {
       source,
       isKnown,
+      isAnotherRepo: state.isAnotherRepo,
       stars: repo.stars,
       accountCreated: account?.status === "ok" ? account.created : null,
       skills: skills.map((s) => ({

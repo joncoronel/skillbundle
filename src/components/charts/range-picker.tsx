@@ -19,11 +19,15 @@ export function RangePicker({
     (r, i) => i === 0 || RANGES[i - 1].days < recorded,
   );
   if (offered.length < 2) return null;
+  // A range that's left out shows as much as the longest of these.
+  const pressed = offered.some((r) => r.days === value)
+    ? value
+    : offered.at(-1)!.days;
   return (
     <ToggleGroup
       aria-label="How far back"
       size="sm"
-      value={[String(value)]}
+      value={[String(pressed)]}
       onValueChange={(next: string[]) => {
         if (next[0]) onChange(Number(next[0]) as RangeDays);
       }}

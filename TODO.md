@@ -121,11 +121,11 @@ not ticked, so what remains here is what remains to do.
   answered 200 with `noindex`. Soft 404s climbing into the hundreds means the
   sitemap is advertising URLs that no longer resolve.
 
-- **Moderation.** The site takes no submissions since accounts were removed (Dec
-  2026). What the sync brings in is guarded by `shared/blockedSources.ts`, which the
-  daily sync also uses to take down what is already listed, and by the new-source
-  hold (`shared/sourceHold.ts`). skills.sh's own audits are not evidence of
-  safety: it rated 3,841 skills of one malicious campaign "pass".
+- **Moderation.** Anyone can ask for a skill to be listed on `/add` (Dec 2026). A repo we
+  don't know is reviewed on `/dev` first. What the sync brings in is guarded by
+  `shared/blockedSources.ts`, which the daily sync also uses to take down what is already
+  listed, and by the new-source hold (`shared/sourceHold.ts`). skills.sh's own audits are
+  not evidence of safety: it rated 3,841 skills of one malicious campaign "pass".
 - **Backups.** D1 can be restored to any minute of the last 30 days, for free.
   Nothing older is kept, and the raw SKILL.md files in R2 have no backup. Decide
   whether that is enough or a regular export is worth having.
@@ -818,8 +818,8 @@ deleted by hand.
   `hasActivated` through the context in its place** (the context field and the
   two `TransitionPanelView` call sites are renamed to match). Verified only
   indirectly. `reset-password-form.tsx` renders `TransitionPanel` now, but the
-  measurement behind it is from `src/components/ui/cubby-ui/crossfade.tsx` (ours, not vendored
-  — it just lives in that folder), which had the same bug in
+  measurement behind it is from a `crossfade.tsx` of our own (deleted Dec 2026),
+  which had the same bug in
   the same shape — `transitionstart` for `opacity`, `filter` and `translate`
   fired ~430ms into a `/settings` load, on both tabs, until the same change
   landed. Worth upstreaming; if it does, this entry goes away.

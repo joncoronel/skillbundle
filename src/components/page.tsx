@@ -93,21 +93,36 @@ export function TitleSkeleton({ after }: { after?: string }) {
 export function PageHeaderSkeleton({
   lines = 1,
   after,
+  actions = 0,
 }: {
   lines?: number;
   after?: string;
+  /** How many buttons the header has. They go under the words on a phone. */
+  actions?: number;
 }) {
   return (
-    <div className="mb-8" aria-hidden="true">
-      <TitleSkeleton after={after} />
-      <div className="mt-3 max-w-[62ch] space-y-2 text-base">
-        {Array.from({ length: lines }, (_, i) => (
-          <Skeleton
-            key={i}
-            className={cn("h-4", i === lines - 1 ? "w-3/5" : "w-full")}
-          />
-        ))}
+    <div
+      className="mb-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-5"
+      aria-hidden="true"
+    >
+      <div className={cn("w-[62ch] max-w-full", actions > 0 && "sm:w-90")}>
+        <TitleSkeleton after={after} />
+        <div className="mt-3 space-y-2 text-base">
+          {Array.from({ length: lines }, (_, i) => (
+            <Skeleton
+              key={i}
+              className={cn("h-4", i === lines - 1 ? "w-3/5" : "w-full")}
+            />
+          ))}
+        </div>
       </div>
+      {actions > 0 && (
+        <div className="flex gap-2">
+          {Array.from({ length: actions }, (_, i) => (
+            <Skeleton key={i} className="h-10 w-26 rounded-lg sm:h-9" />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

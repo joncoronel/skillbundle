@@ -82,6 +82,19 @@ test("the header leads to it, and a link can carry the repo", async ({
   await expect(page.getByLabel(link)).toHaveValue("github.com/owner/repo");
 });
 
+test("another repo in the address starts the page over", async ({ page }) => {
+  await page.goto("/add?repo=github.com/owner/repo", {
+    waitUntil: "networkidle",
+  });
+  await page.getByLabel(link).fill("github.com/owner/half-typed");
+  await page
+    .getByRole("banner")
+    .locator("[data-search-input]:visible")
+    .fill("https://github.com/other/repo");
+  await page.getByRole("option", { name: "Add its skills" }).click();
+  await expect(page.getByLabel(link)).toHaveValue("github.com/other/repo");
+});
+
 for (const isKnown of [false, true])
   test(`picking skills and sending them, from a ${isKnown ? "known" : "new"} repo`, async ({
     page,
@@ -126,8 +139,12 @@ for (const isKnown of [false, true])
         name: isKnown ? "Add to Skillpeep" : "Send for review",
       })
       .click();
-    const done = page.getByRole("status").filter({ hasText: "acme/ui" });
-    await expect(done).toContainText(isKnown ? "Added" : "Sent for review");
+    const title = page.getByRole("heading", {
+      name: isKnown ? "Added" : "Sent for review",
+    });
+    // The button pressed is gone.
+    await expect(title).toBeFocused();
+    const done = page.locator("[data-scene=sheet]");
     await expect(done).toContainText("2 skills");
     // Sent from the end of the list, and the answer is on screen.
     await expect(done).toBeInViewport({ ratio: 1 });

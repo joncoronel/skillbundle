@@ -10,7 +10,9 @@ Skills themselves are not hosted here. They are installed from their own reposit
 
 - [Home](https://skillpeep.dev/): full catalog ranked by all-time installs, with trending and hot leaderboards.
 - [Official](https://skillpeep.dev/official): curated directory of skills from verified publishers.
+- [Categories](https://skillpeep.dev/skills): the 28 categories, each with its most installed skills.
 - [Compare](https://skillpeep.dev/compare): view several skills side by side.
+- [Add a skill](https://skillpeep.dev/add): ask for a skill in a public GitHub repo to be listed.
 
 ## How pages are addressed
 

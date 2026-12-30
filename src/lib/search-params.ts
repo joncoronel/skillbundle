@@ -33,7 +33,6 @@ export const repoUrlParser = parseAsString.withDefault("");
 
 // Which list the home page shows under the search box. null = Popular.
 const leaderboardViewValues = ["hot", "trending"] as const;
-export type LeaderboardViewValue = (typeof leaderboardViewValues)[number];
 export const leaderboardViewParser = parseAsStringLiteral(
   leaderboardViewValues,
 );

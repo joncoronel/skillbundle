@@ -10,6 +10,8 @@ export interface Statement {
 
 export interface Database {
   prepare(sql: string): Statement;
+  /** All of them or none. */
+  batch<T>(statements: Statement[]): Promise<{ results: T[] }[]>;
 }
 
 export interface FileStore {

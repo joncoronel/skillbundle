@@ -6,7 +6,11 @@ import {
   type HomeParams,
   type CatalogSortValue,
 } from "@/lib/search-params";
-import { type FacetScope, type SkillFilters } from "@/lib/search/typesense";
+import {
+  activeNarrowingKeys,
+  type FacetScope,
+  type SkillFilters,
+} from "@/lib/search/typesense";
 
 type SetParams = (
   partial: Partial<HomeParams>,
@@ -60,6 +64,17 @@ export interface ExplorerState extends HomeParams {
   changeSort: (next: CatalogSortValue) => void;
 }
 
+/** Every filter, off. What "Clear all" and the empty list's button go back to. */
+const NO_FILTERS = {
+  category: [],
+  publisher: [],
+  audit: [],
+  minInstalls: null,
+  maxInstalls: null,
+  broken: false,
+  official: false,
+} satisfies Partial<HomeParams>;
+
 const ExplorerStateContext = createContext<ExplorerState | null>(null);
 
 /**
@@ -78,14 +93,21 @@ function buildExplorerState(
   const trimmedQuery = params.textQuery.trim();
   const hasQuery = trimmedQuery.length > 0;
   const autoDefault = autoSort(hasQuery, params.searchDescriptions);
-  const hasNarrowing =
-    params.official ||
-    params.category.length > 0 ||
-    params.publisher.length > 0 ||
-    params.audit.length > 0 ||
-    params.minInstalls !== null ||
-    params.maxInstalls !== null ||
-    params.broken;
+  const filters: SkillFilters = {
+    officialOnly: params.official || undefined,
+    categories: params.category.length > 0 ? params.category : undefined,
+    owners: params.publisher.length > 0 ? params.publisher : undefined,
+    verdicts: params.audit.length > 0 ? params.audit : undefined,
+    minInstalls: params.minInstalls ?? undefined,
+    maxInstalls: params.maxInstalls ?? undefined,
+    // Always hide skills.sh-flagged forks/copies (parity with the cached
+    // Popular query's `!isDuplicate`). No user toggle: the flag is unset
+    // across the whole catalog today, so a control would do nothing — see
+    // docs/search-overhaul.md. Kept so it auto-applies if it ever populates.
+    hideForks: true,
+    excludeBroken: params.broken || undefined,
+  };
+  const hasNarrowing = activeNarrowingKeys(filters).length > 0;
   const anyFilter = hasNarrowing || params.sortParam !== null;
   const isRepo = params.mode === "repo";
 
@@ -99,20 +121,7 @@ function buildExplorerState(
     hasNarrowing,
     searchActive: !isRepo && (hasQuery || anyFilter),
     effectiveSort: params.sortParam ?? autoDefault,
-    filters: {
-      officialOnly: params.official || undefined,
-      categories: params.category.length > 0 ? params.category : undefined,
-      owners: params.publisher.length > 0 ? params.publisher : undefined,
-      verdicts: params.audit.length > 0 ? params.audit : undefined,
-      minInstalls: params.minInstalls ?? undefined,
-      maxInstalls: params.maxInstalls ?? undefined,
-      // Always hide skills.sh-flagged forks/copies (parity with the cached
-      // Popular query's `!isDuplicate`). No user toggle: the flag is unset
-      // across the whole catalog today, so a control would do nothing — see
-      // docs/search-overhaul.md. Kept so it auto-applies if it ever populates.
-      hideForks: true,
-      excludeBroken: params.broken || undefined,
-    },
+    filters,
     filterCount: [
       params.category.length > 0,
       params.publisher.length > 0,
@@ -129,30 +138,12 @@ function buildExplorerState(
         repoUrl: "",
         sortParam: null,
         searchDescriptions: false,
-        category: [],
-        publisher: [],
-        audit: [],
-        minInstalls: null,
-        maxInstalls: null,
-        broken: false,
-        official: false,
+        ...NO_FILTERS,
       }),
-    // Doubles as the filtered-to-empty state's "Show all N matches" action
-    // (catalog-results.tsx): resets every engine-level narrowing filter this
-    // surface can set, so what it reveals matches what the baseline probe
-    // counted. Keep in sync with activeNarrowingKeys in src/lib/search/typesense.ts
-    // (`source` is in that list but has no home-page control, so it's not
-    // resettable — or settable — here).
-    clearFilters: () =>
-      setParams({
-        category: [],
-        publisher: [],
-        audit: [],
-        minInstalls: null,
-        maxInstalls: null,
-        broken: false,
-        official: false,
-      }),
+    // Also what the button of a list that filters emptied does, so it has to turn off
+    // everything `activeNarrowingKeys` counts (src/lib/search/typesense.ts). `source` is
+    // in that list too, but can't be set here.
+    clearFilters: () => setParams(NO_FILTERS),
     changeSort: (next) => {
       setParams({ sortParam: next === autoDefault ? null : next });
     },

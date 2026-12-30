@@ -11,7 +11,7 @@ import {
   UserIcon,
 } from "@hugeicons/core-free-icons";
 import { Peep } from "@/components/peep";
-import { OfficialMark } from "@/components/skill-row";
+import { OfficialMark } from "@/components/official-mark";
 import { useExplorerState } from "@/components/explorer-state";
 import { Spinner } from "@/components/ui/spinner";
 import { Kbd } from "@/components/ui/cubby-ui/kbd";

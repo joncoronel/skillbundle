@@ -156,6 +156,18 @@ describe("reading a repo", () => {
     const found = await find();
     expect(found.standing).toBe("known");
     expect(found.skills.map((s) => s.state)).toEqual(["listed", "listed"]);
+    // Where their pages are.
+    const listedUnder = async () =>
+      (await find()).skills.map((s) => s.listedUnder);
+    expect(await listedUnder()).toEqual([SOURCE, "old/name"]);
+    await list("code-review");
+    expect(await listedUnder()).toEqual([SOURCE, SOURCE]);
+  });
+
+  test("a folder in a link can have spaces and the like", async () => {
+    files["my skills/@acme/new/SKILL.md"] = skillMd("new");
+    const { skills } = await find(`${LINK}/tree/main/my%20skills/%40acme`);
+    expect(skills.map((s) => s.skillId)).toEqual(["new"]);
   });
 
   test("refuses what isn't a public repo", async () => {
@@ -245,6 +257,36 @@ describe("a repo we have never seen", () => {
     expect(startListing).toHaveBeenCalledOnce();
     await listRequested(env);
     expect(await skillRow("code-review")).toMatchObject({ is_delisted: 0 });
+  });
+
+  test("someone else's repo under a name we know is looked at again", async () => {
+    await list("deploy");
+    const setId = (id: number | null) =>
+      env.DB.prepare("UPDATE skills SET github_repo_id = ?1").bind(id).run();
+    // Its own id, or none yet. Then another repo's, and one that was gone.
+    for (const [id, standing] of [
+      [77, "known"],
+      [null, "known"],
+      [78, "new"],
+      [-1, "new"],
+    ] as const) {
+      await setId(id);
+      expect((await find()).standing, String(id)).toBe(standing);
+    }
+    // Approving the name once doesn't cover it either.
+    await setId(77);
+    await ask("skills/review/SKILL.md");
+    await listRequested(env);
+    await setId(78);
+    await ask(".claude/skills/deploy/SKILL.md", "skills/review/SKILL.md");
+    files["skills/more/SKILL.md"] = skillMd("more");
+    startListing.mockClear();
+    expect(await ask("skills/more/SKILL.md")).toMatchObject({
+      result: { isKnown: false },
+    });
+    expect(startListing).not.toHaveBeenCalled();
+    expect(await listRequested(env)).toEqual([]);
+    expect(await listWaiting(env.DB)).toHaveLength(1);
   });
 
   test("can be turned down, and that can be undone", async () => {

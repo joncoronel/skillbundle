@@ -9,7 +9,7 @@ import { SITE_URL } from "@/lib/site-url";
 import { robotsMeta } from "@/lib/search-engines";
 import { skillPageCacheHeaders } from "../server/cache-headers";
 import { ogImageMeta } from "./og-meta";
-import { skillDocumentQuery, skillPageQuery } from "./skill-page-query";
+import { skillPageQuery } from "./skill-page-query";
 
 /**
  * What a skill's two addresses share:
@@ -22,12 +22,11 @@ import { skillDocumentQuery, skillPageQuery } from "./skill-page-query";
 
 export type SkillRef = { source: string; skillId: string };
 
-/** The page's data and its highlighted file, together. No such skill is a 404. */
+/** The page's data. No such skill is a 404. */
 export async function loadSkill(qc: QueryClient, ref: SkillRef) {
-  const [data] = await Promise.all([
-    qc.ensureQueryData(skillPageQuery(ref.source, ref.skillId)),
-    qc.ensureQueryData(skillDocumentQuery(ref.source, ref.skillId)),
-  ]);
+  const data = await qc.ensureQueryData(
+    skillPageQuery(ref.source, ref.skillId),
+  );
   if (!data) throw notFound();
   const { name, installs, description } = data.skill;
   return {
@@ -73,7 +72,6 @@ export function skillHead(ref: SkillRef, loaded: Loaded | undefined) {
 
 export function SkillView({ source, skillId }: SkillRef) {
   const { data } = useSuspenseQuery(skillPageQuery(source, skillId));
-  const { data: file } = useSuspenseQuery(skillDocumentQuery(source, skillId));
   // Never null here: the loader already turned that into a 404.
   if (!data) return null;
   return (
@@ -83,7 +81,6 @@ export function SkillView({ source, skillId }: SkillRef) {
       source={source}
       skillId={skillId}
       data={data}
-      highlighted={file ?? undefined}
     />
   );
 }

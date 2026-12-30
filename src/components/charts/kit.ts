@@ -1,3 +1,4 @@
+import { useCallback, useRef } from "react";
 import { d3Curve } from "@tanstack/charts/d3/shape";
 import { motion } from "@tanstack/charts/motion";
 import { curveMonotoneX } from "d3-shape";
@@ -20,6 +21,33 @@ export const CHART_THEME = {
 
 /** Around the plot. `Glide` draws over the same area. */
 export const MARGIN = { top: 14, right: 16, bottom: 38, left: 56 } as const;
+
+/** What the two charts one can point at have in common. The whole plot answers, and to the
+ *  nearest day. */
+export const CHART_FRAME = {
+  margin: MARGIN,
+  theme: CHART_THEME,
+  focus: "group-x",
+  maxFocusDistance: Number.POSITIVE_INFINITY,
+  focusRing: false,
+} as const;
+
+/** For `onFocusChange`: tells `onDay` which day is pointed at, once for each. The chart
+ *  also says so when nothing moved, which would loop. */
+export function useDayFocus<T extends { day: string }>(
+  onDay: (datum: T | null) => void,
+) {
+  const last = useRef<string | null>(null);
+  return useCallback(
+    (point: { datum: T } | null) => {
+      const day = point?.datum.day ?? null;
+      if (day === last.current) return;
+      last.current = day;
+      onDay(point?.datum ?? null);
+    },
+    [onDay],
+  );
+}
 
 /** The host's own text colour is what the axis labels use. */
 export const CHART_HOST_STYLE = {

@@ -1,9 +1,11 @@
 import { env } from "cloudflare:workers";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import type { VectorIndex } from "../../src/server/d1/database";
 import { getSimilarSkills } from "../../src/server/d1/similar";
 
 let nextId = 1;
+/** Whether the last answer may be kept for a day. */
+let settled = false;
 async function addSkill(name: string, row: Record<string, unknown> = {}) {
   const at = name.lastIndexOf("/");
   const id = nextId++;
@@ -35,9 +37,9 @@ const index = (ids: number[]): VectorIndex => ({
 const names = async (vectors: VectorIndex | undefined, name: string) => {
   const at = name.lastIndexOf("/");
   const ref = { source: name.slice(0, at), skillId: name.slice(at + 1) };
-  return (await getSimilarSkills(env.DB, vectors, ref)).map(
-    (s) => `${s.source}/${s.skillId}`,
-  );
+  const { similar, isSettled } = await getSimilarSkills(env.DB, vectors, ref);
+  settled = isSettled;
+  return similar.map((s) => `${s.source}/${s.skillId}`);
 };
 
 test("the nearest by meaning, without itself, its copies or gone ones", async () => {
@@ -67,4 +69,27 @@ test("its category's most installed when it has no vector", async () => {
   await addSkill("x/y/untagged");
   expect(await names(undefined, "x/y/untagged")).toEqual([]);
   expect(await names(undefined, "x/y/unknown")).toEqual([]);
+});
+
+test("its category's when the index is down, and only for a moment", async () => {
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  await addSkill("x/y/me", { primary_category: "testing", has_embedding: 1 });
+  await addSkill("x/y/big", { primary_category: "testing", installs: 900 });
+  const down: VectorIndex = {
+    getByIds: () => Promise.reject(new Error("down")),
+    query: () => Promise.reject(new Error("down")),
+  };
+  expect(await names(down, "x/y/me")).toEqual(["x/y/big"]);
+  expect(settled).toBe(false);
+  expect(error).toHaveBeenCalledOnce();
+  error.mockRestore();
+});
+
+test("none yet is asked again soon, and none at all isn't", async () => {
+  await addSkill("x/y/new", { needs_tagging: 1 });
+  await addSkill("x/y/small");
+  expect(await names(undefined, "x/y/new")).toEqual([]);
+  expect(settled).toBe(false);
+  expect(await names(undefined, "x/y/small")).toEqual([]);
+  expect(settled).toBe(true);
 });

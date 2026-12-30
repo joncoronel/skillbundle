@@ -9,6 +9,7 @@ import {
 } from "@/components/skill-history-diff-query";
 import { Button } from "@/components/ui/cubby-ui/button";
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
+import { isHistoryCut } from "@/lib/skill-copies";
 import { cn, formatDate } from "@/lib/utils";
 
 export type AskedChange = { versionId: string };
@@ -84,6 +85,7 @@ export function FileHistory({
                 ? null
                 : { from: versions[i + 1], to: version }
             }
+            isCut={i === versions.length - 1 && isHistoryCut(versions)}
             isOpen={open.has(version.versionId)}
             onToggle={() => toggle(version.versionId)}
           />
@@ -105,12 +107,15 @@ export function FileHistory({
 function Edit({
   version,
   pair,
+  isCut,
   isOpen,
   onToggle,
 }: {
   version: SkillVersion;
   /** Null for the first copy, which has nothing before it. */
   pair: DiffPair | null;
+  /** The last of the list, though there were others before it. */
+  isCut: boolean;
   isOpen: boolean;
   onToggle: () => void;
 }) {
@@ -125,7 +130,9 @@ function Edit({
     descriptionChanged,
   } = version;
   const about = !pair
-    ? "First time we saw it"
+    ? isCut
+      ? "The oldest one we show"
+      : "First time we saw it"
     : [
         number && number !== previous && `Version ${number}`,
         descriptionChanged &&

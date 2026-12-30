@@ -92,6 +92,7 @@ export function setUpPageTransitions(router: AnyRouter) {
     if (skip || !canAnimateScene()) return swap();
 
     const undo = old ? [name(old)] : [];
+    let isOver = false;
     const boxMoves = heroBox() || (isBareHome(to) && !isBack);
     return new Promise((resolve, reject) => {
       const over = runScene(
@@ -101,6 +102,8 @@ export function setUpPageTransitions(router: AnyRouter) {
           } catch (error) {
             reject(error as Error);
           }
+          // Cut short meanwhile, and nothing would take a new name off again.
+          if (isOver) return;
           const now = path === undefined ? undefined : findTitle(path);
           if (now && now !== old) undo.push(name(now));
         },
@@ -108,7 +111,10 @@ export function setUpPageTransitions(router: AnyRouter) {
           pageChange: isBack ? "back" : "forward",
           ...(boxMoves && { sceneChange: "" }),
         },
-        () => undo.forEach((f) => f()),
+        () => {
+          isOver = true;
+          undo.forEach((f) => f());
+        },
       );
       landing = old && over;
     });

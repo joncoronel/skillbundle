@@ -81,9 +81,12 @@ export const fetchCopies = createServerFn({ method: "GET" })
 export const fetchSimilar = createServerFn({ method: "GET" })
   .validator(skillRef)
   .handler(async ({ data: ref }) => {
-    const similar = await getSimilarSkills(database(), optionalVectors(), ref);
-    // None is mostly a skill just added, whose category is on its way.
-    return live(similar, similar.length > 0 ? 86_400 : 60);
+    const { similar, isSettled } = await getSimilarSkills(
+      database(),
+      optionalVectors(),
+      ref,
+    );
+    return live(similar, isSettled ? 86_400 : 60);
   });
 
 /** The jobs refresh both boards every hour, so an hour's cache could be two behind. */

@@ -1,4 +1,10 @@
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  Suspense,
+  useMemo,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { useQueryState } from "nuqs";
 import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -9,14 +15,16 @@ import { AuditPill } from "@/components/audit-status";
 import {
   COMPARE_COLORS,
   CompareChart,
+  useEarlyCompareChart,
   type CompareSeries,
-} from "@/components/charts/compare-chart";
+} from "@/components/charts/load";
 import { CopyTextButton } from "@/components/copy-command";
 import { MarkdownContent } from "@/components/markdown-content";
 import { MIN_POINTS, weekGain } from "@/components/skill-chart-shared";
 import { EmptyList } from "@/components/skill-list";
 import { PageHeader } from "@/components/page";
-import { AddButton, OfficialMark, SLAB } from "@/components/skill-row";
+import { OfficialMark } from "@/components/official-mark";
+import { AddButton, SLAB } from "@/components/skill-row";
 import { Button } from "@/components/ui/cubby-ui/button";
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
 import { useWellKnownIndexes } from "@/hooks/use-well-known-indexes";
@@ -51,6 +59,7 @@ type Column = {
   skill: SkillDetail | null | undefined;
   failed: boolean;
   audits: SkillAudits | null | undefined;
+  auditsFailed: boolean;
   installs: number | null | undefined;
   rank: number | null | undefined;
   gain: number | null | undefined;
@@ -71,6 +80,7 @@ export function CompareContent() {
   const skills = useQueries({ queries: refs.map((ref) => skillQuery(ref)) });
   const audits = useQueries({ queries: refs.map((ref) => auditsQuery(ref)) });
   const { indexes } = useWellKnownIndexes(refs);
+  useEarlyCompareChart();
 
   const found = useMemo(
     () => new Map(insights.data?.skills.map((s) => [refKey(s), s])),
@@ -85,21 +95,28 @@ export function CompareContent() {
       color: COMPARE_COLORS[i],
       skill: skills[i].data,
       failed: skills[i].isLoadingError,
-      audits: audits[i].isLoadingError ? null : audits[i].data,
-      installs: insights.isError ? null : numbers?.installs,
-      rank: insights.isError ? null : numbers?.installRank,
-      gain:
-        insights.isError || !numbers
-          ? numbers && null
-          : weekGain(numbers.snapshots),
+      audits: audits[i].data,
+      auditsFailed: audits[i].isLoadingError,
+      installs: insights.isLoadingError ? null : numbers?.installs,
+      rank: insights.isLoadingError ? null : numbers?.installRank,
+      gain: insights.isLoadingError
+        ? null
+        : numbers && weekGain(numbers.snapshots),
     };
   });
   const series: CompareSeries[] = useMemo(
     () =>
-      refs.flatMap((ref) => {
+      refs.flatMap((ref, i) => {
         const s = found.get(refKey(ref));
         return s && s.snapshots.length >= MIN_POINTS
-          ? [{ key: refKey(ref), name: s.name, snapshots: s.snapshots }]
+          ? [
+              {
+                key: refKey(ref),
+                name: s.name,
+                color: COMPARE_COLORS[i],
+                snapshots: s.snapshots,
+              },
+            ]
           : [];
       }),
     [refs, found],
@@ -172,16 +189,15 @@ export function CompareContent() {
                   insights.isPlaceholderData && "opacity-55",
                 )}
               >
-                <CompareChart series={series} />
+                <Suspense fallback={LOADING_CHART}>
+                  <CompareChart series={series} />
+                </Suspense>
               </div>
             ) : insights.isPending ? (
-              <div aria-busy="true">
-                <Skeleton className="h-4 w-32" />
-                <Skeleton className="mt-3 h-7 w-40" />
-              </div>
+              LOADING_CHART
             ) : (
               <p className="text-sm text-muted-foreground">
-                {insights.isError
+                {insights.isLoadingError
                   ? "The install numbers didn’t load. Reload the page to try again."
                   : "There isn’t enough install history to draw yet."}
               </p>
@@ -206,8 +222,30 @@ export function CompareContent() {
   );
 }
 
+const LOADING_CHART = (
+  <div aria-busy="true">
+    <Skeleton className="h-4 w-32" />
+    <Skeleton className="mt-3 h-7 w-40" />
+  </div>
+);
 const LOADING = <Skeleton className="h-4 w-20" />;
+/** As tall as most of what comes, or the rows under it would jump. */
+const LOADING_PILLS = (
+  <span className="flex min-h-15 flex-wrap content-start gap-1.5">
+    {[0, 1, 2].map((i) => (
+      <Skeleton key={i} className="h-6 w-24 rounded-full" />
+    ))}
+  </span>
+);
+const LOADING_TEXT = (
+  <span className="grid min-h-46 content-start gap-2.5">
+    {["w-full", "w-11/12", "w-full", "w-4/5", "w-full", "w-3/5"].map((w, i) => (
+      <Skeleton key={i} className={cn("h-3.5", w)} />
+    ))}
+  </span>
+);
 const NOTHING = <span className="text-muted-foreground">Unknown</span>;
+const FAILED = <span className="text-muted-foreground">Didn’t load</span>;
 
 /** One fact per row, one skill per column. A real table, so it reads both ways. */
 function Facts({
@@ -225,12 +263,18 @@ function Facts({
       : n === null
         ? NOTHING
         : `${prefix}${n.toLocaleString("en-US")}`;
-  const of = (c: Column, show: (skill: SkillDetail) => ReactNode) =>
+  const of = (
+    c: Column,
+    show: (skill: SkillDetail) => ReactNode,
+    loading = LOADING,
+  ) =>
     c.skill
       ? show(c.skill)
-      : c.skill === undefined && !c.failed
-        ? LOADING
-        : NOTHING;
+      : c.failed
+        ? FAILED
+        : c.skill === undefined
+          ? loading
+          : NOTHING;
 
   const rows: [label: string, cell: (c: Column) => ReactNode][] = [
     ["Installs", (c) => count(c.installs)],
@@ -243,8 +287,10 @@ function Facts({
     [
       "Security",
       (c) =>
-        c.audits === undefined ? (
-          LOADING
+        c.auditsFailed ? (
+          FAILED
+        ) : c.audits === undefined ? (
+          LOADING_PILLS
         ) : c.audits?.length ? (
           <span className="flex flex-wrap gap-1.5">
             {c.audits.map((a) => (
@@ -276,11 +322,15 @@ function Facts({
     [
       "What it does",
       (c) =>
-        of(c, (s) => (
-          <span className="line-clamp-8 leading-relaxed font-normal">
-            {s.description ?? "It has no description."}
-          </span>
-        )),
+        of(
+          c,
+          (s) => (
+            <span className="line-clamp-8 leading-relaxed font-normal">
+              {s.description ?? "It has no description."}
+            </span>
+          ),
+          LOADING_TEXT,
+        ),
     ],
     [
       "Install",

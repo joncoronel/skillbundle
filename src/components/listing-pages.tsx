@@ -115,7 +115,7 @@ export function OrgView({
 export function OrgSkeleton() {
   return (
     <>
-      <PageHeaderSkeleton />
+      <PageHeaderSkeleton actions={1} />
       <LinkListSkeleton count={8} />
     </>
   );
@@ -126,14 +126,14 @@ export function SourceView({
   source,
   skills,
   totalInstalls,
-  wellKnown = {},
+  wellKnown,
   outIcon,
 }: {
   source: string;
   skills: SkillData[];
   totalInstalls: number;
-  /** What a site's skills index lists. A GitHub repo doesn't need one. */
-  wellKnown?: WellKnownIndexes;
+  /** What a site's skills index lists. Empty for a GitHub repo, which needs none. */
+  wellKnown: WellKnownIndexes;
   outIcon: IconSvgElement;
 }) {
   const [org, repo] = source.split("/");
@@ -188,7 +188,7 @@ export function SourceView({
 export function SourceSkeleton({ rows }: { rows: number }) {
   return (
     <>
-      <PageHeaderSkeleton />
+      <PageHeaderSkeleton actions={2} />
       <CopyCommandSkeleton className={COMMAND} />
       <SkillRowsSkeleton rows={rows} />
     </>

@@ -30,8 +30,9 @@ import type { PreHighlightedCode } from "@/lib/code-key";
 import { FLOATING, FLOATING_LEVEL } from "@/lib/floating";
 import { rawToBlobUrl } from "@/lib/github-urls";
 import { extractOutline, normalizeOutline } from "@/lib/markdown-outline";
-import { SKILL_VERSION_LIMIT } from "@/lib/skill-copies";
+import { isHistoryCut } from "@/lib/skill-copies";
 import { cn, formatDate, plural } from "@/lib/utils";
+import { safeDecode } from "@shared/safeDecode";
 
 /** Longer files are folded. A guess from the text, so the server can make it too. */
 const FOLD_OVER = 2800;
@@ -134,7 +135,7 @@ export function SkillFile({
                 );
               }}
             >
-              {versions.length >= SKILL_VERSION_LIMIT
+              {isHistoryCut(versions)
                 ? `${changes}+ changes`
                 : plural(changes, "change")}
             </ToggleGroupItem>
@@ -142,7 +143,8 @@ export function SkillFile({
         ) : null}
         {showsChanges ? (
           <p className="text-sm text-muted-foreground">
-            Since {formatDate(versions[changes].changedAt)}
+            {isHistoryCut(versions) ? "Back to" : "Since"}{" "}
+            {formatDate(versions[changes].changedAt)}
           </p>
         ) : (
           <div className="flex gap-2">
@@ -270,7 +272,10 @@ const Document = memo(function Document({
   // A link to one of its headings opens it, from here or from another site.
   useEffect(() => {
     const openFor = () => {
-      const target = document.getElementById(location.hash.slice(1));
+      const target = document.getElementById(
+        // Encoded there, and not in the heading's own id.
+        safeDecode(location.hash.slice(1)),
+      );
       if (!target || !text.current?.contains(target)) return;
       onOpen();
       requestAnimationFrame(() => target.scrollIntoView());

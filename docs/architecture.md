@@ -112,20 +112,20 @@ Policies are the four functions in `src/server/cache-headers.ts`, plus OG
 images (`src/server/og-response.ts`). "Week", "day" and so on are how long the
 edge treats an entry as fresh; each also serves stale while it refreshes.
 
-| Route                                                                                             | Policy                    | Tag                        | Server data                                                                                                          |
-| ------------------------------------------------------------------------------------------------- | ------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `/$org/$repo/$skillId` (+ `history`, `stats`, `security`, `copies`), `/site/$source/$skillId/...` | week, or hour (see below) | `skillPageTag(source, id)` | `getSkillPage` (`src/server/skill-page.ts`): skill, audits, relations, stars, well-known index, pre-highlighted code |
-| `/$org`, `/$org/$repo`, `/site/$source`                                                           | day                       | `skill-sync`               | `getOrgListing` / `getSourceListing` (`src/server/listings.ts`)                                                      |
-| `/` (home)                                                                                        | day                       | `home-popular`             | `getHomePopular` (`src/server/catalog.ts`): the first 30 popular skills; search and more pages load in the browser   |
-| `/official`                                                                                       | day                       | `skill-sync`               | `getCuratedOwners`                                                                                                   |
-| `/skills`, `/skills/$category`                                                                    | day                       | none (Typesense-backed)    | `getCategoryCounts` / `getCategorySkills`                                                                            |
-| `/privacy`, `/terms`, `/compare`, `/add`, `/dev`                                                  | week ("static")           | none                       | none; anything live loads in the browser                                                                             |
-| `/robots.txt`, `/sitemap.xml`, `/manifest.webmanifest`, icons                                     | week ("static")           | none                       | `src/server/robots.ts`, `src/server/manifest.ts` and the icon files in `src/assets/`                                 |
-| `/sitemap-0.xml` ... `/sitemap-6.xml`                                                             | day                       | none                       | `src/lib/sitemap-files.ts`                                                                                           |
-| OG images (`.../opengraph-image`)                                                                 | year, day or week         | none                       | `src/lib/og/` (see "OG images")                                                                                      |
-| `/api/revalidate`                                                                                 | POST, not cached          |                            | the purge endpoint (§1, "Purging")                                                                                   |
-| `/api/skill-file/$hash`                                                                           | year                      | none                       | a raw SKILL.md from R2, for history diffs                                                                            |
-| `/api/op/$`                                                                                       | not cached                |                            | OpenPanel beacon proxy                                                                                               |
+| Route                                                         | Policy                    | Tag                        | Server data                                                                                                          |
+| ------------------------------------------------------------- | ------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `/$org/$repo/$skillId`, `/site/$source/$skillId`              | week, or hour (see below) | `skillPageTag(source, id)` | `getSkillPage` (`src/server/skill-page.ts`): skill, audits, relations, stars, well-known index, pre-highlighted code |
+| `/$org`, `/$org/$repo`, `/site/$source`                       | day                       | `skill-sync`               | `getOrgListing` / `getSourceListing` (`src/server/listings.ts`)                                                      |
+| `/` (home)                                                    | day                       | `home-popular`             | `getHomePopular` (`src/server/catalog.ts`): the first 30 popular skills; search and more pages load in the browser   |
+| `/official`                                                   | day                       | `skill-sync`               | `getCuratedOwners`                                                                                                   |
+| `/skills`, `/skills/$category`                                | day                       | none (Typesense-backed)    | `getCategoryCounts` / `getCategorySkills`                                                                            |
+| `/privacy`, `/terms`, `/compare`, `/add`, `/dev`              | week ("static")           | none                       | none; anything live loads in the browser                                                                             |
+| `/robots.txt`, `/sitemap.xml`, `/manifest.webmanifest`, icons | week ("static")           | none                       | `src/server/robots.ts`, `src/server/manifest.ts` and the icon files in `src/assets/`                                 |
+| `/sitemap-0.xml` ... `/sitemap-6.xml`                         | day                       | none                       | `src/lib/sitemap-files.ts`                                                                                           |
+| OG images (`.../opengraph-image`)                             | year, day or week         | none                       | `src/lib/og/` (see "OG images")                                                                                      |
+| `/api/revalidate`                                             | POST, not cached          |                            | the purge endpoint (§1, "Purging")                                                                                   |
+| `/api/skill-file/$hash`                                       | year                      | none                       | a raw SKILL.md from R2, for history diffs                                                                            |
+| `/api/op/$`                                                   | not cached                |                            | OpenPanel beacon proxy                                                                                               |
 
 "Static" pages carry no tag because they only change on a deploy, and every
 deploy starts the cache empty (see "Deploys").
@@ -239,7 +239,7 @@ A cached page is shown to everyone until it is purged or expires. So:
   reads `Date.now()`.)
 - **Nothing per-visitor.** No cookie, header or token may change what the
   server renders (rule 2 above). The visitor IP is read only in the uncached
-  POST server functions (repo match, the analytics proxy).
+  POST server functions (repo match, adding a skill, the analytics proxy).
 
 ### Expensive on the client usually means move it to the server
 
@@ -267,7 +267,7 @@ navigation.
 
 ### Server functions that aren't page data
 
-One POST server function runs per request, never cached:
+These run per request and are never cached:
 
 - **Repo matching** (`src/server/repo-match.ts`). Visitors get a small daily
   per-IP allowance, counted in D1. It checks a Turnstile token with
@@ -280,6 +280,12 @@ One POST server function runs per request, never cached:
   fresh invisible widget per match, mounted by `<TurnstileHost>`, which shows
   a small card only when Turnstile wants a click. The demo repo skips the check
   and the allowance. Refusals are returned, not thrown.
+- **Adding a skill** (`src/server/add-skill.ts`), two of them: one reads which skills are
+  in a repo, the other asks for some of them. The same bot check and visitor key, with the
+  action `add_skill` and allowances of their own. A repo is always read again from GitHub,
+  never taken from the browser. What happens to a request: docs/skill-lifecycle.md
+  "Added by hand".
+
   The site has no `/api/skills-token`. The Vercel OIDC relay for the skills.sh
   sync has to run on Vercel, so it is its own one-function Vercel project,
   `skills-token-relay/`, deployed by hand with `pnpm deploy:relay` (its
@@ -340,9 +346,7 @@ except home, whose first-page data is usually already in the React Query
 cache. A hard load never shows it: the server renders the real page.
 
 A skill's page is one route per URL shape, and both use `src/lib/skill-routes.tsx`. Its
-loader makes two calls at once: `skillPageQuery`, and `skillDocumentQuery` for the
-highlighted SKILL.md. (Until Dec 2026 a skill was five pages under a shared layout, and
-the second call existed so the other four didn't run the highlighter.)
+loader makes one call, `skillPageQuery`, which has the highlighted SKILL.md in it too.
 
 **Wrap every `pendingComponent` in `withPendingScrollReset`**
 (`src/lib/pending-scroll.tsx`). The router scrolls to the top only on
@@ -412,7 +416,7 @@ to each request.
 
 ## 4. Removed addresses
 
-The account pages (`/pricing`, `/dashboard`, `/settings`, `/add`, `/sign-in`,
+The account pages (`/pricing`, `/dashboard`, `/settings`, `/sign-in`,
 `/sign-up`, `/bundle/...`) answer a 301 to `/` from `src/server.ts`, before the
 app runs. Without that, `/pricing` would match the `/$org` route and look for a
 GitHub org of that name. Their names stay in `RESERVED_ROOT_SEGMENTS`

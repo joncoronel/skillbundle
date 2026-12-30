@@ -1,22 +1,17 @@
 import { memo, type ReactNode } from "react";
-import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
+import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Add01Icon,
   ArrowDown02Icon,
   ArrowUp02Icon,
-  CheckmarkBadge02Icon,
   GithubIcon,
   Tick02Icon,
   Unlink01Icon,
 } from "@hugeicons/core-free-icons";
 import Link from "@/components/link";
 import { AuditIcon } from "@/components/audit-status";
+import { Hint, OfficialMark } from "@/components/official-mark";
 import { QuickLook } from "@/components/quick-look";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/cubby-ui/tooltip";
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
 import { CATEGORY_LABELS, isCategoryKey } from "@shared/categories";
 import type { LeaderboardRow } from "@/lib/catalog-types";
@@ -42,53 +37,6 @@ export type Board = "hot" | "trending";
 
 export const skillKey = (s: { source: string; skillId: string }) =>
   `${s.source}/${s.skillId}`;
-
-export function OfficialMark({
-  owner,
-  className,
-}: {
-  owner: string;
-  className?: string;
-}) {
-  return (
-    <Hint
-      icon={CheckmarkBadge02Icon}
-      label={`Official skill from ${owner}`}
-      className={className}
-    />
-  );
-}
-
-/** A small sign with its meaning on hover. The label is also what a screen reader says,
- *  so it isn't a tab stop: sixty of those in a list would be in the way. */
-function Hint({
-  icon,
-  label,
-  className,
-}: {
-  icon: IconSvgElement;
-  label: string;
-  className?: string;
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <span
-            role="img"
-            aria-label={label}
-            className={cn("relative z-1 inline-flex shrink-0", className)}
-          />
-        }
-      >
-        <HugeiconsIcon icon={icon} strokeWidth={2.2} className="size-4" />
-      </TooltipTrigger>
-      <TooltipContent variant="inverse" className="max-w-56">
-        {label}
-      </TooltipContent>
-    </Tooltip>
-  );
-}
 
 function Installs({ skill, board }: { skill: SkillData; board?: Board }) {
   const recent =

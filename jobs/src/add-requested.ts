@@ -6,7 +6,7 @@ import {
 import { importDocuments } from "../../shared/typesense";
 import { EMBEDDINGS_PER_STEP, embedSkills } from "./embed-skills";
 import type { Env } from "./env";
-import { fetchFromGitHub } from "./fetch-files";
+import { FILES_PER_STEP, fetchFromGitHub } from "./fetch-files";
 import { clearListings, clearQueuedPages, isLive } from "./live";
 import { documentOf, INDEXED_COLUMNS, type IndexedRow } from "./search-index";
 import { inChunks, RETRY } from "./steps";
@@ -27,24 +27,37 @@ const LIMIT = 100;
  */
 export class AddRequested extends WorkflowEntrypoint<Env> {
   async run(_event: WorkflowEvent<unknown>, step: WorkflowStep) {
+    // Read in a step of their own: listing them takes them off the list, and a second try
+    // would find nothing left to do.
+    const requested = await step.do("read requested", RETRY, () =>
+      readRequested(this.env),
+    );
+    if (requested.length === 0) return { listed: 0 };
     const ids = await step.do("list requested", RETRY, () =>
-      listRequested(this.env),
+      listThese(this.env, requested),
     );
     if (ids.length === 0) return { listed: 0 };
+    const none = () => {};
     // Rate limited, or no answer: they stay in the daily sync's queue.
-    await step.do("fetch files", RETRY, async () => {
-      const { changed, failed, unanswered } = await fetchFromGitHub(
-        this.env,
-        ids,
-      );
-      return { changed, failed, unanswered };
-    });
+    await inChunks(
+      step,
+      "files",
+      ids,
+      FILES_PER_STEP,
+      async (chunk) => {
+        const { changed, failed, unanswered } = await fetchFromGitHub(
+          this.env,
+          chunk,
+        );
+        return { changed, failed, unanswered };
+      },
+      none,
+    ).catch((e) => console.error("Added skills wait for their files", e));
     await this.show(step, "listed", ids);
 
     const withFile = await step.do("list files", RETRY, () =>
       haveFiles(this.env, ids),
     );
-    const none = () => {};
     await Promise.all([
       inChunks(
         step,
@@ -90,11 +103,12 @@ type Requested = {
 /**
  * Gives approved requests a row in the catalog and takes them off the list. Returns the
  * new skills, whose files have to be fetched.
- *
- * Safe to repeat after stopping halfway: a request goes only once its skill has its file's
- * address.
  */
 export async function listRequested(env: Env): Promise<number[]> {
+  return listThese(env, await readRequested(env));
+}
+
+async function readRequested(env: Env): Promise<Requested[]> {
   const { results } = await env.DB.prepare(
     `SELECT q.source, q.skill_id, q.name, q.file_url,
             EXISTS (SELECT 1 FROM skills s
@@ -106,9 +120,15 @@ export async function listRequested(env: Env): Promise<number[]> {
   )
     .bind(LIMIT)
     .all<Requested>();
-  if (results.length === 0) return [];
+  return results;
+}
+
+/** Safe to repeat after stopping halfway: a request goes only once its skill has its file's
+ *  address, and the same requests give the same skills again. */
+async function listThese(env: Env, requested: Requested[]): Promise<number[]> {
+  if (requested.length === 0) return [];
   // skills.sh listed the others meanwhile, and its version of a skill has installs.
-  const ours = results.filter((r) => r.is_on_skills_sh === 0);
+  const ours = requested.filter((r) => r.is_on_skills_sh === 0);
   await upsertSkills(
     env.DB,
     ours.map((r) => ({
@@ -135,7 +155,7 @@ export async function listRequested(env: Env): Promise<number[]> {
     env.DB.prepare(
       `DELETE FROM skill_requests WHERE (source, skill_id) IN (
          SELECT value ->> 'source', value ->> 'skill_id' FROM json_each(?1))`,
-    ).bind(JSON.stringify(results)),
+    ).bind(JSON.stringify(requested)),
   ]);
   return updated!.results.map((r) => r.id);
 }

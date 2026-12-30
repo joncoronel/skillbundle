@@ -174,8 +174,7 @@ export function SelectionBar() {
           // element's *insertion* itself, so that case slides in too.
           //
           // Keep these as `translate-y-*`, do NOT rewrite them as a literal
-          // `[translate:...]` the way crossfade.tsx does. That file has no
-          // horizontal transform, so a literal is equivalent there. Here
+          // `[translate:...]`.
           // `sm:-translate-x-1/2` above sets `--tw-translate-x`, and the two
           // axes compose through the shared vars: a literal y would drop the
           // centering for the starting frame and the bar would slide up from
@@ -183,12 +182,13 @@ export function SelectionBar() {
           // would work and would silently disagree the day the centering
           // changes.
           "starting:translate-y-full sm:starting:translate-y-[calc(100%+1rem)]",
+          "motion-reduce:transition-none",
         )}
       >
         <Collapsible open={isOpen}>
           <CollapsibleContent
             id="selection-tray"
-            className="ease-[cubic-bezier(.32,.72,0,1)]!"
+            className="ease-[cubic-bezier(.32,.72,0,1)]! motion-reduce:transition-none"
           >
             <ul className="max-h-[40vh] overflow-y-auto overscroll-contain p-2.5 pb-0 sm:max-h-72">
               {selectedSkills.map((skill) => (

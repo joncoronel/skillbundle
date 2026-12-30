@@ -70,21 +70,9 @@ export function toDate(day: string) {
 }
 
 /**
- * The trailing ~7-day window: from the snapshot at or before 7 days ago (the
- * baseline the gain is measured from) through the latest. Both `weekGain` and the
- * sidebar sparkline read from this, so the sparkline always starts exactly where
- * the "+N past 7d" stat counts from — they can't drift apart even if a daily
- * snapshot is missing (a count-based slice would reach a different point than
- * this date-based baseline). Returns the input untouched when it has under two
- * points.
- */
-export function weekWindow(snapshots: SkillInsights["snapshots"]) {
-  return dayWindow(snapshots, 7);
-}
-
-/**
- * `weekWindow` with the 7 lifted out: the trailing `days` of any day-keyed
- * series, measured back from the series' OWN last day rather than from today.
+ * The trailing `days` of any day-keyed series, from the row at or before the first of them,
+ * which is what a gain is measured from. A count of rows would reach another day when one is
+ * missing. Measured back from the series' OWN last day rather than from today.
  *
  * That distinction is the whole point and is easy to lose. A skill whose sync
  * stalled a month ago still has history worth showing; cutting from `Date.now()`
@@ -117,7 +105,7 @@ export function dayWindow<T extends { day: string }>(
  * Null until the window has two points, or when the change isn't positive.
  */
 export function weekGain(snapshots: SkillInsights["snapshots"]) {
-  const windowPoints = weekWindow(snapshots);
+  const windowPoints = dayWindow(snapshots, 7);
   if (windowPoints.length < 2) return null;
   const gain =
     windowPoints[windowPoints.length - 1].installs - windowPoints[0].installs;

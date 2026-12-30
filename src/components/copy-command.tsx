@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Copy01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/cubby-ui/button";
@@ -26,20 +26,14 @@ export function CopyTextButton({
   size?: "sm" | "default" | "lg";
   variant?: "primary" | "secondary";
   className?: string;
-  /** Called with true when it's copied, and with false once that has passed. */
+  /** Told whether the button says "Copied", whenever that changes. */
   onCopied?: (copied: boolean) => void;
 }) {
-  const [failed, setFailed] = useState(false);
-  const { isCopied, copyToClipboard } = useCopyToClipboard({
+  const { isCopied, isError, copyToClipboard } = useCopyToClipboard({
     timeout: 1800,
-    onCopied: () => {
-      setFailed(false);
-      onCopied?.(true);
-      setTimeout(() => onCopied?.(false), 1800);
-    },
-    onCopyError: () => setFailed(true),
   });
-  const word = failed ? "Couldn’t copy" : isCopied ? "Copied" : label;
+  useEffect(() => onCopied?.(isCopied), [isCopied, onCopied]);
+  const word = isError ? "Couldn’t copy" : isCopied ? "Copied" : label;
   return (
     <>
       <Button
@@ -69,7 +63,7 @@ export function CopyTextButton({
         <TextMorph value={word} />
       </Button>
       <span role="status" className="sr-only">
-        {isCopied ? "Copied" : failed ? "Couldn’t copy" : ""}
+        {isCopied ? "Copied" : isError ? "Couldn’t copy" : ""}
       </span>
     </>
   );

@@ -1,4 +1,5 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { hashKey, useQuery } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Search01Icon } from "@hugeicons/core-free-icons";
@@ -27,7 +28,7 @@ import {
 } from "@/hooks/use-filter-counts";
 import { useAnimatedHeight } from "@/hooks/cubby-ui/use-animated-height";
 import { VERDICTS, type Verdict } from "@/lib/search-params";
-import { cn, formatInstalls } from "@/lib/utils";
+import { cn, formatInstalls, plural } from "@/lib/utils";
 import {
   CATEGORY_KEYS,
   CATEGORY_LABELS,
@@ -186,8 +187,21 @@ export function CategoryChoices({ surface }: { surface: Surface }) {
       ),
     });
 
+  const group = useRef<HTMLDivElement>(null);
+  /** The button goes, so the focus goes on to the first one it brought. */
+  const showAll = () => {
+    const first = ordered.findIndex((key) => !shown.includes(key));
+    flushSync(() => setShowsAll(true));
+    const inputs = group.current!.querySelectorAll("input");
+    [...inputs]
+      .slice(first)
+      .find((input) => !input.disabled)
+      ?.focus();
+  };
+
   return (
     <div
+      ref={group}
       role="group"
       aria-label="Category"
       aria-busy={isPending}
@@ -214,11 +228,7 @@ export function CategoryChoices({ surface }: { surface: Surface }) {
         ))
       )}
       {!showsAll && (
-        <Button
-          variant="ghost"
-          className="rounded-full"
-          onClick={() => setShowsAll(true)}
-        >
+        <Button variant="ghost" className="rounded-full" onClick={showAll}>
           All {CATEGORY_KEYS.length}
         </Button>
       )}
@@ -259,16 +269,22 @@ export function PublisherChoices({ surface }: { surface: Surface }) {
   // "" with text in the box is a new search on its way.
   const isStarting = trimmed !== "" && query === "";
 
-  // As it was on opening, so picking one doesn't move the rest.
-  const [pinned] = useState(publisher);
+  // Everything chosen since it opened, so letting go of one doesn't move the rest.
+  const [pinned, setPinned] = useState(publisher);
+  if (publisher.some((p) => !pinned.includes(p)))
+    setPinned([...new Set([...pinned, ...publisher])]);
   const found = owners.data ?? [];
+  const listed = found.slice(0, surface === "sheet" ? 6 : 40);
   const rows = [
-    // What's chosen can always be let go of, whatever it's called.
+    // What's chosen can always be let go of, whatever it's called and however few it has.
     ...(trimmed === ""
-      ? pinned.filter((p) => !found.some((o) => o.value === p))
+      ? pinned.filter((p) => !listed.some((o) => o.value === p))
       : []
-    ).map((value) => ({ value, count: undefined })),
-    ...found.slice(0, surface === "sheet" ? 6 : 40),
+    ).map((value) => ({
+      value,
+      count: found.find((o) => o.value === value)?.count,
+    })),
+    ...listed,
   ];
   const isBlank = isStarting || owners.isPending;
   // As many placeholders as there were rows, so the list doesn't grow only to shrink again.
@@ -284,6 +300,11 @@ export function PublisherChoices({ surface }: { surface: Surface }) {
         : [...publisher, owner],
     });
 
+  const nothing = owners.isError
+    ? "The publishers didn’t load. Try again in a moment."
+    : trimmed
+      ? `No publisher called “${trimmed}” in these results.`
+      : "No publishers in these results.";
   const list = (
     <div
       role="group"
@@ -310,11 +331,7 @@ export function PublisherChoices({ surface }: { surface: Surface }) {
         ))
       ) : (
         <p className="px-3 py-2 text-sm wrap-anywhere text-muted-foreground">
-          {owners.isError
-            ? "The publishers didn’t load. Try again in a moment."
-            : trimmed
-              ? `No publisher called “${trimmed}” in these results.`
-              : "No publishers in these results."}
+          {nothing}
         </p>
       )}
     </div>
@@ -322,6 +339,14 @@ export function PublisherChoices({ surface }: { surface: Surface }) {
 
   return (
     <div>
+      {/* What the typing led to, for those who can't see the list change. */}
+      <p role="status" className="sr-only">
+        {trimmed === "" || isBlank || isLoading
+          ? ""
+          : rows.length > 0
+            ? plural(rows.length, "publisher")
+            : nothing}
+      </p>
       <InputGroup className="[--input-group-radius:var(--radius-md)]">
         <InputGroupAddon>
           {isLoading ? (

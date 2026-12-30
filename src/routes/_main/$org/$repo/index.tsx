@@ -56,6 +56,7 @@ function RepoPage() {
     <PageFrame>
       <DataErrorBoundary label="this repository's skills">
         <SourceView
+          wellKnown={{}}
           source={source}
           skills={data.skills}
           totalInstalls={data.totalInstalls}

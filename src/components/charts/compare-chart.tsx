@@ -1,10 +1,10 @@
-import { memo, useCallback, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 import { defineChart, dot, lineY } from "@tanstack/charts";
 import { focusGuideX } from "@tanstack/charts/focus/guide";
 import { scaleUtc } from "d3-scale";
 import { scaleLinear } from "@tanstack/charts/scales/linear";
 import { Chart } from "@tanstack/charts/react/core";
-import type { SkillInsights } from "@/lib/catalog-types";
+import type { CompareSeries } from "./load";
 import {
   ToggleGroup,
   ToggleGroupItem,
@@ -19,13 +19,14 @@ import {
   axisCounts,
   calendarTicks,
   CHART_HOST_STYLE,
-  CHART_THEME,
+  CHART_FRAME,
   chartMotion,
   CURSOR_MOTION,
   CURVE,
-  MARGIN,
+  DAY_MS,
   TICK_LABELS,
   toDays,
+  useDayFocus,
   type RangeDays,
 } from "./kit";
 import { RangePicker } from "./range-picker";
@@ -35,23 +36,8 @@ import "./charts.css";
 
 const HEIGHT = 340;
 
-/** One line per skill, in column order. The columns' headings wear the same colours. */
-export const COMPARE_COLORS = [
-  "var(--compare-line-1)",
-  "var(--compare-line-2)",
-  "var(--compare-line-3)",
-] as const;
-
-export type CompareSeries = {
-  key: string;
-  name: string;
-  snapshots: SkillInsights["snapshots"];
-};
-
 type Mode = "total" | "growth";
 type Point = { key: string; day: string; date: Date; value: number };
-
-const DAY_MS = 86_400_000;
 
 const growthFmt = new Intl.NumberFormat("en-US", {
   style: "percent",
@@ -93,12 +79,16 @@ export function CompareChart({ series }: { series: CompareSeries[] }) {
   }, [series, range, mode]);
 
   const at = day ?? last;
+  const onDay = useCallback(
+    (point: Point | null) => setDay(point?.day ?? null),
+    [],
+  );
 
   return (
     <div>
       <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-5">
         <ul className="flex flex-wrap gap-x-10 gap-y-4">
-          {series.map((s, i) => {
+          {series.map((s) => {
             const point = points.findLast(
               (p) => p.key === s.key && p.day <= at,
             );
@@ -108,7 +98,7 @@ export function CompareChart({ series }: { series: CompareSeries[] }) {
                   <span
                     aria-hidden="true"
                     className="h-1 w-4 rounded-full"
-                    style={{ background: COMPARE_COLORS[i] }}
+                    style={{ background: s.color }}
                   />
                   <span className="truncate">{s.name}</span>
                 </p>
@@ -154,7 +144,7 @@ export function CompareChart({ series }: { series: CompareSeries[] }) {
       </p>
       <div className="chart-draw mt-4">
         <Glide height={HEIGHT} lines={series.length}>
-          <Plot points={points} series={series} mode={mode} onDay={setDay} />
+          <Plot points={points} series={series} mode={mode} onDay={onDay} />
         </Glide>
       </div>
     </div>
@@ -170,7 +160,7 @@ const Plot = memo(function Plot({
   points: Point[];
   series: CompareSeries[];
   mode: Mode;
-  onDay: (day: string | null) => void;
+  onDay: (point: Point | null) => void;
 }) {
   const definition = useMemo(() => {
     const times = points.map((p) => p.date.getTime());
@@ -179,13 +169,12 @@ const Plot = memo(function Plot({
     const values = points.map((p) => p.value);
     const high = Math.max(...values, mode === "growth" ? 1 : 0);
     const low = Math.min(0, ...values);
-    const color = (key: string) =>
-      COMPARE_COLORS[series.findIndex((s) => s.key === key)];
     const y = scaleLinear().domain([low, high * 1.08]);
     const ticks = y.ticks(4);
-    const latest = series.flatMap(
-      (s) => points.findLast((p) => p.key === s.key) ?? [],
-    );
+    const latest = series.flatMap((s) => {
+      const point = points.findLast((p) => p.key === s.key);
+      return point ? [{ ...point, color: s.color }] : [];
+    });
 
     return defineChart(({ width }: { width: number }) => ({
       marks: [
@@ -198,7 +187,7 @@ const Plot = memo(function Plot({
               y: "value",
               z: "key",
               curve: CURVE,
-              stroke: color(s.key),
+              stroke: s.color,
               strokeWidth: 3,
             },
           ),
@@ -211,7 +200,7 @@ const Plot = memo(function Plot({
             z: () => `latest:${p.key}`,
             r: 5.5,
             fill: "var(--card)",
-            stroke: color(p.key),
+            stroke: p.color,
             strokeWidth: 3,
             // The lines jump to a new range, so the dots at their ends do too.
             motion: ({ phase }) => (phase === "update" ? undefined : false),
@@ -262,25 +251,9 @@ const Plot = memo(function Plot({
           },
         },
       },
-      margin: MARGIN,
-      theme: CHART_THEME,
-      focus: "group-x" as const,
-      maxFocusDistance: Number.POSITIVE_INFINITY,
-      focusRing: false,
+      ...CHART_FRAME,
     }));
   }, [points, series, mode]);
-
-  // It also fires when nothing moved, which would loop.
-  const last = useRef<string | null>(null);
-  const handleFocus = useCallback(
-    (point: { datum: Point } | null) => {
-      const day = point?.datum.day ?? null;
-      if (day === last.current) return;
-      last.current = day;
-      onDay(day);
-    },
-    [onDay],
-  );
 
   return (
     <Chart
@@ -292,7 +265,7 @@ const Plot = memo(function Plot({
       ariaLabel={`Installs compared. ${series
         .map((s) => `${s.name} ${seriesSummary(s.snapshots)}`)
         .join(". ")}.`}
-      onFocusChange={handleFocus}
+      onFocusChange={useDayFocus(onDay)}
     />
   );
 });
