@@ -820,10 +820,10 @@ imported directly:
 There are two Workers, built from the same code (`cloudflare.config.ts`,
 which returns one or the other by Vite mode):
 
-| Worker                   | Data and sign-in            | Address                                                                   |
-| ------------------------ | --------------------------- | ------------------------------------------------------------------------- |
-| `skillbundle` (staging)  | staging database, no admin  | skillbundle.joncorone.workers.dev (and start.skillbundle.dev)             |
-| `skillbundle-production` | production database, Access | skillbundle.dev (since Dec 9 2026), and preview.skillbundle.dev (noindex) |
+| Worker                   | Data and sign-in            | Address                                                                      |
+| ------------------------ | --------------------------- | ---------------------------------------------------------------------------- |
+| `skillbundle` (staging)  | staging database, no admin  | skillbundle.joncorone.workers.dev (and start.skillbundle.dev)                |
+| `skillbundle-production` | production database, Access | skillbundle.dev (since Dec 9 2026), and preview.skillbundle.dev (same cache) |
 
 | Command                                        | Does                                                                        |
 | ---------------------------------------------- | --------------------------------------------------------------------------- |
