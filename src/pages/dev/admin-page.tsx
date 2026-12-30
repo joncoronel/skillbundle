@@ -206,7 +206,7 @@ function HealthNumbers({ health }: { health: Health }) {
     [
       "Waiting for categories",
       health.waitingForCategories,
-      "Needs Celeris credits",
+      "Tagged in the next run",
     ],
     [
       "Waiting for a vector",

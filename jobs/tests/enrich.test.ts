@@ -534,4 +534,12 @@ describe("categories", () => {
       expect.objectContaining({ message: "no credit left" }),
     );
   });
+
+  test("when the model refuses all of them, none leaves the queue", async () => {
+    const ids = [];
+    for (let i = 0; i < 5; i++) ids.push(await add(`s${i}`, waiting));
+    model.mockRejectedValue(new TaggingInputRejectedError("bad question"));
+    await expect(tagSkills(env, ids, model)).rejects.toThrow("none of 5");
+    expect(await listWaiting(env, "needs_tagging")).toHaveLength(5);
+  });
 });

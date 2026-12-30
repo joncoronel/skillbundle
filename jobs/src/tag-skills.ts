@@ -79,6 +79,13 @@ export async function tagSkills(
     }
   });
   if (failure) console.error(`Tagging failed for ${failed} skills`, failure);
+  // Before anything is saved: all of them refused means our questions are, and that must
+  // not empty the queue.
+  if (tagged.length === 0 && rows.length >= OUTAGE_MIN) {
+    throw new Error(
+      `The categories model answered for none of ${rows.length} skills`,
+    );
+  }
 
   const now = Date.now();
   // One whose file changed meanwhile stays queued, for its new text.
@@ -127,10 +134,5 @@ export async function tagSkills(
       now,
     ),
   ]);
-  if (failed >= OUTAGE_MIN && failed === rows.length) {
-    throw new Error(
-      `The categories model answered for none of ${failed} skills`,
-    );
-  }
   return { tagged: tagged.length, refused: refused.length, failed };
 }

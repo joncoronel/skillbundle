@@ -73,14 +73,13 @@ export function categoryKeyFromSlug(slug: string): CategoryKey | undefined {
  *  judge again. */
 export const CATEGORIES_VERSION = 3;
 
-/** Pinned, so an upstream release can't move tags. Changing it means tagging every skill
- *  again (`needs_tagging = 1` in D1), so that all are judged alike. */
-export const TAGS_MODEL = "celeris-1.1-decision";
-
-// Tuned on a sample. The two questions are answered independently and can
-// disagree (`branding`: Marketing 0.98 from the pick-one, 0.21 from its
-// yes/no), so a confident main category is tagged regardless. Extras need 0.6
-// because the sample's false positives sat between 0.5 and 0.65.
+// Tuned on a sample of Jev's answers, the model before Celeris (categorize.ts), and kept:
+// with them the two models' tags overlapped by 80% on 483 skills (F1).
+//
+// The two questions are answered independently and can disagree (`branding`: Marketing
+// 0.98 from the pick-one, 0.21 from its yes/no), so a confident main category is tagged
+// regardless. Extras need 0.6 because the sample's false positives sat between 0.5 and
+// 0.65.
 export const PRIMARY_CONFIDENCE_MIN = 0.5;
 export const EXTRA_TAG_MIN = 0.6;
 

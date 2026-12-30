@@ -485,7 +485,7 @@ and for one main category. `deriveTags` turns that into tags: the main one at a 
 more, then every other category at 0.6 or more.
 
 - **When.** A new or returning skill, a changed description or body, and climbing past 100 installs. Never
-  on a timer: scores move by about 0.02 between identical requests, so borderline tags would flicker.
+  on a timer: scores moved by about 0.02 (measured on Jev) between identical requests, so borderline tags would flicker.
 - **What the model reads.** The name, the description and the first 6,000 characters.
 - **What is stored.** `tags` is what the site and the search index use. The raw scores, the main category
   and its confidence are kept too, so a new cutoff doesn't need new calls. `tags_model` and

@@ -6,8 +6,9 @@
  *
  * It was TypeSafe's Jev until Dec 2026, at ten times the price. On 483 skills the two
  * picked the same main category for 82%, and the rest were about as often right either
- * way. Celeris speaks TypeSafe's API, so this uses their SDK, and going back is the
- * address, the key and `TAGS_MODEL`.
+ * way. Celeris speaks TypeSafe's API, so this uses their SDK. To go back: the address, the
+ * key, `TAGS_MODEL`, `TAG_MIN_INSTALLS` (aiFloor.ts, for the price), and tag every skill
+ * again.
  */
 import {
   BadRequestError,
@@ -17,13 +18,14 @@ import {
   UnprocessableEntityError,
   type Question,
 } from "@typesafe-ai/sdk";
-import {
-  CATEGORY_KEYS,
-  CATEGORY_LABELS,
-  TAGS_MODEL,
-  type CategoryKey,
-} from "./categories";
+import { CATEGORY_KEYS, CATEGORY_LABELS, type CategoryKey } from "./categories";
 import { CATEGORY_DEFINITIONS } from "./categoryDefinitions";
+
+/** Pinned, so an upstream release can't move tags. This is what picks the version: the
+ *  "1" in the address serves 1 and 1.1. Changing it means tagging every skill again
+ *  (`needs_tagging = 1` in D1), so that all are judged alike. */
+const TAGS_MODEL = "celeris-1.1-decision";
+const BASE_URL = "https://inference.celeris.ai/celeris-1-decision";
 
 /** Accuracy drops as state fills with irrelevant text; the opening of
  *  a SKILL.md says what the skill is for. */
@@ -90,11 +92,13 @@ export async function categorizeSkill(skill: {
 }): Promise<SkillCategorization> {
   client ??= new TypeSafeClient({
     apiKey: process.env.CELERIS_API_KEY,
-    baseURL: "https://inference.celeris.ai/celeris-1-decision",
+    baseURL: BASE_URL,
     defaultModel: TAGS_MODEL,
-    timeout: 30_000,
-    // It is briefly too busy now and then: 3% of 538 requests failed with the usual 2.
-    retry: { maxRetries: 5 },
+    // It is briefly too busy now and then: 3% of 538 requests failed with the usual 2
+    // retries. All of a step's skills have to fit in its 10 minutes even when none is
+    // answered: 5 rounds of 6 tries of 10 seconds, with 5 waits of 8, is 8.
+    timeout: 10_000,
+    retry: { maxRetries: 5, maxRetryAfterMs: 8000 },
   });
 
   let res;

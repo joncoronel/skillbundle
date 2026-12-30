@@ -46,6 +46,8 @@ copies in Convex are gone: both deployments were deleted on Dec 28 2026.
   records.
 - **Unused secrets:** on the Workers, remove `CLERK_SECRET_KEY`. On GitHub, remove
   `E2E_CLERK_PUBLISHABLE_KEY`, `E2E_CLERK_SECRET_KEY` and `E2E_BUNDLE_ID`.
+- **The TypeSafe key:** once Celeris has tagged on production, remove `TYPESAFE_API_KEY` from
+  both jobs Workers and revoke it at TypeSafe.
 
 ## Celeris credit for categories (Dec 2026)
 
@@ -219,7 +221,7 @@ production's database.
 
 The staging catalog is a copy of production from Dec 26 2026. Staging has no
 schedules, so it gets newer only when `daily-sync` is started there by hand,
-which costs skills.sh, GitHub, Voyage and TypeSafe calls. Fine for layout,
+which costs skills.sh, GitHub, Voyage and Celeris calls. Fine for layout,
 components and search behaviour; wrong for anything about current data (new
 skills, trending, install charts).
 
@@ -546,7 +548,7 @@ block in the skill page sidebar. The tuning lessons are in
 
 Follow-up worth doing: **technology tags** (Next.js, Supabase, Playwright…).
 Code finds technology names mentioned in the SKILL.md from a hand-kept list
-of names and spellings, and Jev decides per mention "is this skill about X or
+of names and spellings, and the categories model decides per mention "is this skill about X or
 does it only mention it?". That fills the unused `technologies` prop on
 `src/components/skill-card.tsx`. The only real work is the name list.
 
