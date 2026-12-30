@@ -9,15 +9,14 @@ const MAX_VECTOR_IDS = 100;
  * skills search. A skill too small for that (shared/aiFloor.ts) has its vector in D1,
  * where only its own page reads it, to search Vectorize with.
  */
-export type StoredVector = { id: number; values: number[]; matchable: boolean };
+type StoredVector = { id: number; values: number[]; matchable: boolean };
 
 export async function saveVectors(
   env: Env,
   vectors: StoredVector[],
 ): Promise<void> {
-  const [large, small] = [true, false].map((is) =>
-    vectors.filter((v) => v.matchable === is),
-  );
+  const large = vectors.filter((v) => v.matchable);
+  const small = vectors.filter((v) => !v.matchable);
   if (large.length > 0) {
     await env.VECTORS.upsert(
       large.map(({ id, values }) => ({ id: String(id), values })),

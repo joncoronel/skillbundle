@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { expect, test, vi } from "vitest";
 import type { VectorIndex } from "../../src/server/d1/database";
 import { getSimilarSkills } from "../../src/server/d1/similar";
+import { saveVectors } from "../src/vectors";
 
 let nextId = 1;
 /** Whether the last answer may be kept for a day. */
@@ -88,9 +89,9 @@ test("its category's when the index is down, and only for a moment", async () =>
 test("a small skill's own vector comes from the database", async () => {
   const self = await addSkill("a/b/me", { has_embedding: 1, installs: 120 });
   const near = await addSkill("c/d/near");
-  await env.DB.prepare(`INSERT INTO small_skill_vectors VALUES (?, ?)`)
-    .bind(self, new Float32Array([0.5, -0.25]).buffer)
-    .run();
+  await saveVectors(env, [
+    { id: self, values: [0.5, -0.25], matchable: false },
+  ]);
   const asked: number[][] = [];
   const vectors: VectorIndex = {
     getByIds: async () => [],
@@ -101,6 +102,17 @@ test("a small skill's own vector comes from the database", async () => {
   };
   expect(await names(vectors, "a/b/me")).toEqual(["c/d/near"]);
   expect(asked).toEqual([[0.5, -0.25]]);
+  expect(settled).toBe(true);
+});
+
+test("its category's only until its vector is made, but not until new tags are", async () => {
+  const testing = { primary_category: "testing", installs: 900 };
+  await addSkill("x/y/big", testing);
+  await addSkill("x/y/me", { ...testing, needs_embedding: 1 });
+  await addSkill("x/y/tags", { ...testing, needs_tagging: 1 });
+  expect(await names(index([]), "x/y/me")).toContain("x/y/big");
+  expect(settled).toBe(false);
+  expect(await names(index([]), "x/y/tags")).toContain("x/y/big");
   expect(settled).toBe(true);
 });
 

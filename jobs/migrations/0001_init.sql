@@ -57,7 +57,7 @@ CREATE TABLE skills (
   worst_audit_status TEXT,
   worst_audit_risk_level TEXT,
 
-  -- The vector itself is in Vectorize, under this row's id.
+  -- The vector itself is in Vectorize, under this row's id, or in small_skill_vectors.
   needs_embedding INTEGER NOT NULL DEFAULT 0,
   has_embedding INTEGER NOT NULL DEFAULT 0,
   embedding_mode TEXT,

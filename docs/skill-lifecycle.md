@@ -7,7 +7,7 @@ Update this file when `jobs/src/` or the rules in `shared/` change.
 
 The jobs Worker (`jobs/src/`) does all of this. It has no public address. It writes to D1
 (`jobs/migrations/`, one row per skill in `skills`), R2 (raw SKILL.md files, under `versions/<sha256>`),
-Vectorize (vectors, under the skill's row id) and Typesense (search). Rules the site needs too are in
+Vectorize (vectors, under the skill's row id; those under 500 installs are in D1) and Typesense (search). Rules the site needs too are in
 `shared/`. The site reads D1 in `src/server/d1/`. The admin page is `/dev`. The test names in
 `jobs/tests/` are a good summary of the rules.
 
@@ -479,12 +479,12 @@ and then weekly. Duplicates are skipped, since they have the verdict of the skil
 
 ## Category tagging
 
-Every skill above the floor gets tags from a fixed list of 28 (`shared/categories.ts`), chosen by
+Every skill with 500 or more installs gets tags from a fixed list of 28 (`shared/categories.ts`), chosen by
 TypeSafe's Jev model (`shared/jev.ts`, `jobs/src/tag-skills.ts`). One request asks a yes/no per category
 and for one main category. `deriveTags` turns that into tags: the main one at a confidence of 0.5 or
 more, then every other category at 0.6 or more.
 
-- **When.** A new or returning skill, a changed description or body, and climbing past the floor. Never
+- **When.** A new or returning skill, a changed description or body, and climbing past 500 installs. Never
   on a timer: scores move by about 0.02 between identical requests, so borderline tags would flicker.
 - **What Jev reads.** The name, the description and the first 6,000 characters.
 - **What is stored.** `tags` is what the site and the search index use. The raw scores, the main category
@@ -496,7 +496,7 @@ more, then every other category at 0.6 or more.
 
 **Changing what a category means.** Edit `shared/categoryDefinitions.ts`, bump `CATEGORIES_VERSION`, and
 deploy the jobs Worker. That alone re-tags nothing. No command does it: set `needs_tagging = 1` on the
-live skills in D1, and the next daily run tags those above the floor. Try a couple of hundred on staging
+live skills in D1, and the next daily run tags those with 500 or more installs. Try a couple of hundred on staging
 first.
 
 ## Embedding & tagging install floor
@@ -504,7 +504,8 @@ first.
 The two paid steps have a floor each. A Voyage vector, for similar skills and repo matching
 (`jobs/src/embed-skills.ts`), takes **100 or more installs**, and categories take **500**. GitHub-only and
 official skills are exempt (`shared/aiFloor.ts`, `jobs/src/ai-floor.ts`). Everything else is still listed
-and searchable. It just has no similar skills and never comes up as a repo match.
+and searchable. Without a vector it never comes up as a repo match, and its similar skills are its category's most
+installed, or none without a category.
 
 **Under 500 installs the vector is in D1** (`small_skill_vectors`) and not in Vectorize
 (`jobs/src/vectors.ts`). Its page uses it to find similar skills, but repo matching and other pages never
@@ -632,8 +633,9 @@ The tags are in `src/lib/cache-tags.ts`. The cache itself is described in
   isn't a dead alias, so if it is off the leaderboard its count can be too high.
 - **A file that moved** is noticed when a fetch of it fails. The sweep doesn't queue one that is missing
   from the file list, so that can take until the 30-day backstop.
-- **A small skill that becomes official** is exempt from the floor from then on, but it isn't queued for
-  a vector and categories until its file changes.
+- **A small skill that becomes official** is exempt from the floors from then on, but it isn't queued for
+  a vector and categories until its file changes. If it has a vector already, that stays in D1 until
+  then, so repo matching doesn't return it.
 
 ## Tuning constants
 

@@ -12,13 +12,13 @@
  * 20 repos (a JavaScript skill sixth for a Go project). Their vectors are in D1, where only
  * their own pages read them (jobs/src/vectors.ts).
  *
- * Vectors and categories have their own floor because their prices differ (Dec 2026): a vector is
- * about $0.00005 a skill and categories about $0.0003. At 100 installs, a flood of
- * skills nobody uses still costs nothing.
+ * Vectors and categories have their own floor because their prices differ (Dec 2026):
+ * a vector is about $0.00005 a skill and categories about $0.0003. At 100 installs, a
+ * flood of skills nobody uses still costs nothing.
  *
  * Below its floor a skill is still synced, listed and keyword-searchable; it
- * just has no vector (so no similar skills), or
- * keeps whatever tags it already had without being re-tagged.
+ * just has no vector (so its similar skills are its category's most installed, or none
+ * without one), or keeps whatever tags it already had without being re-tagged.
  *
  * Exempt: GitHub-only rows (a person added them on purpose, and their
  * installs are never reported) and curated "Official" rows (a few

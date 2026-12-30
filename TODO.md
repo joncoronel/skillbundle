@@ -73,9 +73,9 @@ The prod re-embed is done (Dec 2026). To embed everything again, set
 `needs_embedding = 1` on every listed skill in D1. The next daily sync does the
 ones over the install floor (`jobs/src/embed-skills.ts`).
 
-**voyage-4-lite's free tokens run out around February 2027.** 156M of 200M were used by
-Dec 30 2026, and a normal month takes 30M. Embedding skills from 100 installs uses up
-the rest sooner. After that it costs $0.02 per million, about $1 a month.
+**voyage-4-lite's free tokens run out with the first sync that embeds from 100 installs.**
+156M of 200M were used by Dec 30 2026, and those 39,000 skills take the rest and roughly $1
+more. After that it costs $0.02 per million, about $1 a month.
 
 ### Still open
 
