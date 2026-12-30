@@ -7,6 +7,7 @@ import { handleAdmin } from "../../src/server/admin/api";
 import { decideRequest, listWaiting } from "../../src/server/d1/skill-requests";
 import { OTHER_REPOS } from "../../shared/blockedSources";
 import { listRequested } from "../src/add-requested";
+import { applyIdentities, identifyRepos } from "../src/repo-identities";
 import { upsertSkills } from "../src/upsert-skills";
 
 // Adding a skill, from the link someone pastes on /add to its row in the catalog: the
@@ -259,34 +260,46 @@ describe("a repo we have never seen", () => {
     expect(await skillRow("code-review")).toMatchObject({ is_delisted: 0 });
   });
 
-  test("someone else's repo under a name we know is looked at again", async () => {
+  /** What the daily sync does about repos, every two weeks for each. */
+  const identify = async () => {
+    await identifyRepos(env, [SOURCE], Date.now() + 1);
+    await applyIdentities(env);
+  };
+
+  test("someone else's repo under a name we list is looked at first", async () => {
     await list("deploy");
-    const setId = (id: number | null) =>
-      env.DB.prepare("UPDATE skills SET github_repo_id = ?1").bind(id).run();
-    // Its own id, or none yet. Then another repo's, and one that was gone.
-    for (const [id, standing] of [
-      [77, "known"],
-      [null, "known"],
-      [78, "new"],
-      [-1, "new"],
-    ] as const) {
-      await setId(id);
-      expect((await find()).standing, String(id)).toBe(standing);
-    }
-    // Approving the name once doesn't cover it either.
-    await setId(77);
-    await ask("skills/review/SKILL.md");
+    // Not looked up yet, so it can't be told.
+    expect((await find()).standing).toBe("known");
+    await identify();
+    expect((await find()).standing).toBe("known");
+    repo.id = 78;
+    expect((await find()).standing).toBe("new");
+    // Waiting for the sync to see the new repo doesn't help, nor does a new name.
+    await identify();
+    expect(await skillRow("deploy")).toMatchObject({ github_repo_id: 78 });
+    expect((await find()).standing).toBe("new");
+    repo.full_name = "Some-One/Renamed";
+    expect((await find()).standing).toBe("new");
+  });
+
+  test("an approval is for the repo it was asked for", async () => {
+    await ask("skills/deploy/SKILL.md");
+    await admin("approved");
     await listRequested(env);
-    await setId(78);
-    await ask(".claude/skills/deploy/SKILL.md", "skills/review/SKILL.md");
-    files["skills/more/SKILL.md"] = skillMd("more");
-    startListing.mockClear();
-    expect(await ask("skills/more/SKILL.md")).toMatchObject({
+    await identify();
+    repo.id = 78;
+    expect(await ask("skills/review/SKILL.md")).toMatchObject({
       result: { isKnown: false },
     });
     expect(startListing).not.toHaveBeenCalled();
     expect(await listRequested(env)).toEqual([]);
     expect(await listWaiting(env.DB)).toHaveLength(1);
+    // Once this one is approved too, the rest of it goes straight in.
+    await admin("approved");
+    files["skills/more/SKILL.md"] = skillMd("more");
+    expect(await ask("skills/more/SKILL.md")).toMatchObject({
+      result: { isKnown: true },
+    });
   });
 
   test("can be turned down, and that can be undone", async () => {

@@ -165,3 +165,15 @@ test("a skill with a colon in its name has its page, and can be compared", async
     page.getByRole("main").getByRole("link", { name: "react:components" }),
   ).toBeVisible();
 });
+
+test("a chart whose file doesn't come leaves the rest of the page", async ({
+  page,
+}) => {
+  await page.route(/\/assets\/(install-chart|charts)-/, (route) =>
+    route.abort(),
+  );
+  await page.reload();
+  await expect(page.locator("#stats")).toContainText("The chart didn’t load");
+  await expect(page.locator("h1")).toBeVisible();
+  await expect(page.locator("#similar")).toBeVisible();
+});

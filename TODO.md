@@ -35,12 +35,13 @@ name. Nobody sees them, and renaming the last would empty people's lists.
 ## Release "Add a skill" (Dec 2026)
 
 Built on the `skillpeep-redesign` branch. In this order, and not while a daily sync is
-running. Staging is done. For production, the database has its new tables (Dec 30 2026).
-Merging into `master` deploys the site by itself, so step 1 comes before the merge:
+running. Both databases have the first tables (0007). Merging into `master` deploys the
+site by itself, so steps 1 and 2 come before the merge:
 
-1. Deploy the jobs Worker. The site's config names its new `AddRequested` Workflow, so the
+1. Apply `jobs/migrations/0008_first_repo_id.sql`, to staging and production.
+2. Deploy the jobs Worker. The site's config names its new `AddRequested` Workflow, so the
    site can't deploy before it.
-2. Deploy the site.
+3. Deploy the site.
 
 Then add a skill from a repo that isn't in the catalog, approve it on `/dev`, and see it
 listed a minute or so later. Delete this entry when production is done.

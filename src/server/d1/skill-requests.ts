@@ -13,8 +13,6 @@ import type { Database } from "./database";
 export type RepoState = {
   /** "refused" is a blocked repo, or one an admin turned down. */
   standing: RepoStanding | "refused";
-  /** Someone else's repo had this name when we listed it or approved it. */
-  isAnotherRepo: boolean;
   /** Skills of the repo that are in the catalog, each with the source it's under. That is
    *  the repo's old name when it was renamed. */
   listed: Map<string, string>;
@@ -32,11 +30,10 @@ export async function getRepoState(
     db
       .prepare(
         `SELECT source, skill_id AS skillId, is_public_add AS isPublicAdd,
-                is_delisted AS isDelisted, github_repo_id AS repoId
-         FROM skills WHERE source = ?1
-         UNION
-         SELECT source, skill_id, is_public_add, is_delisted, github_repo_id
-         FROM skills WHERE github_repo_id = ?2`,
+                is_delisted AS isDelisted, i.first_repo_id AS firstRepoId
+         FROM (SELECT * FROM skills WHERE source = ?1
+               UNION SELECT * FROM skills WHERE github_repo_id = ?2) s
+         LEFT JOIN repo_identities i ON i.repo = s.source`,
       )
       .bind(source, gitHubId)
       .all<{
@@ -44,7 +41,7 @@ export async function getRepoState(
         skillId: string;
         isPublicAdd: number;
         isDelisted: number;
-        repoId: number | null;
+        firstRepoId: number | null;
       }>(),
     db
       .prepare(
@@ -54,18 +51,22 @@ export async function getRepoState(
       .all<{ skillId: string }>(),
     db
       .prepare(
-        `SELECT (SELECT status FROM requested_repos WHERE source = ?1) AS request,
-                (SELECT status FROM held_sources WHERE source = ?1) AS hold`,
+        `SELECT r.status AS request, r.github_repo_id AS repoId,
+                (SELECT status FROM held_sources WHERE source = ?1) AS hold
+         FROM (SELECT 1) LEFT JOIN requested_repos r ON r.source = ?1`,
       )
       .bind(source)
-      .first<{ request: string | null; hold: string | null }>(),
+      .first<{
+        request: string | null;
+        repoId: number | null;
+        hold: string | null;
+      }>(),
   ]);
   const live = rows.filter((r) => r.isDelisted === 0);
-  // A name can be taken again once its owner gives it up. No id yet means that the repo is
-  // new to us, and can't be told. -1 is a repo that was gone when we last looked.
-  const isAnotherRepo = rows.some(
-    (r) => r.repoId !== null && r.repoId !== gitHubId,
-  );
+  // A name can be taken by someone else once its owner gives it up, so it has to be the
+  // repo we knew. Null is one whose id we haven't looked up yet.
+  const isSame = (id: number | null | undefined) =>
+    id === null || id === gitHubId;
   const standing = (() => {
     if (
       [source, ...rows.map((r) => r.source)].some(isBlockedSource) ||
@@ -75,15 +76,14 @@ export async function getRepoState(
       return "refused";
     // Rows left by the old public add page prove nothing: anyone could make one.
     if (
-      !isAnotherRepo &&
-      (decided?.request === "approved" || live.some((r) => !r.isPublicAdd))
+      (decided?.request === "approved" && isSame(decided.repoId)) ||
+      live.some((r) => !r.isPublicAdd && isSame(r.firstRepoId))
     )
       return "known";
     return decided?.request === "waiting" ? "waiting" : "new";
   })();
   return {
     standing,
-    isAnotherRepo,
     listed: new Map(
       // Its name now last, so that it wins.
       [
@@ -98,9 +98,8 @@ export async function getRepoState(
 export type NewRequest = {
   source: string;
   /** Goes straight in. */
+  gitHubId: number;
   isKnown: boolean;
-  /** Has it reviewed again, though the name was approved once. */
-  isAnotherRepo: boolean;
   stars: number;
   accountCreated: string | null;
   skills: {
@@ -113,7 +112,7 @@ export type NewRequest = {
 
 export async function saveRequest(
   db: Database,
-  { source, isKnown, isAnotherRepo, stars, accountCreated, skills }: NewRequest,
+  { source, gitHubId, isKnown, stars, accountCreated, skills }: NewRequest,
   now = Date.now(),
 ): Promise<void> {
   // The repo first: its skills point at it. A decision made meanwhile stands, except that
@@ -121,13 +120,17 @@ export async function saveRequest(
   await db
     .prepare(
       `INSERT INTO requested_repos
-         (source, status, requested_at, decided_at, stars, account_created)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+         (source, status, requested_at, decided_at, stars, account_created,
+          github_repo_id)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
        ON CONFLICT (source) DO UPDATE SET
          status = excluded.status, decided_at = excluded.decided_at,
          stars = excluded.stars,
-         account_created = coalesce(excluded.account_created, account_created)
-       WHERE status = 'waiting' OR (status = 'approved' AND ?7)`,
+         account_created = coalesce(excluded.account_created, account_created),
+         github_repo_id = excluded.github_repo_id
+       WHERE status = 'waiting'
+         -- Approved, but that was another repo.
+         OR (status = 'approved' AND github_repo_id IS NOT excluded.github_repo_id)`,
     )
     .bind(
       source,
@@ -136,7 +139,7 @@ export async function saveRequest(
       isKnown ? now : null,
       stars,
       accountCreated,
-      isAnotherRepo ? 1 : 0,
+      gitHubId,
     )
     .all();
   await db

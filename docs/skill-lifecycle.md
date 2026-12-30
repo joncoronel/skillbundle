@@ -123,6 +123,10 @@ the catalog.
 - **Refused:** private repos (our token can see ours), blocked ones, also under a new name, and ones an
   admin turned down here or hid on the hold list. A row left by the old public add page
   (`is_public_add`) doesn't make its repo a known one.
+- **Known is the repo, not its name.** A name can be taken by someone else once its owner gives it up.
+  So a listed repo is compared with the first one we found under that name
+  (`repo_identities.first_repo_id`), and an approval is for the repo that was asked for
+  (`requested_repos.github_repo_id`). Another one is reviewed.
 - **Limits:** a bot check, 30 repos looked at and 10 requests a day per visitor, and 20 skills a request
   (`shared/matchLimits.ts`).
 - The skills are GitHub-only until skills.sh lists them. See [GitHub-only skills](#github-only-skills).

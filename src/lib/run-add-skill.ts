@@ -129,8 +129,8 @@ export async function requestSkills(
       : await fetchAccountCreated(repo.fullName.split("/")[0]!);
     await saveRequest(db, {
       source,
+      gitHubId: repo.id,
       isKnown,
-      isAnotherRepo: state.isAnotherRepo,
       stars: repo.stars,
       accountCreated: account?.status === "ok" ? account.created : null,
       skills: skills.map((s) => ({

@@ -286,7 +286,9 @@ describe("which repo is which", () => {
     );
   const waiting = { needs_repo_resolution: 1 };
   const known = (repo: string, id: number, name: string, days: number) =>
-    env.DB.prepare("INSERT INTO repo_identities VALUES (?, ?, ?, ?)")
+    env.DB.prepare(
+      "INSERT INTO repo_identities (repo, repo_id, live_name, resolved_at) VALUES (?, ?, ?, ?)",
+    )
       .bind(repo, id, name, now - days * DAY)
       .run();
 
