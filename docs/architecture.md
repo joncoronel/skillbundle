@@ -208,7 +208,7 @@ Who calls it:
   its end.
 
 The production jobs Worker's `SITE_REVALIDATE_URL` is
-`https://skillbundle.dev/api/revalidate`, and its `REVALIDATE_SECRET` has to match the
+`https://skillpeep.dev/api/revalidate`, and its `REVALIDATE_SECRET` has to match the
 site Worker's. The staging one sends nothing (`LIVE_EFFECTS` off). The URL must be the
 canonical host: the client refuses redirects so the secret can't follow one.
 
@@ -387,7 +387,7 @@ sync went and a button to start one, the review of held sources
 (docs/skill-lifecycle.md), and a few counts.
 
 Cloudflare Access guards it. It is a setting in Cloudflare's dashboard, not code: a
-request for `skillbundle.dev/dev`, or anything under it, gets Cloudflare's sign-in page
+request for `skillpeep.dev/dev`, or anything under it, gets Cloudflare's sign-in page
 before our Worker runs, and only the admin's email address is let through. After that Cloudflare adds a signed token
 to each request.
 
@@ -865,10 +865,10 @@ TanStack Router (§10), imported by `src/providers.tsx`.
 There are two Workers, built from the same code (`cloudflare.config.ts`,
 which returns one or the other by Vite mode):
 
-| Worker                   | Data and sign-in            | Address                                                                   |
-| ------------------------ | --------------------------- | ------------------------------------------------------------------------- |
-| `skillbundle` (staging)  | staging database, no admin  | skillbundle.joncorone.workers.dev (and start.skillbundle.dev)             |
-| `skillbundle-production` | production database, Access | skillbundle.dev (since Dec 9 2026), and preview.skillbundle.dev (noindex) |
+| Worker                   | Data and sign-in            | Address                                                                            |
+| ------------------------ | --------------------------- | ---------------------------------------------------------------------------------- |
+| `skillbundle` (staging)  | staging database, no admin  | skillbundle.joncorone.workers.dev (and start.skillbundle.dev)                      |
+| `skillbundle-production` | production database, Access | skillpeep.dev, and preview.skillbundle.dev (same cache). skillbundle.dev redirects |
 
 | Command                                        | Does                                                                        |
 | ---------------------------------------------- | --------------------------------------------------------------------------- |

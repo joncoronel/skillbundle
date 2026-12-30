@@ -14,7 +14,7 @@
  *
  * Nothing here is a ranking factor. What it buys is display and comprehension:
  * `BreadcrumbList` replaces the raw URL in a result with a
- * `skillbundle.dev > anthropics > skills` trail, which is the only rich result
+ * `skillpeep.dev > anthropics > skills` trail, which is the only rich result
  * a catalog page like this is eligible for, and the graph as a whole is what
  * lets a search engine or an LLM read "this page is about a piece of software
  * published by X" rather than inferring it from prose.

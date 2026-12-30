@@ -6,7 +6,7 @@ imports this file.
 
 ## Project Overview
 
-Skillpeep (SkillBundle until Dec 2026, and still at skillbundle.dev, with that name on the repo, the Workers and the databases) is a public directory of AI coding assistant skills. It syncs the skills.sh catalog and adds search, filters, comparison, GitHub repo matching, security audit results, and a change history for each skill. It is free and has no accounts (removed Dec 2026, plans/011-remove-accounts.md). See PRODUCT.md for the product context and positioning, and docs/architecture.md for the routes.
+Skillpeep (SkillBundle at skillbundle.dev until Dec 2026, and still with that name on the repo, the Workers and the databases) is a public directory of AI coding assistant skills. It syncs the skills.sh catalog and adds search, filters, comparison, GitHub repo matching, security audit results, and a change history for each skill. It is free and has no accounts (removed Dec 2026, plans/011-remove-accounts.md). See PRODUCT.md for the product context and positioning, and docs/architecture.md for the routes.
 
 ## Roadmap & ideas
 
@@ -18,7 +18,7 @@ ideas get lost in chat.
 
 - `pnpm dev` — Vite dev server in workerd, port 3200 (`.env.development.local`)
 - `pnpm build:staging` / `pnpm build:production` — build the staging
-  Worker (workers.dev, staging database) or the production Worker (skillbundle.dev)
+  Worker (workers.dev, staging database) or the production Worker (skillpeep.dev)
 - `pnpm preview` — serve the last build locally
 - `pnpm deploy:staging` / `pnpm deploy:production` — build and deploy by
   hand (`vite build`, then `cf deploy --prebuilt`). Production normally

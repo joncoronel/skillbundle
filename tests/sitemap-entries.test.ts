@@ -22,7 +22,7 @@ import { OLD_SKILL_TABS } from "../src/lib/skill-urls";
 // sitemap-files.ts can read D1 through it. Only its XML is tested here.
 vi.mock("cloudflare:workers", () => ({ env: {} }));
 
-const BASE = "https://skillbundle.dev";
+const BASE = "https://skillpeep.dev";
 
 const urls = (rows: SitemapSkillRow[]) =>
   buildSitemapEntries(rows, BASE).map((e) => e.url);

@@ -63,7 +63,7 @@ skills.sh already lists skills. What Skillpeep adds is what helps someone choose
 
 ## Brand Commitments
 
-- **Name:** Skillpeep: take a peep before you install. It was SkillBundle until December 2026, and is still at skillbundle.dev. The logo is Peep, two eyes over an edge.
+- **Name:** Skillpeep: take a peep before you install. It was SkillBundle, at skillbundle.dev, until December 2026. The logo is Peep, two eyes over an edge.
 - **Voice, three words:** Sharp, fast, inviting. It feels like a well-made developer tool that respects your time: confident and opinionated, never tentative or generic, with a cleverness to the interactions and copy that reads as built by someone who actually uses these tools. It moves quickly, communicates clearly, and does not waste space on ceremony.
 - **Emotional goals:** confidence (I know what I am installing), efficiency (this is fast), and a quiet sense of delight (this feels good to use). Warnings must inform without alarming.
 - **Identity constraint:** a calm, neutral page with large soft shapes, and yellow as the only accent. One type family, Allo, in every role. DESIGN.md has the system. The user turned down louder, colourful looks (a colour per category, stickers).

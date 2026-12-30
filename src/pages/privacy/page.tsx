@@ -34,7 +34,7 @@ export default function PrivacyPage() {
       <p>
         Skillpeep is operated by {OPERATOR} as an individual, not through a
         company. This policy explains what happens to your data when you use{" "}
-        <a href="https://skillbundle.dev">skillbundle.dev</a>. Questions about
+        <a href="https://skillpeep.dev">skillpeep.dev</a>. Questions about
         anything here go to{" "}
         <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
       </p>

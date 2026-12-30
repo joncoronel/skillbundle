@@ -6,15 +6,26 @@ delete them when shipped. Newest thinking near the top.
 
 ## Move to the new name (Dec 2026)
 
-The site is Skillpeep since the Dec 2026 redesign, but only on its pages. By hand, in this
-order:
+The site is Skillpeep since the Dec 2026 redesign, but only on its pages. `skillpeep.dev`
+was bought on Dec 30 2026. The code on the `skillpeep-redesign` branch names it. Turnstile,
+the Access application, support@skillpeep.dev, Search Console and OpenPanel have it too,
+beside the old one. It answers nothing until the release deploys `cloudflare.config.ts`.
 
-- Buy `skillpeep.dev` (it looked free on Dec 28 2026, and so did `skillpeep.com`).
-- Add it to `domains` in `cloudflare.config.ts`, set `VITE_SITE_URL`, redirect
-  skillbundle.dev to it, and move Search Console, OpenPanel, Turnstile, the Access
-  application and the jobs' `SITE_REVALIDATE_URL` along.
-- Then the support address, `public/llms.txt`, and the domain in the terms and privacy
-  pages.
+At the release, in this order:
+
+- Cloudflare: copy skillbundle.dev's custom firewall rules (scrapers and junk crawlers) to
+  skillpeep.dev, which has none. They are per domain.
+- Set `VITE_SITE_URL` to `https://skillpeep.dev` in `.env.production.local` and in the
+  production Worker's build variables. Deploy the site.
+- Set the production jobs' `SITE_REVALIDATE_URL` to `https://skillpeep.dev/api/revalidate`.
+  Before the redirect: the purge refuses to follow one, so pages would stop refreshing.
+- Redirect `skillbundle.dev` and both `www` addresses, keeping the path and the query. Not
+  `preview.` or `start.`.
+- Search Console: Change of Address, and submit the sitemap. Better Stack: the new address,
+  and the new headline as its keyword (it looks for "Find the right skills").
+- Find out why Google stopped showing skillbundle.dev (search impressions went to about
+  zero around Oct 22 2026, with no manual action) before its Change of Address, which
+  tells Google the new site is the old one.
 - Upload `public/logos/skillpeep.png` where the old logo is: the status page, GitHub.
 
 The Workers, databases, bucket, repository and the browser's stored list keep the old

@@ -4,7 +4,7 @@
 
 Please don't open a public issue for security problems.
 
-Report it privately through GitHub: go to this repository's [Security tab](https://github.com/joncoronel/skillbundle/security) and choose **Report a vulnerability**. If you can't use GitHub, email **support@skillbundle.dev** instead.
+Report it privately through GitHub: go to this repository's [Security tab](https://github.com/joncoronel/skillbundle/security) and choose **Report a vulnerability**. If you can't use GitHub, email **support@skillpeep.dev** instead.
 
 Include a description of the issue, the steps to reproduce it, and the impact you think it has. You'll get a reply once I've looked into it, and I'll keep you updated until it's fixed. Please hold off on disclosing it publicly until then.
 
@@ -16,7 +16,7 @@ Include a description of the issue, the steps to reproduce it, and the impact yo
 
 ## Scope
 
-- The live app at [skillbundle.dev](https://skillbundle.dev)
+- The live app at [skillpeep.dev](https://skillpeep.dev)
 - The code in this repository
 - How Skillpeep configures the services it uses
 

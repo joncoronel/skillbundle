@@ -1,5 +1,5 @@
 name: Bug report
-description: Something on skillbundle.dev isn't working
+description: Something on skillpeep.dev isn't working
 labels: [bug]
 body:
   - type: textarea
@@ -22,7 +22,7 @@ body:
     id: url
     attributes:
       label: Page URL
-      placeholder: https://skillbundle.dev/...
+      placeholder: https://skillpeep.dev/...
   - type: input
     id: browser
     attributes:

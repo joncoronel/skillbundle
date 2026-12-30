@@ -17,7 +17,7 @@ import { OpenPanel } from "@openpanel/web";
  * - Production builds with a client id only, and only on the
  *   site's own host (VITE_SITE_URL). The production Worker also serves
  *   preview.skillbundle.dev, which OpenPanel refuses ("Invalid cors or
- *   secret": the project allows skillbundle.dev), and preview and test visits
+ *   secret": the project allows skillpeep.dev), and preview and test visits
  *   don't belong in the numbers anyway. Elsewhere there is no instance and
  *   `track()` does nothing. Not `disabled: true`: that queues events in
  *   memory rather than dropping them.

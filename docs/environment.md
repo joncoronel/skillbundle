@@ -23,11 +23,11 @@ put a secret in one.
 
 Each Vite mode is one Worker and has its own gitignored file:
 
-| File                     | Used by                                       | Worker                                     |
-| ------------------------ | --------------------------------------------- | ------------------------------------------ |
-| `.env.development.local` | `pnpm dev`                                    | none (local dev server, port 3200)         |
-| `.env.staging.local`     | `pnpm build:staging`, `deploy:staging`, `e2e` | `skillbundle` (workers.dev)                |
-| `.env.production.local`  | `pnpm build:production`, `deploy:production`  | `skillbundle-production` (skillbundle.dev) |
+| File                     | Used by                                       | Worker                                   |
+| ------------------------ | --------------------------------------------- | ---------------------------------------- |
+| `.env.development.local` | `pnpm dev`                                    | none (local dev server, port 3200)       |
+| `.env.staging.local`     | `pnpm build:staging`, `deploy:staging`, `e2e` | `skillbundle` (workers.dev)              |
+| `.env.production.local`  | `pnpm build:production`, `deploy:production`  | `skillbundle-production` (skillpeep.dev) |
 
 Each file takes:
 
@@ -132,7 +132,7 @@ docs/tanstack-start-migration.md.
 - `TYPESENSE_HOST`, `TYPESENSE_ADMIN_API_KEY`: the search index. The admin key can delete
   everything, so it is never on the site's Worker.
 - `SITE_REVALIDATE_URL`, `REVALIDATE_SECRET`: where it sends cache purges,
-  `https://skillbundle.dev/api/revalidate`, and that Worker's secret. **The URL must be the
+  `https://skillpeep.dev/api/revalidate`, and that Worker's secret. **The URL must be the
   canonical host** (the apex, since `www` redirects to it): the secret goes in a header,
   and redirects are refused so it can't follow one.
 

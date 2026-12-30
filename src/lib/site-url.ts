@@ -1,6 +1,6 @@
 /**
  * The site's public origin, with no trailing slash: `VITE_SITE_URL` from the
- * mode's env file (https://skillbundle.dev in production, the workers.dev
+ * mode's env file (https://skillpeep.dev in production, the workers.dev
  * address on staging, the dev server's own address under `vite dev`; see
  * vite.config.mts). The build refuses to run without an https one.
  *

@@ -32,7 +32,7 @@ export default function TermsPage() {
     >
       <p>
         These terms are an agreement between you and {OPERATOR}, who operates
-        Skillpeep as an individual. By using skillbundle.dev you accept them. If
+        Skillpeep as an individual. By using skillpeep.dev you accept them. If
         you do not, please do not use the service.
       </p>
 

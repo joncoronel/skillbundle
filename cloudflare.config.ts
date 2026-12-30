@@ -82,11 +82,11 @@ const staging = {
 
 // Production: a separate Worker, `skillbundle-production`
 // (`pnpm deploy:production`, values in .env.production.local). Its own
-// secrets, its own cache. It serves skillbundle.dev (since the switch, Dec 9
-// 2026) and preview.skillbundle.dev, which got the cutover rehearsal and now
-// sends noindex (src/server.ts). www.skillbundle.dev is not a domain here: a
-// Cloudflare redirect rule sends it to skillbundle.dev, as Cloudflare's
-// custom-domain docs recommend.
+// secrets, its own cache. It serves skillpeep.dev. It also answers on
+// preview.skillbundle.dev, which got the cutover rehearsal, and on skillbundle.dev, the
+// old address. All of them share one cache (src/server.ts). A Cloudflare
+// redirect rule sends skillbundle.dev to skillpeep.dev before the Worker runs. The two
+// www addresses are redirect rules too, as Cloudflare's custom-domain docs recommend.
 const production = {
   ...shared,
   name: "skillbundle-production",
@@ -97,7 +97,7 @@ const production = {
       "831d114d-9b73-4a5e-8483-832c564ee7f0",
       "-production",
     ),
-    // The Cloudflare Access application that guards skillbundle.dev/dev
+    // The Cloudflare Access application that guards skillpeep.dev/dev
     // (src/server/admin/access.ts). Not secrets. Without them nobody is an admin.
     ACCESS_TEAM: bindings.text("https://small-cell-4ca3.cloudflareaccess.com"),
     ACCESS_AUDIENCE: bindings.text(
@@ -107,7 +107,7 @@ const production = {
   workersDev: false,
   // Plain strings serve production traffic only, like Wrangler's
   // `custom_domain: true` routes did.
-  domains: ["skillbundle.dev", "preview.skillbundle.dev"],
+  domains: ["skillpeep.dev", "skillbundle.dev", "preview.skillbundle.dev"],
 } satisfies WorkerConfig;
 
 export default defineConfig((ctx) => ({
