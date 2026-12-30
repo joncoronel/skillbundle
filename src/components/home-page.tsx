@@ -21,6 +21,7 @@ import {
   searchResultCache,
   useDebouncedQueryValue,
 } from "@/hooks/use-debounced-query-value";
+import { useReadyFilterCounts } from "@/hooks/use-filter-counts";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useForgetScene, useHomeScene, useSetHeroGone } from "@/lib/home-scene";
 import { hotQuery, trendingQuery } from "@/lib/live-queries";
@@ -251,6 +252,9 @@ function Results({ popular }: { popular: PopularPage }) {
   const found = useFoundCount(
     catalogSearchQueryKey(query, effectiveSort, filters, searchDescriptions),
     isAsking,
+  );
+  useReadyFilterCounts(
+    searchActive ? found !== null && query === trimmedQuery : true,
   );
 
   return (

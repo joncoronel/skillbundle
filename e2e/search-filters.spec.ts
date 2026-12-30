@@ -88,6 +88,23 @@ test("a filter that's on says so, and comes off by itself", async ({
   await expect(filter(page, "Category")).toBeFocused();
 });
 
+test("a filter opens with its choices already there", async ({ page }) => {
+  await open(page, "");
+  // From here on nothing answers, so what shows was there before.
+  await page.route("**/documents/search?*", () => {});
+  await page.route("**/multi_search", () => {});
+  for (const [name, text] of [
+    ["Category", "Testing & QA"],
+    ["Publisher", "acme"],
+    ["Security", "4 skills"],
+    ["Installs", "12 skills"],
+  ]) {
+    await filter(page, name).click();
+    await expect(page.getByRole("dialog", { name })).toContainText(text);
+    await page.keyboard.press("Escape");
+  }
+});
+
 test("publishers start with the ones that match most", async ({ page }) => {
   await open(page, "");
   await filter(page, "Publisher").click();

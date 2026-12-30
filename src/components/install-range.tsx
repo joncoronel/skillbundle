@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useExplorerState, useFacetScope } from "@/components/explorer-state";
 import { Button } from "@/components/ui/cubby-ui/button";
 import { Slider } from "@/components/ui/cubby-ui/slider";
+import { installCounts } from "@/hooks/use-filter-counts";
 import {
   fromStops,
   INSTALL_STEPS,
@@ -12,7 +13,6 @@ import {
   toStops,
   type InstallRange as Range,
 } from "@/lib/install-steps";
-import { countByInstalls } from "@/lib/search/typesense";
 import { cn } from "@/lib/utils";
 
 /** The steps with a number under them. */
@@ -36,11 +36,7 @@ export function InstallRange() {
   }
 
   const scope = useFacetScope("installs");
-  const { data: counts } = useQuery({
-    queryKey: ["typesense-install-counts", scope],
-    queryFn: ({ signal }) => countByInstalls(INSTALL_STEPS, { scope, signal }),
-    staleTime: 5 * 60_000,
-  });
+  const { data: counts } = useQuery(installCounts(scope));
   const [from, to] = range;
   const inRange = counts?.slice(from, to).reduce((sum, n) => sum + n, 0);
   const most = Math.max(1, ...(counts ?? []));

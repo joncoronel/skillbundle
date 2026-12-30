@@ -20,8 +20,12 @@ import {
   isRefinement,
   useDebouncedQueryValue,
 } from "@/hooks/use-debounced-query-value";
+import {
+  categoryCounts,
+  publisherCounts,
+  verdictCounts,
+} from "@/hooks/use-filter-counts";
 import { VERDICTS, type Verdict } from "@/lib/search-params";
-import { listFacetCounts, type FacetScope } from "@/lib/search/typesense";
 import { cn, formatInstalls } from "@/lib/utils";
 import {
   CATEGORY_KEYS,
@@ -125,8 +129,6 @@ export function SwitchChoice({
   );
 }
 
-const COUNTS_STALE_MS = 5 * 60_000;
-
 const SKELETON_WIDTHS = ["w-28", "w-36", "w-24", "w-32"];
 function ChoiceSkeletons({
   count,
@@ -158,18 +160,7 @@ export function CategoryChoices({ surface }: { surface: Surface }) {
   const { category, setParams } = useExplorerState();
   const [showsAll, setShowsAll] = useState(!isPill);
   const scope = useFacetScope("categories");
-  const { data: counts, isPending } = useQuery({
-    queryKey: ["typesense-category-counts", scope],
-    queryFn: async ({ signal }) =>
-      new Map(
-        (await listFacetCounts("tags", { scope, signal })).map((c) => [
-          c.value,
-          c.count,
-        ]),
-      ),
-    staleTime: COUNTS_STALE_MS,
-    gcTime: COUNTS_STALE_MS,
-  });
+  const { data: counts, isPending } = useQuery(categoryCounts(scope));
   // Without counts, if they don't load, they keep their own order.
   const ordered = useMemo(
     () =>
@@ -236,24 +227,18 @@ export function CategoryChoices({ surface }: { surface: Surface }) {
 
 // ── Publisher ─────────────────────────────────────────────────────────────
 
-const ownersKey = (query: string, scope: FacetScope) =>
-  ["typesense-owners", query, scope] as const;
-
 /** Any of the publishers: the ones with the most matches, or the ones typed for. */
 export function PublisherChoices({ surface }: { surface: Surface }) {
   const { publisher, setParams } = useExplorerState();
   const scope = useFacetScope("owners");
   const [text, setText] = useState("");
   const trimmed = text.trim();
-  const query = useDebouncedQueryValue(text, (t) => ownersKey(t, scope));
+  const query = useDebouncedQueryValue(
+    text,
+    (t) => publisherCounts(t, scope).queryKey,
+  );
   const owners = useQuery({
-    queryKey: ownersKey(query, scope),
-    queryFn: ({ signal }) =>
-      listFacetCounts("owner", {
-        scope,
-        facetQuery: query || undefined,
-        signal,
-      }),
+    ...publisherCounts(query, scope),
     // The old rows stay, dimmed, for the same search a letter on.
     placeholderData: (previous, previousQuery) =>
       previousQuery &&
@@ -261,8 +246,6 @@ export function PublisherChoices({ surface }: { surface: Surface }) {
       hashKey([previousQuery.queryKey[2]]) === hashKey([scope])
         ? previous
         : undefined,
-    staleTime: COUNTS_STALE_MS,
-    gcTime: COUNTS_STALE_MS,
   });
   const isLoading = deriveInputLoading(trimmed, query, owners);
   // "" with text in the box is a new search on its way.
@@ -381,17 +364,7 @@ export function verdictsInWords(verdicts: readonly Verdict[]): string[] {
 export function SecurityChoices() {
   const { audit, setParams } = useExplorerState();
   const scope = useFacetScope("verdicts");
-  const { data: counts } = useQuery({
-    queryKey: ["typesense-verdict-counts", scope],
-    queryFn: async ({ signal }) =>
-      new Map(
-        (await listFacetCounts("worstAuditStatus", { scope, signal })).map(
-          (c) => [c.value, c.count],
-        ),
-      ),
-    staleTime: COUNTS_STALE_MS,
-    gcTime: COUNTS_STALE_MS,
-  });
+  const { data: counts } = useQuery(verdictCounts(scope));
   const pick = (verdicts: Verdict[]) =>
     // All of them leaves nothing out, which is the filter being off.
     setParams({ audit: verdicts.length === VERDICTS.length ? [] : verdicts });
