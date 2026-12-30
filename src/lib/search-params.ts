@@ -31,13 +31,8 @@ export const modeParser = parseAsStringLiteral(modeValues).withDefault("text");
 export const searchQueryParser = parseAsString.withDefault("");
 export const repoUrlParser = parseAsString.withDefault("");
 
-// Leaderboard sheet. null = closed; "hot"/"trending" open the sheet on that
-// tab. URL-backed so leaderboard views are shareable and back closes the sheet.
-// (Replaces the old ?tab= browse lens — Trending/Hot no longer swap the
-// catalog; they live in their own sheet so the composer's search/sort/filters
-// never point at a list they don't control.)
+// Which list the home page shows under the search box. null = Popular.
 const leaderboardViewValues = ["hot", "trending"] as const;
-export type LeaderboardViewValue = (typeof leaderboardViewValues)[number];
 export const leaderboardViewParser = parseAsStringLiteral(
   leaderboardViewValues,
 );
@@ -46,8 +41,8 @@ export const leaderboardViewParser = parseAsStringLiteral(
 // resolves it (autoSort in src/components/explorer-state.tsx: "relevance" for a
 // description search, "installs" otherwise), and only an explicit user choice
 // is reflected in the URL. Trending/Hot are
-// NOT sorts (they're subset ranks on ~60/~30 rows) — they live in the
-// leaderboard sheet, not here. "recent"/"rising" join once the Typesense sync
+// NOT sorts (they're subset ranks on ~60/~30 rows) — they are
+// lists of their own on the home page. "recent"/"rising" join once the Typesense sync
 // populates contentUpdatedAt/momentum7d (see docs/search-overhaul.md).
 const catalogSortValues = ["relevance", "installs"] as const;
 export type CatalogSortValue = (typeof catalogSortValues)[number];
@@ -56,12 +51,25 @@ export const catalogSortParser = parseAsStringLiteral(catalogSortValues);
 // Catalog filters. Every filter's broadest value is the default and stays
 // absent from the URL — the URL only records explicit narrowing.
 export const officialFilterParser = parseAsBoolean.withDefault(false);
-// "pass" = passed audits only; "nofail" = anything except a failed verdict.
-const auditFilterValues = ["pass", "nofail"] as const;
-export type AuditFilterValue = (typeof auditFilterValues)[number];
-export const auditFilterParser = parseAsStringLiteral(auditFilterValues);
-// Minimum lifetime installs (preset buckets in the UI; any integer accepted).
+// Any-of verdicts, as the icon on each skill shows them: the worst one, if auditors
+// disagree. "unknown" is mostly nobody having looked.
+export const VERDICTS = ["pass", "warn", "fail", "unknown"] as const;
+export type Verdict = (typeof VERDICTS)[number];
+export const auditFilterParser = createParser<Verdict[]>({
+  parse: (value) => {
+    // Links from before Dec 2026, when this was one choice of two.
+    const asked = value === "nofail" ? "pass,warn,unknown" : value;
+    return VERDICTS.filter((v) => asked.split(",").includes(v));
+  },
+  serialize: (verdicts) => verdicts.join(","),
+  eq: (a, b) => a.join() === b.join(),
+})
+  .withDefault([])
+  .withOptions({ clearOnDefault: true });
+// Lifetime installs, from `min` up to but not including `max`. The slider has its own
+// steps; an address can have any whole number.
 export const minInstallsParser = parseAsInteger;
+export const maxInstallsParser = parseAsInteger;
 // Publisher (owner) narrowing — any-of a set of owner slugs (e.g.
 // ["vercel-labs","anthropics"]). Comma-separated in the URL (?pub=a,b); [] = any.
 export const publisherParser = parseAsArrayOf(parseAsString)
@@ -80,15 +88,10 @@ export const categoryParser = parseAsArrayOf(
 export const searchDescriptionsParser = parseAsBoolean.withDefault(false);
 // true = hide skills whose SKILL.md fetch failed (install command may break).
 export const brokenFilterParser = parseAsBoolean.withDefault(false);
-// true = hide GitHub-only skills (show only skills backed by the skills.sh
-// API). Default false shows everything; a checkbox in the "More" filter menu
-// flips it, mirroring "hide broken installs".
-export const hideGitHubOnlyParser = parseAsBoolean.withDefault(false);
-
 // The home page's full URL-state surface as ONE useQueryStates map. Writes
 // that trigger list re-renders go through startTransition (non-urgent) so the
 // controls stay responsive; textQuery/repoUrl stay urgent — they drive
-// controlled inputs — and view (the leaderboard sheet) is a plain open/close.
+// controlled inputs — and view swaps a list.
 export const homeParamParsers = {
   mode: modeParser.withOptions({ startTransition }),
   textQuery: searchQueryParser,
@@ -99,9 +102,9 @@ export const homeParamParsers = {
   publisher: publisherParser.withOptions({ startTransition }),
   audit: auditFilterParser.withOptions({ startTransition }),
   minInstalls: minInstallsParser.withOptions({ startTransition }),
+  maxInstalls: maxInstallsParser.withOptions({ startTransition }),
   searchDescriptions: searchDescriptionsParser.withOptions({ startTransition }),
   broken: brokenFilterParser.withOptions({ startTransition }),
-  hideGitHubOnly: hideGitHubOnlyParser.withOptions({ startTransition }),
   view: leaderboardViewParser,
 } as const;
 
@@ -116,9 +119,9 @@ export const homeParamUrlKeys = {
   publisher: "pub",
   audit: "audit",
   minInstalls: "min",
+  maxInstalls: "max",
   searchDescriptions: "desc",
   broken: "broken",
-  hideGitHubOnly: "nogithub",
   view: "view",
 } as const satisfies UrlKeys<typeof homeParamParsers>;
 

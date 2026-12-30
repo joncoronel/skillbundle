@@ -24,6 +24,7 @@ runs only what is started by hand.
 | `DailySync`     | 06:00            | Everything in "The daily run" below.                                                                                                                                            |
 | `HourlyLists`   | :15 every hour   | Trending and Hot, 500 of each asked for because fakes we don't list fill much of them. An empty answer is refused, or it would empty the tab. Also deletes old repo-match data. |
 | `ClearPages`    | every 10 minutes | Sends the skill pages that changed to the site, which drops its cached copies.                                                                                                  |
+| `AddRequested`  | from `/add`      | Lists skills people added, once their repo is approved. See [Added by hand](#added-by-hand).                                                                                    |
 | `RebuildSearch` | by hand          | Empties the search index and fills it again. See [Search index](#search-index).                                                                                                 |
 
 `LIVE_EFFECTS` decides whether the Worker may touch the search index and the site's cached pages
@@ -90,17 +91,46 @@ bills every index entry on a column in an `UPDATE`, even when the value is the s
 
 ## Entry points
 
-A skill gets a row in one of two ways, both through `upsertSkills`:
+A skill gets a row in one of three ways, all through `upsertSkills`:
 
 1. **The all-time leaderboard.** The only feed that holds back new sources.
 2. **The official (curated) list.** These are skills.sh's own picks, so they aren't held.
+3. **Added by hand** on `/add`, below. For skills that are on GitHub and not on skills.sh.
 
-`origin` records which feed first listed a row and never changes. Older rows can also have `manual` or
-`github`, from the ways of adding a skill by hand that were removed in Dec 2026.
+`origin` records which feed first listed a row and never changes. Older rows can also have `manual`, from
+an admin form that was removed in Dec 2026.
 
 A new row is put in every queue: file, audit, vector, categories and, for a GitHub repo, its identity. A
 GitHub skill is searched for first. A site's skill is fetched directly. Its page is also cleared, because
 an earlier visit may have cached a 404.
+
+### Added by hand
+
+Anyone can paste a GitHub link on `/add` and pick which of the repo's skills to list. There are no
+accounts, so what guards it is a review: **a repo we have never listed waits until an admin approves it
+on `/dev`. After that, more skills from it go straight in,** as they do from a repo that is already in
+the catalog.
+
+- **The site reads and saves** (`src/lib/run-add-skill.ts`, `src/server/d1/skill-requests.ts`). The repo
+  has a row in `requested_repos` and each skill one in `skill_requests`. The browser only says which link
+  and which files: names, descriptions and addresses are read from GitHub again when it's sent.
+- **The jobs list** (`jobs/src/add-requested.ts`). Approving starts the `AddRequested` Workflow, which
+  gives the skills a row, fetches their files and puts them in the search index, in a minute or so.
+  Then it makes their vectors and categories, so their pages have similar skills from the start.
+  The daily sync does the same for whatever it finds left over.
+- **The file that was reviewed is the one that is listed.** Its address is saved with the request, so the
+  usual search for a SKILL.md can't settle on another.
+- **Refused:** private repos (our token can see ours), blocked ones, also under a new name, and ones an
+  admin turned down here or hid on the hold list. A row left by the old public add page
+  (`is_public_add`) doesn't make its repo a known one.
+- **Known is the repo, not its name.** A name can be taken by someone else once its owner gives it up.
+  So a listed repo is compared with the first one we found under that name
+  (`repo_identities.first_repo_id`), and an approval is for the repo that was asked for
+  (`requested_repos.github_repo_id`). Another one is reviewed.
+- **Limits:** a bot check, 30 repos looked at and 10 requests a day per visitor, and 20 skills a request
+  (`shared/matchLimits.ts`).
+- The skills are GitHub-only until skills.sh lists them. See [GitHub-only skills](#github-only-skills).
+- **To take one down again,** block its source (`shared/blockedSources.ts`). Approving can't be undone.
 
 ## "Seen" and delisting
 
@@ -227,8 +257,8 @@ malicious, fakes whose accounts were created on different days, and many small r
 
 ## GitHub-only skills
 
-A few skills were added straight from a GitHub repo and aren't on skills.sh at all
-(`is_github_only = 1`). None can be added any more. The ones we have are kept alive.
+Skills [added by hand](#added-by-hand) from a GitHub repo that aren't on skills.sh at all
+(`is_github_only = 1`).
 
 - **Proof of life.** No feed lists them, so `saveFiles` sets `last_seen_at` when their file is fetched,
   changed or not. `markStale` queues that weekly. If the repo dies, the fetches fail and the 30 days take
@@ -534,8 +564,9 @@ it corrects itself. The skill page doesn't use it: `getSkillCopies` looks the co
 whose repo isn't identified yet has no copies, or every skill with its file would look like one.
 
 The page of an old name links to the current one. A page also mentions a much more installed skill of the
-same name from another owner (`findPopularNamesake`). It doesn't say which one is genuine, since installs
-can be faked.
+same name from another owner (`findPopularNamesake`). It only says that the other one exists. Which one
+is genuine can't be told from installs, which can be faked, and most of these pages belong to someone who
+picked the same name in good faith.
 
 ### Dead-alias skip
 

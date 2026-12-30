@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
   skillPageTitle,
-  skillTabTitle,
   skillPageDescription,
   truncateWords,
   sourceOwner,
@@ -63,7 +62,7 @@ describe("skillPageTitle", () => {
 
   it("keeps the brand suffix when there is room", () => {
     expect(skillPageTitle("pdf", "anthropics/skills")).toBe(
-      "pdf skill by anthropics | SkillBundle",
+      "pdf skill by anthropics | Skillpeep",
     );
   });
 
@@ -72,16 +71,8 @@ describe("skillPageTitle", () => {
       "next-cache-components-optimizer",
       "vercel-labs-experimental",
     );
-    expect(title).not.toContain("SkillBundle");
+    expect(title).not.toContain("Skillpeep");
     expect(title).toContain("vercel-labs-experimental");
-  });
-});
-
-describe("skillTabTitle", () => {
-  it("disambiguates by publisher the same way the Overview does", () => {
-    expect(
-      skillTabTitle("skill-creator", "openai/skills", "history"),
-    ).toContain("openai");
   });
 });
 

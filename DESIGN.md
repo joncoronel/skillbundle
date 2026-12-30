@@ -1,553 +1,315 @@
 ---
-name: SkillBundle
-description: Find the right AI coding skills and stay on top of the ones you use
+name: Skillpeep
+description: Take a peep at agent skills before you install them.
 colors:
-  signal-blue: "oklch(0.6 0.2 250)"
-  signal-blue-ring: "oklch(0.55 0.2 250)"
-  on-signal: "oklch(1 0 0)"
-  ink: "oklch(0.18 0.004 270)"
-  ink-muted: "oklch(0.5 0.004 270)"
-  field: "oklch(0.97 0 0)"
-  surface-raised: "oklch(1 0 0)"
-  secondary: "oklch(0.92 0 0)"
-  border-hairline: "oklch(0 0 0 / 0.1)"
-  chrome: "oklch(0.2 0.004 270)"
-  chrome-foreground: "oklch(0.98 0.002 270)"
-  destructive: "oklch(0.53 0.19 25)"
-  success: "oklch(0.48 0.18 145)"
-  warning: "oklch(0.58 0.14 85)"
-  info: "oklch(0.45 0.2 250)"
+  housing: "oklch(0.951 0.002 85)"
+  slab: "oklch(1 0 0)"
+  well: "oklch(0.965 0.002 85)"
+  control: "oklch(0.915 0.004 85)"
+  ink: "oklch(0.225 0.004 85)"
+  ink-label: "oklch(0.99 0 0)"
+  ink-muted: "oklch(0.495 0.006 85)"
+  yolk: "oklch(0.862 0.172 88)"
+  warning: "oklch(0.96 0.04 62)"
+  warning-ink: "oklch(0.51 0.13 52)"
+  danger: "oklch(0.97 0.04 25)"
+  danger-ink: "oklch(0.5 0.18 25)"
+  compare-2: "oklch(0.63 0.17 45)"
+  compare-3: "oklch(0.58 0.12 240)"
 typography:
   hero:
-    fontFamily: "var(--font-sans), Allo fallback, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
-    fontSize: "clamp(2.5rem, 3.9vw, 3.5rem)"
-    fontWeight: 600
-    lineHeight: 0.95
-    letterSpacing: "normal"
+    fontFamily: "Allo, Allo fallback, system-ui, sans-serif"
+    fontSize: "clamp(2.5rem, 5.2vw, 3.875rem)"
+    fontWeight: 700
+    lineHeight: 1.03
   display:
-    fontFamily: "var(--font-sans), Allo fallback, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
-    fontSize: "clamp(1.875rem, 2.8vw, 2.5rem)"
-    fontWeight: 600
-    lineHeight: 1
-    letterSpacing: "normal"
-  display-sm:
-    fontFamily: "var(--font-sans), Allo fallback, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
-    fontSize: "clamp(1.75rem, 2.4vw, 2.125rem)"
-    fontWeight: 600
-    lineHeight: 1.1
-    letterSpacing: "normal"
-  headline:
-    fontFamily: "var(--font-sans), Allo fallback, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
-    fontSize: "1.875rem"
-    fontWeight: 600
-    lineHeight: 1.1
-    letterSpacing: "normal"
+    fontFamily: "Allo, Allo fallback, system-ui, sans-serif"
+    fontSize: "clamp(2rem, 4vw, 3rem)"
+    fontWeight: 700
+    lineHeight: 1.06
   title:
-    fontFamily: "var(--font-sans), Allo fallback, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
-    fontSize: "1.125rem"
+    fontFamily: "Allo, Allo fallback, system-ui, sans-serif"
+    fontSize: "1.375rem"
     fontWeight: 600
-    lineHeight: 1.3
+    lineHeight: 1.25
   body:
-    fontFamily: "var(--font-sans), Allo fallback, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
-    fontSize: "0.875rem"
+    fontFamily: "Allo, Allo fallback, system-ui, sans-serif"
+    fontSize: "1rem"
     fontWeight: 400
-    lineHeight: 1.6
-  control:
-    fontFamily: "var(--font-sans), Allo fallback, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
-    fontSize: "0.875rem"
-    fontWeight: 500
-  section:
-    fontFamily: "var(--font-sans), Allo fallback, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
-    fontSize: "0.875rem"
-    fontWeight: 600
-    letterSpacing: "normal"
+    lineHeight: 1.5
+  small:
+    fontFamily: "Allo, Allo fallback, system-ui, sans-serif"
+    fontSize: "0.9375rem"
+    fontWeight: 400
+    lineHeight: 1.45
   label:
-    fontFamily: "var(--font-sans), Allo fallback, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
-    fontSize: "0.75rem"
-    fontWeight: 500
-    letterSpacing: "normal"
-  micro:
-    fontFamily: "var(--font-sans), Allo fallback, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
-    fontSize: "0.6875rem"
-    fontWeight: 500
-    letterSpacing: "normal"
+    fontFamily: "Allo, Allo fallback, system-ui, sans-serif"
+    fontSize: "0.8125rem"
+    fontWeight: 600
+    lineHeight: 1.4
+  code:
+    fontFamily: "Google Sans Code, ui-monospace, monospace"
+    fontSize: "0.8125rem"
+    fontWeight: 400
+    lineHeight: 1.625
 rounded:
-  md: "10px"
-  lg: "12px"
-  xl: "14px"
-  2xl: "16px"
-  5xl: "24px"
+  control: "16px"
+  inset: "20px"
+  slab: "26px"
+  full: "9999px"
 spacing:
-  xs: "4px"
-  sm: "8px"
-  md: "16px"
-  lg: "24px"
+  slab-list: "8px"
+  slab-card: "14px"
+  slab-section: "24px"
 components:
   button-primary:
-    backgroundColor: "{colors.signal-blue}"
-    textColor: "{colors.on-signal}"
-    rounded: "{rounded.lg}"
-    padding: "8px 12px"
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.ink-label}"
+    rounded: "{rounded.control}"
     height: "36px"
-  button-outline:
-    backgroundColor: "{colors.surface-raised}"
+    padding: "0 14px"
+  button-secondary:
+    backgroundColor: "{colors.control}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.lg}"
-    padding: "8px 12px"
-    height: "36px"
-  button-ghost:
-    backgroundColor: "transparent"
-    textColor: "{colors.ink-muted}"
-    rounded: "{rounded.lg}"
-    padding: "8px 12px"
-    height: "36px"
-  badge-default:
-    backgroundColor: "{colors.signal-blue}"
-    textColor: "{colors.on-signal}"
-    rounded: "{rounded.md}"
-    padding: "4px 10px"
-  input-default:
-    backgroundColor: "{colors.surface-raised}"
+    rounded: "{rounded.control}"
+  slab-section:
+    backgroundColor: "{colors.slab}"
+    rounded: "{rounded.slab}"
+    padding: "{spacing.slab-section}"
+  add-button:
+    backgroundColor: "{colors.well}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.lg}"
-    padding: "8px 12px"
-    height: "36px"
-  card-default:
-    backgroundColor: "{colors.surface-raised}"
+    rounded: "{rounded.full}"
+    size: "36px"
+  add-button-added:
+    backgroundColor: "{colors.yolk}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.2xl}"
-    padding: "24px"
+  audit-pill:
+    backgroundColor: "{colors.well}"
+    textColor: "{colors.ink}"
+    typography: "{typography.label}"
+    rounded: "{rounded.full}"
+    padding: "4px 12px 4px 8px"
 ---
 
-# Design System: SkillBundle
+# Design System: Skillpeep
 
-## 1. Overview
+## Overview
 
-**Creative North Star: "The Control Panel"**
+**Creative North Star: "The Soft Machine"**
 
-SkillBundle looks like a precision instrument for builders. The base is an almost-monochrome neutral field carrying a single blue signal color that means one thing: this is the action. Identity comes from contrast, exact alignment, and typographic authority rather than from decoration or from a second face. It borrows Firecrawl's restraint (clean neutrals, generous gutters, one accent used sparingly) and Nothing OS's confidence (high contrast, bold typographic hierarchy) on a monochrome base.
+Skillpeep looks like a well-made household object: a light, warm-grey housing with white slabs set on it, large round corners, near-black controls and one yellow part. The yellow part is Peep, two eyes over an edge, and it is the logo.
 
-**The dot-matrix world was retired in August 2026, deliberately and completely** — the Geist Pixel display face, the rippling dot loader, its comet and sweep siblings, and the static dot-grid backdrop behind empty states. It is recorded here because the reason generalises. The pixel face was specified for hero moments at 60px and up, and the app never had one: it rendered at 36px on the home page and 18px in the header wordmark, so on the two most-seen surfaces the identity mark was running below the size at which it stops being pixels at all. A motif that only works in a size band the product does not use is not an identity, and propping it up would have meant sizing headings to suit a font rather than the content. Do not reintroduce a second display family without first checking, in the browser, the sizes it would actually render at.
+One object is the site: the search box. It starts big in the middle of the home page with Peep sitting on it, and glides into the header when it is used. Everything after that opens in place. A row opens to a Quick look, a chart's big number becomes the day you point at, and a skill is one page to scroll.
 
-The neutral palette is hue-tinted, not flat gray: every neutral carries a trace of violet (`--neutral-hue: 270` at chroma `0.004`), which keeps large surfaces from reading as dead gray and gives dark mode a cool, considered cast. Depth is real but quiet, built from an eight-step surface elevation system (`surface-1` through `surface-8`) where each level pairs a tonal background, a layered shadow, and an inset rim highlight. Light and dark are equal first-class themes driven by the same token names.
-
-This system explicitly rejects: generic SaaS landing pages with gradient hero blobs, glassmorphism-heavy dashboards, playful/cartoon dev-tool styling, and anything that reads as template-generated. The blue accent is a signal, never a gradient or a glow.
+The page is calm so that the few things that matter can be seen. It has no loud page colour, no colour per category and no stickers.
 
 **Key Characteristics:**
 
-- Near-monochrome neutral field, one blue accent used as a rare signal.
-- Violet-tinted neutrals (`hue 270`, `chroma 0.004`), never pure gray.
-- Eight-step tonal + shadow elevation system, equal light/dark themes.
-- One family, Allo, across every text role — the display end is built from size and weight, not from a second face.
-- Fast, tactile interactions: 100ms transitions, a 0.98 active-press scale.
+- Warm-grey page, white slabs, no cards inside cards.
+- Ink for controls and lines. Yellow only for what is alive.
+- One family, Allo, with size and weight doing the work.
+- Words and numbers change where they are.
+- The search box travels between scenes. The Peep on it ducks behind it first.
 
-## 2. Colors
+## Colors
 
-A near-monochrome neutral base, one saturated blue signal, and a full semantic state vocabulary held in reserve.
+A nearly neutral grey (hue 85) with one yellow. `src/globals.css` holds the values, for light and dark. `src/lib/og/theme.ts` repeats the light ones in hex for the share images: change them together.
 
 ### Primary
 
-- **Signal Blue** (`oklch(0.6 0.2 250)`): The single accent. Primary buttons, active/selected states, focus rings (`oklch(0.55 0.2 250)`), links, and key highlights. Nothing else competes with it, which is why it reads as "the action."
+- **Yolk** (`--yolk`): Peep, and what is alive. Ink on it is 11:1. It is the same in both themes.
+- **Ink** (`--foreground`, `--primary`): text, icons, primary buttons, pressed toggles, chart lines.
 
 ### Neutral
 
-- **Ink** (`oklch(0.18 0.004 270)`): Primary text on light surfaces; near-black with a trace of violet.
-- **Ink Muted** (`oklch(0.5 0.004 270)`): Secondary text, captions, placeholder text, ghost-button labels. Tuned to stay above 4.5:1 on the field; do not lighten it for "elegance."
-- **Field** (`oklch(0.97 0 0)`, `surface-1`): The page background. The lowest elevation level.
-- **Surface Raised** (`oklch(1 0 0)`, `surface-3`): Cards, inputs, popovers; pure white in light mode, lifted off the field by shadow and rim.
-- **Secondary** (`oklch(0.92 0 0)`): Secondary/soft button fills, quiet chips.
-- **Hairline Border** (`oklch(0 0 0 / 0.1)`): All borders and dividers; a 10% black (10% white in dark mode) so it reads as a hairline, never a stripe.
+- **Housing** (`--background`): the page and the header.
+- **Slab** (`--card`, `--surface-3`): slabs, the search box, and controls that sit on a well.
+- **Floating** (`--surface-5`): menus, panels, suggestions and bars over a slab. White in light, two steps lighter than the slab in dark.
+- **Well** (`--muted`): a sunken area in a slab. An open row, a command, a diff, a bar's track, the row under the pointer.
+- **Control** (`--secondary`): secondary buttons and the soft toggle track.
+- **Muted Ink** (`--muted-foreground`): sources, captions, notes, axis labels. 5.3:1 on the housing.
 
-### Chrome (the off-ladder surface)
+### Tertiary
 
-One container is deliberately **not** on the surface ladder: the header pill. Everything else is a step up from the field; this is the object the field flows past. It is near-black in **both** themes — light borrows `--neutral`, and dark goes a rung _below_ the page, since the dark page already sits at light's near-black.
+- **Warning** (`--warning`, `--warning-foreground`) and **Danger** (`--danger`, `--danger-foreground`): an auditor's warning or failure, a delisted skill, an install that may fail. A pale fill with dark text of the same hue, plus an icon or words.
+- **Compare 2** and **Compare 3** (`--compare-line-2`, `--compare-line-3`): the second and third lines of the compare chart, and the marks on their columns. The first line is ink. Used nowhere else.
 
-Six tokens. Three are set per theme — `--chrome`, `--chrome-foreground`, and the edge token `--chrome-shadow` (§5). The other three derive from those roots, so retuning the surface moves the whole family.
+### Dark theme
 
-**Do not paint on this surface by hand.** Put `data-surface="chrome"` on the container and use ordinary page classes inside — `text-muted-foreground`, `bg-accent`, `Button variant="ghost"`. A rule in `app/globals.css` re-points the page tokens for the whole subtree, so anything dropped in paints correctly with no per-control classes. `--primary` is left alone so a primary button keeps its brand fill anywhere, and portalled content (dropdowns, dialogs) renders at the body and correctly does not inherit. `bg-chrome` is the only chrome utility, for the fill itself; there is deliberately no `bg-chrome-hover`, because a second idiom for the same job is what the contract exists to remove. The one paint it cannot reach is `Skeleton`'s shimmer, whose colours are literals rather than tokens.
-
-**The one case that pairs `bg-chrome` with NO `data-surface`: a `dark:`-only chrome fill.** The attribute earns its keep against a palette _inversion_ — in light, a near-black fill flips every foreground under it, so the subtree has to be handed the chrome tokens. Dark inverts nothing: `--chrome-foreground` is defined there as `var(--foreground)`, and `--chrome-muted-foreground` computes to 0.71 against the page's own 0.73. So a container that is `muted` in light and `chrome` in dark (the home page's search composer) takes `dark:bg-chrome` and `dark:[--popup-surface:var(--chrome)]` alone. Adding the attribute there would buy a rounding difference on the foregrounds and cost the one token that is not a near-match — `--input`, which it aims at `--chrome-hover`, dissolving any nested field from a raised `surface-3` panel into a 10% wash. Correct for a control on a nav pill; wrong when the field IS the instrument.
-
-### Tertiary (semantic states)
-
-- **Destructive** (`oklch(0.53 0.19 25)`): Delete/danger actions and validation errors.
-- **Success** (`oklch(0.48 0.18 145)`), **Warning** (`oklch(0.58 0.14 85)`), **Info** (`oklch(0.45 0.2 250)`): Status badges and alerts only. Each ships a paired `-foreground`, `-border`, and tinted background token for light and dark.
+The same roles, still warm, with slabs lighter than the page: housing `oklch(0.188 0.004 85)`, slab `oklch(0.238 0.004 85)`, well `oklch(0.275 0.004 85)`, control `oklch(0.32 0.004 85)`, ink `oklch(0.945 0.004 85)`, muted ink `oklch(0.72 0.006 85)`. Ink buttons turn pale with dark labels.
 
 ### Named Rules
 
-**The One Signal Rule.** Signal Blue appears on a small fraction of any screen: primary action, current selection, focus. Its rarity is the entire point. If two blue things compete on a screen, one of them is wrong.
+**The Alive Rule.** Yellow marks only what is alive: Peep, the newest or pointed-at day, the current version, what you have added, this page among its copies, selected text. Search matches are underlined in ink instead: a page of them would drown the rest out.
 
-**The No-Gray-Gray Rule.** Neutrals are never `chroma 0`. Every neutral inherits `--neutral-hue: 270` at `--neutral-chroma: 0.004`. Pure gray is forbidden; the violet trace is what keeps the interface from feeling dead.
+**The Second Sign Rule.** Yellow is 1.5:1 on white, so it never carries a meaning alone. It comes with an ink outline, a tick, heavier text, or words.
 
-## 3. Typography
+**The Neutral Pass Rule.** A passed audit is ink on a well and says "No issues found". It is never green, because auditors passed thousands of malicious skills. A pass means nobody found anything, and no more.
 
-**Text Font:** Allo, as `--font-sans`, carrying every text role from micro label to hero. A rounded, friendly sans with an optical-size axis, so it sets small text a little looser and large text tighter by itself. It replaced Open Runde on Dec 8 2026, and its metrics match Open Runde's (x-height 54.6% of the em against 54.5%, cap height 72.8%), so the ramp below renders at the same sizes it did before the swap.
+## Typography
 
-It is self-hosted as one variable file, `src/fonts/allo-latin.woff2`, declared with plain `@font-face` in `src/fonts.css` and preloaded by `src/routes/__root.tsx`. `scripts/build-allo.py` cuts it from the `allo-font` package: Latin only, weights 400 to 700, optical size kept. Read its header before changing an axis.
+**Display and Body Font:** Allo (with Allo fallback, system-ui, sans-serif)
+**Machine Font:** Google Sans Code (with ui-monospace, monospace)
 
-The stack behind it is `Allo fallback, system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif`. `Allo fallback` is generated at build time by fontaine (`vite.config.mts`): Arial with size-adjust and ascent/descent overrides measured from the Allo file, which is what holds the layout still until the woff2 lands.
+Allo is round and plain, and one variable file covers weights 400 to 700. The mono is only for machine strings: commands, code and diffs. In a command, what never changes (`npx skills add`, `--skill`) is muted and the rest is ink at 500. Counts, dates and labels are Allo.
 
-**The fallback is Arial, not a local copy of a similar face.** A fallback is matched with `local()`, and its only value is who already has it installed. Arial is on effectively every Windows and macOS machine, and Linux fontconfig usually aliases it to metric-compatible Liberation Sans. A webfont like Inter is installed as a system font almost nowhere, so putting it in front would only matter when the woff2 has not loaded _and_ the reader happens to have it. This was tried twice under Open Runde (which is Inter with rounded corners) and reverted both times.
-
-**One file, four weights.** The app uses 400, 500, 600 and 700, and the one variable file serves all four (133 KB). 700 is carried but **not used by the ramp below**, which tops out at 600. It is there so `font-bold` renders a real bold instead of quietly matching 600.
-
-**No manual tracking on headings.** Allo's optical size tightens large text itself, so the site's own heading letter-spacing is zeroed in `src/fonts.css` (the `--text-hero`, `--text-display` and `--text-display-sm` tracking, and `tracking-tight`). With both, headings came out cramped in a side-by-side (Dec 8 2026). The negative values still written in `src/globals.css` are overridden there and do not apply.
-
-**The ramp's numbers are nominal, not optical.** `font-size` sizes the em box, and how much of it a face fills varies by face: SN Pro filled 49% with lowercase, Open Runde and Allo about 54.5%. The move from SN Pro made every call site about 11% larger at an unchanged `text-sm`, and that larger setting was kept on purpose (Sep 2026). Sizing a new step by reading this table and matching a number will land bigger than the table implies. Size it in the browser against the page, as the Page-Fit Rule says.
-
-**Share images use the same faces.** The OG cards (`src/lib/og/`) set Allo and Google Sans Code too, so a card reads like the page it links to. Satori, which draws them, cannot read woff2 or variable fonts, so `scripts/build-og-fonts.py` cuts static TTF instances of both into `src/assets/og/`, with Allo's optical size pinned per weight. The cards carry no manual tracking either, for the same reason as the site.
-
-**Code Font:** Google Sans Code, as `--font-mono` (with `ui-monospace, monospace` fallback). Self-hosted from `src/fonts/` (Latin only, see `src/fonts.css`), with no metric-matched fallback and an explicit stack in `--font-google-sans-code`.
-**There is deliberately no display family.** `--font-display` was removed with the pixel face rather than repointed at the body face, because a family hook resolving to the body face is a no-op that reads as meaningful at every call site. The display ROLE lives in `--text-display` / `--text-display-sm`, which is a stronger marker: it carries the treatment, not just a name.
-
-**Character:** One geometric, technical sans carries the entire interface, and the monospace is reserved for machine strings. The contrast is structural (sans vs. mono) and, within the sans, built from size and weight rather than from a third face.
+"Allo fallback" is Arial with measured overrides, made at build time by fontaine (`vite.config.mts`), so the layout holds while Allo loads. It is Arial and not a local Inter because `local()` only helps with a font people already have, and nearly every machine has Arial.
 
 ### Hierarchy
 
-- **Hero** (`text-hero` — 40 → 56px, weight 600, line-height 0.95): Moment pages only, where the heading IS the content and nothing dense sits under it: the 404 and the route error. Two call sites; if a third wants it, check §3's Page-Fit Rule first.
-- **Display** (`text-display` — 30 → 40px, weight 600, line-height 1): An app page's title. Names the surface above dense material — home, official, compare.
-- **Display small** (`text-display-sm` — 28 → 34px, weight 600, line-height 1.1): The same job for headings carrying strings we do not control — `owner/repo`, skill names, empty-state titles, and the legal pages. A step lower with more leading because those wrap.
-- **Headline** (Allo 600, 1.875rem): Page and section headings.
-- **Title** (Allo 600, 1.125rem): Card titles, panel headers.
-- **Section** (Allo 600, 0.875rem, `text-foreground`): Named blocks inside a page — the `LabeledSection` heading, sidebar sections, comparison groups. A real heading element, sentence case.
-- **Body** (Allo 400, 0.875rem, line-height 1.6): Default UI and prose; cap prose at 65–75ch.
-- **Control** (Allo 500, 0.875rem): Anything the reader can click — nav links, buttons, filter triggers, tab and toggle labels. Body's size, one weight step up, because a control has to read as actionable next to the prose it sits in. Documented Sep 2026 after an audit found it on 17 elements across three routes and, checked one by one, **every one was interactive**. It is a real role, not drift; it just had no name. Don't reach for it on static text — that is what made it look like drift.
-- **Field label** (Allo 500, 0.75rem, `text-muted-foreground`): What names a column, a `dt`, or a value — table headers, stat cells, metadata. Sentence case, normal tracking.
-- **Micro** (Allo 500, `text-micro` / 0.6875rem): Pills and dense chips only. The floor; nothing smaller.
+- **Hero** (700, clamp(2.5rem, 5.2vw, 3.875rem), 1.03): the home page's headline, `text-hero`.
+- **Display** (700, clamp(2rem, 4vw, 3rem), 1.06): every other page's h1, `text-display`.
+- **Figure** (700, 2.5rem, 1): the install chart's big number.
+- **Readout** (700, 1.625rem): a compared skill's number. A version's date is 1.25rem.
+- **Title** (600, 1.375rem, 1.25): section headings and the Popular, Trending and Hot switch, `text-title`.
+- **Name** (600, 1.0625rem): a skill's name in a row, `--text-name`.
+- **Body** (400, 1rem): page introductions.
+- **Small** (400 to 600, 0.9375rem, 1.45): most of the interface, `text-sm`. This is larger than Tailwind's own.
+- **Label** (600, 0.8125rem, 1.4): audit pills. At weight 400 it is fine print, `text-xs`.
+- **Code** (400, 0.8125rem): commands and diffs.
+
+Running text stops at 52 to 68 characters (`ch`). The SKILL.md stops at 74, set once as `--doc-measure` so every block shares a right edge. Its code blocks and tables use the full width.
+
+### The skill page's scale
+
+A skill's page is dense where the others are lists, so everything in it is a step smaller. `.dense` in `src/globals.css` changes the steps themselves, and the controls follow: Display clamp(1.75rem, 3vw, 2.25rem), Title 1.125rem, Name 0.9375rem, Small 0.875rem. The description and the SKILL.md are 0.9375rem, the file at a line height of 1.65. Headings inside the file stay under the section titles, at 1.0625rem and 1rem.
 
 ### Named Rules
 
-**The Page-Fit Rule.** A display size is right or wrong only relative to the
-page under it, never on its own. Measure the type ladder of the actual page
-before sizing its heading: a page with a 30px figure on it gives a 56px hero
-something to step down to; `/official` is 12-14px throughout, so the same 56px
-would open a gap with nothing in it. This is not theory — one display step was
-applied to every page alike and the old `/add` page measured 64 → 18 → 14,
-a 4.6x jump straight from the title to the body. An app page title lands about
-3x its body text; a hero can go further only where the page earns it.
+**The No Tracking Rule.** Never set letter-spacing. Allo's optical size already tightens large text, and more on top made headings cramped. `--tracking-tight` is zero for this reason.
 
-**The Optical-Mass Rule.** When the face changes, the sizes do not carry over.
-The 64px above was calibrated for Geist Pixel, which is mostly whitespace and
-puts far less ink on the page than a text face does at the same nominal size.
-The number survived the face swap untouched and every heading in the app became
-enormous. Re-measure the scale against the page whenever the family, weight, or
-tracking moves.
+**The Counting Rule.** Numbers that line up or change use `tabular-nums`.
 
-Open Runde is the second face to make this point, and it makes the sharper
-version of it: the swap shipped and the app read a tenth larger on every page,
-because a face 11.3% larger at the same nominal size resizes an entire ramp at
-once. **The lesson is not "re-measure eventually", it is that a family swap is
-not done until the new face has been measured against the ramp.** The size to
-check is x-height as a fraction of the em, never the nominal `font-size`, which
-is the number that looks unchanged while everything under it moves.
+## Layout
 
-Measuring it does not oblige you to cancel it. Here the measurement was taken,
-a `size-adjust` that would have restored SN Pro's exact optical size was built
-and rejected, and the larger setting was adopted as the new baseline. What the
-rule demands is that the change be _seen and chosen_, not that the old size be
-preserved.
+- **Lists of links** follow their order. A ranking of any length is one to a line (a publisher's repos). A ranking that fits on a screen may take columns, read downwards (categories). A long A to Z is grouped by letter (publishers). Never a grid that has to be read in zigzags, or one that leaves a lone item in half a box.
+- **Browse pages** sit in one column, 68rem wide (`PAGE_WIDTH`), with 16px gutters and 24px from `sm`.
+- **The home search** is 48rem wide and centred, with the catalog slab under it.
+- **The skill page** is 72rem wide: the text on the left, a 20rem install card on the right that stays in view from `lg`. On a phone the card comes after the description. The file comes first and is the only sheet. Security, installs and copies are set straight on the housing, lined up with the text on that sheet, 44px apart. Similar skills are a list, on a slab like any other.
+- **The header** is 64px tall, 76px from `sm`, and 84rem wide. It sticks, in the page's own colour, and content fades out under it over 16px. Anchors use `scroll-mt-24` to clear it. It holds every main page, Add a skill too, so nobody has to find the footer for one.
+- **Long lists** load twice by themselves as they're scrolled, then end in a "Show more" button, so the footer can be reached.
+- **Slab padding** follows what is inside: 8px around a list of rows, 14px around the install card, 20px around a section and 24px from `sm`.
+- **A slab's outside heading** is inset 8px, 12px from `sm`, to sit over the rows and not over the corner.
 
-Weight is the separate axis and moved for its own reason: display dropped from
-640 to 600 partly because Open Runde sets more ink at a matched size, and partly
-because it has no instance between 600 and 700 to land on.
+Breakpoints are Tailwind's: 640, 768, 1024. Controls are one step taller below `sm` and on touch screens. Text inputs are at least 16px, or iOS zooms in.
 
-**The Built-Display Rule.** A one-family system has to BUILD its display end; scaled-up body text is what makes one look undesigned. Weight climbs to 600, and spacing tightens as size grows, because optical tracking runs opposite to size — what reads as open at 14px reads as loose at 64px. Allo's optical size now does that tightening, so the tokens set no tracking of their own (above). Both display steps ship their own size, leading and weight, so a call site is `text-display` and nothing else. This is not a style preference: the six near-identical arbitrary clamps that preceded the token, all spelling out `font-medium tracking-tight` by hand, are what it replaced. Never hand-roll a hero out of `text-5xl` plus weight and tracking classes.
+A bar that floats at the bottom carries `data-floating-bar`. The footer then makes room below itself while the bar is open, so its last links can be reached.
 
-**The Weight Ladder Rule.** Display 600, headline and title 600, section 600, controls and labels 500, body 400. Weight climbs with size and then stops: the display end separates itself from a headline by size, leading and tracking rather than by out-weighing it. **That flat top is now a choice.** It started as a constraint, because SN Pro's variable axis put display at 640 and the first Open Runde cut shipped no instance above 600. The app now carries 700 (above), and the ramp was left at 600 anyway, because at these sizes the size and tracking steps already separate the roles and 700 read heavier than the surface wants. Moving display to 700 is a live option, not a blocked one.
+### Named Rules
 
-**500 is a role, never a default.** At the bottom of the ladder the steps are one unit apart, so a single stray 500 erases the gap that does the work. This is not hypothetical: every skill row and card wraps its contents in cubby-ui's `<Label>` — borrowed for its click behaviour, since the label makes the whole row a target for its checkbox — and `Label` ships `font-medium`. Unreset, that made **500 the inherited default of every row**. Measured on the home list: `vercel-labs/skills` and `1.5M` both computed to 500 while carrying no weight class at all, so the skill name sat one step above its own metadata instead of two and had to lean on colour for the rest. `SelectableWrapper` now resets to `font-normal`. When you borrow a primitive for its behaviour, check what typography rides along with it.
+**The Same Shape Rule.** A skeleton keeps the page's real layout, so nothing moves when the content arrives. It has no h1, because the real one is not there yet. Change a page's shape and change its skeleton with it.
 
-This rule is worth stating because the app once broke it invisibly: the display role sat at `font-medium` (500) while headline sat at 600, which was survivable only while display was a different family. The moment one face carries both, a 500 hero above a 600 subhead reads as less important than the thing under it. Nothing below 600 may ever sit above something at 600.
+**The Fixed Date Rule.** Server-rendered output has no relative dates and nothing else that reads the clock. The HTML is cached for everyone, so "3 days ago" would go wrong. Use `formatDate`.
 
-**No second family for emphasis.** Mono is for machine strings (below); it is not a display option. If a heading needs more presence, it gets weight, size, or space — not a different face.
+## Elevation & Depth
 
-**The Sentence Case Rule.** Nothing in this interface is set in `text-transform: uppercase`. Not eyebrows, not table headers, not status pills, not section labels. Wide-tracked capitals are the default costume of a generated dev-tool UI, and a small caps label is also the least legible way to set the smallest type on the screen. A word that arrives from an API as a raw enum (`warn`, `HIGH`) is normalised to sentence case before it is rendered. Literal machine constants that are genuinely written in caps (`500 INTERNAL_ERROR`, `SKILL.md`) are quoted as-is, in mono; that is content, not a type treatment.
-
-**The Mono-Is-Data Rule.** Google Sans Code means "this is a machine string you could copy": install commands, code and `<pre>`, file paths, `owner/repo` identifiers, version strings, diff `−`/`+` markers, error digests. It is not a way to make a label look technical. Two consequences worth stating, because both were violated across the app: a label never gets mono just because it sits near data, and a metadata line like "42 skills · 1.2k installs" gets `tabular-nums` — which is the actual requirement, stable digit widths — not `font-mono`, because it is a sentence with numbers in it.
-
-## 4. Layout
-
-There is no container in the route shell. `app/(main)/layout.tsx` holds the
-sticky header, the children, and the global selection bar; **every page owns its
-own width.** That is deliberate, because a catalog table and a legal page want
-different measures, but it means a new page inherits nothing and must state one.
-
-### Containers
-
-- **`max-w-6xl` (72rem) with `mx-auto px-4`** is the default page width, and the
-  one to reach for unless there is a reason not to. Catalog pages, leaderboards,
-  and `/dev` all use it.
-- **`max-w-4xl` / `max-w-2xl`** for reading surfaces, where measure beats
-  density. Prose inside them still caps at 65–75ch (§3).
-- **`max-w-md` / `max-w-sm`** for single-task forms.
-- Horizontal padding steps with the viewport on the header (`px-4 sm:px-6
-lg:px-8`) but stays flat at `px-4` on page bodies. Match the page bodies.
-
-### Vertical rhythm
-
-`pt-12` above the first element and `pb-20`/`pb-24` below the last. The tail is
-rhythm only. The site footer always follows `<main>`, so a page's last row is
-never the one a floating bottom bar covers; the footer's is. The footer pads
-itself while such a bar is open, and a bar opts into that by putting
-`data-floating-bar` on its SheetContent (see `src/components/site-footer.tsx`). A
-new bar that floats over the bottom edge without the attribute puts the footer's
-last row under it at scroll-bottom. `e2e/floating-bar-clearance.spec.ts` guards
-the mechanism for the bars that exist, but it cannot know about a bar that
-never opted in.
-
-Between sections, `mt-10` is the standard gap and `mt-12 lg:mt-14` marks a
-harder break (the skill page uses the larger step before Documentation). Inside
-a section, more space above a heading than below it.
-
-### Breakpoints
-
-Tailwind's defaults, unmodified: `sm` 640px, `md` 768px, `lg` 1024px, `xl`
-1280px. Two habits matter more than the values:
-
-- **Collapse, do not reflow type.** At small widths the sidebar collapses and
-  trailing table columns fold into the primary cell. Type size holds.
-- **`sm:sr-only`, never `sm:hidden`,** for anything that is the only thing
-  naming a column, a plan, or an owner (§8 Don'ts).
-
-### Anchors
-
-A section that is a link target takes `scroll-mt-24` so the floating header pill (which ends at 72px)
-does not cover the heading the link just jumped to, plus `tabIndex={-1}` so
-focus moves with the jump. `LabeledSection` does both when given an `id`.
-
-## 5. Elevation
-
-Depth is a first-class system, not an afterthought. Eight surface levels (`surface-1`–`surface-8`) each combine three things: a tonal background that lightens as it rises (in dark mode) or stays near-white (in light mode), a layered drop shadow (`--surface-shadow-N`), and an inset rim highlight (`--surface-rim-N`) that simulates a lit top edge. The result is tactile but quiet; elevation reads as material, not as a glow.
-
-In light mode, lift comes mostly from shadow over a near-white surface. In dark mode, lift comes mostly from the tonal step plus a subtle top-edge rim, with shadows kept soft. Components opt into a `level` (background tier) and `shadowLevel` (shadow tier) independently.
+Depth is mostly tone: housing, slab, well. Two soft shadows say how far something is off the page. Neither is used for emphasis.
 
 ### Shadow Vocabulary
 
-- **`--surface-shadow-1`** (`0 0 0 1px ring`): Flush elements; a hairline ring with no drop. Default card shadow level.
-- **`--surface-shadow-3`** (ring + near + mid layers): Resting cards and popovers.
-- **`--surface-shadow-5`–`8`** (progressively deeper, longer-throw layers): Dialogs, menus, and overlays. The higher the level, the more ambient the far shadow.
+- **Slab** (`--slab-shadow`, `0 0 0 1px oklch(0 0 0 / 0.025), 0 2px 3px oklch(0 0 0 / 0.035), 0 20px 40px -24px oklch(0 0 0 / 0.16)`): slabs, and the search box in the header.
+- **Lift** (`--lift-shadow`, `0 0 0 1px oklch(0 0 0 / 0.03), 0 2px 4px oklch(0 0 0 / 0.05), 0 22px 44px -16px oklch(0 0 0 / 0.2)`): what floats. The big search box, its suggestions, menus, filter panels, and your list at the bottom.
+
+In dark, both swap the outer hairline for a faint light one inside.
 
 ### Named Rules
 
-**The Material Depth Rule.** Shadow level and surface level are tuned together so a raised element looks lit, not pasted. Never hand-roll a `box-shadow`; use a `surface-N` level so light and dark stay coherent.
+**The No Nested Cards Rule.** A slab never holds another slab. Inside one, group with space, a hairline (`--border`) or a well. A control on a well turns white, so it can still be seen.
 
-**The Light Ceiling Rule.** Light mode has only three tonal steps: `--surface-1` (0.97), `--surface-2` (0.985), and `--surface-3` (1.0). Levels **4 through 8 are all `oklch(1 0 0)`** — the same white as level 3. Lift above 3 comes entirely from shadow there, which is exactly what §5's opening says, but the consequence is easy to miss: **a nested element cannot separate from its parent by fill alone unless the parent is `surface-1` or `surface-2`.** A `bg-card` list inside a `level={5}` sheet is white on white in light and invisible; dark hides the mistake, because there the ladder really does step at every rung — and hides it backwards, since the nested fill lands DARKER than the surface under it, the inverse of the same pair on the page. Two ways out, and the catalog row uses both. Separate with a **hairline**, which needs no tonal room at all — `rowPositionClassName` welds the rows into one stack whose seams read on the page and inside a sheet alike. Or step the child **down** rather than up, the one direction light leaves open — `LIST_ROW_ON_RAISED` drops the row to `muted` so the list still has a silhouette against a white sheet once the stack's outer border is gone. What does not work is stepping up, which is the trap: it looks correct in dark right up until someone opens the same component in light.
+## Shapes
 
-One exception exists and it is deliberate, so do not "correct" it: the header pill is **flush**, not raised. Its whole edge is one token, `--chrome-shadow`, rather than a surface level paired with its matching `SURFACE_SHADOW_COMBINED[N]`. In light that token is just `--surface-shadow-1`, the ladder's hairline-ring-no-drop level. In dark it stops being an alias and carries the edge alone — a hairline outside plus a specular on the top inside — because `--surface-shadow-1` is transparent there.
+Large, soft corners at every size.
 
-Those two dark layers exist for one reason: the ladder's ring and rim assume a fill **lighter** than the page, and the chrome surface (§2) is darker than it — so the ladder's ring lands lighter than the fill it is meant to define, and the boundary blurs instead of sharpening. (In light there is nothing to displace: every `--surface-rim-N` is already transparent there.) `app/globals.css` records what the pill's own edge measures, and says why a ladder comparison is not recorded alongside it.
+- **Slab** (26px, `rounded-slab`): slabs, the big search box, its suggestions, your list.
+- **Inset** (20px, `rounded-2xl`): wells, commands, the filter panels and the header's search box.
+- **Control** (16px, `rounded-lg`, from `--radius`): buttons, toggles and selects. At 36px tall they read as nearly round, so the filters and the sort beside them are 14px.
+- **Inside something round:** the outer corner less the gap between them, so the two curves run side by side, and the same gap on every side. In a slab that is 18px at 8px in, or 16px at 10px in. In an inset it is 14px at 6px in: a command's copy button, a filter's choices. A 36px row any rounder than that turns into a pill.
+- **Full**: tags and links to categories, the add button, bars and dots.
 
-## 6. Shapes
+Icons are HugeIcons line icons with a heavy stroke (2 to 2.4) to match Allo, 16 to 18px. Lines that carry data are 3px. On its own (the logo, a tab, a message) Peep's bottom corners are rounded a little. Where it looks over an edge (the search box, a card, a bar) they are square, so no gap shows.
 
-One radius variable drives everything. `--radius: 0.75rem` (12px) is the root,
-and every step is computed from it (`--radius-xs` = root − 6px through
-`--radius-5xl` = root + 12px), so retuning the whole form language is a one-line
-change and no component carries a hardcoded corner.
+Cubby UI's toggle group is changed: `--toggle-group-inner-radius` is as round as the outside, where the registry has 3px. Keep it when the component is updated.
 
-### The radius scale
+## Components
 
-| Token          | Value  | Where                                                                                                                                                                                                                                  |
-| -------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `rounded-sm`   | 8px    | Nested chips, inline code                                                                                                                                                                                                              |
-| `rounded-md`   | 10px   | Badges, `xs` buttons                                                                                                                                                                                                                   |
-| `rounded-lg`   | 12px   | Buttons, inputs, list rows. The default.                                                                                                                                                                                               |
-| `rounded-2xl`  | 16px   | Cards and panels                                                                                                                                                                                                                       |
-| `rounded-5xl`  | 24px   | The header pill, and nothing else. Off the 2px cadence on purpose — it exists so that corner stays derived rather than hardcoded. Its controls sit 12px inside it, so their `rounded-lg` is 24 − 12 and the curves read as concentric. |
-| `rounded-full` | circle | Avatars, dots, icon-only controls                                                                                                                                                                                                      |
+### Peep
 
-### Borders
+Two ink eyes on a yellow dome (`src/components/peep.tsx`). `look` points the eyes, `happy` closes them, `isReading` moves them along lines of text. On the search box they follow the text as it is typed, and look at the Search button when it is about to be used. Unasked, Peep only blinks, in three drawings and never by squashing the eyes, which left them blurry. It comes up from behind the install card when the command is copied, and reads while a repo is being matched. It stands on a short ink bar on the not-found and error pages.
 
-The hairline (§2) at 1px is the only border on surfaces: cards, inputs, list
-rows, dividers, table cells. Two exceptions exist and both are deliberate, so do
-not "correct" them:
+### Page titles
 
-- **`border-2` on a control whose stroke is the affordance,** not a container
-  edge. The slider thumb and the timeline node are the whole list.
-- **A coloured `border-l-2` as a gutter marker inside the code block,** where it
-  marks a line as added, removed, modified, or highlighted. This is the one
-  place a coloured left edge carries information. It stays banned on cards, list
-  rows, callouts, and alerts (§8 Don'ts), where it is decoration.
+No breadcrumbs. They'd repeat the title, the logo and the line under the title. That line links to what's above instead: "by vercel-labs / skills" on a skill, "54 skills by heygen-com" on a repo (`UpLink` in `src/components/page.tsx`).
 
-### Named Rules
+### Search box
 
-**The One Elevation Signal Rule.** An element declares depth once, with a border
-or with a shadow, never both. A 1px border under a wide soft shadow is the ghost
-card: it reads as a mistake rather than as material. Cards use `surface-N`;
-flush elements use the hairline.
+- **Big:** 76px tall, 64px on a phone. Slab radius, lift shadow, 20px text, a 56px ink Search button inside whose corners follow the box's. No `/` hint: that is for the header's box.
+- **Header:** 44px tall, inset radius, slab shadow.
+- **States:** an ink outline 2px off while focused. The icon turns into a spinner, or GitHub's mark for a pasted repo link. The button then says Match. `/` focuses the box. Suggestions open below it, always ending in a quiet line for adding a skill that isn't there, and get shorter before they'd cover the headline.
+- **Travel:** `changeScene` (`src/lib/scene.ts`) carries the box in a 520ms view transition. The Peep on it stays where it is and ducks behind the edge in 70ms, and comes up again once the box is back. The header holds still and the rest of the page fades. With reduced motion it just changes.
 
-**The Pill Floor Rule.** `rounded-full` is for things that are actually round:
-an avatar, a dot, a status ring, a square icon-only control. A text button, a
-card, or an input never goes to a pill, because the rectilinear grid is what the
-rest of the system is built on and one pill in a row of 12px corners reads as a
-different component.
+**The One Object Rule.** The search box is one object. A scene shows it in the middle or in the header, never both, and it is the only thing that crosses the page. The logo stays in the header on every page. The Peep on the big box is the character, not the logo, and never leaves the box.
 
-## 7. Components
+### Page changes
 
-Built on the cubby-ui library (Base UI primitives + CVA variants). Components are crisp and tactile: subtle real depth, fast feedback, a physical press.
+**Steps** on one page (Add a skill) turn into each other with `changeStep`: the sheet moves and changes size in 420ms while what's on it fades, and the rest of the page holds still.
+
+The name that was clicked travels to become the next page's title in 320ms, and goes back to its row on Back. Around it the old page fades in 100ms and the new one comes in over 250ms, 8px from below, or from above on Back. The header and the selection bar hold still. With reduced motion the page just changes. See `src/lib/page-transition.ts`.
 
 ### Buttons
 
-- **Shape:** Gently rounded (`rounded-lg`, 12px; `rounded-md`, 10px on the `xs` size).
-- **Primary:** Signal Blue fill, white text, `hover:` darkens 5% (`--primary-hover`). Default height 36px (40px on touch), `px-3 py-2`.
-- **Variants:** `primary-soft` (secondary fill, blue text), `neutral`, `outline` (raised surface + hairline border), `secondary`, `ghost` (muted text, fills with `surface-hover` on hover), `destructive` / `destructive-soft`, `link`.
-- **States:** `focus-visible` draws a 2px offset ring at `ring/50`; `active` removes shadow and scales to `0.98` (the press). All transitions 100ms `ease-out`.
-- **Loading:** swaps a section for `Spinner` (§7 Signature). One indicator, everywhere.
+- **Primary:** ink with a near-white label, 36px tall, 40px on a phone. The main copy button is 44px and full width.
+- **Secondary:** the control grey. **Ghost:** no fill until hover, for icons and Clear. **Field:** a faint tint, for filters.
+- **States:** hover shifts the fill. Press shrinks the fill to 98% and leaves the label still. Focus is a 2px `--ring` outline. Disabled is 60% opacity.
+- **After pressing:** the word and icon change in place, such as "Copy install command" to "Copied".
 
-### Badges / Chips
+### Search filters
 
-- **Style:** `rounded-md` (10px), `px-2.5 py-1`, `text-xs` 500. Default is a Signal Blue chip with a faint drop shadow.
-- **State variants:** `neutral`, `outline`, `secondary`, plus semantic `success` / `warning` / `info` / `danger`, each with matched tinted bg, foreground, and border.
+- **The row:** Category, Publisher, Security, Installs, Official. Off is a tint with the filter's name. On is ink, says what was chosen ("Frontend +1") and has an × of its own. "Clear all" comes with the second one. Ink means a filter is on.
+- **Panels** open below, lifted, with the inset corner. Each choice takes effect at once and says how many skills it would leave. Categories are all there, most matches first and read downwards, with the empty ones faded. Publishers start with the ones that match most. Security is the four verdicts with the icons the skills wear, and nothing to explain. Installs is a range slider whose steps grow (10, 20, 50, 100), under bars showing where the skills are: the count follows the drag, and letting go searches.
+- **Order and scope** (sort, "Search descriptions too") are on the line with the number of results. They leave nothing out, so they aren't filters.
+- **On a phone** one button opens a sheet with every choice laid out, and nothing in it to open. Its button says how many skills there are.
 
-### Cards / Containers
+### Rows and Quick look
 
-- **Corner Style:** `rounded-2xl` (16px).
-- **Background:** Surface Raised (`surface-3`); `inset` variant uses a `muted` gray frame around a raised inner panel.
-- **Shadow Strategy:** `level={3}` background with `shadowLevel={1}` by default; see Elevation. Never a hand-rolled shadow.
-- **Internal Padding:** 24px default (`py-6`, `px-6` on header/content); `gap-6` between sections.
+Rows sit in one slab (`SkillList`): name, source and a line of description, then category, signs, installs and an add button. The name is a link. The rest of the row opens Quick look in place, over 300ms, and the row becomes a well. One is open at a time. The add button's plus turns into a tick on yellow.
 
-### Inputs / Fields
+### Slabs, chips and marks
 
-- **Style:** Hairline border, `rounded-lg` (12px), 36px height. `default` variant on opaque `bg-input`; `elevated` variant (`bg-input-elevated`, translucent) for use inside cards and dialogs.
-- **Focus:** 2px offset ring at `ring/50`, 100ms; border-color transition 200ms.
-- **Invalid:** 2px offset `destructive` ring via `aria-invalid`.
+- **Slab:** `SLAB` (`src/components/skill-row.tsx`) is white, 26px corners and the slab shadow. It is the only card.
+- **Category chips:** full round, ink at 5% on the housing and 9% on hover.
+- **Audit pills:** an icon and the auditor's name or the verdict. They turn white on a well.
+- **The file's sheet:** its bar stays under the header while the file is on screen, in one row on a phone too. A switch at its left goes between the file and its changes, and says how many there are. Changes are a list, newest first and already open: the date, the version, and how much changed in words ("40 lines added, 63 removed", "Version number only"). A row opens in place to a well holding the diff. A control this close to the content has to explain itself: a draggable timeline here looked good and nobody could tell what it was.
+- **Audits:** a sentence with the overall verdict, then each auditor, the worst first: its icon, its name, what it said and the date, which links to its report. Nothing opens, because nearly all of them say only a few words. A failure or a warning has its colour, a pass is muted.
+- **Long text** (`src/components/long-text.tsx`): a description or a finding over 400 characters shows four lines, with "Read more" at the end of the last.
+- **The lens:** beside a skill page, the page's sections are listed as a faded miniature, each with a small picture drawn from its own data: the install curve and the auditors' verdicts. A white lens holds the sections that are on screen, and what is under it is in full colour. It rests on whole rows only, one or several, never part of one. To move on, its front edge goes first (240ms) and its back edge follows, so it stretches and lets go. It can be dragged to move the page. A picture draws itself once when the lens takes it in. Not shown below `lg`.
 
-### Navigation
+### Your list
 
-- Neutral by default, Signal Blue marks the active item. Section headers take the Section role (§3) at `text-xs` in the narrow sidebar column; sidebar uses `surface-1` with a hairline border. Collapse the sidebar at small breakpoints rather than reflowing type.
+- **Your list:** a bar at the bottom: a lifted slab from `sm`, a full-width drawer on a phone. The count is ink on yellow and grows a little when something is added. It opens upwards to the skills, and clearing can be undone.
 
-### Register table
+### Charts
 
-A dense `<table>` is the right form for an inventory whose rows carry state —
-the reader scans a column, which is a relationship a screen reader should get
-for free. Notes that are easy to lose:
+[docs/charts.md](docs/charts.md) has the full rules. Lines are ink, 3px and never overshoot. The newest day is a yellow dot with an ink ring. A small ink dot under the bars marks a day the skill's file changed, and opens that change. What each day added is soft ink bars that turn yellow under the pointer. Grid lines are dotted hairlines. An axis that does not start at zero has labels and no fill under its line.
 
-- `Table` ships `md:max-w-2xl` and `TableCell` ships `whitespace-nowrap`, both
-  correct for a table beside other content and both wrong for a table that IS
-  the content. Override with `md:max-w-none` and `whitespace-normal` on the
-  prose cells.
-- `table-fixed` with explicit column widths, and `w-auto` rather than a
-  percentage on the primary column at the narrowest breakpoint — under fixed
-  layout the browser distributes leftover width across declared columns, which
-  inflates a narrow marker column and squeezes the content beside it.
-- Header cells take the Field label role (§3), not the component default. Only
-  the size is overridden (`text-xs`); `TableHead` already supplies the weight
-  and the muted colour.
-- At narrow widths drop trailing columns and fold their content into the primary
-  cell. Never leave a column parked off-screen behind a horizontal scroll: the
-  column the reader came for is the first one to disappear that way.
-- **Section, do not just sort.** When rows carry a ranked condition, group them
-  into labelled sections (a full-width `<tr>` header inside one table, so the
-  columns stay aligned across sections) rather than relying on sort order alone.
-  The ranking becomes structure the reader can see instead of a pattern they
-  have to infer, each section carries its own count, and the quiet section can
-  fold.
-- **A summary above a sectioned table earns its place only by saying something
-  the sections cannot.** Counts belong to the section headers; the summary keeps
-  the verdict (checking, all clear) and goes silent otherwise rather than
-  restating them.
-- Hover state must be OPAQUE. `bg-surface-hover` is a translucent tint for
-  layering, and Table applies it as the cell's `background-color`, which
-  replaces the opaque fill so the tint composites over the container instead —
-  darker than the header strip in light, lighter in dark. Use `surface-2`, which
-  sits between cell and header strip in both themes.
+**The In Place Rule.** Numbers and labels change where they are, with TextMorph. Pointing at a day counts the number above the chart, so nothing covers it. The line follows the pointer with no animation. A tooltip only names a small icon.
 
-### The loading indicator
-
-`src/components/ui/spinner.tsx` is the app's ONLY loading indicator, everywhere a
-spinner would go. It replaced three hand-built dot-matrix loaders (`ripple`,
-`comet`, and a `sweep` that nothing ever imported), which is the reason it is
-specified here rather than left to each surface.
-
-- HugeIcons `LoaderCircle` under `animate-spin` — eight evenly spaced spokes,
-  rotating continuously. Keep the rotation continuous: a stepped animation ticks
-  the wheel 45 degrees onto its own symmetry and it sits dead still.
-- **It is decorative and announces nothing.** `aria-hidden`, no label, and no
-  `ariaLabel` prop to add one back. A status node that mounts already holding
-  its label has not changed, so it never announces, and inside a `<button>` it
-  is pruned outright. The surface owns the announcement: `aria-busy` on the
-  control, or a persistently mounted `LiveStatus` (see "The live region" just
-  below) beside it.
-- Stroke weight rises as the box shrinks (2.5 at `xs` down to 1.75 at `lg`).
-  Optical correction, not decoration: the glyph ships at 1.5, and a 1.5 stroke
-  on a 16px arc reads as a grey smudge rather than a line.
-- Sizes are Tailwind classes, not inline width/height, so a caller's
-  `className` can override through `cn`'s tailwind-merge. The loader this
-  replaced set inline styles, which silently beat the `size-4` one call site
-  was passing. `xs` is the default and the only size in use.
-- No wrapper element. `HugeiconsIcon` spreads its rest props onto the `<svg>`,
-  which under Tailwind's preflight is already `display: block` with a centred
-  `transform-origin`. A host `<span>` would need `inline-flex` just to take a
-  size, plus `size-full` on the icon to fill it.
-- Under `prefers-reduced-motion` it pulses rather than freezing. The loaders it
-  replaced held a static opacity gradient when stopped, so they still read as
-  busy; eight identical spokes stopped dead read as an ordinary icon.
-
-### The live region
-
-`aria-busy` is the default and covers most loading states: one attribute on the
-control or the container that is updating. A spinner swapping into a search
-field and a list appending a page both take it, and nothing more. Better still,
-pair it with a VISIBLE status line as `repo-url-input.tsx` does, so sighted
-users get the same information.
-
-`src/components/ui/live-status.tsx` is for the case that leaves over: an OUTCOME
-nothing on screen announces. Mount it unconditionally and vary its children: a region that mounts already holding its
-text has not changed, so it never announces. Two placement rules, both learned
-here. Never inside an element whose accessible name comes from its contents,
-because `sr-only` clips rather than hides and the control renames itself
-mid-request. And keep it to a short sentence, because `role="status"` implies
-`aria-atomic` and a region wrapped around a result list gets read out in full.
-
-## 8. Do's and Don'ts
+## Do's and Don'ts
 
 ### Do:
 
-- **Do** keep Signal Blue (`oklch(0.6 0.2 250)`) rare: primary action, active state, focus, links. One signal per screen.
-- **Do** tint every neutral toward `hue 270` at `chroma 0.004`; never use pure gray.
-- **Do** use `surface-N` levels for any raised element so light and dark depth stay coherent.
-- **Do** keep Ink Muted (`oklch(0.5 ...)`) for secondary text; verify ≥4.5:1 before lightening anything.
-- **Do** reach for `text-display` / `text-display-sm` for a hero rather than assembling one from size, weight and tracking classes.
-- **Do** use `Spinner` for every loading state. There is one indicator.
-- **Do** give an unresolved state its own tone. Never let "not checked yet" or
-  "nothing here" fall through to the success colour.
-- **Do** hold layout height across a loading→resolved transition; a placeholder
-  that occupies no space makes every row jump when data lands.
-- **Do** keep transitions fast (100ms `ease-out`) and let the 0.98 active scale carry the press.
+- **Do** use `FLOATING` (`src/lib/floating.ts`) for anything that opens or floats over a slab. On the slab's own colour it can't be told apart in dark.
+- **Do** use `SLAB` for a new surface, and a well (`--muted`) for a group inside it.
+- **Do** say what a verdict means in words: "No issues found", "Warning", "Failed", "Not audited".
+- **Do** give every movement a reduced-motion version. The change still happens, without the travel.
+- **Do** open and move things with `cubic-bezier(.32, .72, 0, 1)`, let Peep and small dots overshoot a little with `cubic-bezier(.34, 1.4, .5, 1)`, and use `--ease-out-cubic` for the rest.
 
 ### Don't:
 
-- **Don't** use gradient hero blobs or any `background-clip: text` gradient text. The accent is a single solid color.
-- **Don't** use decorative glassmorphism; blur and glass are not the default surface.
-- **Don't** add a second font family. The display end is weight and tracking.
-- **Don't** apply `uppercase` to anything, at any size, in any role. There is no
-  label treatment that earns it back.
-- **Don't** reach for `font-mono` on a label, a heading, a count, or a status
-  word. Mono is for strings a machine produced and a user might copy.
-- **Don't** hand-roll `box-shadow`; use the `surface-N` elevation system.
-- **Don't** introduce a second accent hue or let two blue elements compete on one screen.
-- **Don't** make it look template-generated, cartoonish, or like a generic SaaS landing page.
-- **Don't** use a grid of same-size cards as the structure for a set whose items
-  differ in state. Equal cards assert equal standing and bury the one that needs
-  attention.
-- **Don't** fade `muted-foreground` below its own value (`/50`, `/60`) for
-  elegance — it is tuned to land at 4.5:1 and anything under it fails the
-  contrast floor.
-- **Don't** strip `outline-none` from an interactive element without replacing
-  the focus ring. A hover-identical underline is not a focus indicator.
-- **Don't** unmount an `aria-live` region to hide it. A removed live region
-  never announces, so a status readout that returns `null` on its interesting
-  outcomes speaks only when the news is good. Keep the region mounted and vary
-  its contents, `sr-only` if it should be visually silent.
-- **Don't** apply an alpha step to `--danger` / `--success` / `--warning` and
-  expect a visible tint. Those tokens are ALREADY the tinted background pair
-  (near-white in light, near-black in dark); at 10% they composite to under
-  1.01:1 against the cell. Use them at full strength and reserve the alpha for
-  hover.
-- **Don't** hide a label with `sm:hidden` when it is the only thing naming a
-  column, a plan, or an owner. `display: none` removes it from the
-  accessibility tree, so the layout gets wider and the reading gets worse; use
-  `sm:sr-only`.
-- **Don't** express a table's grouping with a `<td colSpan>` header row. A data
-  cell has no relationship to the rows under it, so the grouping exists only
-  visually. One `<tbody>` per group with `aria-labelledby` is the version a
-  screen reader can navigate.
+- **Don't** use yellow for a button at rest, a link, a heading or decoration.
+- **Don't** show a passed audit in green.
+- **Don't** set letter-spacing, or use the mono for anything but commands, code and diffs.
+- **Don't** give categories colours. The compare chart's two extra colours are for telling lines apart.
+- **Don't** print a relative date or the current year from the clock in server-rendered output.
+- **Don't** fade a list row's hover fill. It changes at once, or the highlight trails the pointer down the list.
+- **Don't** name a second search box with `data-scene` while another is on screen, or send Peep across the page.

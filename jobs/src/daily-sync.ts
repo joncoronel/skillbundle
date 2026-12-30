@@ -11,6 +11,7 @@ import {
   SkillsApiNotFoundError,
   SkillsApiRateLimitError,
 } from "../../shared/skillsApi";
+import { listRequested } from "./add-requested";
 import { checkAccounts, type AccountCheck } from "./check-accounts";
 import { updateCurated, type CuratedResult } from "./curated";
 import { delistBlocked, delistUnseen, type Unsettled } from "./delist";
@@ -125,6 +126,13 @@ export class DailySync extends WorkflowEntrypoint<Env> {
         checkAccounts(this.env.DB, now, { mayApprove: walk.complete }),
       ),
     );
+
+    // Skills people added, if the job that lists them at once couldn't be started. Their
+    // files are fetched next.
+    await untilEmpty(step, part, "list requested", async () => {
+      const ids = await listRequested(this.env);
+      return ids.length;
+    });
 
     // Before the delisting: fetching its file is what keeps a GitHub-only skill.
     const files = await updateFiles(this.env, step, part);

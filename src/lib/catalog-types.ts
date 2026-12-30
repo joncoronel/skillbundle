@@ -12,6 +12,8 @@ export type SkillListRow = {
   curatedOwner?: string;
   worstAuditStatus?: string;
   copyCount?: number;
+  /** Its main category, a key of `CATEGORY_LABELS`. */
+  category?: string;
 };
 
 /** A row in Hot or Trending. */
@@ -33,6 +35,8 @@ export type SkillInsights = {
   /** null for a skill we don't have: show a dash rather than a zero. */
   installs: number | null;
   installRank: number | null;
+  /** When its file last changed, null when we haven't seen it change. */
+  contentUpdatedAt: number | null;
   /** Oldest first. */
   snapshots: { day: string; installs: number }[];
 };
@@ -94,8 +98,6 @@ export type SkillVersion = {
   changedAt: number;
   frontmatterVersion?: string;
   previousFrontmatterVersion?: string;
-  descriptionBefore?: string;
-  descriptionAfter?: string;
   descriptionChanged: boolean;
   /** A starting point rather than an edit. */
   isBaseline: boolean;

@@ -2,6 +2,7 @@ import { isBlockedSource } from "@shared/blockedSources";
 import { HOLD_MS, SAME_DAY_WINDOW_MS } from "@shared/sourceHold";
 import type { Database } from "./database";
 import { REFRESHABLE } from "./refreshable";
+import { listWaiting, type RequestedRepo } from "./skill-requests";
 
 /** What /dev shows and does, on D1. Only src/server/admin/api.ts may call this: it
  *  checks for the admin. */
@@ -63,6 +64,8 @@ export type HeldSource = {
 export type AdminOverview = {
   health: Health;
   lastSync: LastSync | null;
+  /** Repos people asked for on /add. */
+  requested: RequestedRepo[];
   held: HeldSource[];
   /** From the same accounts' day as a batch, but let in before there were enough to
    *  notice. Only blocking them takes them down. */
@@ -72,15 +75,16 @@ export type AdminOverview = {
 
 export async function getAdminOverview(
   db: Database,
-  runs: SyncRuns,
+  runs: SyncRuns | undefined,
   now = Date.now(),
 ): Promise<AdminOverview> {
-  const [health, lastSync, held] = await Promise.all([
+  const [health, lastSync, held, requested] = await Promise.all([
     getHealth(db, now),
     getLastSync(db, runs, now),
     listHeld(db, now),
+    listWaiting(db),
   ]);
-  return { health, lastSync, ...held };
+  return { health, lastSync, requested, ...held };
 }
 
 async function getHealth(db: Database, now: number): Promise<Health> {
@@ -111,7 +115,8 @@ async function getHealth(db: Database, now: number): Promise<Health> {
 
 export async function getLastSync(
   db: Database,
-  runs: SyncRuns,
+  /** None on the local catalog. */
+  runs: SyncRuns | undefined,
   now = Date.now(),
 ): Promise<LastSync | null> {
   const row = await db
@@ -127,7 +132,8 @@ export async function getLastSync(
 }
 
 /** A run that crashed or was stopped by hand never saved its end. */
-async function isOver(run: SavedRun, runs: SyncRuns, now: number) {
+async function isOver(run: SavedRun, runs: SyncRuns | undefined, now: number) {
+  if (!runs) return now - run.startedAt > RUN_LIMIT_MS;
   try {
     const { status } = await (await runs.get(run.id)).status();
     return ["errored", "terminated", "complete"].includes(status);

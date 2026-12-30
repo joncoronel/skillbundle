@@ -14,10 +14,11 @@ test("/dev is closed without Cloudflare's sign-in", async ({
   request,
 }) => {
   await page.goto("/dev");
-  await expect(page.locator("h1")).toContainText("Not in the index.");
+  await expect(page.locator("h1")).toContainText("Nothing to see here");
   for (const [method, action] of [
     ["GET", "overview"],
     ["POST", "decide"],
+    ["POST", "decide-request"],
     ["POST", "sync"],
     ["GET", "anything-else"],
   ]) {
@@ -35,7 +36,6 @@ test.describe("old addresses", () => {
     "/pricing",
     "/dashboard",
     "/settings",
-    "/add",
     "/sign-in?redirect_url=%2Fdashboard",
     "/sign-up/sso-callback",
     "/bundle/abc123",

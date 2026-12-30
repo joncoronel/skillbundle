@@ -6,8 +6,6 @@
 
 import type { SkillInsights } from "@/lib/catalog-types";
 
-export type SparklineHoverState = { value: number; day: string } | null;
-
 // Fewest snapshots needed to draw a line at all — two points make a segment, so
 // below this (0–1 points, day one) the sidebar shows the "still collecting"
 // ghost instead. skills.sh has no history to backfill, so the series grows
@@ -15,21 +13,6 @@ export type SparklineHoverState = { value: number; day: string } | null;
 export const MIN_POINTS = 2;
 
 export const intFmt = new Intl.NumberFormat("en-US").format;
-
-/**
- * Axis-width install counts: "100k", "1.5M". Distinct from `formatInstalls`,
- * which always keeps a decimal ("100.0k") — fine in a stat tile, too wide on an
- * axis, where it crowds the first date label in the bottom-left corner.
- */
-export function compactCount(n: number) {
-  const [value, suffix] =
-    n >= 1_000_000
-      ? [n / 1_000_000, "M"]
-      : n >= 1_000
-        ? [n / 1_000, "k"]
-        : [n, ""];
-  return `${Number(value.toFixed(1))}${suffix}`;
-}
 
 const dayFmt = new Intl.DateTimeFormat("en-US", {
   month: "short",
@@ -72,10 +55,6 @@ export function dayLabelAt(date: Date) {
   return dayFmt.format(date);
 }
 
-export function dayLabelLongAt(date: Date) {
-  return weekdayFmt.format(date);
-}
-
 /**
  * Parse a "YYYY-MM-DD" snapshot day into a Date pinned to UTC noon. Anchoring at
  * noon (not midnight) means local-timezone formatters render the correct
@@ -91,21 +70,9 @@ export function toDate(day: string) {
 }
 
 /**
- * The trailing ~7-day window: from the snapshot at or before 7 days ago (the
- * baseline the gain is measured from) through the latest. Both `weekGain` and the
- * sidebar sparkline read from this, so the sparkline always starts exactly where
- * the "+N past 7d" stat counts from — they can't drift apart even if a daily
- * snapshot is missing (a count-based slice would reach a different point than
- * this date-based baseline). Returns the input untouched when it has under two
- * points.
- */
-export function weekWindow(snapshots: SkillInsights["snapshots"]) {
-  return dayWindow(snapshots, 7);
-}
-
-/**
- * `weekWindow` with the 7 lifted out: the trailing `days` of any day-keyed
- * series, measured back from the series' OWN last day rather than from today.
+ * The trailing `days` of any day-keyed series, from the row at or before the first of them,
+ * which is what a gain is measured from. A count of rows would reach another day when one is
+ * missing. Measured back from the series' OWN last day rather than from today.
  *
  * That distinction is the whole point and is easy to lose. A skill whose sync
  * stalled a month ago still has history worth showing; cutting from `Date.now()`
@@ -138,7 +105,7 @@ export function dayWindow<T extends { day: string }>(
  * Null until the window has two points, or when the change isn't positive.
  */
 export function weekGain(snapshots: SkillInsights["snapshots"]) {
-  const windowPoints = weekWindow(snapshots);
+  const windowPoints = dayWindow(snapshots, 7);
   if (windowPoints.length < 2) return null;
   const gain =
     windowPoints[windowPoints.length - 1].installs - windowPoints[0].installs;

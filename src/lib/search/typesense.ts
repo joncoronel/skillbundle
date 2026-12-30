@@ -12,6 +12,11 @@
  */
 
 import type { TypesenseSkillDoc } from "@shared/typesense";
+import {
+  likelyPublishers,
+  ownerPart,
+  type PublisherHit,
+} from "@/lib/search/publishers";
 
 // ---------------------------------------------------------------------------
 // Config
@@ -19,14 +24,9 @@ import type { TypesenseSkillDoc } from "@shared/typesense";
 
 const HOST = import.meta.env.VITE_TYPESENSE_HOST;
 const SEARCH_KEY = import.meta.env.VITE_TYPESENSE_SEARCH_KEY;
-// The "skills" default only applies in production builds. Dev must set
-// VITE_TYPESENSE_COLLECTION explicitly (e.g. "skills_dev") — a silent
-// fallback here would point a misconfigured dev browser at the prod index.
-// Every `vite build` (staging included) runs NODE_ENV=production and so
-// inherits the prod default unless its env file sets one — deliberate: a
-// deployed non-production build should search the real (public, read-only)
-// catalog rather than an empty index. `skills_dev` is a
-// leftover copy that nothing updates any more.
+// Every site reads "skills", the live catalog: it's public, and this key can only read.
+// Dev has to say so in its env file, so one without search settings says it has none.
+// `skills_dev` is a leftover copy that nothing updates.
 const COLLECTION =
   import.meta.env.VITE_TYPESENSE_COLLECTION ??
   (process.env.NODE_ENV === "production" ? "skills" : undefined);
@@ -87,8 +87,6 @@ export interface SkillSearchResult {
   found: number;
   page: number;
   hits: SkillHit[];
-  /** Facet counts keyed by field name (only present when `facets` requested). */
-  facets: Record<string, FacetCount[]>;
   /**
    * Set when the literal query has exact matches in the catalog (baseline
    * filters only) but the active narrowing filters exclude EVERY one of
@@ -97,7 +95,7 @@ export interface SkillSearchResult {
    * filter_by, so a real word whose matches are all filtered out gets
    * silently swapped for its edit-distance neighbors (query "hero" +
    * Official → "zero" skills). A set verdict therefore comes with `hits`,
-   * `found`, and `facets` EMPTY — the fabricated response is disowned at the
+   * and `found` EMPTY — the fabricated response is disowned at the
    * source, so a consumer that ignores this field degrades to an honest
    * generic empty state instead of re-shipping the fabricated results.
    * Render a filtered-to-empty state from the verdict's own fields (see
@@ -114,7 +112,7 @@ export interface SkillSearchResult {
 
 /**
  * The filtered-to-empty verdict (see SkillSearchResult.hiddenByFilters). It
- * snapshots the state it was computed FOR: under keepPreviousData a previous
+ * snapshots the state it was computed FOR: while the old rows are held a previous
  * key's verdict renders (dimmed) while the live query/filter props are
  * already ahead of it, so empty-state copy built from live state would
  * describe a state this verdict knows nothing about. Build the copy from
@@ -142,30 +140,22 @@ export type SkillSort = "relevance" | "installs";
 export interface SkillFilters {
   /** Only curated/official skills. */
   officialOnly?: boolean;
-  /**
-   * Audit narrowing: "pass" = passed audits only; "nofail" = anything except
-   * a failed verdict (pass/warn/unknown all allowed).
-   */
-  audit?: "pass" | "nofail";
+  /** Any of these audit verdicts. The index has one for every skill. */
+  verdicts?: string[];
   /** Hide forks/copies (defaults handled by the caller). */
   hideForks?: boolean;
   /** Drop skills whose SKILL.md fetch failed (install command may break). */
   excludeBroken?: boolean;
-  /** Minimum lifetime install count. */
+  /** Lifetime installs, at least this many. */
   minInstalls?: number;
+  /** And fewer than this many. */
+  maxInstalls?: number;
   /** Restrict to one publisher ("owner/repo" or "owner"). Exact match. */
   source?: string;
   /** Restrict to any of these publisher owners (slug before "/" in source). */
   owners?: string[];
   /** Any of these category keys. */
   categories?: string[];
-  /**
-   * Hide GitHub-only skills (show only skills.sh-backed ones). Backed by the
-   * faceted isGitHubOnly doc field. Boolean on purpose — it mirrors the URL
-   * param and the sibling hide-toggles; widen to a tri-state only if a
-   * GitHub-only-only browse surface ever exists.
-   */
-  hideGitHubOnly?: boolean;
 }
 
 export interface SkillSearchArgs {
@@ -177,8 +167,6 @@ export interface SkillSearchArgs {
   searchDescriptions?: boolean;
   page?: number;
   perPage?: number;
-  /** Request facet counts for the filter fields (for sidebar counts). */
-  facets?: boolean;
   /** Cancels a stale in-flight request (React Query passes its queryFn signal
    *  through here, so superseded keystrokes abort instead of racing). */
   signal?: AbortSignal;
@@ -188,38 +176,25 @@ export interface SkillSearchArgs {
 // Query building
 // ---------------------------------------------------------------------------
 
-// isOfficial feeds the Official toggle's potential count treatment;
-// worstAuditStatus feeds the audit select's "pass" count. isDuplicate is NOT
-// faceted: the flag is false on 100% of the catalog today (see the hideForks
-// note in explorer-state.tsx), so its counts carry no information.
 // Field-name accessor tied to the indexed doc shape: a doc-field rename becomes
 // a compile error at every filter/facet site instead of a silently-broken query
 // string — the client-side counterpart to the type check in shared/typesense.ts.
 const field = (name: keyof TypesenseSkillDoc): string => name;
 
-const FACET_FIELDS = [
-  "isOfficial",
-  "worstAuditStatus",
-] as const satisfies readonly (keyof TypesenseSkillDoc)[];
-
 function buildFilterBy(filters: SkillFilters = {}): string | undefined {
   const clauses: string[] = [];
   if (filters.officialOnly) clauses.push(`${field("isOfficial")}:true`);
-  if (filters.audit === "pass")
-    clauses.push(`${field("worstAuditStatus")}:=pass`);
-  if (filters.audit === "nofail")
-    clauses.push(`${field("worstAuditStatus")}:!=fail`);
+  if (filters.verdicts?.length)
+    clauses.push(
+      `${field("worstAuditStatus")}:=[${filters.verdicts.join(",")}]`,
+    );
   if (filters.hideForks) clauses.push(`${field("isDuplicate")}:false`);
-  // Typesense SKIPS docs missing a filtered field, so this clause only
-  // behaves once the collection schema carries isGitHubOnly and docs are
-  // synced (see the deploy note on skillsCollectionSchema in
-  // shared/typesense.ts). Default off adds no clause, so the baseline
-  // view never depends on it.
-  if (filters.hideGitHubOnly) clauses.push(`${field("isGitHubOnly")}:false`);
   if (filters.excludeBroken)
     clauses.push(`${field("hasContentFetchError")}:false`);
   if (filters.minInstalls !== undefined)
     clauses.push(`${field("installs")}:>=${filters.minInstalls}`);
+  if (filters.maxInstalls !== undefined)
+    clauses.push(`${field("installs")}:<${filters.maxInstalls}`);
   // Backtick-quote string values. These come from the URL (?pub=, source), so
   // strip any backtick first: an unescaped one closes the quote early and
   // malforms the filter, which Typesense 400s — turning "0 results" into the
@@ -243,8 +218,8 @@ function buildFilterBy(filters: SkillFilters = {}): string | undefined {
 /**
  * Which filters narrow beyond the catalog baseline — THE enumeration of the
  * narrowing set; everything else derives from it (probe gating and the
- * verdict's officialOnly here, and the explorer's "Show all N matches"
- * action resets the same set — see clearSheetFilters in explorer-state.tsx).
+ * verdict's officialOnly here, and in explorer-state.tsx whether any is on; what
+ * turns them off is NO_FILTERS there).
  * `hideForks` is NOT narrowing: it's the always-on default every catalog
  * surface applies (and matches the entire catalog today — see
  * explorer-state.tsx), so it belongs on BOTH sides of the hidden-by-filters
@@ -255,15 +230,15 @@ export function activeNarrowingKeys(
 ): (keyof SkillFilters)[] {
   const keys: (keyof SkillFilters)[] = [];
   if (filters.officialOnly) keys.push("officialOnly");
-  if (filters.audit) keys.push("audit");
+  if (filters.verdicts?.length) keys.push("verdicts");
   if (filters.excludeBroken) keys.push("excludeBroken");
   if (filters.minInstalls !== undefined) keys.push("minInstalls");
+  if (filters.maxInstalls !== undefined) keys.push("maxInstalls");
   if (filters.source) keys.push("source");
   if (filters.owners !== undefined && filters.owners.length > 0)
     keys.push("owners");
   if (filters.categories !== undefined && filters.categories.length > 0)
     keys.push("categories");
-  if (filters.hideGitHubOnly) keys.push("hideGitHubOnly");
   return keys;
 }
 
@@ -296,33 +271,45 @@ interface RawHighlight {
   value?: string;
 }
 
+interface RawHit {
+  // The wire document is the synced doc as indexed — syncedAt included,
+  // nameHighlight (a search-time construct) never present. SkillHit is
+  // built from it explicitly below.
+  document: TypesenseSkillDoc;
+  // Newer Typesense returns `highlight` (keyed by field); older, `highlights`
+  // (an array). We read whichever is present.
+  highlight?: Record<string, { value?: string }>;
+  highlights?: RawHighlight[];
+}
+
 interface RawSearchResponse {
   found: number;
   page: number;
-  hits?: Array<{
-    // The wire document is the synced doc as indexed — syncedAt included,
-    // nameHighlight (a search-time construct) never present. SkillHit is
-    // built from it explicitly below.
-    document: TypesenseSkillDoc;
-    // Newer Typesense returns `highlight` (keyed by field); older, `highlights`
-    // (an array). We read whichever is present.
-    highlight?: Record<string, { value?: string }>;
-    highlights?: RawHighlight[];
-  }>;
+  hits?: RawHit[];
+  /** Instead of `hits`, when `group_by` was asked for. */
+  grouped_hits?: Array<{ found?: number; hits: RawHit[] }>;
   facet_counts?: Array<{
     field_name: string;
     counts: Array<{ value: string; count: number }>;
   }>;
 }
 
-function readNameHighlight(h: {
-  highlight?: Record<string, { value?: string }>;
-  highlights?: RawHighlight[];
-}): string | undefined {
+function readHighlight(
+  h: RawHit,
+  of: "name" | "owner" = "name",
+): string | undefined {
   return (
-    h.highlight?.name?.value ??
-    h.highlights?.find((x) => x.field === "name")?.value
+    h.highlight?.[of]?.value ?? h.highlights?.find((x) => x.field === of)?.value
   );
+}
+
+/** A hit as rows take it. */
+function toSkillHit(h: RawHit): SkillHit {
+  // Strip the mark-and-sweep bookkeeping stamp so rows carry only the
+  // catalog fields SkillHit declares.
+  const { syncedAt, ...doc } = h.document;
+  void syncedAt;
+  return { ...doc, nameHighlight: readHighlight(h) };
 }
 
 /** Search parameters as a plain record — serializable to a GET query string
@@ -522,8 +509,6 @@ export async function searchSkills(
   // Always present (every catalog sort maps to a sort_by).
   params.sort_by = buildSortBy(args.sort, hasQuery);
 
-  if (args.facets) params.facet_by = FACET_FIELDS.join(",");
-
   // Honest-fallback probes (see SkillSearchResult.hiddenByFilters). Typesense
   // escalates to typo matching when the FILTERED exact-match set is empty, so
   // a narrowed query search can't tell "this word doesn't exist" (typo
@@ -531,8 +516,7 @@ export async function searchSkills(
   // correction fabricates a disjoint result set). Two count-only exact twins
   // of the main query — one narrowed, one baseline — make that call, batched
   // into the SAME request via multi_search so they cost no extra round trip.
-  // Page 1 only: the verdict can't change with the page (same rationale as
-  // the facets fetch in use-catalog-search).
+  // Page 1 only: the verdict can't change with the page.
   const narrowingKeys = activeNarrowingKeys(args.filters);
   const { raw, hiddenCount } = await searchWithFallbackCheck(
     params,
@@ -550,35 +534,106 @@ export async function searchSkills(
           count: hiddenCount,
           // Snapshot the state the verdict was computed FOR — the empty state
           // renders these even when it's a previous key's data showing dimmed
-          // under keepPreviousData (see HiddenByFilters).
+          // while the old rows are held (see HiddenByFilters).
           query,
           officialOnly:
             narrowingKeys.length === 1 && narrowingKeys[0] === "officialOnly",
         };
 
   // A set verdict DISOWNS the engine's response: the hits are typo fallback
-  // for a word the filters hid (never render them), the facet counts were
-  // computed over that same fabricated set (never let them drive the filter
-  // controls), and a real `found` would keep pagination alive for rows no one
-  // shows. Returning them empty makes naive consumption fail honest.
+  // for a word the filters hid (never render them), and a real `found` would
+  // keep pagination alive for rows no one shows. Returning them empty makes
+  // naive consumption fail honest.
   if (hiddenByFilters) {
-    return { found: 0, page: raw.page, hits: [], facets: {}, hiddenByFilters };
+    return { found: 0, page: raw.page, hits: [], hiddenByFilters };
   }
-
-  const facets: Record<string, FacetCount[]> = {};
-  for (const f of raw.facet_counts ?? []) facets[f.field_name] = f.counts;
 
   return {
     found: raw.found,
     page: raw.page,
-    hits: (raw.hits ?? []).map((h) => {
-      // Strip the mark-and-sweep bookkeeping stamp so rows carry only the
-      // catalog fields SkillHit declares.
-      const { syncedAt, ...doc } = h.document;
-      void syncedAt;
-      return { ...doc, nameHighlight: readNameHighlight(h) };
-    }),
-    facets,
+    hits: (raw.hits ?? []).map(toSkillHit),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Publishers
+// ---------------------------------------------------------------------------
+
+/**
+ * Publishers have no documents of their own, so this groups skills by who made them: one
+ * group each, led by their most installed skill. Unlike a skill search, which wants whole
+ * owner names, a few letters or a misspelling will do.
+ */
+const publisherParams = (text: string): TsParams => ({
+  q: ownerPart(text),
+  query_by: field("owner"),
+  prefix: "true",
+  num_typos: "1",
+  max_candidates: "1000",
+  group_by: field("owner"),
+  group_limit: "1",
+  per_page: "10",
+  sort_by: "installs:desc",
+  filter_by: buildFilterBy({ hideForks: true })!,
+  highlight_full_fields: "owner",
+});
+
+const toPublishers = (text: string, raw: RawSearchResponse) =>
+  likelyPublishers(
+    text,
+    (raw.grouped_hits ?? []).flatMap(
+      ({ found, hits: [top] }): PublisherHit[] =>
+        top?.document.owner
+          ? [
+              {
+                owner: top.document.owner,
+                highlight: readHighlight(top, "owner"),
+                skillCount: found ?? 1,
+                topInstalls: top.document.installs,
+                isOfficial: Boolean(top.document.curatedOwner),
+              },
+            ]
+          : [],
+    ),
+  );
+
+export async function searchPublishers(
+  text: string,
+  signal?: AbortSignal,
+): Promise<PublisherHit[]> {
+  if (!ownerPart(text)) return [];
+  const raw = await tsSearch(publisherParams(text), "publishers", signal);
+  return toPublishers(text, raw);
+}
+
+/** What the list under the search box offers. One request, so both parts come together.
+ *  Without the publishers it's still a list; without the skills it's an error. */
+export async function searchSuggestions(
+  text: string,
+  signal?: AbortSignal,
+): Promise<{ hits: SkillHit[]; publishers: PublisherHit[] }> {
+  const [skills, publishers] = await tsMultiSearch(
+    [
+      {
+        ...matchParams(text.trim()),
+        highlight_full_fields: "name",
+        per_page: "6",
+        sort_by: buildSortBy("installs", true),
+        filter_by: buildFilterBy({ hideForks: true })!,
+      },
+      ...(ownerPart(text) ? [publisherParams(text)] : []),
+    ],
+    "suggestions",
+    signal,
+  );
+  if (!skills || isSearchError(skills))
+    throw new Error(`Typesense suggestions: ${skills?.error ?? "no answer"}`);
+  return {
+    hits: (skills.hits ?? []).map(toSkillHit),
+    publishers:
+      publishers && !isSearchError(publishers)
+        ? toPublishers(text, publishers)
+        : [],
   };
 }
 
@@ -591,8 +646,41 @@ export interface FacetScope {
 
 /** Value counts for one field over `scope`. `facetQuery` is the Publisher
  *  typeahead's prefix; only values with matching skills come back. */
-export async function listFacetCounts(
-  facetField: "owner" | "tags",
+export function listFacetCounts(
+  facetField: "owner" | "tags" | "worstAuditStatus",
+  opts: {
+    scope: FacetScope;
+    facetQuery?: string;
+    signal?: AbortSignal;
+  },
+): Promise<FacetCount[]> {
+  return facetCounts(facetField, field(facetField), opts);
+}
+
+/** How many skills over `scope` have installs from each edge up to the next one. The
+ *  last goes on for ever. */
+export async function countByInstalls(
+  edges: readonly number[],
+  opts: { scope: FacetScope; signal?: AbortSignal },
+): Promise<number[]> {
+  const ranges = edges.map(
+    (from, i) => `${i}:[${from}, ${edges[i + 1] ?? INT32_MAX}]`,
+  );
+  const counts = await facetCounts(
+    "installs",
+    `${field("installs")}(${ranges.join(", ")})`,
+    opts,
+  );
+  return edges.map(
+    (_, i) => counts.find((c) => c.value === String(i))?.count ?? 0,
+  );
+}
+
+const INT32_MAX = 2_147_483_647;
+
+async function facetCounts(
+  facetField: "owner" | "tags" | "worstAuditStatus" | "installs",
+  facetBy: string,
   opts: {
     scope: FacetScope;
     facetQuery?: string;
@@ -604,8 +692,11 @@ export async function listFacetCounts(
   const params: TsParams = {
     ...match,
     per_page: "0",
-    facet_by: field(facetField),
+    facet_by: facetBy,
     max_facet_values: "250",
+    // Left to choose, it estimates over a big set of results, and whole install ranges
+    // come back empty. Exact takes no longer.
+    facet_strategy: "exhaustive",
   };
   const filterBy = buildFilterBy(filters);
   if (filterBy) params.filter_by = filterBy;

@@ -1,6 +1,7 @@
 /**
  * Reading a SKILL.md and its address.
  */
+import { safeDecode } from "./safeDecode";
 
 /**
  * Splits a file at its `---` fences. Null when it has no frontmatter.
@@ -142,5 +143,5 @@ export function pathFromRawUrl(
   // branch and is excluded forever — with its skills falling back to the
   // 30-day content timer. Discovery already resolved the real branch and baked
   // it into this very URL.
-  return match ? { branch: match[1], path: match[2] } : null;
+  return match ? { branch: match[1], path: safeDecode(match[2]) } : null;
 }

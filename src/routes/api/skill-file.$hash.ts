@@ -4,7 +4,7 @@ import { isFileListed } from "@/server/d1/catalog";
 import { versionFileKey } from "@shared/versionFiles";
 
 /**
- * One raw SKILL.md, by the SHA-256 of its bytes, for the History tab's diffs. What
+ * One raw SKILL.md, by the SHA-256 of its bytes, for the diffs on its page. What
  * a hash stands for never changes, so it is cached for a year.
  *
  * Strangers wrote these files and this is our own address, so a browser must never

@@ -6,7 +6,7 @@ export default defineConfig({
     // Vitest loads none of the per-mode env files the app's builds use
     // (vite.config.mts), so the one public value the code under test reads
     // is given here: src/lib/site-url.ts needs an origin.
-    env: { VITE_SITE_URL: "https://skillbundle.dev" },
+    env: { VITE_SITE_URL: "https://skillpeep.dev" },
   },
   // `@/` (src/) and `@shared/` come from tsconfig.json's `paths`. Without
   // them any module a test reaches through an alias fails to resolve,

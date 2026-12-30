@@ -237,6 +237,8 @@ export interface SliderProps
   /** Text inside the track at its end. `bar` variant only. */
   endLabel?: React.ReactNode;
   getAriaLabel?: ((index: number) => string) | null;
+  /** What a screen reader says for a value, when the number isn't it. */
+  getAriaValueText?: BaseSlider.Thumb.Props["getAriaValueText"];
 }
 
 function Slider({
@@ -254,6 +256,7 @@ function Slider({
   startLabel,
   endLabel,
   getAriaLabel,
+  getAriaValueText,
   ...props
 }: SliderProps) {
   // Uncontrolled sliders still need the live value to color step marks and
@@ -878,6 +881,7 @@ function Slider({
               key={index}
               index={index}
               getAriaLabel={getAriaLabel}
+              getAriaValueText={getAriaValueText}
               // The inset thumb fills the track's height, so it's placed by
               // its edges rather than centered: Base UI's -50% translate
               // lands on a half device pixel at some zooms, and the thumb's

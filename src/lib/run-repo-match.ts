@@ -8,7 +8,7 @@ import {
   MATCH_UNAVAILABLE,
   type MatchCode,
 } from "@/lib/repo-match";
-import { visitorKey } from "@/lib/visitor-key";
+import { visitorKey, visitorSecret } from "@/lib/visitor-key";
 
 /**
  * Repo matching, after the bot check: hash the visitor's IP into a key, which the
@@ -49,7 +49,7 @@ export async function runRepoMatch(
   repoUrl: string,
   ip: string,
 ): Promise<RepoMatch> {
-  const secret = process.env.REPO_MATCH_SECRET;
+  const secret = visitorSecret();
   if (!secret) {
     console.error("analyzeRepo: REPO_MATCH_SECRET is not set");
     return MATCH_UNAVAILABLE_RESULT;

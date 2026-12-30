@@ -85,7 +85,7 @@ const buttonVariantClasses = {
 const buttonSizeVariantClasses = {
   default: "h-10 sm:not-pointer-coarse:h-9 px-3.5 gap-1.5 text-sm",
   xs: "h-8 sm:not-pointer-coarse:h-7 px-2.5 gap-1 text-xs rounded-md [&_svg:not([class*='size-'])]:size-3.5",
-  sm: "h-9 sm:not-pointer-coarse:h-8 px-3 gap-1.5 text-sm",
+  sm: "h-9 sm:not-pointer-coarse:h-8 px-3 gap-1.5 text-sm rounded-md",
   lg: "h-11 sm:not-pointer-coarse:h-10 px-3.5 gap-1.5 text-base [&_svg:not([class*='size-'])]:size-5",
   icon: "size-10 sm:not-pointer-coarse:size-9 text-sm",
   icon_xs:

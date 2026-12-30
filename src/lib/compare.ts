@@ -28,9 +28,9 @@ export function compareHref(refs: SkillRef[]) {
 }
 
 /**
- * Param format: `owner/repo:skillId,owner/repo:skillId` — the last `:` in
- * each entry separates the skillId from its source (sources are GitHub
- * owner/repo pairs and never contain `:`). Malformed entries are dropped,
+ * Param format: `owner/repo:skillId,owner/repo:skillId` — the first `:` in
+ * each entry separates the source from its skillId (a skillId can hold more of
+ * them, and a source never does). Malformed entries are dropped,
  * duplicates are deduped (they'd render columns with duplicate React keys),
  * and the list is capped at the column maximum.
  */
@@ -38,7 +38,7 @@ export function parseSkillsParam(value: string): SkillRef[] {
   const refs = value
     .split(",")
     .map((entry): SkillRef | null => {
-      const colonIdx = entry.lastIndexOf(":");
+      const colonIdx = entry.indexOf(":");
       if (colonIdx <= 0 || colonIdx === entry.length - 1) return null;
       return {
         source: entry.slice(0, colonIdx),

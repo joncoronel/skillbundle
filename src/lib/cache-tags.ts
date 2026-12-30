@@ -17,7 +17,7 @@
  * The home page's popular rail, cleared by the daily sync.
  *
  * Hot and Trending had tags here too, until those two moved to a client fetch
- * inside the leaderboard sheet (they render nowhere else, and the sheet starts
+ * on the home page (they render nowhere else, and it starts
  * closed). No cached page shows them any more, so a tag for them would be a
  * ping with no reader.
  */

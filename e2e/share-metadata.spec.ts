@@ -37,11 +37,10 @@ const ROUTES = [
   ["org", GITHUB_ORG_PATH, GITHUB_ORG_PATH],
   ["repo", GITHUB_REPO_PATH, GITHUB_REPO_PATH],
   ["skill", GITHUB_SKILL_PATH, GITHUB_SKILL_PATH],
-  // A tab is a deeper segment than the image file, which is the case that broke.
-  ["skill tab", `${GITHUB_SKILL_PATH}/history`, GITHUB_SKILL_PATH],
   ["site", WELL_KNOWN_SOURCE_PATH, WELL_KNOWN_SOURCE_PATH],
   ["official", "/official", "/official"],
   ["compare", "/compare", "/compare"],
+  ["add a skill", "/add", ""],
   ["privacy", "/privacy", ""],
   ["terms", "/terms", ""],
 ] as const;

@@ -21,10 +21,15 @@ const WELL_KNOWN = {
 
 export const WELL_KNOWN_SOURCE_PATH = `/site/${WELL_KNOWN.source}`;
 
-/** A skill's History tab with three versions: enough to open a diff and to pick a
- *  comparison range, which only shows with more than one older version. */
-export const HISTORY_SKILL_PATH = "/pbakaus/impeccable/impeccable/history";
+/** A skill with three versions, so there is one to step back to and one before that. */
+export const HISTORY_SKILL_PATH = "/pbakaus/impeccable/impeccable";
 
-/** A skill with copies, for the Copies tab: its repo was renamed, and another repo has
+/** A skill with copies, for the Copies section: its repo was renamed, and another repo has
  *  the same file. */
 export const COPIES_SKILL_PATH = "/acme/new-name/copied";
+
+/** A skill whose description is cut short, with a way to see the rest. */
+export const LONG_SKILL_PATH = "/vercel-labs/skills/write-skills";
+
+/** A skill with a colon in its name. */
+export const COLON_SKILL_PATH = "/acme/colons/react:components";

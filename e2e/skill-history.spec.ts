@@ -1,198 +1,142 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { HISTORY_SKILL_PATH } from "./fixtures";
 
 /**
- * The History section's diff panel.
+ * The changes on a skill's file: a switch from the file to a list of its edits, each
+ * opening to what it changed.
  *
- * This is the one substantial interactive surface on the app's highest-traffic
- * route, and until this file it had no automated coverage at all — the
- * instant-navigation suite only asserts that shells commit, never that anything
- * behaves once you click it. Every assertion below corresponds to a regression
- * that actually shipped and was fixed by hand:
- *
- * - the panel opening to a near-empty box and then jumping, because it revealed
- *   before its content had loaded;
- * - a second "Loading diff" state appearing *after* the panel had opened;
- * - a busy indicator flashing on and off too fast to read;
- * - a busy indicator shown for work that was not happening;
- * - a slow range swap landing after a faster one and dragging the selection
- *   backwards.
- *
- * Deliberately NOT asserted: that the panel is at its final height the instant
- * it opens. `@pierre/diffs`' CodeView populates its shadow root asynchronously
- * after mount, so the height genuinely grows a frame or two later — that is the
- * known upstream behaviour the `duration-0` workaround exists for (see TODO.md).
- * Asserting it would encode a wish, not the contract.
- *
- * KNOWN GAP, stated rather than faked: nothing here checks the diff's
- * *direction*. These tests prove content appears; they do not prove the older
- * version is on the left. That is the one defect on this surface that would look
- * completely normal to a reader while being wrong — `skill-history-row.tsx` calls
- * it "a plausible but completely wrong history", and it is why the older→newer
- * pair is derived in exactly one place.
- *
- * It is unasserted because a cheap version would be worse than none: the diff is
- * rendered into a shadow root by a third-party component, and matching its text
- * against catalog content would bind this spec to whatever a live skill happens
- * to say today. Closing it properly means seeding a fixture skill with two known
- * versions and asserting that the added lines are the newer one's — worth doing
- * if the pair derivation is ever touched, which is the change that would break
- * it.
+ * The seeded skill has three versions (e2e/seed.mjs): 1.0.0, 1.1.0 which adds "Check the
+ * contrast first.", and 2.0.0 which adds "Then check the spacing.". So these can tell
+ * which way round a diff is, which would look normal and be wrong the other way.
  */
 
-/** Requests that mean real work: the diff chunk, or version content from R2. */
-// Vite names the diff chunk assets/skill-history-diff-<hash>.js.
-const WORK_REQUEST = /\/api\/skill-file\/|\/assets\/skill-history-diff-/;
+/** What only a diff needs: its viewer, and the versions' files. */
+const DIFF_REQUEST = /\/api\/skill-file\/|\/assets\/skill-history-diff-/;
 
-/** Matches `MIN_BUSY_MS` in src/components/skill-history-row.tsx, minus scheduling slack. */
-const BUSY_FLOOR_MS = 200;
+/** The lines an edit's diff marks as added. It draws in a shadow root, a moment after it
+ *  mounts. */
+const addedLines = (edit: Locator) =>
+  edit.evaluate((row) => {
+    const host = [...row.querySelectorAll("*")].find((n) => n.shadowRoot);
+    return [
+      ...(host?.shadowRoot?.querySelectorAll(
+        "[data-line-type='change-addition'], [data-line-type='addition']",
+      ) ?? []),
+    ]
+      .map((line) => line.textContent?.trim())
+      .join("\n");
+  });
 
-test.describe("skill history diff panel", () => {
-  test("expands a diff, and only fetches on click", async ({ page }) => {
-    const work: string[] = [];
+const edits = (page: Page) =>
+  page.locator("#file li").filter({ hasText: /20\d\d/ });
+/** The file itself, as against its changes. */
+const text = (page: Page) => page.locator("#file .prose");
+
+test.describe("a skill's changes", () => {
+  test("are fetched when they're asked for, and the file comes back", async ({
+    page,
+  }) => {
+    const asked: string[] = [];
     page.on("request", (r) => {
-      if (WORK_REQUEST.test(r.url())) work.push(r.url());
+      if (DIFF_REQUEST.test(r.url())) asked.push(r.url());
     });
-
     await page.goto(HISTORY_SKILL_PATH, { waitUntil: "networkidle" });
+    await expect(text(page)).toBeVisible();
+    expect(asked).toEqual([]);
 
-    const trigger = page.locator("#history button[aria-expanded]").first();
-
-    // 1. Hovering must be inert. The row used to warm the renderer chunk and
-    //    both file versions on pointer-enter, which meant sweeping down a long
-    //    timeline issued two fetches per row nobody opened.
-    const beforeHover = work.length;
-    await trigger.hover();
-    await page.waitForTimeout(1200);
-    expect(
-      work.slice(beforeHover),
-      "hovering a history row must not fetch anything",
-    ).toEqual([]);
-
-    // 2. Clicking loads first and reveals after, holding the busy state long
-    //    enough to read rather than flickering.
-    const startedAt = Date.now();
-    await trigger.click();
-    await expect(trigger).toHaveAttribute("aria-expanded", "true", {
-      timeout: 20_000,
-    });
-    expect(
-      Date.now() - startedAt,
-      "the busy state must not flash by faster than its floor",
-    ).toBeGreaterThanOrEqual(BUSY_FLOOR_MS);
-
-    // 3. The panel holds a real diff, and no second loading phase follows the
-    //    open. "Loading diff" appearing here is the exact regression that made
-    //    the row reveal an empty box and fill it in afterwards.
-    const panel = page.locator(
-      `#${await trigger.getAttribute("aria-controls")}`,
-    );
-    await expect(panel).toBeVisible();
-    await expect(page.getByText("Loading diff")).toHaveCount(0);
-    await expect
-      .poll(
-        async () =>
-          panel.evaluate((el) => {
-            const host = [...el.querySelectorAll("*")].find(
-              (n) => n.shadowRoot,
-            );
-            return host?.shadowRoot?.textContent?.trim().length ?? 0;
-          }),
-        {
-          message:
-            "the diff renderer should paint content into its shadow root",
-        },
-      )
-      .toBeGreaterThan(0);
+    await page.getByRole("button", { name: "2 changes" }).click();
+    await expect(text(page)).toBeHidden();
+    await expect(edits(page)).toHaveCount(3);
+    await page.getByRole("button", { name: "The skill file" }).click();
+    await expect(text(page)).toBeVisible();
   });
 
-  test("re-opening cached content skips the busy state", async ({ page }) => {
-    await page.goto(HISTORY_SKILL_PATH, { waitUntil: "networkidle" });
-
-    const trigger = page.locator("#history button[aria-expanded]").first();
-
-    await trigger.click();
-    await expect(trigger).toHaveAttribute("aria-expanded", "true", {
-      timeout: 20_000,
-    });
-    await trigger.click();
-    await expect(trigger).toHaveAttribute("aria-expanded", "false");
-
-    // Nothing left to fetch, so the floor must not apply. Showing a timed
-    // indicator here would be reporting work that is not happening — the rule
-    // `isReady` exists to enforce.
-    //
-    // Watched with a MutationObserver rather than timed. An earlier version
-    // asserted that the click-to-open span was under the floor, which measured
-    // Playwright's own round trip as much as the app: the behaviour is
-    // synchronous but `click()` is not, and CI runs single-worker on a shared
-    // machine. The observer records any transition into the busy state
-    // regardless of how slow the harness is, so it cannot flake and cannot pass
-    // by accident.
-    await trigger.evaluate((el) => {
-      const w = window as unknown as {
-        __busySeen?: boolean;
-        __busyObserver?: MutationObserver;
-      };
-      w.__busySeen = false;
-      w.__busyObserver?.disconnect();
-      w.__busyObserver = new MutationObserver(() => {
-        if (el.getAttribute("aria-busy") === "true") w.__busySeen = true;
-      });
-      w.__busyObserver.observe(el, {
-        attributes: true,
-        attributeFilter: ["aria-busy"],
-      });
-    });
-
-    await trigger.click();
-    await expect(trigger).toHaveAttribute("aria-expanded", "true", {
-      timeout: 20_000,
-    });
-    const busySeen = await page.evaluate(() => {
-      const w = window as unknown as {
-        __busySeen?: boolean;
-        __busyObserver?: MutationObserver;
-      };
-      w.__busyObserver?.disconnect();
-      return w.__busySeen;
-    });
-    expect(busySeen, "a cached re-open must not show a busy state at all").toBe(
-      false,
-    );
-  });
-
-  test("changing the comparison range keeps the panel open", async ({
+  test("open to what each one added, the newest already open", async ({
     page,
   }) => {
     await page.goto(HISTORY_SKILL_PATH, { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "2 changes" }).click();
+    const [newest, middle, oldest] = [0, 1, 2].map((i) => edits(page).nth(i));
+    await expect(newest).toContainText("Version 2.0.0");
+    await expect(newest).toContainText(/\d lines? added/);
+    await expect.poll(() => addedLines(newest)).toContain("check the spacing");
+    expect(await addedLines(newest)).not.toContain("Check the contrast");
 
-    const trigger = page.locator("#history button[aria-expanded]").first();
+    await middle.getByRole("button").click();
+    await expect.poll(() => addedLines(middle)).toContain("Check the contrast");
+    expect(await addedLines(middle)).not.toContain("check the spacing");
 
-    await trigger.click();
-    await expect(trigger).toHaveAttribute("aria-expanded", "true", {
-      timeout: 20_000,
+    // Closing folds it away, and doesn't empty it first.
+    await middle.getByRole("button").click();
+    await expect(middle.getByRole("button")).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    expect(await addedLines(middle)).toContain("Check the contrast");
+
+    await expect(oldest).toContainText("First time we saw it");
+    await expect(oldest.getByRole("button")).toHaveCount(0);
+  });
+
+  test("are marked on the installs chart, and a mark opens its change", async ({
+    page,
+  }) => {
+    await page.goto(HISTORY_SKILL_PATH, { waitUntil: "networkidle" });
+    await page.locator("#stats").scrollIntoViewIfNeeded();
+    // Two edits. The first copy we saw isn't one.
+    const marks = page.getByRole("button", { name: /^The file changed on/ });
+    await expect(marks).toHaveCount(2);
+    await marks.first().hover();
+    await expect(page.locator("#stats")).toContainText(
+      "click to see what changed",
+    );
+
+    await marks.first().click();
+    const middle = edits(page).nth(1);
+    await expect(middle).toContainText("Version 1.1.0");
+    await expect(middle).toBeInViewport();
+    await expect(middle.getByRole("button")).toBeFocused();
+    await expect.poll(() => addedLines(middle)).toContain("Check the contrast");
+    // Only that one, or the one above would load and push it away.
+    await expect(edits(page).nth(0).getByRole("button")).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+  });
+
+  test("hold one height until the comparison is there", async ({ page }) => {
+    await page.route(DIFF_REQUEST, async (route) => {
+      await new Promise((done) => setTimeout(done, 400));
+      await route.continue();
     });
-
-    // The range selector only exists on the newest row, and only when there is
-    // more than one older version to look back to.
-    const range = page.locator("#history [role='combobox']").first();
-
-    const before = (await range.textContent())?.trim();
-    await range.click();
-    const option = page.locator("[role='option']").nth(1);
-    await expect(option).toBeVisible();
-    await option.click();
-
-    // Hold-then-swap: the diff on screen is replaced, but the panel never
-    // collapses. Collapsing mid-swap was a full-height jump for what reads as a
-    // filter change.
-    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await page.goto(HISTORY_SKILL_PATH, { waitUntil: "networkidle" });
+    // Every height the list has until lines are drawn.
+    await page.evaluate(() => {
+      const heights = new Set<number>();
+      Object.assign(window, { heights });
+      const look = () => {
+        const list = document.querySelector("#file ul:has([data-version])");
+        const isDrawn = [...(list?.querySelectorAll("*") ?? [])].some((n) =>
+          n.shadowRoot?.querySelector("[data-line-type]"),
+        );
+        if (list) heights.add(Math.round(list.getBoundingClientRect().height));
+        if (!isDrawn) requestAnimationFrame(look);
+      };
+      look();
+    });
+    await page.getByRole("button", { name: "2 changes" }).click();
     await expect
-      .poll(async () => (await range.textContent())?.trim(), {
-        message: "the selected range should update once the swap lands",
-      })
-      .not.toBe(before);
-    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+      .poll(() => addedLines(edits(page).nth(0)))
+      .toContain("check the spacing");
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { heights: Set<number> }).heights.size,
+      ),
+    ).toBe(1);
+  });
+
+  test("open from the old tab's address", async ({ page }) => {
+    await page.goto(`${HISTORY_SKILL_PATH}#history`);
+    await expect(edits(page)).toHaveCount(3);
   });
 });

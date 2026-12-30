@@ -15,8 +15,9 @@ import {
 } from "@/components/ui/cubby-ui/card";
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
 import { toast } from "@/components/ui/cubby-ui/toast/toast";
+import { rawToBlobUrl } from "@/lib/github-urls";
 import { externalSkillUrl } from "@/lib/skill-urls";
-import { formatInstalls, timeAgo } from "@/lib/utils";
+import { formatInstalls, plural, timeAgo } from "@/lib/utils";
 import NotFound from "@/pages/not-found";
 import type {
   AdminOverview,
@@ -25,6 +26,7 @@ import type {
   Health,
   LastSync,
 } from "@/server/d1/admin";
+import type { RequestedRepo } from "@/server/d1/skill-requests";
 
 /**
  * The admin page. Cloudflare Access asks for a sign-in before it loads, and every call
@@ -79,8 +81,8 @@ export function AdminPage() {
   if (status === 403) return <NotFound />;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 px-4 pt-12 pb-20">
-      <h1 className="text-3xl font-semibold tracking-tight">Admin</h1>
+    <div className="mx-auto max-w-[68rem] space-y-8 px-4 pt-10 pb-8">
+      <h1 className="text-display">Admin</h1>
       {error && (
         <div role="alert" className="space-y-3 text-sm">
           <p>
@@ -104,6 +106,7 @@ export function AdminPage() {
       {data && status !== 401 && (
         <>
           <SyncCard lastSync={data.lastSync} />
+          <RequestedRepos repos={data.requested} />
           <HeldSources overview={data} />
           <HealthNumbers health={data.health} />
         </>
@@ -234,6 +237,101 @@ function HealthNumbers({ health }: { health: Health }) {
   );
 }
 
+/** Repos people asked for on /add. Skills only wait here the first time. */
+function RequestedRepos({ repos }: { repos: RequestedRepo[] }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Asked for ({repos.length})</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <p className="text-sm text-muted-foreground">
+          New repos people want listed. Nobody has audited these skills, so read
+          their files first. Once you approve a repo its skills go up in a
+          minute or so, and any more from it go straight in.
+        </p>
+        {repos.length === 0 ? (
+          <p className="text-sm">Nothing is waiting for review.</p>
+        ) : (
+          <ul className="divide-y divide-border">
+            {repos.map((repo) => (
+              <RequestedRow key={repo.source} repo={repo} />
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function RequestedRow({ repo }: { repo: RequestedRepo }) {
+  const { source, stars, accountCreated, requestedAt, skills } = repo;
+  const { isBusy, decide } = useDecision("decide-request", source, {
+    approved: `${source} approved. Its skills go up in a minute or so.`,
+    rejected: `${source} turned down.`,
+  });
+  const facts = [
+    stars === null ? null : plural(stars, "star"),
+    accountCreated && `account from ${accountCreated}`,
+    `asked ${timeAgo(requestedAt)}`,
+  ].filter(Boolean);
+  return (
+    <li className="space-y-3 py-4 text-sm">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <a
+            href={`https://github.com/${source}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium break-all underline-offset-2 hover:underline"
+          >
+            {source}
+          </a>
+          <p className="text-xs text-muted-foreground">{facts.join(", ")}</p>
+        </div>
+        <div className="flex gap-2">
+          <Button
+            size="sm"
+            disabled={isBusy}
+            aria-label={`Approve ${source}`}
+            onClick={() => decide("approved")}
+          >
+            Approve
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={isBusy}
+            aria-label={`Turn down ${source}`}
+            onClick={() => decide("rejected")}
+          >
+            Turn down
+          </Button>
+        </div>
+      </div>
+      <ul className="space-y-2">
+        {skills.map((skill) => (
+          <li key={skill.skillId} className="flex items-baseline gap-4">
+            <p className="min-w-0 flex-1">
+              <span className="font-medium">{skill.skillId}</span>{" "}
+              <span className="text-muted-foreground">{skill.description}</span>
+            </p>
+            <a
+              href={rawToBlobUrl(skill.fileUrl)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="shrink-0 underline underline-offset-2"
+            >
+              Read the file
+              <span className="sr-only"> of {skill.skillId}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </li>
+  );
+}
+
 /** New sources the sync is holding back (shared/sourceHold.ts). */
 function HeldSources({
   overview: { held, alreadyListed, hasMore },
@@ -285,32 +383,38 @@ function HeldSources({
   );
 }
 
-function HeldRow({ held }: { held: HeldSource }) {
+/** Approves or turns down one source. Approving a request can't be undone: its skills are
+ *  up by then. */
+function useDecision(
+  action: "decide" | "decide-request",
+  source: string,
+  done: Record<Decision, string>,
+) {
   const queryClient = useQueryClient();
   const [isBusy, setIsBusy] = useState(false);
 
   async function decide(decision: Decision, undo = false) {
     setIsBusy(true);
     try {
-      await call("decide", { source: held.source, decision, undo });
+      await call(action, { source, decision, undo });
       if (!undo) {
+        const canUndo = action === "decide" || decision === "rejected";
         const id = toast.success({
-          title:
-            decision === "approved"
-              ? `${held.source} approved. The next daily sync lists it.`
-              : `${held.source} will stay hidden.`,
-          action: {
-            label: "Undo",
-            onClick: () => {
-              void decide(decision, true);
-              if (id) toast.dismiss(id);
-            },
-          },
+          title: done[decision],
+          action: canUndo
+            ? {
+                label: "Undo",
+                onClick: () => {
+                  void decide(decision, true);
+                  if (id) toast.dismiss(id);
+                },
+              }
+            : undefined,
         });
       }
     } catch (e) {
       toast.error({
-        title: `Couldn't save the decision for ${held.source}`,
+        title: `Couldn't save the decision for ${source}`,
         description: e instanceof AdminError ? e.message : undefined,
       });
     }
@@ -318,6 +422,14 @@ function HeldRow({ held }: { held: HeldSource }) {
     await queryClient.invalidateQueries(overviewQuery);
     setIsBusy(false);
   }
+  return { isBusy, decide };
+}
+
+function HeldRow({ held }: { held: HeldSource }) {
+  const { isBusy, decide } = useDecision("decide", held.source, {
+    approved: `${held.source} approved. The next daily sync lists it.`,
+    rejected: `${held.source} will stay hidden.`,
+  });
 
   const note = held.sameDayBatch
     ? `. Batch: accounts created ${held.accountCreated}`

@@ -9,9 +9,7 @@ import {
   isSafeSkillRef,
 } from "@/lib/install-commands";
 import { og } from "./theme";
-import { FONT } from "./fonts";
 import {
-  BrandHero,
   CommandRow,
   Frame,
   Lede,
@@ -54,57 +52,37 @@ function nameSize(text: string): number {
 
 // ── Builders ────────────────────────────────────────────────────────────────
 
-/** The brand / site-wide default card: logo + wordmark at hero scale. */
+/** The site's own card, and the one for any page without its own. */
 export function brandOgImage() {
   return renderOg(
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "center",
-        width: "100%",
-        height: "100%",
-        boxSizing: "border-box",
-        background: og.bg,
-        color: og.fg,
-        fontFamily: FONT.sans,
-        padding: 88,
-      }}
-    >
-      <BrandHero />
+    <Frame>
       <div
         style={{
           display: "flex",
-          marginTop: 40,
-          fontSize: 52,
-          fontWeight: 700,
-          lineHeight: 1.08,
-          color: og.fg,
-          maxWidth: 940,
-          // One sentence per line, like the hero on narrow screens. Left to
-          // wrap on its own at this size, the break lands mid-sentence.
           flexDirection: "column",
+          fontSize: 88,
+          fontWeight: 700,
+          lineHeight: 1.05,
+          color: og.fg,
         }}
       >
-        <div style={{ display: "flex" }}>Find the right skills.</div>
-        <div style={{ display: "flex", color: og.primaryBright }}>
-          Check them before you install.
-        </div>
+        <div style={{ display: "flex" }}>Take a peep before</div>
+        <div style={{ display: "flex" }}>you install it.</div>
       </div>
       <div
         style={{
           display: "flex",
-          marginTop: 22,
-          fontSize: 27,
+          marginTop: 28,
+          fontSize: 28,
           lineHeight: 1.4,
           color: og.muted,
-          maxWidth: 900,
+          maxWidth: 680,
         }}
       >
-        Search and compare skills for Cursor, Claude Code, and other agents,
-        with security audits, install trends, and change history.
+        Agent skills from skills.sh and GitHub, with their security audits,
+        installs and what changed.
       </div>
-    </div>,
+    </Frame>,
   );
 }
 

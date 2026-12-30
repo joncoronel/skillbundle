@@ -4,6 +4,48 @@ A running list of things to build, ideas, and parked decisions — so they don't
 lost in chat. Not a committed roadmap; a scratchpad. Move items to a "Done" note or
 delete them when shipped. Newest thinking near the top.
 
+## Move to the new name (Dec 2026)
+
+The site is Skillpeep since the Dec 2026 redesign, but only on its pages. `skillpeep.dev`
+was bought on Dec 30 2026. The code on the `skillpeep-redesign` branch names it. Turnstile,
+the Access application, support@skillpeep.dev, Search Console and OpenPanel have it too,
+beside the old one. It answers nothing until the release deploys `cloudflare.config.ts`.
+
+At the release, in this order:
+
+- Set `VITE_SITE_URL` to `https://skillpeep.dev` in `.env.production.local` and in the
+  production Worker's build variables. Deploy the site.
+- Set the production jobs' `SITE_REVALIDATE_URL` to `https://skillpeep.dev/api/revalidate`.
+  Before the redirect: the purge refuses to follow one, so pages would stop refreshing.
+- Redirect `skillbundle.dev` and both `www` addresses, keeping the path and the query. Not
+  `preview.` or `start.`.
+- Search Console: Change of Address, and submit the sitemap. Better Stack: the new address,
+  and the new headline as its keyword (it looks for "Find the right skills").
+- Keep paying for skillbundle.dev, and keep its redirects and support address, for at least
+  a year (Google's advice). `preview.` and `start.` can go at the release. After that, take
+  it out of Turnstile, Access and OpenPanel.
+- Watch Search Console. Google stopped showing the site around Oct 22 2026, most likely for
+  its many pages of other people's files. Since Dec 30 2026 only pages with a skill of
+  5,000 installs may be listed (`src/lib/search-engines.ts`).
+- Upload `public/logos/skillpeep.png` where the old logo is: the status page, GitHub.
+
+The Workers, databases, bucket, repository and the browser's stored list keep the old
+name. Nobody sees them, and renaming the last would empty people's lists.
+
+## Release "Add a skill" (Dec 2026)
+
+Built on the `skillpeep-redesign` branch. In this order, and not while a daily sync is
+running. Both databases have the first tables (0007). Merging into `master` deploys the
+site by itself, so steps 1 and 2 come before the merge:
+
+1. Apply `jobs/migrations/0008_first_repo_id.sql`, to staging and production.
+2. Deploy the jobs Worker. The site's config names its new `AddRequested` Workflow, so the
+   site can't deploy before it.
+3. Deploy the site.
+
+Then add a skill from a repo that isn't in the catalog, approve it on `/dev`, and see it
+listed a minute or so later. Delete this entry when production is done.
+
 ## Finish removing accounts (Dec 2026)
 
 The code and the account tables are gone, on dev and production
@@ -80,11 +122,11 @@ not ticked, so what remains here is what remains to do.
   answered 200 with `noindex`. Soft 404s climbing into the hundreds means the
   sitemap is advertising URLs that no longer resolve.
 
-- **Moderation.** The site takes no submissions since accounts were removed (Dec
-  2026). What the sync brings in is guarded by `shared/blockedSources.ts`, which the
-  daily sync also uses to take down what is already listed, and by the new-source
-  hold (`shared/sourceHold.ts`). skills.sh's own audits are not evidence of
-  safety: it rated 3,841 skills of one malicious campaign "pass".
+- **Moderation.** Anyone can ask for a skill to be listed on `/add` (Dec 2026). A repo we
+  don't know is reviewed on `/dev` first. What the sync brings in is guarded by
+  `shared/blockedSources.ts`, which the daily sync also uses to take down what is already
+  listed, and by the new-source hold (`shared/sourceHold.ts`). skills.sh's own audits are
+  not evidence of safety: it rated 3,841 skills of one malicious campaign "pass".
 - **Backups.** D1 can be restored to any minute of the last 30 days, for free.
   Nothing older is kept, and the raw SKILL.md files in R2 have no backup. Decide
   whether that is enough or a regular export is worth having.
@@ -337,12 +379,9 @@ move is to put the verdict on the Overview, not to re-open the tab.
   reaches the vendor. If the request count ever matters, point the SDK straight at
   `api.openpanel.dev` (`apiUrl` in `src/lib/openpanel.ts`). A cross-origin request
   carries no cookies either. What it gives up is the ad-blocker resistance.
-- **Security headers, then a CSP.** The Next app set HSTS, `X-Content-Type-Options`,
-  `Referrer-Policy` and `Permissions-Policy`. They were lost in the move: the live
-  home page sends none of them (checked Dec 28 2026). `src/server.ts` can add them to
-  every page. A Content-Security-Policy is separate and still parked: doing it
-  properly means nonces, which a page cached for everyone can't have, and a
-  report-only rollout.
+- **A Content-Security-Policy for scripts.** The other security headers are in
+  `src/server.ts` (Dec 30 2026). Doing this one properly means nonces, which a page cached
+  for everyone can't have, and a report-only rollout.
 - **Separate GitHub token for user-triggered requests (Sep 2026).** The jobs Worker
   and the site's Worker each have a `GITHUB_TOKEN` secret (5,000 REST calls an
   hour). The daily sync uses the first; repo matching and star counts use the
@@ -360,8 +399,8 @@ move is to put the verdict on the Overview, not to re-open the tab.
 **Prize:** delete ~420 KB of client JS from the skill detail route entirely, and
 make expanding a history row instant instead of a load.
 
-The 420 KB is currently code-split and only downloads when someone expands a
-row (`loadDiffModule` in `src/components/skill-history-row.tsx`). Measured against a
+The 420 KB is currently code-split and only downloads when someone asks what changed
+(`diffViewerQuery` in `src/components/file-history.tsx`). Measured against a
 production build, it is absent from the skill page's initial load — so this is
 about making the _interaction_ free, not fixing a regression.
 
@@ -396,51 +435,6 @@ Order of work if picked up: (a) confirm `FileDiff` can be styled to match what
 existing cached loader, (c) measure the HTML weight added to every skill page
 before committing, since most readers never expand a row.
 
-### CodeView renders late, so the diff panel can't be animated (Aug 2026)
-
-`src/components/skill-history-row.tsx` opens its diff panel with `duration-0`. That
-is a deliberate workaround, not an oversight — the animation cannot be made
-correct while `CodeView` behaves the way it does.
-
-**What happens.** `@pierre/diffs`' `CodeView` populates its shadow root
-_asynchronously after mount_. Measured on a real ~11 KB SKILL.md:
-
-```text
-+  0ms  rows=0    ← panel opens; Base UI measures here, writes var=352
-+ 45ms  rows=10   ← content appears, +72px
-+236ms  panel=424 ← transition ends, height reverts to auto, snaps
-```
-
-Base UI's Collapsible reads the panel height **once** on open and never
-re-reads. So it animated toward a number that was already 72px stale by 45ms,
-then jumped when the transition finished. Not fonts — `document.fonts.status`
-was `loaded` for the whole capture, with `document.fonts.ready` awaited first.
-
-**Why it looked fine locally.** Purely content size. A ~600-byte seeded fixture
-renders inside one frame; a real SKILL.md takes 45–77ms. Every local skill had
-tiny seeded history, so this only ever reproduced on production data.
-
-**What does NOT work** (tried, measured, reverted): `CodeView` exposes a ref
-handle with `getInstance()`, and the instance has `render(immediate?: boolean)`.
-Calling `render(true)` from a `useLayoutEffect` — which runs before the parent
-Panel measures, since child layout effects run first — changed nothing; the
-shadow root still held zero rows at open. There is also no post-render hook:
-`onPostRender` exists on `UnresolvedFile` only, not `CodeView`.
-
-**If revisited**, roughly in order of preference:
-
-1. Report upstream — a way to render synchronously, or a mounted/ready callback
-   on `CodeView`, fixes this properly.
-2. Retarget the panel: `ResizeObserver` on the content rewriting
-   `--collapsible-panel-height` so an in-flight transition follows. Verified to
-   work, but it is a workaround, and it belongs next to `CodeView` rather than
-   in the shared `cubby-ui/collapsible.tsx` — the collapsible is not at fault.
-3. Leave `duration-0`.
-
-**To reproduce locally** you need real content, since the e2e suite's seeded files are
-too small. `pnpm dev` runs on the staging database, a copy of production, so open the
-History tab of a skill with a long SKILL.md (`/pbakaus/impeccable/impeccable`).
-
 ### TypeScript 7: wait for 7.1 (Aug 2026)
 
 `pnpm add -D typescript@^7` installs cleanly and `tsc --noEmit` passes on this
@@ -455,7 +449,7 @@ Migrate once that ships. The bump is one line.
 
 ### Version archive (Aug 2026)
 
-The archive behind each skill's History tab: one `skill_versions` row in D1 per
+The archive behind each skill's Changes section: one `skill_versions` row in D1 per
 SKILL.md change, and the raw file in R2.
 
 - **Nothing prunes it.** Install history is cut to 180 days
@@ -586,7 +580,7 @@ pattern is "code or vector search finds candidates, Jev judges them".
 Jev scores it on levels (cosmetic, clarification, behavior change, trigger or
 scope change), with Nouls riding along in the same request ("adds new shell
 commands?", "starts handling credentials or network calls?", "removes a
-capability?"). The skill page's History tab can then play down typo fixes and
+capability?"). The skill page's Changes section can then play down typo fixes and
 point out quiet behavior changes. Today it shows the diff but says nothing
 about what an edit did. Jev can also pick the single most significant hunk
 from code-split candidates, so the tab shows "what changed" without generating
@@ -682,7 +676,7 @@ through `--surface-8` are all `oklch(1 0 0)`) that composites to roughly
 sits at about **1.2:1** against the track. WCAG 2.2 SC 1.4.11 asks 3:1 for the
 parts of a control needed to identify its state; both the boundary and the state
 indicator are under it. Dark mode is fine (20% white overlay, thumb/track ≈ 8:1),
-so this is light-only. Reachable in `catalog-controls.tsx`'s mobile filter sheet.
+so this is light-only. Reachable in the search filters (`filter-choices.tsx`).
 
 **Not a regression** — the predecessor component used `bg-input-elevated`, and
 light `--input-elevated` is the identical `oklch(0 0 0 / 8%)`. Inherited, not
@@ -694,37 +688,6 @@ The fix is raising light `--switch-track` toward `oklch(0 0 0 / 22%)` (≈3:1
 against white), or giving the track a 1px border to carry the boundary. Deferred
 because it repaints every switch in the app in light mode — a visual-identity
 call, like the focus rings, not a side effect of a component update.
-
-### Scope toggle: Official's on/off cue is hue-only in dark (design decision)
-
-Third sibling of the two entries above, same shape: a measured 1.4.11 shortfall
-parked rather than fixed in a feature branch.
-
-The home search composer's two scope toggles are icon-only on a fine pointer
-(`src/components/skill-composer.tsx`, `SCOPE_OPTIONS`). Official's pressed state is
-carried by the icon colour plus the toggle's pressed plate. Measured Aug 2026,
-on vs off:
-
-    icon, light  --primary vs --muted-foreground          1.55:1
-    icon, dark   --info-foreground vs --muted-foreground  1.04:1
-    pressed plate, dark  --surface-selected over --muted  1.36:1
-
-Light is a visible step. Dark is not: the icon pair is effectively the same
-brightness, so state there rests on the 1.36:1 plate alone, and DESIGN.md §8 says
-state is never colour alone. The Descriptions cell is fine, it swaps to
-`--foreground` (2:1 in dark).
-
-**No blue can fix the dark case.** Blue contributes 0.0722 of relative luminance,
-so any saturated blue lands near a mid grey no matter which token is chosen. The
-lever is the pressed plate, not the icon colour: `--tgl-bg-selected` would need to
-reach roughly `oklch(0.42)` in dark for 3:1 against the `--muted` track, against
-about `oklch(0.31)` today.
-
-A stroke-weight cue (pressed icons at `strokeWidth` 3) was built and measured to
-survive greyscale, then reverted on the user's call (Aug 2026) because of how it
-looked. Deferred because raising the selected plate repaints every attached
-ToggleGroup in the app, which is the same visual-identity call as the two entries
-above, not a side effect of one composer branch.
 
 ### Parked from the skip-link / landmark review (Aug 2026)
 
@@ -814,7 +777,7 @@ edits silently. Keep this list to exactly what is still local — everything tha
 gets upstreamed should be deleted from it, or the list becomes a to-do nobody
 trusts.
 
-**Currently three entries.** An earlier round of this list had nine; the other eight
+**Currently five entries.** An earlier round of this list had nine; the other eight
 were fixed upstream in cubby-ui and came back in the next `shadcn add`, which is
 the outcome to aim for. That round is worth copying: the Switch's `squash`
 variant, CopyButton's `display: contents` wrapper and the `sr-only` removal from
@@ -834,6 +797,11 @@ either file. It added the Sheet entry. `shadcn
 add` does not delete files upstream removed, so three old Drawer hooks were
 deleted by hand.
 
+- **`button.tsx`**: `sm` is `rounded-md`. With our large `--radius` the shared `rounded-lg`
+  makes a 32px button a full pill. `xs` already has it upstream.
+- **`slider.tsx`**: a `getAriaValueText` prop, passed on to each thumb. The installs filter's
+  steps are places in a list, so without it a screen reader says "7" for 1,000 installs.
+  Add it upstream.
 - **`transition-panel.tsx` — `@starting-style` is gated on `hasActivated`, not
   on a mount effect.** Upstream holds a separate `mounted` flag, flipped in a
   `useEffect` deferred through one `requestAnimationFrame`. That defers around
@@ -851,8 +819,8 @@ deleted by hand.
   `hasActivated` through the context in its place** (the context field and the
   two `TransitionPanelView` call sites are renamed to match). Verified only
   indirectly. `reset-password-form.tsx` renders `TransitionPanel` now, but the
-  measurement behind it is from `src/components/ui/cubby-ui/crossfade.tsx` (ours, not vendored
-  — it just lives in that folder), which had the same bug in
+  measurement behind it is from a `crossfade.tsx` of our own (deleted Dec 2026),
+  which had the same bug in
   the same shape — `transitionstart` for `opacity`, `filter` and `translate`
   fired ~430ms into a `/settings` load, on both tabs, until the same change
   landed. Worth upstreaming; if it does, this entry goes away.
@@ -897,7 +865,7 @@ bugs, not taste, and belong upstream.
    `oklch(0.5 0.004 270)`, hovered the same colour at 75% alpha. Hover should
    move a reachable tab toward `text-foreground`, not away. The active tab is
    unaffected (`data-active` wins), so the whole effect is "the thing you can
-   click dims when you point at it". Affects `skill-tabs.tsx` too.
+   click dims when you point at it".
 
 2. **`TabsPanels`' height transition has no reduced-motion gate.**
    `has-[>_*_>_[data-ending-style]]:transition-[height]` (`:251`) while
@@ -912,8 +880,7 @@ bugs, not taste, and belong upstream.
    Starting `translate-y-3` and ending `translate-y-3` (`:289-290`), so the
    entering panel rises from below while the exiting one drops. Every
    directional case is correctly co-directional; the ending value here should be
-   `-translate-y-3`. No consumer hits it today (settings passes
-   `disableAnimation`, `skill-tabs.tsx` has no panels), so this one is cosmetic
+   `-translate-y-3`. No consumer hits it today (nothing uses these tabs now), so this one is cosmetic
    until someone uses the defaults.
 
 Also stale in that file: `:276` says the fade scales "via `--fade-duration`" and
@@ -964,39 +931,6 @@ back.
   package named `typescript` is 6.0, only because `typescript-eslint` still loads the old API
   and refuses to start without it. Once typescript-eslint/typescript-eslint issue 13496 ships,
   drop the alias and install `typescript` 7 alone.
-
-- **Two refactors from PR #62's panel review (findings 32 and 14)** — both
-  considered and declined, Aug 2026. Recorded so a re-run of the review does not
-  re-propose them.
-
-  _Collapse `openWithDiff` and `changeRange` in `src/components/skill-history-row.tsx`
-  into one helper._ Fair when written, stale by the time it was weighed. The
-  review saw two busy booleans, a cached fast path with its own rules, `warm`,
-  `warmSoon`, a debounce timer, and a stale-guard token on only one of the two
-  paths. Replacing hover prefetching with a click-time busy floor deleted most of
-  that. What remains is ~20 lines each sharing about six lines of shape, differing
-  in four ways: only the open path loads the renderer chunk and records failure,
-  only the swap path carries the token guard, and they commit different things. A
-  shared helper would need three flags to absorb that, which reads worse than the
-  two straight-through functions. The related suggestions were declined too:
-  deriving `Diff` from the module-scope binding swaps explicit state for an
-  implicit dependency on `open` changing in the same tick, and splitting the
-  newest row into its own component creates two components sharing most of their
-  body to remove one prop's double duty.
-
-  The behaviour is covered either way — `e2e/skill-history.spec.ts`, mutation-
-  tested — so this is a taste call with a net under it, not a risk being carried.
-
-  _Extract a shared listing shell across `/[org]`, `/[org]/[repo]` and
-  `/site/[source]`._ The two things that could drift silently are already fixed:
-  all four copies of the row-corner logic call `rowPositionClassName`, and the
-  title scale lives in `src/lib/listing-styles.ts` so a skeleton cannot fall out of
-  step with the `<h1>` it stands in for. What is left is duplication with no known
-  defect, across three pages that are deliberately diverging. Weigh any revival
-  against why `components/listing-page-loading.tsx` was deleted in that same PR:
-  one shared skeleton for three pages produced shells matching none of them, and
-  fallback fidelity was the property being fixed. Revisit only if a fourth listing
-  page appears.
 
 - **Fast-delete for dead-but-installable skills ("Fix 2")** — deferred. Full context in
   `docs/skill-lifecycle.md` ("Dead-but-installable skills & the Fix 2 decision") and the

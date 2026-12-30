@@ -8,10 +8,14 @@ import {
 } from "@/lib/search-params";
 import {
   activeNarrowingKeys,
-  type FacetCount,
   type FacetScope,
   type SkillFilters,
 } from "@/lib/search/typesense";
+
+type SetParams = (
+  partial: Partial<HomeParams>,
+  options?: { history: "push" | "replace" },
+) => void;
 
 /**
  * The home explorer's shared state: the URL params plus the derivations every
@@ -21,7 +25,7 @@ import {
  */
 export interface ExplorerState extends HomeParams {
   /** Atomic partial update — multi-param writes are ONE URL/history entry. */
-  setParams: (partial: Partial<HomeParams>) => void;
+  setParams: SetParams;
 
   // -- Derived --
   /** textQuery, trimmed. */
@@ -42,22 +46,15 @@ export interface ExplorerState extends HomeParams {
   effectiveSort: CatalogSortValue;
   /** The engine-agnostic filter set for searchSkills/query keys. */
   filters: SkillFilters;
-  /**
-   * How many narrowing filters are active, per surface that shows a count.
-   * `chin` counts the desktop chin's own controls (Official lives up in the
-   * input row there, with its own pressed state); `sheet` adds Official, whose
-   * mobile home IS the sheet; `more` counts the three behind the chin's "More"
-   * dropdown (minimum-installs + hide-broken + hide-GitHub-only). Each Clear /
-   * badge covers exactly the controls on its surface — derived here so no call
-   * site re-counts.
-   */
-  filterCount: { chin: number; sheet: number; more: number };
+  /** How many filters are on, as the row shows them: Installs holds two settings and
+   *  counts once. */
+  filterCount: number;
 
   // -- Actions --
-  /** The chin's Clear: narrowing filters only (not sort/scope/Official). */
+  /** Back to the bare home page: the query, the repo, every filter and the sort. */
+  clearAll: () => void;
+  /** Every filter off. The sort and what's searched stay: they hide nothing. */
   clearFilters: () => void;
-  /** The sheet's Clear: everything the sheet contains, Official included. */
-  clearSheetFilters: () => void;
   /**
    * Set the sort, clearing the param when it matches what the UI would
    * auto-resolve to anyway — the URL only carries explicit deviations, and
@@ -66,6 +63,17 @@ export interface ExplorerState extends HomeParams {
    */
   changeSort: (next: CatalogSortValue) => void;
 }
+
+/** Every filter, off. What "Clear all" and the empty list's button go back to. */
+const NO_FILTERS = {
+  category: [],
+  publisher: [],
+  audit: [],
+  minInstalls: null,
+  maxInstalls: null,
+  broken: false,
+  official: false,
+} satisfies Partial<HomeParams>;
 
 const ExplorerStateContext = createContext<ExplorerState | null>(null);
 
@@ -80,34 +88,28 @@ function autoSort(hasQuery: boolean, searchDescriptions: boolean) {
 
 function buildExplorerState(
   params: HomeParams,
-  setParams: (partial: Partial<HomeParams>) => void,
+  setParams: SetParams,
 ): ExplorerState {
   const trimmedQuery = params.textQuery.trim();
   const hasQuery = trimmedQuery.length > 0;
   const autoDefault = autoSort(hasQuery, params.searchDescriptions);
-  const hasNarrowing =
-    params.official ||
-    params.category.length > 0 ||
-    params.publisher.length > 0 ||
-    params.audit !== null ||
-    params.minInstalls !== null ||
-    params.broken ||
-    params.hideGitHubOnly;
+  const filters: SkillFilters = {
+    officialOnly: params.official || undefined,
+    categories: params.category.length > 0 ? params.category : undefined,
+    owners: params.publisher.length > 0 ? params.publisher : undefined,
+    verdicts: params.audit.length > 0 ? params.audit : undefined,
+    minInstalls: params.minInstalls ?? undefined,
+    maxInstalls: params.maxInstalls ?? undefined,
+    // Always hide skills.sh-flagged forks/copies (parity with the cached
+    // Popular query's `!isDuplicate`). No user toggle: the flag is unset
+    // across the whole catalog today, so a control would do nothing — see
+    // docs/search-overhaul.md. Kept so it auto-applies if it ever populates.
+    hideForks: true,
+    excludeBroken: params.broken || undefined,
+  };
+  const hasNarrowing = activeNarrowingKeys(filters).length > 0;
   const anyFilter = hasNarrowing || params.sortParam !== null;
   const isRepo = params.mode === "repo";
-
-  // `more` = the filters behind the chin's "More" dropdown (min installs, hide
-  // broken, hide GitHub-only); `narrowing` = every chin filter (More's +
-  // category + publisher + audit).
-  const moreCount =
-    (params.minInstalls !== null ? 1 : 0) +
-    (params.broken ? 1 : 0) +
-    (params.hideGitHubOnly ? 1 : 0);
-  const narrowing =
-    (params.category.length > 0 ? 1 : 0) +
-    (params.publisher.length > 0 ? 1 : 0) +
-    (params.audit ? 1 : 0) +
-    moreCount;
 
   return {
     ...params,
@@ -119,50 +121,29 @@ function buildExplorerState(
     hasNarrowing,
     searchActive: !isRepo && (hasQuery || anyFilter),
     effectiveSort: params.sortParam ?? autoDefault,
-    filters: {
-      officialOnly: params.official || undefined,
-      categories: params.category.length > 0 ? params.category : undefined,
-      owners: params.publisher.length > 0 ? params.publisher : undefined,
-      audit: params.audit ?? undefined,
-      minInstalls: params.minInstalls ?? undefined,
-      // Always hide skills.sh-flagged forks/copies (parity with the cached
-      // Popular query's `!isDuplicate`). No user toggle: the flag is unset
-      // across the whole catalog today, so a control would do nothing — see
-      // docs/search-overhaul.md. Kept so it auto-applies if it ever populates.
-      hideForks: true,
-      excludeBroken: params.broken || undefined,
-      hideGitHubOnly: params.hideGitHubOnly || undefined,
-    },
-    filterCount: {
-      chin: narrowing,
-      sheet: narrowing + (params.official ? 1 : 0),
-      more: moreCount,
-    },
-    clearFilters: () =>
+    filters,
+    filterCount: [
+      params.category.length > 0,
+      params.publisher.length > 0,
+      params.audit.length > 0,
+      params.minInstalls !== null ||
+        params.maxInstalls !== null ||
+        params.broken,
+      params.official,
+    ].filter(Boolean).length,
+    clearAll: () =>
       setParams({
-        category: [],
-        publisher: [],
-        audit: null,
-        minInstalls: null,
-        broken: false,
-        hideGitHubOnly: false,
+        mode: "text",
+        textQuery: "",
+        repoUrl: "",
+        sortParam: null,
+        searchDescriptions: false,
+        ...NO_FILTERS,
       }),
-    // Doubles as the filtered-to-empty state's "Show all N matches" action
-    // (catalog-results.tsx): resets every engine-level narrowing filter this
-    // surface can set, so what it reveals matches what the baseline probe
-    // counted. Keep in sync with activeNarrowingKeys in src/lib/search/typesense.ts
-    // (`source` is in that list but has no home-page control, so it's not
-    // resettable — or settable — here).
-    clearSheetFilters: () =>
-      setParams({
-        category: [],
-        publisher: [],
-        audit: null,
-        minInstalls: null,
-        broken: false,
-        official: false,
-        hideGitHubOnly: false,
-      }),
+    // Also what the button of a list that filters emptied does, so it has to turn off
+    // everything `activeNarrowingKeys` counts (src/lib/search/typesense.ts). `source` is
+    // in that list too, but can't be set here.
+    clearFilters: () => setParams(NO_FILTERS),
     changeSort: (next) => {
       setParams({ sortParam: next === autoDefault ? null : next });
     },
@@ -179,9 +160,9 @@ export function ExplorerStateProvider({
   const [params, setQueryStates] = useQueryStates(homeParamParsers, {
     urlKeys: homeParamUrlKeys,
   });
-  const setParams = useCallback(
-    (partial: Partial<HomeParams>) => {
-      void setQueryStates(partial);
+  const setParams = useCallback<SetParams>(
+    (partial, options) => {
+      void setQueryStates(partial, options);
     },
     [setQueryStates],
   );
@@ -202,59 +183,26 @@ export function useExplorerState(): ExplorerState {
   return ctx;
 }
 
-// -- Facet counts ------------------------------------------------------------
+/** What each filter's own setting is, so its counts can leave it out. */
+const OWN_FILTERS = {
+  owners: { owners: undefined },
+  categories: { categories: undefined },
+  verdicts: { verdicts: undefined },
+  installs: { minInstalls: undefined, maxInstalls: undefined },
+} as const satisfies Record<string, Partial<SkillFilters>>;
 
-const EMPTY_FACETS: Record<string, FacetCount[]> = {};
-
-// Derived (not URL) state, so it can't live on ExplorerState itself — the
-// facets come out of useCatalogSearchStatus in SkillExplorerView, BELOW the
-// state provider. Its own context saves the composer from couriering a prop
-// it never reads down to the filter controls. Default = no counts (the static
-// shell and idle state render without a provider value).
-const CatalogFacetsContext =
-  createContext<Record<string, FacetCount[]>>(EMPTY_FACETS);
-
-export function CatalogFacetsProvider({
-  facets,
-  children,
-}: {
-  facets: Record<string, FacetCount[]>;
-  children: React.ReactNode;
-}) {
-  return <CatalogFacetsContext value={facets}>{children}</CatalogFacetsContext>;
-}
-
-/** Facet counts for the current result set ({} when idle/static). */
-export function useCatalogFacets(): Record<string, FacetCount[]> {
-  return use(CatalogFacetsContext);
-}
-
-// Each picker's filter and the index field it counts.
-const FACET_FIELD = { owners: "owner", categories: "tags" } as const;
-
-/**
- * The current search as a picker's count scope, without the picker's own
- * filter. `narrowed` is false when the scope is the whole catalog.
- */
-export function useFacetScope(own: keyof typeof FACET_FIELD): {
-  scope: FacetScope;
-  facetField: (typeof FACET_FIELD)[typeof own];
-  narrowed: boolean;
-} {
+/** The current search as what a filter's counts cover: without the filter itself, or it
+ *  would only ever count what it already lets through. */
+export function useFacetScope(own: keyof typeof OWN_FILTERS): FacetScope {
   const { trimmedQuery, searchDescriptions, filters } = useExplorerState();
-  return useMemo(() => {
-    const scopeFilters = { ...filters, [own]: undefined };
-    return {
-      scope: {
-        query: trimmedQuery,
-        // Can't change what an empty query matches; keeps the cache key stable
-        // (same as catalogSearchQueryKey).
-        searchDescriptions: trimmedQuery ? searchDescriptions : false,
-        filters: scopeFilters,
-      },
-      facetField: FACET_FIELD[own],
-      narrowed:
-        trimmedQuery.length > 0 || activeNarrowingKeys(scopeFilters).length > 0,
-    };
-  }, [own, trimmedQuery, searchDescriptions, filters]);
+  return useMemo(
+    () => ({
+      query: trimmedQuery,
+      // Can't change what an empty query matches; keeps the cache key stable
+      // (same as catalogSearchQueryKey).
+      searchDescriptions: trimmedQuery ? searchDescriptions : false,
+      filters: { ...filters, ...OWN_FILTERS[own] },
+    }),
+    [own, trimmedQuery, searchDescriptions, filters],
+  );
 }

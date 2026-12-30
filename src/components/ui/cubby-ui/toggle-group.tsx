@@ -23,7 +23,8 @@ const toggleGroupVariants = cva(
     "min-w-max",
     "[--toggle-group-item-radius:max(0px,calc(var(--toggle-group-radius)-2px))]",
     // Small corners between neighbors, so pressed runs read as one control
-    "[--toggle-group-inner-radius:min(3px,var(--toggle-group-item-radius))]",
+    // Fully round here, unlike the registry's 3px: DESIGN.md, soft shapes.
+    "[--toggle-group-inner-radius:var(--toggle-group-item-radius)]",
     // Hover 8%, press 10%: black overlays (white in dark), not a cool-cast label
     // tint. `pressedStyle` sets the pressed fill; override its variables to recolor.
     "[--toggle-group-highlight:var(--surface-active)] [--toggle-group-press:var(--surface-selected)]",

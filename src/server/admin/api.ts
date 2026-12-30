@@ -6,12 +6,16 @@ import {
   type SyncRuns,
 } from "../d1/admin";
 import type { Database } from "../d1/database";
+import { decideRequest } from "../d1/skill-requests";
+import { startListing } from "../start-listing";
 import { isAdmin, type AccessConfig } from "./access";
 
 export type AdminDeps = {
   access: AccessConfig;
   db: Database | undefined;
   sync: SyncRuns | undefined;
+  /** Lists what was approved. Without it the daily sync does. */
+  adding?: Pick<SyncRuns, "create">;
   /** Only `pnpm dev`: there is no Access on localhost. */
   isLocal?: boolean;
 };
@@ -31,7 +35,7 @@ export const ADMIN_API = "/dev/api/";
 
 export async function handleAdmin(
   request: Request,
-  { access, db, sync, isLocal = false }: AdminDeps,
+  { access, db, sync, adding, isLocal = false }: AdminDeps,
 ): Promise<Response> {
   if (!isLocal && !(await isAdmin(request, access))) {
     return json({ error: "Not an admin" }, 403);
@@ -45,12 +49,14 @@ export async function handleAdmin(
   ) {
     return json({ error: "Wrong origin" }, 403);
   }
-  if (!db || !sync) return json({ error: "This build has no database" }, 503);
+  if (!db) return json({ error: "This build has no database" }, 503);
 
   switch (`${request.method} ${url.pathname.slice(ADMIN_API.length)}`) {
     case "GET overview":
       return json(await getAdminOverview(db, sync));
-    case "POST decide": {
+    // A source the sync held back, or a repo someone asked for.
+    case "POST decide":
+    case "POST decide-request": {
       const body = (await request.json().catch(() => null)) as {
         source?: unknown;
         decision?: unknown;
@@ -59,14 +65,19 @@ export async function handleAdmin(
       if (typeof body?.source !== "string" || !isDecision(body.decision)) {
         return json({ error: "Invalid input" }, 400);
       }
-      const isSaved = await decideHeldSource(db, body.source, body.decision, {
+      const isRequest = url.pathname.endsWith("-request");
+      const decide = isRequest ? decideRequest : decideHeldSource;
+      const isSaved = await decide(db, body.source, body.decision, {
         undo: body.undo === true,
       });
+      if (isSaved && isRequest && body.decision === "approved")
+        await startListing(adding);
       return isSaved
         ? json({ ok: true })
         : json({ error: "It changed since this page loaded" }, 409);
     }
     case "POST sync": {
+      if (!sync) return json({ error: "There is no sync to start here" }, 503);
       const lastSync = await getLastSync(db, sync);
       if (lastSync?.state === "running") {
         return json({ error: "A sync is already running" }, 409);

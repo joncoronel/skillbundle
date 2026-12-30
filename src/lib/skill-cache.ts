@@ -5,7 +5,7 @@ import { database } from "@/server/d1/bindings";
 import { getSkillCopies, listVersions } from "@/server/d1/catalog";
 
 /**
- * How a skill page (Overview and tabs, `getSkillPage` in src/server/skill-page.ts) stays
+ * How a skill page (`getSkillPage` in src/server/skill-page.ts) stays
  * fresh, and the part of its data that takes more than one read.
  *
  * ── How the pages they feed stay fresh (Dec 2026, plans/010-skill-page-cache.md)
@@ -37,10 +37,9 @@ import { getSkillCopies, listVersions } from "@/server/d1/catalog";
  *              points to, plus aliases (same repo, other names) and forks
  *              (different repos, same content). Filled by
  *              jobs/src/repo-identities.ts. The page
- *              uses it for the copy count, the rename line and whether the
- *              Copies tab exists; the tab's ranked list and its install
- *              counts load in the browser (src/components/skill-copies-live.tsx).
- *   versions — version history for the History tab, written on the
+ *              uses it for the rename line and whether there is a Copies section, whose
+ *              ranked list loads in the browser.
+ *   versions — version history for its Changes section, written on the
  *              content-refresh path (which queues the page).
  *
  * Named loadSkillSyncData until Dec 2026, when it also held install counts,

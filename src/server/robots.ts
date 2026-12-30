@@ -1,9 +1,6 @@
 import { SITE_URL } from "@/lib/site-url";
-import { SKILL_TAB_IDS } from "@/lib/skill-urls";
+import { OLD_SKILL_TABS } from "@/lib/skill-urls";
 import { SERVER_FN_PATH } from "@/lib/server-fn-path";
-
-/** Every non-Overview skill tab, derived so a new tab is blocked on arrival. */
-const SKILL_TAB_SEGMENTS = SKILL_TAB_IDS.filter((tab) => tab !== "overview");
 
 /**
  * Shared by every throttled group below. A crawler obeys only the most specific
@@ -71,7 +68,7 @@ const DISALLOW = [
   // crawlable on purpose so shared comparison links still resolve for
   // preview fetchers that consult robots.txt.
   "/compare?",
-  // Every non-Overview skill tab (see SKILL_TAB_SEGMENTS). Measured
+  // Every old skill tab, which now redirect (see OLD_SKILL_TABS). Measured
   // 2026-09-18: tab routes were ~60% of the sampled requests that wrote
   // a Vercel ISR entry. The sitemap lists only Overviews, so crawlers
   // reach the tabs by following each skill's tab strip, which turns
@@ -88,7 +85,7 @@ const DISALLOW = [
   // least four segments, so the three-segment Overview never matches.
   // `$` stops `/org/repo/history-skill/...` style prefixes from
   // matching.
-  ...SKILL_TAB_SEGMENTS.map((tab) => `/*/*/*/${tab}$`),
+  ...OLD_SKILL_TABS.map((tab) => `/*/*/*/${tab}$`),
   // TanStack Start's data calls, what `?_rsc=` was on Next: a page's data
   // fetched ahead for a link (on hover here), never a page itself. A crawler
   // rendering a page doesn't need them, since a full page load carries its

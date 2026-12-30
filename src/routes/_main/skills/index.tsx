@@ -5,6 +5,7 @@ import {
   CategoryGridSkeleton,
   CategoryGridView,
 } from "@/components/catalog-pages";
+import { PageFrame } from "@/components/page";
 import { DataErrorBoundary } from "@/components/data-error-boundary";
 import { metadata } from "@/pages/skills/metadata";
 import { categoryCountsQuery } from "@/lib/catalog-queries";
@@ -19,26 +20,22 @@ export const Route = createFileRoute("/_main/skills/")({
   headers: () => listingCacheHeaders(null),
   head: () => pageHead(metadata),
   pendingComponent: withPendingScrollReset(() => (
-    <Frame>
+    <PageFrame>
       <CategoriesHeader />
       <CategoryGridSkeleton />
-    </Frame>
+    </PageFrame>
   )),
   component: CategoriesPage,
 });
 
-function Frame({ children }: { children: React.ReactNode }) {
-  return <div className="mx-auto max-w-6xl px-4 pt-12 pb-24">{children}</div>;
-}
-
 function CategoriesPage() {
   const { data } = useSuspenseQuery(categoryCountsQuery());
   return (
-    <Frame>
+    <PageFrame>
       <CategoriesHeader />
       <DataErrorBoundary label="the category list">
         <CategoryGridView counts={data} />
       </DataErrorBoundary>
-    </Frame>
+    </PageFrame>
   );
 }

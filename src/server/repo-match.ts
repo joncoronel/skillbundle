@@ -12,11 +12,7 @@ import {
   MATCH_UNAVAILABLE_RESULT,
   type RepoMatch,
 } from "@/lib/run-repo-match";
-import {
-  getTurnstileToken,
-  TurnstileCancelled,
-  TURNSTILE_ACTION,
-} from "@/lib/turnstile";
+import { getTurnstileToken, TurnstileCancelled } from "@/lib/turnstile";
 import { verifyTurnstile } from "./turnstile";
 
 /**
@@ -44,7 +40,7 @@ const analyzeRepoFn = createServerFn({ method: "POST" })
 
     const check = isDemoRepoInput(data.repoUrl)
       ? "ok"
-      : await verifyTurnstile(data.token, ip, TURNSTILE_ACTION);
+      : await verifyTurnstile(data.token, ip, "repo_match");
     if (check === "unavailable") return MATCH_UNAVAILABLE_RESULT;
     if (check === "refused") {
       return {
@@ -57,13 +53,14 @@ const analyzeRepoFn = createServerFn({ method: "POST" })
     return runRepoMatch(data.repoUrl, ip || "unknown");
   });
 
-/** What the Match repo UI calls (src/components/repo-url-input.tsx). Gets a
+/** What the Match repo UI calls (src/components/repo-matches.tsx). Gets a
  *  fresh Turnstile token first, in the browser. A cancelled check sends
  *  nothing and returns CHECK_CANCELLED. */
 export async function analyzeRepo(repoUrl: string): Promise<RepoMatch> {
   let token: string | null = null;
   try {
-    if (!isDemoRepoInput(repoUrl)) token = await getTurnstileToken();
+    if (!isDemoRepoInput(repoUrl))
+      token = await getTurnstileToken("repo_match");
   } catch (e) {
     if (!(e instanceof TurnstileCancelled)) throw e;
     return {

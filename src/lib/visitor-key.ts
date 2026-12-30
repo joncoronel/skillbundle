@@ -1,8 +1,13 @@
 import "@tanstack/react-start/server-only";
 import { createHmac } from "node:crypto";
 
+/** The secret the key below is made with. Undefined when the Worker has none, and then
+ *  nothing that is counted by visitor can run. `pnpm dev` has nobody to protect. */
+export const visitorSecret = (): string | undefined =>
+  process.env.REPO_MATCH_SECRET || (import.meta.env.DEV ? "dev" : undefined);
+
 /**
- * The key the repo-match allowance is counted under: an HMAC of the
+ * The key the allowances of repo matching and /add are counted under: an HMAC of the
  * IP, so no address is stored. Pseudonymous rather than anonymous, since
  * whoever holds the secret can check an address against it.
  *

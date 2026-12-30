@@ -1,25 +1,41 @@
 import { useEffect, useState } from "react";
-import {
-  keepPreviousData,
-  useQueryClient,
-  type QueryKey,
-} from "@tanstack/react-query";
+import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { SEARCH_DEBOUNCE_MS } from "@/lib/search-params";
+
+/** Whether one search carries on from the other ("rea" to "react", or back). Only then
+ *  may the old rows stay up while the new ones load. Under a different search they read
+ *  as its results. */
+export function isRefinement(a: string, b: string): boolean {
+  const [x, y] = [a.toLowerCase(), b.toLowerCase()];
+  return (
+    x === y || (x !== "" && y !== "" && (x.startsWith(y) || y.startsWith(x)))
+  );
+}
 
 /**
  * Shared React Query cache policy for search RESULT SETS — the catalog
- * (useInfiniteQuery) and the skill pickers. One place
- * so the three don't drift: keepPreviousData holds the prior rows while a
- * refinement fetches (no empty flash), 60s stale keeps a session snappy without
- * refetch churn, 5min gc survives a cleared-then-retyped search. (The publisher
- * facet list keeps its own longer staleness — it's a slow-changing count list,
- * not a result set — see publisher-select.tsx.)
+ * (useInfiniteQuery), the suggestions and the skill picker. One place
+ * so they don't drift: the prior rows are held while a refinement fetches (no
+ * empty flash) and dropped for any other search, 60s stale keeps a session
+ * snappy without refetch churn, 5min gc survives a cleared-then-retyped
+ * search. (The publisher facet list keeps its own longer staleness — it's a
+ * slow-changing count list, not a result set — see filter-choices.tsx.)
+ *
+ * The query must be the second part of the key. A `useQuery` that is off while
+ * the query is "" needs `initialData` for it: React Query offers the last rows
+ * that had data, so without some for "", clearing the box doesn't forget them.
  */
-export const SEARCH_RESULT_CACHE = {
-  placeholderData: keepPreviousData,
+export const searchResultCache = (query: string) => ({
+  placeholderData: <T>(
+    previous: T | undefined,
+    previousQuery: { queryKey: QueryKey } | undefined,
+  ) =>
+    isRefinement(query, String(previousQuery?.queryKey[1] ?? ""))
+      ? previous
+      : undefined,
   staleTime: 60_000,
   gcTime: 5 * 60_000,
-} as const;
+});
 
 /**
  * The one debounce + cache-bypass state machine behind every search input
@@ -32,9 +48,10 @@ export const SEARCH_RESULT_CACHE = {
  *   cached (per `getCacheKey`), the debounce is skipped and the trimmed input
  *   is returned immediately — retyping a recent query swaps results instantly,
  *   with no pending dim and no spinner.
- * - **Render-time reset on clear:** clearing the input resets the debounced
- *   value in the same render, so a fast retype never sees the previous query
- *   leak through.
+ * - **Render-time reset on a new search:** clearing the input, or typing
+ *   something that doesn't carry on from the last query, resets the debounced
+ *   value to "" in the same render, so the previous query never leaks through.
+ *   So "" with text in the box means a new search is on its way.
  *
  * Callers derive their loading UI from `raw.trim() !== effective` plus their
  * own query state — never from timers (see the derived-loading-state rule).
@@ -47,7 +64,7 @@ export function useDebouncedQueryValue(
   const trimmed = rawQuery.trim();
 
   const [debounced, setDebounced] = useState(trimmed);
-  if (!trimmed && debounced) setDebounced("");
+  if (debounced && !isRefinement(trimmed, debounced)) setDebounced("");
   useEffect(() => {
     if (!trimmed) return;
     const timer = setTimeout(() => setDebounced(trimmed), SEARCH_DEBOUNCE_MS);

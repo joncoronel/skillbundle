@@ -82,23 +82,15 @@ export function skillHref(source: string, skillId: string): string {
     : `/site/${source}/${skillId}`;
 }
 
-/** A skill page's tabs. Each is a route, not client state. A runtime list, not
- *  just a type, so src/server/robots.ts can block every non-Overview tab and a new
- *  tab can't silently stay crawlable. */
-export const SKILL_TAB_IDS = [
-  "overview",
+/** A skill page's parts that were pages of their own until Dec 2026. Their addresses
+ *  redirect to the part with that id (src/server.ts), and robots.txt keeps crawlers from
+ *  asking for each skill five times. */
+export const OLD_SKILL_TABS = [
   "history",
   "stats",
   "security",
   "copies",
 ] as const;
-export type SkillTab = (typeof SKILL_TAB_IDS)[number];
-
-/** href for one tab of a skill page, given the skill's own `skillHref`. The
- *  Overview is that path itself; every other tab is a child segment. */
-export function skillTabHref(skillPath: string, tab: SkillTab): string {
-  return tab === "overview" ? skillPath : `${skillPath}/${tab}`;
-}
 
 /** href for a source's browse page (org for GitHub, all-skills-from-domain
  *  for well-known). */

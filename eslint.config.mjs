@@ -55,12 +55,6 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Node build/utility scripts (CommonJS, run outside the app bundle).
     "scripts/**",
-    // Vendored bklit chart components, installed-as-source via the @bklit shadcn
-    // registry (`npx shadcn add @bklit/...`). Third-party code we don't author:
-    // its ref-during-render / animation patterns don't satisfy this repo's strict
-    // React Compiler lint rules, the same way a node_module wouldn't. Treated like
-    // generated/vendored code rather than linted here.
-    "src/components/charts/**",
     // TanStack Router's generated route tree.
     "src/routeTree.gen.ts",
     // Build output and local state.

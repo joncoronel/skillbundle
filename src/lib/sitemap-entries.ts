@@ -46,11 +46,11 @@ export type SitemapEntry = { url: string; lastModified?: Date };
  *      (`getSkillPage` in src/server/skill-page.ts), so
  *      `isSafeCommandSource` + `isSafeCommandSkillId` ARE the routing
  *      predicate, not merely a shell-safety one. The catalog really carries
- *      these: 126 rows as of Aug 2026, slugs holding `:` or `&`, plus four
+ *      these: slugs holding `&` or a space, plus some
  *      with an embedded `/` that would emit a 4-segment path matching no
  *      route at all. Percent-encoding makes those emittable, not reachable —
- *      the router decodes params, so `react%3Acomponents` arrives as
- *      `react:components` and 404s exactly as the raw form would.
+ *      the router decodes params, so `a%26b` arrives as `a&b` and 404s
+ *      exactly as the raw form would.
  *   2. **Sources whose org collides with one of our own root routes.** The
  *      catalog contains an org literally named `api`, and `src/server/robots.ts`
  *      disallows `/api/` — so those URLs were being submitted and forbidden at
@@ -148,7 +148,7 @@ export const RESERVED_ROOT_SEGMENTS: ReadonlySet<string> = new Set([
  * deploy. `/compare` appears in its bare form only, never with the `?skills=`
  * query `src/server/robots.ts` disallows.
  */
-const STATIC_PATHS = ["/compare", "/privacy", "/terms"] as const;
+const STATIC_PATHS = ["/compare", "/add", "/privacy", "/terms"] as const;
 
 /**
  * Listing pages whose content IS the catalog, so they inherit its newest
@@ -169,7 +169,8 @@ function absoluteUrl(baseUrl: string, path: string): string {
   const encoded = path
     .split("/")
     .filter(Boolean)
-    .map(encodeURIComponent)
+    // A colon stays as it is, as in the page's own canonical address.
+    .map((part) => encodeURIComponent(part).replaceAll("%3A", ":"))
     .join("/");
   return encoded ? `${baseUrl}/${encoded}` : baseUrl;
 }

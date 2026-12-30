@@ -36,11 +36,11 @@ export function LegalDocument({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mx-auto max-w-2xl px-4 pt-16 pb-8">
+    <div className="mx-auto max-w-2xl px-4 pt-10 pb-8">
       <header>
-        <h1 className="text-display-sm">{title}</h1>
-        <p className="mt-4 text-sm text-muted-foreground">{summary}</p>
-        <p className="mt-6 text-(length:--text-micro) tracking-wide text-muted-foreground uppercase">
+        <h1 className="text-display">{title}</h1>
+        <p className="mt-4 text-base text-muted-foreground">{summary}</p>
+        <p className="mt-4 text-sm text-muted-foreground">
           Last updated {LEGAL_LAST_UPDATED}
         </p>
       </header>
@@ -50,9 +50,7 @@ export function LegalDocument({
           "prose mt-12 max-w-none dark:prose-invert",
           "prose-headings:font-semibold prose-headings:tracking-tight",
           // Section headings are anchor targets: every `<LegalSection>` carries
-          // an id so a support reply can link to one clause rather than to the
-          // top of a long page. 96px is the app-wide sticky-header clearance
-          // (DESIGN.md §4) — without it the heading lands under the pill.
+          // an id, so a reply can link to one clause. The margin clears the header.
           "prose-headings:scroll-mt-24",
           PROSE_LINK_CLASSES,
           PROSE_TOKEN_CLASSES,

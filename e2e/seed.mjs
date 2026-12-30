@@ -54,7 +54,7 @@ const VERSIONS = {
     skillMd(
       "impeccable",
       "2.0.0",
-      "\nCheck the contrast first.\nThen check the spacing.\n",
+      `\nCheck the contrast first.\nThen check the spacing.\n${["Colour", "Type", "Motion"].map((name) => `\n## ${name}\n${"\nA line about it.\n".repeat(12)}`).join("")}`,
     ),
   ],
 };
@@ -73,19 +73,24 @@ const RENAMED = { github_repo_id: 7, repo_live_name: "acme/new-name" };
 
 const SKILLS = [
   skill("vercel-labs/skills", "find-skills", 4_900_000, VERCEL),
-  skill("vercel-labs/skills", "write-skills", 12_000, VERCEL),
+  skill("vercel-labs/skills", "write-skills", 12_000, {
+    ...VERCEL,
+    // Long enough to be cut short on its page.
+    description: `A made-up skill for the tests. ${"It goes on for a while. ".repeat(40)}This is the end.`,
+  }),
   skill("vercel-labs/agent-browser", "agent-browser", 2_300_000, VERCEL),
   skill("open.feishu.cn", "lark-doc", 1_000_000, FEISHU),
   skill("open.feishu.cn", "lark-sheets", 990_000, FEISHU),
   skill("pbakaus/impeccable", "impeccable", 150_000),
+  skill("acme/colons", "react:components", 20_000),
   skill("acme/new-name", "copied", 9000, RENAMED),
   skill("acme/old-name", "copied", 4000, RENAMED),
   skill("someone/fork", "copied", 300, {
     github_repo_id: 8,
     repo_live_name: "someone/fork",
   }),
-  // Enough for the popular list to have a second page.
-  ...Array.from({ length: 40 }, (_, i) =>
+  // Enough for the popular list to have five pages.
+  ...Array.from({ length: 120 }, (_, i) =>
     skill("example/many", `skill-${i + 1}`, 200 - i),
   ),
 ];
@@ -136,7 +141,8 @@ SKILLS.forEach((row, i) => {
         },
       ]),
     }),
-    ...[30, 20, 10].map((ago) =>
+    // 14 and 7 are the days a skill with three versions changed, below.
+    ...[30, 20, 14, 10, 7].map((ago) =>
       insert("install_history", {
         skill: id,
         day: new Date(now - ago * DAY).toISOString().slice(0, 10),

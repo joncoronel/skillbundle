@@ -3,7 +3,7 @@ import type { PageMeta } from "@/lib/page-head";
 // The home page's <head> (src/routes/_main/index.tsx renders the page).
 
 // The `<title>` leads with what people type, not with the brand. Nobody
-// searches "SkillBundle" yet, and the competing directories that DO rank for
+// searches "Skillpeep" yet, and the competing directories that DO rank for
 // this category all put the category term first — "8,021+ AI Agent Skills for
 // Claude Code, Codex & Cursor | Get Claude Skills", "Claude Skills Directory —
 // Browse 23,600+ Claude Code Skills" (sampled Sep 2026). Naming the three
@@ -18,7 +18,7 @@ import type { PageMeta } from "@/lib/page-head";
 // because it is free and true, not because it is a lever.
 //
 // NO brand suffix, unlike every other page. "Agent Skills Directory for Claude
-// Code, Cursor and Codex | SkillBundle" is 70 characters and Google truncates
+// Code, Cursor and Codex | Skillpeep" is 70 characters and Google truncates
 // around 60, so the brand was going to be cut anyway. Dropping it deliberately
 // is the same rule `skillPageTitle` applies (src/lib/seo.ts): lose the brand, keep
 // the words a query contains. Google also synthesises a site name for home

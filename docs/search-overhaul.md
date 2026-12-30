@@ -20,8 +20,10 @@ Related: [TODO.md](../TODO.md) (the original "Search & discovery overhaul" note)
   sends every listed skill and removes what left the catalog. The client and the fields are
   in `shared/typesense.ts`. A change to the fields needs
   `jobs/src/rebuild-search.ts`, because Typesense reads them only when a collection is
-  made. Collections: `skills` in production, `skills_dev` for local search (a leftover from
-  the Convex days, so its counts are old), and `skills_staging`, which doesn't exist yet.
+  made. Collections: every site reads `skills`, which only production's jobs write, so search
+  on staging and localhost can find skills their database doesn't have. `skills_dev` is a
+  leftover from the Convex days that nothing uses, and `skills_staging` (the staging jobs'
+  setting) doesn't exist.
 - **A new browser key,** if one is ever needed: `POST /keys` on Typesense with the admin
   key and `{"actions": ["documents:search"], "collections": ["*"]}`. The value is shown
   only once, and is safe to expose. It goes in `VITE_TYPESENSE_SEARCH_KEY`.
@@ -209,16 +211,14 @@ Legend: **field** = backing data on `skillSummaries` (or noted table) ·
 
 - [x] **Official / curated only** · "All skills / Official only" select
       (`?official=true`), facet count in the item
-- [x] **Audit status** — "Any audit / Passed audit / No failed audits" select
-      (`?audit=pass|nofail`). **Our differentiator.** `pass` = only clean audits;
-      `nofail` = `worstAuditStatus:!=fail` (keeps warns + unaudited, drops the
-      ~1,900 failures). Works because the sync defaults missing
+- [x] **Audit status** — any of the four verdicts, with the icons the rows wear
+      (`?audit=pass,warn,fail,unknown`; the older `nofail` still works). **Our
+      differentiator.** Works because the sync defaults missing
       `worstAuditStatus` to `"unknown"` (Typesense skips docs missing a filtered
       field).
-- [x] **Minimum installs** — radio under "More" (Any / 100+ / 1k+ / 10k+,
-      `?min=<n>`). Demoted from a top-level select: popularity is already the
-      default sort, so a hard threshold is secondary. Presets (not a slider —
-      unusable over a 0–1.5M exponential range).
+- [x] **Installs** — a range slider (`?min=<n>&max=<n>`, up to but not including
+      `max`) whose steps grow (`src/lib/install-steps.ts`): an even scale is
+      unusable over a 0–1.5M exponential range.
 - [~] **Hide forks / copies** — kept as a hardcoded default (`isDuplicate:false`)
   but the **user toggle was removed**: `isDuplicate` is `false` on 100% of
   the catalog (skills.sh doesn't set it), so a control did nothing. A real

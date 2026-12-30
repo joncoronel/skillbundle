@@ -37,6 +37,9 @@ export type WellKnownIndexes = Record<
 // named "." or "..", and only exact dot segments are special ("..." is an
 // ordinary name and still passes).
 const SAFE_SEGMENT = /^(?!\.{1,2}$)[A-Za-z0-9._-]+$/;
+// A skill's name can also hold colons (`react:components`). They mean nothing to a shell
+// here, or in a URL path. A source can't: src/lib/compare.ts splits the two at the first.
+const SAFE_SKILL_ID = /^(?!\.{1,2}$)[A-Za-z0-9._:-]+$/;
 
 export function isSafeCommandSource(source: string): boolean {
   const parts = source.split("/");
@@ -48,7 +51,7 @@ export function isSafeCommandSource(source: string): boolean {
 }
 
 export function isSafeCommandSkillId(id: string): boolean {
-  return id.length > 0 && SAFE_SEGMENT.test(id);
+  return SAFE_SKILL_ID.test(id);
 }
 
 /**

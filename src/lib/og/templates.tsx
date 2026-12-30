@@ -18,89 +18,47 @@ import { FONT, loadOgFonts } from "./fonts";
  *     weight in scripts/build-og-fonts.py), and negative tracking on top of it
  *     made titles cramped, the same thing the site found (src/fonts.css).
  *   - Google Sans Code is reserved for machine strings (install commands).
- *   - Monochrome on near-black with blue as a single, rare accent. No glow, no
- *     background texture, no eyebrow pills — structure comes from a hairline
- *     header rule and precise alignment.
+ *   - The site's light grey, white slabs and ink. Yellow is Peep, and nothing else.
  */
 
 const PADDING = 72;
 
-/** The real SkillBundle logo (from src/components/brand-mark.tsx). */
-const LOGO_PATHS = [
-  "m24.5 36-2.7-2.7c-2.8-3.3-3-8.4 0.6-11.5l9.2-9.2c0.9-1 2.2-1.6 3.5-1.6 1.6 0 2.9 0.6 3.9 1.7l0.4 0.4c1.9 2.1 1.9 5.2-0.1 7.2l-5.7 5.8c-1.3 1.1-1.2 3-0.1 4.2s3 2.2 4.7 0.9l8.1-7.8c1.1-1 2.1-3.1 2-5.1 0.1-1.6-0.6-3.4-1.7-4.7-0.6-0.7-9.5-10.1-9.8-10.3-1.8-1.7-4.1-3.1-7.2-3.1-2.7 0-5.2 1-7.4 3l-18.3 18.2c-2 2.1-3.1 4.7-3 7.5 0.1 2.5 1.2 4.9 2.8 6.6l4.5 4.7c1.6 1.7 4 3.3 7 3.3h0.1c2.3 0 4.5-0.8 6.2-2.2l3-3c0.6-0.5 0.6-1.7 0-2.3z",
-  "m66.4 8.1-5.1-5.1c-1.7-1.7-4-2.9-7-2.8-2.4 0-4.7 0.9-6.6 2.6l-3 3c-0.7 0.7-0.6 1.7 0 2.3l3.8 3.8c1.6 1.7 2.4 4 2.4 6.1 0 2.5-0.9 4.8-2.7 7l-8.2 8c-1 0.9-2.2 1.5-3.7 1.5s-2.8-0.6-3.9-1.6c-1.1-1.1-1.9-2.6-2.1-4.2v-0.8c0.2-1.2 0.7-2.3 1.5-3.1l5.5-5.9c1.1-1 1.1-2.8 0-3.9-1.1-1.4-3.1-1.7-4.2-0.5l-8.9 9.1c-2 2-2.5 5.5-0.2 8.5l8.9 8.8c2 1.8 4.4 3 7.1 3 2.6 0 5-0.6 7.3-2.7l18.6-18.5c1.8-2.1 3-4.6 3-7.6 0-2.7-1-5.1-2.5-7z",
-] as const;
-
-function Logo({ size = 34, color = og.fg }: { size?: number; color?: string }) {
-  // viewBox 69.7x44 → `size` is the width; keep the native aspect ratio.
+/** Peep behind an edge, as src/components/peep.tsx draws it. `width` is its width. */
+function Peep({ width }: { width: number }) {
   return (
-    <svg
-      width={size}
-      height={(size * 44) / 69.7}
-      viewBox="0 0 69.7 44"
-      fill={color}
-    >
-      {LOGO_PATHS.map((d, i) => (
-        <path key={i} d={d} />
-      ))}
+    <svg width={width} height={(width * 36) / 50} viewBox="0 0 50 36">
+      <path d="M2 36V25a23 23 0 0 1 46 0v11z" fill={og.yolk} />
+      <rect x="12" y="13" width="8.5" height="14" rx="4.25" fill={og.fg} />
+      <rect x="26" y="13" width="8.5" height="14" rx="4.25" fill={og.fg} />
+      <circle cx="15" cy="17" r="1.9" fill="#fff" />
+      <circle cx="29" cy="17" r="1.9" fill="#fff" />
     </svg>
   );
 }
 
-/** A large, faint brand mark bleeding off the right edge — fills the dark
- *  negative space with depth and brand presence. Very low opacity so it reads
- *  as texture, not decoration; painted before content so text stays crisp. */
-export function Watermark() {
+/** Peep looking over the card's bottom edge, at the words. */
+export function PeepingOver() {
+  return (
+    <div
+      style={{ position: "absolute", right: 84, bottom: 0, display: "flex" }}
+    >
+      <Peep width={228} />
+    </div>
+  );
+}
+
+export function Wordmark({ size = 36 }: { size?: number }) {
   return (
     <div
       style={{
-        position: "absolute",
-        top: 150,
-        right: -132,
         display: "flex",
-        opacity: 0.05,
+        fontSize: size,
+        fontWeight: 700,
+        lineHeight: 1,
+        color: og.fg,
       }}
     >
-      <Logo size={430} color={og.fg} />
-    </div>
-  );
-}
-
-/** Brand signature: the real logo + the lowercase wordmark. */
-function BrandLockup() {
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: 13 }}>
-      <Logo size={32} />
-      <div
-        style={{
-          display: "flex",
-          fontSize: 30,
-          fontWeight: 600,
-          color: og.fg,
-        }}
-      >
-        skillbundle
-      </div>
-    </div>
-  );
-}
-
-/** The brand presented large: logo + the wordmark at hero scale. Used on the
- *  home/default card where the wordmark itself is the subject. */
-export function BrandHero() {
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: 22 }}>
-      <Logo size={66} />
-      <div
-        style={{
-          display: "flex",
-          fontSize: 70,
-          fontWeight: 700,
-          color: og.fg,
-        }}
-      >
-        skillbundle
-      </div>
+      skillpeep
     </div>
   );
 }
@@ -152,17 +110,12 @@ export async function renderOg(
   });
 }
 
-/**
- * The shared frame: near-black surface, a header row (brand lockup + a quiet
- * category label) divided from the body by a single hairline, then the content.
- * No glow, no texture — structure carries it.
- */
+/** What every card but the home page's sits in: the name on top, Peep at the bottom. */
 export function Frame({
   category,
   children,
 }: {
-  /** Quiet label shown top-right. Omit on cards whose hero already names the
-   *  surface (e.g. the `WordHero` section word). */
+  /** What kind of page it is, in the corner. */
   category?: string;
   children: ReactNode;
 }) {
@@ -181,41 +134,28 @@ export function Frame({
         padding: PADDING,
       }}
     >
-      <Watermark />
-
-      {/* Header */}
+      <PeepingOver />
       <div
         style={{
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          paddingBottom: 26,
-          borderBottom: `1px solid ${og.border}`,
         }}
       >
-        <BrandLockup />
+        <Wordmark />
         {category ? (
-          <div
-            style={{
-              display: "flex",
-              fontSize: 20,
-              fontWeight: 500,
-              color: og.dim,
-            }}
-          >
+          <div style={{ display: "flex", fontSize: 24, color: og.muted }}>
             {category}
           </div>
         ) : null}
       </div>
-
-      {/* Body */}
       <div
         style={{
           display: "flex",
           flexDirection: "column",
           flex: 1,
           justifyContent: "center",
-          paddingTop: 8,
+          paddingBottom: 40,
         }}
       >
         {children}
@@ -270,25 +210,6 @@ export function Title({ text, size = 60 }: { text: string; size?: number }) {
   );
 }
 
-/** Wrapping marketing headline (section/home cards). */
-export function DisplayTitle({ text }: { text: string }) {
-  const size = text.length <= 24 ? 80 : text.length <= 42 ? 66 : 56;
-  return (
-    <div
-      style={{
-        display: "flex",
-        fontSize: size,
-        fontWeight: 700,
-        lineHeight: 1.05,
-        color: og.fg,
-        maxWidth: 1000,
-      }}
-    >
-      {text}
-    </div>
-  );
-}
-
 export function Lede({ text, top = 20 }: { text: string; top?: number }) {
   return (
     <div
@@ -306,7 +227,7 @@ export function Lede({ text, top = 20 }: { text: string; top?: number }) {
   );
 }
 
-/** Source / metadata line, blue accent. */
+/** Source / metadata line. */
 export function MetaLine({ text }: { text: string }) {
   return (
     <div
@@ -315,7 +236,7 @@ export function MetaLine({ text }: { text: string }) {
         marginTop: 16,
         fontSize: 24,
         fontWeight: 500,
-        color: og.primaryBright,
+        color: og.muted,
       }}
     >
       {text}
@@ -380,8 +301,7 @@ export function CommandRow({ command }: { command: string }) {
         alignItems: "center",
         gap: 14,
         padding: "16px 22px",
-        borderRadius: 12,
-        border: `1px solid ${og.border}`,
+        borderRadius: 20,
         background: og.surface,
         fontFamily: FONT.mono,
         fontSize: 22,
@@ -389,7 +309,7 @@ export function CommandRow({ command }: { command: string }) {
         whiteSpace: "nowrap",
       }}
     >
-      <div style={{ display: "flex", color: og.primaryBright }}>$</div>
+      <div style={{ display: "flex", color: og.muted }}>$</div>
       <div style={{ display: "flex" }}>{truncate(command, 60)}</div>
     </div>
   );

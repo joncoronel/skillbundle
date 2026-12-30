@@ -4,9 +4,9 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Cancel01Icon,
   Copy01Icon,
-  ArrowUpDownIcon,
+  GitCompareIcon,
   ArrowUp01Icon,
-  Album02Icon,
+  Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/cubby-ui/button";
 import {
@@ -14,11 +14,7 @@ import {
   CollapsibleContent,
 } from "@/components/ui/cubby-ui/collapsible";
 import { Sheet, SheetContent } from "@/components/ui/cubby-ui/sheet";
-import {
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-} from "@/components/ui/cubby-ui/tooltip";
+import { TextMorph } from "@/components/ui/cubby-ui/text-morph/text-morph";
 import { useSelectionActions, useSelectedSkills } from "@/lib/selection";
 import { compareHref } from "@/lib/compare";
 import { useBlockedSources } from "@/hooks/use-blocked-sources";
@@ -151,6 +147,7 @@ export function SelectionBar() {
         // SiteFooter pads itself while a marked bar is open, so its last
         // row can scroll clear of this one (see site-footer.tsx).
         data-floating-bar=""
+        data-scene="bar"
         // A non-modal status surface must never take focus: stealing it on
         // open breaks Space-Space-Space row selection (the sheet mounts on
         // the first selection) and on reload-with-stored-selection it would
@@ -166,7 +163,9 @@ export function SelectionBar() {
           // sm+: lift into a centered, rounded floating pill with the
           // all-around solidSurface shadow (4-edge rim). The sm:dark: shadow
           // override is needed to outrank the flush variant's dark: shadow.
-          "sm:inset-x-auto sm:right-auto sm:bottom-4 sm:left-1/2 sm:w-auto sm:max-w-[min(640px,calc(100vw-2rem))] sm:-translate-x-1/2 sm:rounded-2xl sm:shadow-[var(--surface-shadow-5),var(--surface-rim-5)] sm:after:shadow-none sm:data-ending-style:translate-y-[calc(100%+1rem)] sm:data-starting-style:translate-y-[calc(100%+1rem)] sm:dark:shadow-[var(--surface-shadow-5),var(--surface-rim-5)]",
+          // One fixed width: sized to its content, the pill jumped wider the
+          // moment the list opened, and again as skills came and went.
+          "sm:inset-x-auto sm:right-auto sm:bottom-5 sm:left-1/2 sm:w-96 sm:-translate-x-1/2 sm:rounded-slab sm:shadow-lift sm:after:shadow-none sm:data-ending-style:translate-y-[calc(100%+1rem)] sm:data-starting-style:translate-y-[calc(100%+1rem)] sm:dark:shadow-lift",
           // @starting-style mirror of the enter transforms: Base UI's
           // data-starting-style only animates opens it orchestrates between
           // painted frames — when the bar mounts already-open (selection
@@ -175,8 +174,7 @@ export function SelectionBar() {
           // element's *insertion* itself, so that case slides in too.
           //
           // Keep these as `translate-y-*`, do NOT rewrite them as a literal
-          // `[translate:...]` the way crossfade.tsx does. That file has no
-          // horizontal transform, so a literal is equivalent there. Here
+          // `[translate:...]`.
           // `sm:-translate-x-1/2` above sets `--tw-translate-x`, and the two
           // axes compose through the shared vars: a literal y would drop the
           // centering for the starting frame and the bar would slide up from
@@ -184,18 +182,19 @@ export function SelectionBar() {
           // would work and would silently disagree the day the centering
           // changes.
           "starting:translate-y-full sm:starting:translate-y-[calc(100%+1rem)]",
+          "motion-reduce:transition-none",
         )}
       >
         <Collapsible open={isOpen}>
           <CollapsibleContent
             id="selection-tray"
-            className="ease-[cubic-bezier(.32,.72,0,1)]!"
+            className="ease-[cubic-bezier(.32,.72,0,1)]! motion-reduce:transition-none"
           >
-            <ul className="max-h-[40vh] overflow-y-auto overscroll-contain sm:max-h-72">
+            <ul className="max-h-[40vh] overflow-y-auto overscroll-contain p-2.5 pb-0 sm:max-h-72">
               {selectedSkills.map((skill) => (
                 <li
                   key={`${skill.source}/${skill.skillId}`}
-                  className="flex items-center gap-3 px-4 py-2 text-sm hover:bg-surface-hover"
+                  className="flex items-center gap-3 rounded-lg py-1.5 pr-1.5 pl-3 text-sm hover:bg-surface-hover"
                 >
                   <div className="min-w-0 flex-1 truncate">
                     <span className="font-medium">{skill.name}</span>
@@ -207,7 +206,7 @@ export function SelectionBar() {
                     type="button"
                     onClick={() => removeSkill(skill.source, skill.skillId)}
                     aria-label={`Remove ${skill.name} from selection`}
-                    className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring/50"
+                    className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                   >
                     <HugeiconsIcon
                       icon={Cancel01Icon}
@@ -219,13 +218,11 @@ export function SelectionBar() {
               ))}
             </ul>
             <div className="flex items-center gap-2 px-3 py-2 sm:px-4">
-              {/* The header Clear all icon is sm+ only; this gives mobile
-                    an equivalent, with the same undo toast. */}
               <Button
                 variant="ghost"
-                size="xs"
+                size="sm"
                 onClick={handleClearAll}
-                className="text-muted-foreground sm:hidden"
+                className="text-muted-foreground"
               >
                 Clear all
               </Button>
@@ -235,15 +232,13 @@ export function SelectionBar() {
                     show tooltips (pointer-events-none), so the rule is
                     stated as visible text instead. */}
               {!canCompare && (
-                <span className="ml-auto text-xs text-muted-foreground">
-                  {count < 2
-                    ? "Pick 2–3 skills to compare"
-                    : "Compare works with 2–3 skills"}
+                <span className="ml-auto text-xs whitespace-nowrap text-muted-foreground">
+                  Needs two or three
                 </span>
               )}
               <Button
-                variant="outline"
-                size="xs"
+                variant="secondary"
+                size="sm"
                 className={cn(canCompare && "ml-auto")}
                 disabled={!canCompare}
                 onClick={() => {
@@ -258,7 +253,7 @@ export function SelectionBar() {
                 }}
                 leadingIcon={
                   <HugeiconsIcon
-                    icon={ArrowUpDownIcon}
+                    icon={GitCompareIcon}
                     strokeWidth={2}
                     className="size-3.5"
                   />
@@ -267,78 +262,49 @@ export function SelectionBar() {
                 Compare
               </Button>
             </div>
-            <div className="h-px bg-border" />
           </CollapsibleContent>
         </Collapsible>
 
-        <div className="flex items-center gap-2 px-3 py-2 sm:gap-3 sm:px-4 sm:py-2.5">
+        <div className="flex items-center gap-2 p-2.5 sm:gap-3">
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
             aria-expanded={isOpen}
             aria-controls="selection-tray"
-            className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md py-1 pr-2 pl-1 text-left transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring/50"
+            className="flex h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg pr-3 pl-1.5 text-left transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-ring sm:min-w-44"
           >
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary/12 text-primary">
-              <HugeiconsIcon
-                icon={Album02Icon}
-                strokeWidth={2}
-                className="size-4"
-              />
+            {/* Grows a little each time one is added. */}
+            <span
+              key={count}
+              className="grid h-8 min-w-8 shrink-0 place-items-center rounded-full bg-yolk px-2 text-sm font-bold text-yolk-foreground tabular-nums transition-[scale] duration-300 ease-[cubic-bezier(.34,1.6,.5,1)] motion-safe:starting:scale-70"
+            >
+              {count}
             </span>
-            <span className="min-w-0 truncate text-sm font-medium tabular-nums">
-              {count} skill{count !== 1 ? "s" : ""}
+            <span className="truncate text-sm font-semibold">
+              {count === 1 ? "skill" : "skills"} in your list
             </span>
             <HugeiconsIcon
               icon={ArrowUp01Icon}
-              strokeWidth={2}
+              strokeWidth={2.2}
               className={cn(
-                "ml-auto size-4 shrink-0 text-muted-foreground transition-transform duration-300 sm:ml-0",
-                isOpen ? "rotate-0" : "rotate-180",
+                "ml-auto size-4 shrink-0 text-muted-foreground transition-transform duration-300 motion-reduce:transition-none",
+                isOpen && "rotate-180",
               )}
             />
           </button>
-
-          <div className="hidden h-5 w-px shrink-0 bg-border sm:block" />
-
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon_sm"
-                    onClick={handleClearAll}
-                    aria-label="Clear all selected skills"
-                    className="text-muted-foreground max-sm:hidden"
-                  />
-                }
-              >
-                <HugeiconsIcon
-                  icon={Cancel01Icon}
-                  strokeWidth={2}
-                  className="size-3.5"
-                />
-              </TooltipTrigger>
-              <TooltipContent sideOffset={8}>Clear all</TooltipContent>
-            </Tooltip>
-
-            <Button
-              variant="primary"
-              size="sm"
-              disabled={wellKnownPending || blockedPending}
-              onClick={handleCopy}
-              leadingIcon={
-                <HugeiconsIcon
-                  icon={Copy01Icon}
-                  strokeWidth={2}
-                  className="size-3.5"
-                />
-              }
-            >
-              {copied ? "Copied!" : "Copy install"}
-            </Button>
-          </div>
+          <Button
+            disabled={wellKnownPending || blockedPending}
+            onClick={handleCopy}
+            className="h-11 rounded-lg px-4 sm:not-pointer-coarse:h-11"
+            leadingIcon={
+              <HugeiconsIcon
+                icon={copied ? Tick02Icon : Copy01Icon}
+                strokeWidth={2.4}
+              />
+            }
+          >
+            <TextMorph value={copied ? "Copied" : "Copy install"} />
+          </Button>
         </div>
       </SheetContent>
     </Sheet>

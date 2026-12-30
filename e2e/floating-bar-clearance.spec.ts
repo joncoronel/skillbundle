@@ -63,14 +63,19 @@ for (const [name, viewport] of VIEWPORTS) {
       await expect(bar).toHaveCount(0);
       const gapWithoutBar = await gapBelowFooter(page);
 
-      // Select a skill on the home page. `check()` inside `toPass` because a
-      // click that lands before hydration is dropped, and `check()` is a no-op
-      // once the box is checked, so a retry cannot toggle it back off.
+      // Add a skill on the home page. Inside `toPass` because a click that lands
+      // before hydration is dropped, and only while it isn't added, so trying again
+      // can't take it back out.
       await page.goto("/");
       await page.waitForLoadState("networkidle");
-      const firstRow = page.getByRole("main").getByRole("checkbox").first();
+      const firstRow = page
+        .getByRole("main")
+        .getByRole("button", { name: /^Add / })
+        .first();
       await expect(async () => {
-        await firstRow.check();
+        if ((await firstRow.getAttribute("aria-pressed")) !== "true")
+          await firstRow.click();
+        await expect(firstRow).toHaveAttribute("aria-pressed", "true");
       }).toPass();
       await expect(bar).toBeVisible();
 
@@ -91,6 +96,35 @@ for (const [name, viewport] of VIEWPORTS) {
     });
   });
 }
+
+/** Sized to its content, the pill jumped wider the moment its list opened. */
+test("the selection bar keeps its width when its list opens", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "skillbundle:selection",
+      JSON.stringify([
+        {
+          source: "a-publisher-with-a-long-name/and-a-long-repository-name",
+          skillId: "long",
+          name: "a-skill-with-a-very-long-name-indeed",
+        },
+      ]),
+    ),
+  );
+  await page.goto("/");
+  const toggle = page.getByRole("button", { name: "skill in your list" });
+  const bar = page.getByRole("dialog").filter({ has: toggle });
+  await expect(toggle).toBeVisible();
+  const closed = await bar.boundingBox();
+
+  await toggle.click();
+  await expect(page.getByRole("button", { name: "Clear all" })).toBeVisible();
+  const open = await bar.boundingBox();
+  expect(open!.width).toBe(closed!.width);
+  expect(open!.x).toBe(closed!.x);
+});
 
 /**
  * On Android, cubby-ui's Sheet takes the back button through a `CloseWatcher`. Right for
@@ -127,9 +161,14 @@ test.describe("Android back button", () => {
 
     await page.goto("/");
     await page.waitForLoadState("networkidle");
-    const firstRow = page.getByRole("main").getByRole("checkbox").first();
+    const firstRow = page
+      .getByRole("main")
+      .getByRole("button", { name: /^Add / })
+      .first();
     await expect(async () => {
-      await firstRow.check();
+      if ((await firstRow.getAttribute("aria-pressed")) !== "true")
+        await firstRow.click();
+      await expect(firstRow).toHaveAttribute("aria-pressed", "true");
     }).toPass();
     await expect(
       page.getByRole("button", { name: "Copy install" }),
@@ -137,10 +176,9 @@ test.describe("Android back button", () => {
     expect(await openWatchers()).toBe(0);
 
     // The control: without it, a count of 0 could mean the stand-in is never used.
-    await page
-      .getByRole("button", { name: /leaderboard/i })
-      .first()
-      .click();
+    await page.goto("/compare");
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: "Add skills" }).click();
     await expect.poll(openWatchers).toBe(1);
   });
 });

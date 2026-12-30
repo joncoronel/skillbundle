@@ -17,12 +17,12 @@ import {
 import robots from "../src/server/robots";
 import { CATEGORY_KEYS } from "../shared/categories";
 import { categoryHref } from "../src/lib/skill-urls";
-import { SKILL_TAB_IDS } from "../src/lib/skill-urls";
+import { OLD_SKILL_TABS } from "../src/lib/skill-urls";
 
 // sitemap-files.ts can read D1 through it. Only its XML is tested here.
 vi.mock("cloudflare:workers", () => ({ env: {} }));
 
-const BASE = "https://skillbundle.dev";
+const BASE = "https://skillpeep.dev";
 
 const urls = (rows: SitemapSkillRow[]) =>
   buildSitemapEntries(rows, BASE).map((e) => e.url);
@@ -78,16 +78,17 @@ describe("URL shapes", () => {
   });
 });
 
+test("a colon in a skill's name is written as its page writes it", () => {
+  expect(
+    urls([{ source: "owner/repo", skillId: "react:components" }]),
+  ).toContain(`${BASE}/owner/repo/react:components`);
+});
+
 describe("unroutable rows are dropped, not escaped", () => {
   // The skill routes call isSafeSkillRef and notFound() when it fails, so
   // these slugs 404 whether they arrive raw or percent-encoded. Real catalog
-  // shapes: 126 rows as of Aug 2026.
+  // shapes.
   test.each([
-    [
-      "a colon in the skill id",
-      "google-labs-code/stitch-skills",
-      "react:components",
-    ],
     [
       "an ampersand in the skill id",
       "claude-office-skills/skills",
@@ -109,7 +110,7 @@ describe("unroutable rows are dropped, not escaped", () => {
 
   test("an unroutable skill contributes nothing to its parents", () => {
     const rows: SitemapSkillRow[] = [
-      { source: "owner/repo", skillId: "bad:id", contentUpdatedAt: FEB },
+      { source: "owner/repo", skillId: "bad&id", contentUpdatedAt: FEB },
       { source: "owner/repo", skillId: "good-id", contentUpdatedAt: JAN },
     ];
     // Only the good skill exists, and FEB never reaches the rollup.
@@ -120,7 +121,7 @@ describe("unroutable rows are dropped, not escaped", () => {
   });
 
   test("a source whose every skill is unroutable disappears entirely", () => {
-    const result = urls([{ source: "owner/repo", skillId: "bad:id" }]);
+    const result = urls([{ source: "owner/repo", skillId: "bad&id" }]);
     expect(result).not.toContain(`${BASE}/owner/repo`);
     expect(result).not.toContain(`${BASE}/owner`);
   });
@@ -272,7 +273,7 @@ describe("lastModified", () => {
     const rows: SitemapSkillRow[] = [
       { source: "owner/repo", skillId: "a", contentUpdatedAt: JAN },
     ];
-    for (const path of ["/compare", "/privacy", "/terms"]) {
+    for (const path of ["/compare", "/add", "/privacy", "/terms"]) {
       const entry = find(rows, `${BASE}${path}`);
       expect(entry).toBeDefined();
       expect(entry?.lastModified).toBeUndefined();
@@ -317,11 +318,8 @@ describe("agreement with robots.txt", () => {
     }
   });
 
-  test("skill tabs are blocked and Overviews are not, even one named like a tab", () => {
-    // From the route list itself, so a new tab is tested without editing this.
-    const tabs = SKILL_TAB_IDS.filter((tab) => tab !== "overview");
-    expect(tabs.length).toBeGreaterThan(0);
-    for (const tab of tabs) {
+  test("old skill tabs are blocked and skill pages are not, even one named like a tab", () => {
+    for (const tab of OLD_SKILL_TABS) {
       expect(blocked(`/owner/repo/my-skill/${tab}`)).toBe(true);
       expect(blocked(`/site/open.feishu.cn/my-skill/${tab}`)).toBe(true);
       // The catalog really has skills with the id `security`.
@@ -373,6 +371,7 @@ describe("empty catalog", () => {
       `${BASE}/skills`,
       ...CATEGORY_KEYS.map((key) => `${BASE}${categoryHref(key)}`),
       `${BASE}/compare`,
+      `${BASE}/add`,
       `${BASE}/privacy`,
       `${BASE}/terms`,
     ]);

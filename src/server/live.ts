@@ -7,7 +7,7 @@ import type { SkillRef } from "@/lib/catalog-types";
 import { HOME_POPULAR_TAG } from "@/lib/cache-tags";
 import { HOT_ROWS, TRENDING_ROWS } from "@/lib/list-sizes";
 import { liveCacheHeaders, listingCacheHeaders } from "./cache-headers";
-import { database } from "./d1/bindings";
+import { database, optionalVectors } from "./d1/bindings";
 import {
   getAudits,
   getSkill,
@@ -21,6 +21,7 @@ import {
   listLeaderboard,
   listPopular,
 } from "./d1/live";
+import { getSimilarSkills } from "./d1/similar";
 import { skillRef, text } from "./input";
 
 /**
@@ -75,6 +76,18 @@ export const fetchCopies = createServerFn({ method: "GET" })
   .handler(async ({ data: { source, skillId } }) =>
     live(await getSkillCopies(database(), source, skillId)),
   );
+
+/** It only moves when a file or the catalog does, so a day is fresh enough. */
+export const fetchSimilar = createServerFn({ method: "GET" })
+  .validator(skillRef)
+  .handler(async ({ data: ref }) => {
+    const { similar, isSettled } = await getSimilarSkills(
+      database(),
+      optionalVectors(),
+      ref,
+    );
+    return live(similar, isSettled ? 86_400 : 60);
+  });
 
 /** The jobs refresh both boards every hour, so an hour's cache could be two behind. */
 const LEADERBOARD_SECONDS = 600;

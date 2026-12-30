@@ -10,6 +10,11 @@ describe("pathFromRawUrl", () => {
       branch: "main",
       path: "skills/alpha/SKILL.md",
     });
+    // As GitHub's file list has it, and a "%" of its own is left alone.
+    expect(pathFromRawUrl(raw("%40acme/my%20x/SKILL.md"))?.path).toBe(
+      "@acme/my x/SKILL.md",
+    );
+    expect(pathFromRawUrl(raw("100%/SKILL.md"))?.path).toBe("100%/SKILL.md");
     expect(pathFromRawUrl(raw("SKILL.md"))).toEqual({
       branch: "main",
       path: "SKILL.md",

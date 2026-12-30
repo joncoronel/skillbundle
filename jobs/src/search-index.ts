@@ -92,7 +92,11 @@ async function assertLatest(env: Env, run: number): Promise<void> {
   }
 }
 
-type Row = {
+/** What `documentOf` needs of a skill. */
+export const INDEXED_COLUMNS = `id, source, skill_id, name, description, installs, install_rank,
+            curated_owner, is_github_only, is_duplicate, has_content_fetch_error,
+            worst_audit_status, worst_audit_risk_level, copy_count, tags`;
+export type IndexedRow = {
   id: number;
   source: string;
   skill_id: string;
@@ -110,7 +114,7 @@ type Row = {
   tags: string | null;
 };
 
-function documentOf(s: Row, syncedAt: number): TypesenseSkillDoc {
+export function documentOf(s: IndexedRow, syncedAt: number): TypesenseSkillDoc {
   const tags = s.tags ? (JSON.parse(s.tags) as string[]) : [];
   return {
     id: `${s.source}::${s.skill_id}`,
@@ -145,13 +149,11 @@ export async function indexBatch(
   run: number,
 ): Promise<{ indexed: number; refused: string[]; last: number | null }> {
   const { results: rows } = await env.DB.prepare(
-    `SELECT id, source, skill_id, name, description, installs, install_rank,
-            curated_owner, is_github_only, is_duplicate, has_content_fetch_error,
-            worst_audit_status, worst_audit_risk_level, copy_count, tags
+    `SELECT ${INDEXED_COLUMNS}
      FROM skills WHERE id > ?1 AND is_delisted = 0 ORDER BY id LIMIT ?2`,
   )
     .bind(after, SKILLS_PER_STEP)
-    .all<Row>();
+    .all<IndexedRow>();
   let indexed = 0;
   const refused: string[] = [];
   for (let i = 0; i < rows.length; i += SKILLS_PER_REQUEST) {

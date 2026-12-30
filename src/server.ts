@@ -1,9 +1,10 @@
 import handler from "@tanstack/react-start/server-entry";
+import { OLD_SKILL_TABS } from "@/lib/skill-urls";
 import { ADMIN_API, handleAdmin } from "./server/admin/api";
 import type { SyncRuns } from "./server/d1/admin";
 import type { Database } from "./server/d1/database";
 
-// The Worker's entry: TanStack Start's handler, plus seven things.
+// The Worker's entry: TanStack Start's handler, plus nine things.
 //
 // 1. `X-Worker-Version` is the deployed version's ID (the CF_VERSION_METADATA
 //    binding in cloudflare.config.ts). Workers Cache stores it with each cached
@@ -47,19 +48,24 @@ import type { Database } from "./server/d1/database";
 //
 // 7. The admin's calls (`/dev/api/`) are answered here, before the app, so that one
 //    check covers all of them (src/server/admin/api.ts).
+//
+// 8. A skill was five pages until Dec 2026 (`/history`, `/stats`, `/security`,
+//    `/copies`). Those addresses redirect to that part of the one page.
+//
+// 9. Every answer carries SECURITY_HEADERS.
 
 type Env = {
   CF_VERSION_METADATA?: { id: string };
   DB?: Database;
   DAILY_SYNC?: SyncRuns;
+  ADD_REQUESTED?: SyncRuns;
   ACCESS_TEAM?: string;
   ACCESS_AUDIENCE?: string;
 };
 
-/** `/pricing`-style pages: only the exact address, since `/add/<repo>` could be
+/** `/pricing`-style pages: only the exact address, since `/pricing/<repo>` could be
  *  a real GitHub org's page. */
 const REMOVED_PAGES = new Set([
-  "/add",
   "/dashboard",
   "/pricing",
   "/settings",
@@ -76,65 +82,110 @@ function isRemovedPage(path: string): boolean {
   );
 }
 
+/** A skill page's old tabs, each now a part of the one page. A skill can itself be
+ *  called `security`, so only a fourth segment counts. */
+const OLD_SKILL_TAB = new RegExp(
+  `^(/[^/]+/[^/]+/[^/]+)/(${OLD_SKILL_TABS.join("|")})/?$`,
+);
+
+/** What a browser may do with our pages. Files in public/ and /assets/ don't come through
+ *  here; public/_headers has theirs. No Content-Security-Policy for scripts: it needs a
+ *  new nonce for each visitor, and a page is cached for everyone (TODO.md). */
+const SECURITY_HEADERS = {
+  "Strict-Transport-Security": "max-age=63072000",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  // What the site never uses. The clipboard isn't here: the copy buttons need it.
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+  // Nobody may show the site in a frame, so nobody can trick a click out of /dev.
+  "Content-Security-Policy": "frame-ancestors 'none'",
+};
+
 const entry = {
   async fetch(request: Request, env: Env, ctx: unknown) {
-    const version = env.CF_VERSION_METADATA?.id;
-
-    const { pathname: path } = new URL(request.url);
-    if (isRemovedPage(path)) {
-      return new Response(null, {
-        status: 301,
-        headers: {
-          Location: "/",
-          "Cache-Control": "public, max-age=86400",
-          ...(version ? { "X-Worker-Version": version } : {}),
-        },
-      });
-    }
-
-    if (path.startsWith(ADMIN_API)) {
-      return handleAdmin(request, {
-        access: {
-          team: env.ACCESS_TEAM ?? "",
-          audience: env.ACCESS_AUDIENCE ?? "",
-        },
-        db: env.DB,
-        sync: env.DAILY_SYNC,
-        isLocal: import.meta.env.DEV,
-      });
-    }
-
-    // asset-manifest.json too: it's a build file (scripts/keep-previous-
-    // assets.mjs), and the first deploy's fetch of it finds none.
-    if (path.startsWith("/assets/") || path === "/asset-manifest.json") {
-      return new Response("Not found", {
-        status: 404,
-        headers: {
-          "Content-Type": "text/plain; charset=utf-8",
-          "Cache-Control": "no-store",
-          ...(version ? { "X-Worker-Version": version } : {}),
-        },
-      });
-    }
-
-    const response = await (
-      handler.fetch as (r: Request, e: Env, c: unknown) => Promise<Response>
-    )(request, env, ctx);
+    const response = await answer(request, env, ctx);
     // A Response's headers can be immutable; copy it to set them.
     const out = new Response(response.body, response);
-    if (version) out.headers.set("X-Worker-Version", version);
-    if (!out.headers.has("Cloudflare-CDN-Cache-Control")) {
-      out.headers.set("Cloudflare-CDN-Cache-Control", "no-store");
-      out.headers.set("X-Cache-Policy", "none");
-    }
-    if (out.status >= 500) {
-      out.headers.set("Cloudflare-CDN-Cache-Control", "no-store");
-      out.headers.set("Cache-Control", "no-store");
-      out.headers.set("X-Cache-Policy", "none");
-      out.headers.delete("Cache-Tag");
-    }
+    for (const [name, value] of Object.entries(SECURITY_HEADERS))
+      out.headers.set(name, value);
     return out;
   },
 };
 
 export default entry;
+
+async function answer(
+  request: Request,
+  env: Env,
+  ctx: unknown,
+): Promise<Response> {
+  const version = env.CF_VERSION_METADATA?.id;
+
+  const { pathname: path } = new URL(request.url);
+  if (isRemovedPage(path)) {
+    return new Response(null, {
+      status: 301,
+      headers: {
+        Location: "/",
+        "Cache-Control": "public, max-age=86400",
+        ...(version ? { "X-Worker-Version": version } : {}),
+      },
+    });
+  }
+
+  const oldTab = path.match(OLD_SKILL_TAB);
+  if (oldTab) {
+    return new Response(null, {
+      status: 301,
+      headers: {
+        Location: `${oldTab[1]}#${oldTab[2]}`,
+        "Cache-Control": "public, max-age=86400",
+        ...(version ? { "X-Worker-Version": version } : {}),
+      },
+    });
+  }
+
+  if (path.startsWith(ADMIN_API)) {
+    return handleAdmin(request, {
+      access: {
+        team: env.ACCESS_TEAM ?? "",
+        audience: env.ACCESS_AUDIENCE ?? "",
+      },
+      db: env.DB,
+      sync: env.DAILY_SYNC,
+      adding: env.ADD_REQUESTED,
+      isLocal: import.meta.env.DEV,
+    });
+  }
+
+  // asset-manifest.json too: it's a build file (scripts/keep-previous-
+  // assets.mjs), and the first deploy's fetch of it finds none.
+  if (path.startsWith("/assets/") || path === "/asset-manifest.json") {
+    return new Response("Not found", {
+      status: 404,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store",
+        ...(version ? { "X-Worker-Version": version } : {}),
+      },
+    });
+  }
+
+  const response = await (
+    handler.fetch as (r: Request, e: Env, c: unknown) => Promise<Response>
+  )(request, env, ctx);
+  // A Response's headers can be immutable; copy it to set them.
+  const out = new Response(response.body, response);
+  if (version) out.headers.set("X-Worker-Version", version);
+  if (!out.headers.has("Cloudflare-CDN-Cache-Control")) {
+    out.headers.set("Cloudflare-CDN-Cache-Control", "no-store");
+    out.headers.set("X-Cache-Policy", "none");
+  }
+  if (out.status >= 500) {
+    out.headers.set("Cloudflare-CDN-Cache-Control", "no-store");
+    out.headers.set("Cache-Control", "no-store");
+    out.headers.set("X-Cache-Policy", "none");
+    out.headers.delete("Cache-Tag");
+  }
+  return out;
+}

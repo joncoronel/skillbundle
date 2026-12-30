@@ -1,12 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { SkillDetailPageLoading } from "@/components/skill-detail-page";
-import {
-  loadSkillOverview,
-  SkillOverview,
-  skillOverviewHead,
-} from "@/lib/skill-routes";
+import { SkillPageSkeleton } from "@/components/skill-page";
 import { withPendingScrollReset } from "@/lib/pending-scroll";
+import {
+  loadSkill,
+  skillHead,
+  skillHeaders,
+  SkillView,
+} from "@/lib/skill-routes";
 
+// The page of a skill a website publishes.
 type Params = { source: string; skillId: string };
 const ref = (params: Params) => ({
   source: params.source,
@@ -14,13 +16,13 @@ const ref = (params: Params) => ({
 });
 
 export const Route = createFileRoute("/_main/site/$source/$skillId/")({
-  loader: ({ context, params }) =>
-    loadSkillOverview(context.queryClient, ref(params)),
-  head: ({ params, loaderData }) => skillOverviewHead(ref(params), loaderData),
-  pendingComponent: withPendingScrollReset(SkillDetailPageLoading),
+  loader: ({ context, params }) => loadSkill(context.queryClient, ref(params)),
+  headers: ({ params, loaderData }) => skillHeaders(ref(params), loaderData),
+  head: ({ params, loaderData }) => skillHead(ref(params), loaderData),
+  pendingComponent: withPendingScrollReset(SkillPageSkeleton),
   component: Page,
 });
 
 function Page() {
-  return <SkillOverview skillRef={ref(Route.useParams())} />;
+  return <SkillView {...ref(Route.useParams())} />;
 }

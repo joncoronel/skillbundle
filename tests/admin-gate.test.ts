@@ -11,13 +11,14 @@ const AUDIENCE = "this-app";
 const ACTIONS = [
   ["GET", "overview"],
   ["POST", "decide"],
+  ["POST", "decide-request"],
   ["POST", "sync"],
   ["DELETE", "anything"],
 ] as const;
 
 let ours: CryptoKey;
 let theirs: CryptoKey;
-const db = { prepare: vi.fn() };
+const db = { prepare: vi.fn(), batch: vi.fn() };
 const sync = { create: vi.fn(), get: vi.fn() };
 
 beforeAll(async () => {

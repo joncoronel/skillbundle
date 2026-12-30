@@ -41,7 +41,8 @@ export const LIST_COLUMNS = `
   source, skill_id AS skillId, name, description, installs,
   has_content_fetch_error AS hasContentFetchError,
   is_github_only AS isGitHubOnly, curated_owner AS curatedOwner,
-  worst_audit_status AS worstAuditStatus, copy_count AS copyCount`;
+  worst_audit_status AS worstAuditStatus, copy_count AS copyCount,
+  primary_category AS category`;
 
 export function toListRow(row: Raw<SkillListRow>): SkillListRow {
   return {
@@ -55,6 +56,7 @@ export function toListRow(row: Raw<SkillListRow>): SkillListRow {
     curatedOwner: present(row.curatedOwner),
     worstAuditStatus: present(row.worstAuditStatus),
     copyCount: present(row.copyCount),
+    category: present(row.category),
   };
 }
 
@@ -261,8 +263,6 @@ export async function listVersions(
       `SELECT v.id, changed_at AS changedAt, file_hash AS fileHash,
               frontmatter_version AS frontmatterVersion,
               previous_frontmatter_version AS previousFrontmatterVersion,
-              description_before AS descriptionBefore,
-              description_after AS descriptionAfter,
               description_changed AS descriptionChanged,
               is_baseline AS isBaseline
        FROM skill_versions v JOIN skills s ON s.id = v.skill
@@ -281,8 +281,6 @@ export async function listVersions(
     changedAt: row.changedAt,
     frontmatterVersion: present(row.frontmatterVersion),
     previousFrontmatterVersion: present(row.previousFrontmatterVersion),
-    descriptionBefore: present(row.descriptionBefore),
-    descriptionAfter: present(row.descriptionAfter),
     descriptionChanged: row.descriptionChanged === 1,
     isBaseline: row.isBaseline === 1,
     // src/routes/api/skill-file.$hash.ts

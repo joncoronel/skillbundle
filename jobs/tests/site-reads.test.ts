@@ -367,12 +367,14 @@ describe("install counts", () => {
       installs: 9,
       install_rank: 4,
       counted_day: "2026-12-20",
+      content_updated_at: 1700,
     });
     await history(id, { "2026-12-15": 5, "2026-12-18": 9 });
     const ref = { source: "a/b", skillId: "s" };
     expect(await getInsights(env.DB, ref, now)).toEqual({
       installs: 9,
       installRank: 4,
+      contentUpdatedAt: 1700,
       snapshots: [
         { day: "2026-12-15", installs: 5 },
         { day: "2026-12-16", installs: 5 },
@@ -445,7 +447,12 @@ describe("install counts", () => {
   test("are null for a skill we don't have", async () => {
     expect(
       await getInsights(env.DB, { source: "a/b", skillId: "never" }),
-    ).toEqual({ installs: null, installRank: null, snapshots: [] });
+    ).toEqual({
+      installs: null,
+      installRank: null,
+      contentUpdatedAt: null,
+      snapshots: [],
+    });
   });
 
   test("compare in the order asked, with an answer for each", async () => {
@@ -461,12 +468,20 @@ describe("install counts", () => {
       { source: "a/b", skillId: "s" },
     ];
     expect((await getCompareInsights(env.DB, refs, now)).skills).toEqual([
-      { ...refs[0], name: "s", installs: 1, installRank: 8, snapshots: [] },
+      {
+        ...refs[0],
+        name: "s",
+        installs: 1,
+        installRank: 8,
+        contentUpdatedAt: null,
+        snapshots: [],
+      },
       {
         ...refs[1],
         name: "never",
         installs: 0,
         installRank: null,
+        contentUpdatedAt: null,
         snapshots: [],
       },
       {
@@ -474,6 +489,7 @@ describe("install counts", () => {
         name: "s",
         installs: 3,
         installRank: null,
+        contentUpdatedAt: null,
         snapshots: [{ day: "2026-12-20", installs: 3 }],
       },
     ]);
