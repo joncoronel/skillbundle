@@ -75,9 +75,9 @@ const SAFE_SLUG = /^[A-Za-z0-9._-]+$/;
  * and reaches `rawGitHubUrl`, which is
  * bare template concatenation — so `..` segments would normalise out of our repo
  * and into someone else's, and the resulting URL would be persisted as this row's
- * `skillMdUrl` and later rendered as its content. The charset is the one
- * `SAFE_SEGMENT` (src/lib/install-commands.ts) already enforces on the
- * install-command sink; this closes the read sink to match.
+ * `skillMdUrl` and later rendered as its content. The charset is
+ * `SAFE_SEGMENT`'s (src/lib/install-commands.ts), which leaves out the colon the site
+ * allows in a skill's name.
  *
  * Keeping `SKILL.md` matters: it is a constant, so it cannot traverse anywhere,
  * and dropping it would withhold the one probe that could still bind a row whose

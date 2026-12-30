@@ -124,7 +124,7 @@ test("the list stops at a button, so the footer can be reached", async ({
   ).toBeFocused();
   await more.click();
   await expect(more).toHaveCount(0);
-  await expect(looks).toHaveCount(129);
+  await expect(looks).toHaveCount(130);
 });
 
 test("a publisher is suggested by a few letters of the name", async ({

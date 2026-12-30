@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { HISTORY_SKILL_PATH, LONG_SKILL_PATH } from "./fixtures";
+import {
+  COLON_SKILL_PATH,
+  HISTORY_SKILL_PATH,
+  LONG_SKILL_PATH,
+} from "./fixtures";
 
 /** The list beside a skill's page, and the lens on it (src/components/skill-sections.tsx). */
 
@@ -74,4 +78,32 @@ test("a long description is cut short until it's opened", async ({ page }) => {
   expect(await height()).toBeGreaterThan(short * 1.5);
   await page.getByRole("button", { name: "Show less" }).click();
   expect(await height()).toBe(short);
+});
+
+test("a skill with a colon in its name has its page, and can be compared", async ({
+  page,
+}) => {
+  await page.goto("/acme/colons");
+  await page.waitForLoadState("networkidle");
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "react:components" })
+    .first()
+    .click();
+  await expect(page).toHaveURL(new RegExp(`${COLON_SKILL_PATH}$`));
+  await expect(
+    page.getByRole("heading", { level: 1, name: "react:components" }),
+  ).toBeVisible();
+
+  expect((await page.goto(COLON_SKILL_PATH))?.status()).toBe(200);
+  await expect(
+    page
+      .getByText("npx skills add acme/colons --skill react:components")
+      .first(),
+  ).toBeAttached();
+
+  await page.goto("/compare?skills=acme/colons:react:components");
+  await expect(
+    page.getByRole("main").getByRole("link", { name: "react:components" }),
+  ).toBeVisible();
 });

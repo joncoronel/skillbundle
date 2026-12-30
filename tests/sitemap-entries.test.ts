@@ -78,16 +78,17 @@ describe("URL shapes", () => {
   });
 });
 
+test("a colon in a skill's name is written as its page writes it", () => {
+  expect(
+    urls([{ source: "owner/repo", skillId: "react:components" }]),
+  ).toContain(`${BASE}/owner/repo/react:components`);
+});
+
 describe("unroutable rows are dropped, not escaped", () => {
   // The skill routes call isSafeSkillRef and notFound() when it fails, so
   // these slugs 404 whether they arrive raw or percent-encoded. Real catalog
-  // shapes: 126 rows as of Aug 2026.
+  // shapes.
   test.each([
-    [
-      "a colon in the skill id",
-      "google-labs-code/stitch-skills",
-      "react:components",
-    ],
     [
       "an ampersand in the skill id",
       "claude-office-skills/skills",
@@ -109,7 +110,7 @@ describe("unroutable rows are dropped, not escaped", () => {
 
   test("an unroutable skill contributes nothing to its parents", () => {
     const rows: SitemapSkillRow[] = [
-      { source: "owner/repo", skillId: "bad:id", contentUpdatedAt: FEB },
+      { source: "owner/repo", skillId: "bad&id", contentUpdatedAt: FEB },
       { source: "owner/repo", skillId: "good-id", contentUpdatedAt: JAN },
     ];
     // Only the good skill exists, and FEB never reaches the rollup.
@@ -120,7 +121,7 @@ describe("unroutable rows are dropped, not escaped", () => {
   });
 
   test("a source whose every skill is unroutable disappears entirely", () => {
-    const result = urls([{ source: "owner/repo", skillId: "bad:id" }]);
+    const result = urls([{ source: "owner/repo", skillId: "bad&id" }]);
     expect(result).not.toContain(`${BASE}/owner/repo`);
     expect(result).not.toContain(`${BASE}/owner`);
   });

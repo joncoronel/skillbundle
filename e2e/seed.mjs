@@ -82,6 +82,7 @@ const SKILLS = [
   skill("open.feishu.cn", "lark-doc", 1_000_000, FEISHU),
   skill("open.feishu.cn", "lark-sheets", 990_000, FEISHU),
   skill("pbakaus/impeccable", "impeccable", 150_000),
+  skill("acme/colons", "react:components", 20_000),
   skill("acme/new-name", "copied", 9000, RENAMED),
   skill("acme/old-name", "copied", 4000, RENAMED),
   skill("someone/fork", "copied", 300, {

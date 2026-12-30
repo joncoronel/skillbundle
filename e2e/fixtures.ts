@@ -30,3 +30,6 @@ export const COPIES_SKILL_PATH = "/acme/new-name/copied";
 
 /** A skill whose description is cut short, with a way to see the rest. */
 export const LONG_SKILL_PATH = "/vercel-labs/skills/write-skills";
+
+/** A skill with a colon in its name. */
+export const COLON_SKILL_PATH = "/acme/colons/react:components";

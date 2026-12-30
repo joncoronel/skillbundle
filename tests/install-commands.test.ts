@@ -104,6 +104,14 @@ describe("isSafeCommandSource / isSafeCommandSkillId", () => {
     expect(isSafeCommandSkillId("has space")).toBe(false);
     expect(isSafeCommandSkillId("safe-id_v2.1")).toBe(true);
   });
+
+  test("a colon is fine in a skill's name, and not in a source", () => {
+    expect(isSafeCommandSkillId("stitch::react-components")).toBe(true);
+    expect(isSafeCommandSource("owner/re:po")).toBe(false);
+    expect(buildSkillInstallCommand("owner/repo", "react:components", {})).toBe(
+      "npx skills add owner/repo --skill react:components",
+    );
+  });
 });
 
 describe("base paths", () => {
