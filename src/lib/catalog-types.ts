@@ -112,6 +112,8 @@ export type OrgListing = {
   }[];
   totalSkillCount: number;
   totalInstalls: number;
+  /** The most any one skill has. */
+  topInstalls: number;
 };
 
 export type CuratedOwner = {

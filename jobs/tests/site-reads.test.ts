@@ -263,6 +263,8 @@ describe("listings", () => {
     await addSkill("a-b/z/1", { installs: 70 });
     await addSkill("ab/z/1", { installs: 70 });
     await addSkill("a.dev/1", { installs: 70 });
+    // Blocked, and not taken down yet.
+    await addSkill("serpdownloaders/skills/x", { installs: 70 });
     expect(await getOrgRepos(env.DB, "a")).toEqual({
       repos: [
         { repo: "y", source: "a/y", skillCount: 2, totalInstalls: 11 },
@@ -270,8 +272,11 @@ describe("listings", () => {
       ],
       totalSkillCount: 3,
       totalInstalls: 12,
+      topInstalls: 6,
     });
-    expect((await getOrgRepos(env.DB, "none")).repos).toEqual([]);
+    for (const org of ["none", "serpdownloaders"]) {
+      expect((await getOrgRepos(env.DB, org)).repos, org).toEqual([]);
+    }
   });
 
   test("official owners by name", async () => {

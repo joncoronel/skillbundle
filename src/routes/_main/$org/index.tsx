@@ -6,6 +6,7 @@ import { DataErrorBoundary } from "@/components/data-error-boundary";
 import { truncateWords } from "@/lib/seo";
 import { orgListingQuery } from "@/lib/listing-queries";
 import { listingHead } from "@/lib/page-head";
+import { robotsMeta } from "@/lib/search-engines";
 import { plural } from "@/lib/utils";
 import { listingCacheHeaders } from "@/server/cache-headers";
 import { withPendingScrollReset } from "@/lib/pending-scroll";
@@ -20,7 +21,11 @@ export const Route = createFileRoute("/_main/$org/")({
       orgListingQuery(params.org),
     );
     if (data.repos.length === 0) throw notFound();
-    return { repos: data.repos.length, skills: data.totalSkillCount };
+    return {
+      repos: data.repos.length,
+      skills: data.totalSkillCount,
+      topInstalls: data.topInstalls,
+    };
   },
   headers: () => listingCacheHeaders(),
   head: ({ params, loaderData }) =>
@@ -33,6 +38,7 @@ export const Route = createFileRoute("/_main/$org/")({
           ),
           `/${params.org}`,
           "Organization on Skillpeep",
+          robotsMeta(loaderData.topInstalls),
         )
       : {},
   pendingComponent: withPendingScrollReset(() => (

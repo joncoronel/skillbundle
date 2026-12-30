@@ -325,25 +325,35 @@ export async function getOrgRepos(
   db: Database,
   org: string,
 ): Promise<OrgListing> {
-  const { results } = await db
+  const { results: rows } = await db
     .prepare(
-      `SELECT source, count(*) AS skillCount, sum(installs) AS totalInstalls
+      `SELECT source, count(*) AS skillCount, sum(installs) AS totalInstalls,
+              max(installs) AS topInstalls
        FROM skills
        WHERE source >= ?1 || '/' AND source < ?1 || '0'
          AND is_delisted = 0 AND is_duplicate = 0
        GROUP BY source ORDER BY totalInstalls DESC, source`,
     )
     .bind(org)
-    .all<{ source: string; skillCount: number; totalInstalls: number }>();
+    .all<{
+      source: string;
+      skillCount: number;
+      totalInstalls: number;
+      topInstalls: number;
+    }>();
+  const results = rows.filter((r) => !isBlockedSource(r.source));
   const sum = (key: "skillCount" | "totalInstalls") =>
     results.reduce((total, r) => total + r[key], 0);
   return {
-    repos: results.map((r) => ({
-      ...r,
-      repo: r.source.slice(r.source.indexOf("/") + 1),
+    repos: results.map(({ source, skillCount, totalInstalls }) => ({
+      source,
+      skillCount,
+      totalInstalls,
+      repo: source.slice(source.indexOf("/") + 1),
     })),
     totalSkillCount: sum("skillCount"),
     totalInstalls: sum("totalInstalls"),
+    topInstalls: Math.max(0, ...results.map((r) => r.topInstalls)),
   };
 }
 

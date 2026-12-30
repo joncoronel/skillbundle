@@ -23,9 +23,12 @@ At the release, in this order:
   `preview.` or `start.`.
 - Search Console: Change of Address, and submit the sitemap. Better Stack: the new address,
   and the new headline as its keyword (it looks for "Find the right skills").
-- Find out why Google stopped showing skillbundle.dev (search impressions went to about
-  zero around Oct 22 2026, with no manual action) before its Change of Address, which
-  tells Google the new site is the old one.
+- Keep paying for skillbundle.dev, and keep its redirects and support address, for at least
+  a year (Google's advice). `preview.` and `start.` can go at the release. After that, take
+  it out of Turnstile, Access and OpenPanel.
+- Watch Search Console. Google stopped showing the site around Oct 22 2026, most likely for
+  its many pages of other people's files. Since Dec 30 2026 only pages with a skill of
+  5,000 installs may be listed (`src/lib/search-engines.ts`).
 - Upload `public/logos/skillpeep.png` where the old logo is: the status page, GitHub.
 
 The Workers, databases, bucket, repository and the browser's stored list keep the old

@@ -8,6 +8,7 @@ import { truncateWords } from "@/lib/seo";
 import { sourceHref } from "@/lib/skill-urls";
 import { sourceListingQuery } from "@/lib/listing-queries";
 import { listingHead } from "@/lib/page-head";
+import { robotsMeta } from "@/lib/search-engines";
 import { plural } from "@/lib/utils";
 import { listingCacheHeaders } from "@/server/cache-headers";
 import { withPendingScrollReset } from "@/lib/pending-scroll";
@@ -19,7 +20,10 @@ export const Route = createFileRoute("/_main/site/$source/")({
       sourceListingQuery(params.source),
     );
     if (data.skills.length === 0) throw notFound();
-    return { skills: data.skills.length };
+    return {
+      skills: data.skills.length,
+      topInstalls: Math.max(...data.skills.map((s) => s.installs)),
+    };
   },
   headers: () => listingCacheHeaders(),
   head: ({ params, loaderData }) =>
@@ -32,6 +36,7 @@ export const Route = createFileRoute("/_main/site/$source/")({
           ),
           sourceHref(params.source),
           "Source skills on Skillpeep",
+          robotsMeta(loaderData.topInstalls),
         )
       : {},
   pendingComponent: withPendingScrollReset(() => (

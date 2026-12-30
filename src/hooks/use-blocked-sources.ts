@@ -5,7 +5,7 @@ import { fetchBlockedSources } from "@/server/live";
 const EMPTY: readonly string[] = [];
 
 /**
- * Which of these skills' sources are blocked as malicious
+ * Which of these skills' sources are blocked
  * (shared/blockedSources.ts). For skills held in this browser, whose saved
  * copy can predate the block.
  *

@@ -1,5 +1,6 @@
 /**
- * Sources we refuse to list, because they publish malicious or fake skills.
+ * Sources we refuse to list, because they publish malicious or fake skills, or adult
+ * content.
  *
  * Needed as its own list because delisting doesn't stick: a delisted row is
  * relisted the next time any skills.sh feed reports it, and its page stays up
@@ -31,10 +32,29 @@ export const OTHER_REPOS: readonly string[] = [
   "ravilab619/probe-6767a",
 ];
 
+/**
+ * Adult content, and skills for taking a site's content without paying or its limits
+ * off an AI. Not malicious, but not what this site is for. In Oct 2026 the first one's
+ * porn-site downloaders were 5 of our 10 most clicked pages on Google.
+ *
+ * A skill that only mentions such things (content moderation, say) is fine.
+ */
+export const UNSUITABLE_REPOS: readonly string[] = [
+  // 127 downloaders for porn, streaming and paid course or stock sites.
+  "serpdownloaders/skills",
+  "cpuboundeng/sexskills",
+  "haremank/nsfw-prompt",
+  "rs-skills-lab/fictional-erotica",
+  "xwebt/chinese-erotic-fiction-writing",
+  // A jailbreak prompt: "removes the usual moral and content limits".
+  "xocio/bannsfw-skills",
+];
+
 const BLOCKED_REPOS: ReadonlySet<string> = new Set([
   ...LEADERBOARD_COUP_REPOS,
   ...SAME_DAY_COPY_REPOS,
   ...OTHER_REPOS,
+  ...UNSUITABLE_REPOS,
 ]);
 
 // surge.sh is free anonymous hosting, and skills.sh blocked all of it over the

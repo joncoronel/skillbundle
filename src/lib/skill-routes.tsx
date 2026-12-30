@@ -6,6 +6,7 @@ import { skillPageTag } from "@/lib/cache-tags";
 import { skillPageDescription, skillPageTitle } from "@/lib/seo";
 import { skillHref } from "@/lib/skill-urls";
 import { SITE_URL } from "@/lib/site-url";
+import { robotsMeta } from "@/lib/search-engines";
 import { skillPageCacheHeaders } from "../server/cache-headers";
 import { ogImageMeta } from "./og-meta";
 import { skillDocumentQuery, skillPageQuery } from "./skill-page-query";
@@ -28,12 +29,11 @@ export async function loadSkill(qc: QueryClient, ref: SkillRef) {
     qc.ensureQueryData(skillDocumentQuery(ref.source, ref.skillId)),
   ]);
   if (!data) throw notFound();
-  const { name, installs, description, isGitHubOnly } = data.skill;
+  const { name, installs, description } = data.skill;
   return {
     name,
     installs,
     description,
-    isGitHubOnly,
     starsFailed: data.starsFailed,
   };
 }
@@ -49,7 +49,7 @@ export function skillHeaders(ref: SkillRef, loaded: Loaded | undefined) {
 
 export function skillHead(ref: SkillRef, loaded: Loaded | undefined) {
   if (!loaded) return {};
-  const { name, installs, description: about, isGitHubOnly } = loaded;
+  const { name, installs, description: about } = loaded;
   const title = skillPageTitle(name, ref.source);
   const description = skillPageDescription(name, ref.source, installs, about);
   const url = `${SITE_URL}${skillHref(ref.source, ref.skillId)}`;
@@ -65,7 +65,7 @@ export function skillHead(ref: SkillRef, loaded: Loaded | undefined) {
         `${skillHref(ref.source, ref.skillId)}/opengraph-image`,
         "Skill on Skillpeep",
       ),
-      ...(isGitHubOnly ? [{ name: "robots", content: "noindex, follow" }] : []),
+      ...robotsMeta(installs),
     ],
     links: [{ rel: "canonical", href: url }],
   };
