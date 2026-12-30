@@ -75,7 +75,9 @@ export function CopyTextButton({
   );
 }
 
-const SURFACE = "flex min-h-13 items-center rounded-2xl bg-muted";
+// The copy button is 6px in from it on every side, so its corners are 6px less round.
+const SURFACE =
+  "flex min-h-12 items-center rounded-2xl bg-muted max-sm:min-h-13 pointer-coarse:min-h-13";
 
 /**
  * A command on one line, as in a terminal. A long one fades out at the edge and scrolls.
@@ -136,6 +138,7 @@ export function CopyCommand({
       <CopyTextButton
         text={command}
         accessibleName="Copy the install command"
+        className="rounded-md"
         onCopied={onCopied}
       />
     </div>

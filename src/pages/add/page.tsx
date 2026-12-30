@@ -289,7 +289,7 @@ function Found({ repo, link }: { repo: FoundRepo; link: string }) {
             type="submit"
             size="lg"
             disabled={picked.size === 0 || ask.isPending}
-            className="h-11 rounded-2xl px-5 font-semibold sm:not-pointer-coarse:h-11"
+            className="h-11 rounded-lg px-5 font-semibold sm:not-pointer-coarse:h-11"
           >
             {ask.isPending
               ? "Sending"

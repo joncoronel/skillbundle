@@ -386,16 +386,16 @@ function InstallCard({
           )}
         />
       </div>
-      <div className={cn(SLAB, "relative p-3.5")}>
+      <div className={cn(SLAB, "relative p-2.5")}>
         {command ? (
           <>
-            <CommandLine command={command} className="bg-muted" />
+            <CommandLine command={command} className="rounded-lg bg-muted" />
             <CopyTextButton
               text={command}
               label="Copy install command"
               size="lg"
               onCopied={setCopied}
-              className="mt-2 h-11 w-full rounded-2xl text-[0.9375rem] font-semibold sm:not-pointer-coarse:h-11"
+              className="mt-2 h-11 w-full rounded-lg text-[0.9375rem] font-semibold sm:not-pointer-coarse:h-11"
             />
           </>
         ) : (
@@ -414,7 +414,7 @@ function InstallCard({
             Compare
           </Button>
         </div>
-        <dl className="mt-4 grid gap-2 px-2 pb-1 text-sm">{children}</dl>
+        <dl className="mt-4 grid gap-2 px-3 pb-2 text-sm">{children}</dl>
       </div>
     </div>
   );
@@ -858,14 +858,14 @@ export function SkillPageSkeleton() {
         </>
       }
       aside={
-        <div className={cn(SLAB, "p-3.5")} aria-hidden="true">
-          <Skeleton className="h-12 w-full rounded-2xl" />
-          <Skeleton className="mt-2 h-11 w-full rounded-2xl" />
+        <div className={cn(SLAB, "p-2.5")} aria-hidden="true">
+          <Skeleton className="h-12 w-full rounded-lg" />
+          <Skeleton className="mt-2 h-11 w-full rounded-lg" />
           <div className="mt-2 grid grid-cols-2 gap-2">
-            <Skeleton className="h-10 rounded-2xl sm:h-9" />
-            <Skeleton className="h-10 rounded-2xl sm:h-9" />
+            <Skeleton className="h-10 rounded-lg sm:h-9" />
+            <Skeleton className="h-10 rounded-lg sm:h-9" />
           </div>
-          <div className="mt-5 grid gap-3 px-2 pb-1">
+          <div className="mt-5 grid gap-3 px-3 pb-2">
             {[0, 1, 2, 3, 4].map((i) => (
               <Skeleton key={i} className="h-4 w-full" />
             ))}

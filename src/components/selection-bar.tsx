@@ -194,7 +194,7 @@ export function SelectionBar() {
               {selectedSkills.map((skill) => (
                 <li
                   key={`${skill.source}/${skill.skillId}`}
-                  className="flex items-center gap-3 rounded-2xl py-1.5 pr-1.5 pl-3 text-sm hover:bg-surface-hover"
+                  className="flex items-center gap-3 rounded-lg py-1.5 pr-1.5 pl-3 text-sm hover:bg-surface-hover"
                 >
                   <div className="min-w-0 flex-1 truncate">
                     <span className="font-medium">{skill.name}</span>
@@ -271,7 +271,7 @@ export function SelectionBar() {
             onClick={() => setExpanded((v) => !v)}
             aria-expanded={isOpen}
             aria-controls="selection-tray"
-            className="flex h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-2xl pr-3 pl-1.5 text-left transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-ring sm:min-w-44"
+            className="flex h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg pr-3 pl-1.5 text-left transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-ring sm:min-w-44"
           >
             {/* Grows a little each time one is added. */}
             <span
@@ -295,7 +295,7 @@ export function SelectionBar() {
           <Button
             disabled={wellKnownPending || blockedPending}
             onClick={handleCopy}
-            className="h-11 rounded-2xl px-4 sm:not-pointer-coarse:h-11"
+            className="h-11 rounded-lg px-4 sm:not-pointer-coarse:h-11"
             leadingIcon={
               <HugeiconsIcon
                 icon={copied ? Tick02Icon : Copy01Icon}

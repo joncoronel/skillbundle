@@ -11,6 +11,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/cubby-ui/input-group";
+import { ScrollArea } from "@/components/ui/cubby-ui/scroll-area/scroll-area";
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
 import { Switch } from "@/components/ui/cubby-ui/switch/switch";
 import { Spinner } from "@/components/ui/spinner";
@@ -286,9 +287,45 @@ export function PublisherChoices({ surface }: { surface: Surface }) {
         : [...publisher, owner],
     });
 
+  const list = (
+    <div
+      role="group"
+      aria-label="Publisher"
+      aria-busy={isLoading || owners.isPending}
+      className={cn(
+        "grid content-start gap-0.5",
+        owners.isPlaceholderData && "opacity-55",
+      )}
+    >
+      {isStarting || owners.isPending ? (
+        <ChoiceSkeletons count={surface === "sheet" ? 6 : 8} isPill={false} />
+      ) : rows.length > 0 ? (
+        rows.map(({ value, count }) => (
+          <Choice
+            key={value}
+            name="publisher"
+            isOn={publisher.includes(value)}
+            onPick={() => toggle(value)}
+            count={count}
+          >
+            {value}
+          </Choice>
+        ))
+      ) : (
+        <p className="px-3 py-2 text-sm wrap-anywhere text-muted-foreground">
+          {owners.isError
+            ? "The publishers didn’t load. Try again in a moment."
+            : trimmed
+              ? `No publisher called “${trimmed}” in these results.`
+              : "No publishers in these results."}
+        </p>
+      )}
+    </div>
+  );
+
   return (
     <div>
-      <InputGroup>
+      <InputGroup className="[--input-group-radius:var(--radius-xl)]">
         <InputGroupAddon>
           {isLoading ? (
             <Spinner size="xs" />
@@ -306,41 +343,19 @@ export function PublisherChoices({ surface }: { surface: Surface }) {
           onChange={(e) => setText(e.target.value)}
         />
       </InputGroup>
-      <div
-        role="group"
-        aria-label="Publisher"
-        aria-busy={isLoading || owners.isPending}
-        className={cn(
-          "mt-2 grid content-start gap-0.5",
-          // One height, so it doesn't jump with every letter.
-          surface === "panel" && "h-76 overflow-y-auto overscroll-contain",
-          owners.isPlaceholderData && "opacity-55",
-        )}
-      >
-        {isStarting || owners.isPending ? (
-          <ChoiceSkeletons count={surface === "sheet" ? 6 : 8} isPill={false} />
-        ) : rows.length > 0 ? (
-          rows.map(({ value, count }) => (
-            <Choice
-              key={value}
-              name="publisher"
-              isOn={publisher.includes(value)}
-              onPick={() => toggle(value)}
-              count={count}
-            >
-              {value}
-            </Choice>
-          ))
-        ) : (
-          <p className="px-3 py-2 text-sm wrap-anywhere text-muted-foreground">
-            {owners.isError
-              ? "The publishers didn’t load. Try again in a moment."
-              : trimmed
-                ? `No publisher called “${trimmed}” in these results.`
-                : "No publishers in these results."}
-          </p>
-        )}
-      </div>
+      {surface === "panel" ? (
+        // To the panel's very edge, so rows don't end above a blank strip. One height,
+        // so it doesn't jump with every letter.
+        <ScrollArea
+          fadeEdges="y"
+          className="-mx-2 -mb-2 h-80 w-auto"
+          contentClassName="p-2"
+        >
+          {list}
+        </ScrollArea>
+      ) : (
+        <div className="mt-2">{list}</div>
+      )}
     </div>
   );
 }

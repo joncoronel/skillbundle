@@ -234,8 +234,13 @@ function Filter({
         <PopoverContent
           align="start"
           aria-label={name}
-          className={cn("rounded-slab bg-surface-3 shadow-lift", className)}
-          viewportClassName="p-2.5"
+          // The slab's corner by its value: `cn` doesn't know `rounded-slab`, so the
+          // popover's own would stay and win. A choice is 8px in and 8px less round.
+          className={cn(
+            "rounded-(--radius-slab) bg-surface-3 shadow-lift",
+            className,
+          )}
+          viewportClassName="p-2"
         >
           {children}
         </PopoverContent>

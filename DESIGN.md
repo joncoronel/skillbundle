@@ -220,8 +220,9 @@ In dark, both swap the outer hairline for a faint light one inside.
 Large, soft corners at every size.
 
 - **Slab** (26px, `rounded-slab`): slabs, the big search box, its suggestions, your list.
-- **Inset** (20px, `rounded-2xl`): what sits in a slab. Rows, wells, the big copy button. Also the header's search box.
+- **Inset** (20px, `rounded-2xl`): wells, commands and the header's search box.
 - **Control** (16px, `rounded-lg`, from `--radius`): buttons, toggles and selects. At 36px tall they read as nearly round.
+- **Inside something round:** the outer corner less the gap between them, so the two curves run side by side, and the same gap on every side. In a slab that is 18px at 8px in, or 16px at 10px in. A command's copy button is 14px, 6px in.
 - **Full**: chips, pills, the add button, bars and dots.
 
 Icons are HugeIcons line icons with a heavy stroke (2 to 2.4) to match Allo, 16 to 18px. Lines that carry data are 3px. Peep's flat bottom always sits on something: the box's edge, the wordmark's line, a card, a bar.
