@@ -151,7 +151,7 @@ The same roles, still warm, with slabs lighter than the page: housing `oklch(0.1
 **Display and Body Font:** Allo (with Allo fallback, system-ui, sans-serif)
 **Machine Font:** Google Sans Code (with ui-monospace, monospace)
 
-Allo is round and plain, and one variable file covers weights 400 to 700. The mono is only for machine strings: commands, code and diffs. Counts, dates and labels are Allo.
+Allo is round and plain, and one variable file covers weights 400 to 700. The mono is only for machine strings: commands, code and diffs. In a command, what never changes (`npx skills add`, `--skill`) is muted and the rest is ink at 500. Counts, dates and labels are Allo.
 
 "Allo fallback" is Arial with measured overrides, made at build time by fontaine (`vite.config.mts`), so the layout holds while Allo loads. It is Arial and not a local Inter because `local()` only helps with a font people already have, and nearly every machine has Arial.
 

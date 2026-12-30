@@ -381,7 +381,10 @@ function InstallCard({
       <div className={cn(SLAB, "relative p-2.5")}>
         {command ? (
           <>
-            <CommandLine command={command} className="rounded-lg bg-muted" />
+            <CommandLine
+              command={command}
+              className="rounded-lg bg-muted sm:text-[0.8125rem]"
+            />
             <CopyTextButton
               text={command}
               label="Copy install command"

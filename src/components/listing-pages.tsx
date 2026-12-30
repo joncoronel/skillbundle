@@ -53,7 +53,7 @@ function OutButton({
   );
 }
 
-const COMMAND_WIDTH = "mb-6 w-full max-w-2xl bg-card shadow-slab";
+const COMMAND = "mb-6 bg-card shadow-slab";
 
 export function OrgView({
   org,
@@ -172,12 +172,12 @@ export function SourceView({
         , installed {formatInstalls(totalInstalls)} times
       </PageHeader>
       {command ? (
-        <CopyCommand command={command} className={COMMAND_WIDTH} />
+        <CopyCommand command={command} className={COMMAND} />
       ) : (
         <NoCommand
           source={source}
           reason={uncoveredReason(source, wellKnown)}
-          className={COMMAND_WIDTH}
+          className={COMMAND}
         />
       )}
       <SkillList skills={skills} hideSource />
@@ -189,7 +189,7 @@ export function SourceSkeleton({ rows }: { rows: number }) {
   return (
     <>
       <PageHeaderSkeleton />
-      <CopyCommandSkeleton className={COMMAND_WIDTH} />
+      <CopyCommandSkeleton className={COMMAND} />
       <SkillRowsSkeleton rows={rows} />
     </>
   );

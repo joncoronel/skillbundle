@@ -113,16 +113,31 @@ export function CommandLine({
       onPointerLeave={(e) => {
         if (e.pointerType === "mouse") slideTo(0);
       }}
-      className={cn("h-auto min-w-0 rounded-2xl", className)}
+      className={cn(
+        "h-auto min-w-0 rounded-2xl text-[0.8125rem] sm:text-sm",
+        className,
+      )}
     >
-      <pre className="w-max px-4 py-3.5 font-mono text-[0.8125rem] leading-5">
-        {command}
+      <pre className="w-max px-4 py-3.5 font-mono leading-5">
+        {/* What differs from one command to the next stands out from what doesn't. */}
+        {command.split(/(?<= )/).map((word, i) => (
+          <span
+            key={i}
+            className={
+              i < 3 || word.startsWith("--")
+                ? "text-muted-foreground"
+                : "font-medium"
+            }
+          >
+            {word}
+          </span>
+        ))}
       </pre>
     </ScrollArea>
   );
 }
 
-/** An install command with its copy button. */
+/** An install command with its copy button, as wide as the command. */
 export function CopyCommand({
   command,
   className,
@@ -133,7 +148,7 @@ export function CopyCommand({
   onCopied?: (copied: boolean) => void;
 }) {
   return (
-    <div className={cn(SURFACE, "gap-2 pr-1.5", className)}>
+    <div className={cn(SURFACE, "w-fit max-w-full gap-2 pr-1.5", className)}>
       <CommandLine command={command} className="flex-1" />
       <CopyTextButton
         text={command}
@@ -175,5 +190,5 @@ export function NoCommand({
 }
 
 export function CopyCommandSkeleton({ className }: { className?: string }) {
-  return <div className={cn(SURFACE, className)} />;
+  return <div className={cn(SURFACE, "w-104 max-w-full", className)} />;
 }
