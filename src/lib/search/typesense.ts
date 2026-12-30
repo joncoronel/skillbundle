@@ -24,14 +24,9 @@ import {
 
 const HOST = import.meta.env.VITE_TYPESENSE_HOST;
 const SEARCH_KEY = import.meta.env.VITE_TYPESENSE_SEARCH_KEY;
-// The "skills" default only applies in production builds. Dev must set
-// VITE_TYPESENSE_COLLECTION explicitly (e.g. "skills_dev") — a silent
-// fallback here would point a misconfigured dev browser at the prod index.
-// Every `vite build` (staging included) runs NODE_ENV=production and so
-// inherits the prod default unless its env file sets one — deliberate: a
-// deployed non-production build should search the real (public, read-only)
-// catalog rather than an empty index. `skills_dev` is a
-// leftover copy that nothing updates any more.
+// Every site reads "skills", the live catalog: it's public, and this key can only read.
+// Dev has to say so in its env file, so one without search settings says it has none.
+// `skills_dev` is a leftover copy that nothing updates.
 const COLLECTION =
   import.meta.env.VITE_TYPESENSE_COLLECTION ??
   (process.env.NODE_ENV === "production" ? "skills" : undefined);

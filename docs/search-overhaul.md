@@ -20,8 +20,10 @@ Related: [TODO.md](../TODO.md) (the original "Search & discovery overhaul" note)
   sends every listed skill and removes what left the catalog. The client and the fields are
   in `shared/typesense.ts`. A change to the fields needs
   `jobs/src/rebuild-search.ts`, because Typesense reads them only when a collection is
-  made. Collections: `skills` in production, `skills_dev` for local search (a leftover from
-  the Convex days, so its counts are old), and `skills_staging`, which doesn't exist yet.
+  made. Collections: every site reads `skills`, which only production's jobs write, so search
+  on staging and localhost can find skills their database doesn't have. `skills_dev` is a
+  leftover from the Convex days that nothing uses, and `skills_staging` (the staging jobs'
+  setting) doesn't exist.
 - **A new browser key,** if one is ever needed: `POST /keys` on Typesense with the admin
   key and `{"actions": ["documents:search"], "collections": ["*"]}`. The value is shown
   only once, and is safe to expose. It goes in `VITE_TYPESENSE_SEARCH_KEY`.
