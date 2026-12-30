@@ -3,14 +3,14 @@ import { SITE_URL } from "@/lib/site-url";
 import {
   buildSitemapEntries,
   SITEMAP_FILES,
-  SITEMAP_MIN_INSTALLS,
   type SitemapEntry,
 } from "@/lib/sitemap-entries";
+import { LISTED_MIN_INSTALLS } from "@/lib/search-engines";
 import { database } from "@/server/d1/bindings";
 import { listSitemapRows } from "@/server/d1/catalog";
 
 /**
- * The catalog sitemap: the skills with SITEMAP_MIN_INSTALLS or more, plus the
+ * The catalog sitemap: the skills with LISTED_MIN_INSTALLS or more, plus the
  * directory pages above them. `src/server/robots.ts` advertises it.
  *
  * ── Why this exists: traffic, not the bill ────────────────────────────────
@@ -133,7 +133,7 @@ async function catalogEntries(
     database(),
     fromSource,
     toSource,
-    SITEMAP_MIN_INSTALLS,
+    LISTED_MIN_INSTALLS,
   );
   // A sitemap that is missing rows is still valid XML, so this is the only trace.
   console.log(

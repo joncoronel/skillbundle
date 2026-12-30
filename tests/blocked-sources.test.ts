@@ -1,5 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { isBlockedSource, OTHER_REPOS } from "../shared/blockedSources";
+import {
+  isBlockedSource,
+  OTHER_REPOS,
+  UNSUITABLE_REPOS,
+} from "../shared/blockedSources";
 import {
   LEADERBOARD_COUP_REPOS,
   SAME_DAY_COPY_REPOS,
@@ -33,6 +37,7 @@ describe("isBlockedSource", () => {
       ...LEADERBOARD_COUP_REPOS,
       ...SAME_DAY_COPY_REPOS,
       ...OTHER_REPOS,
+      ...UNSUITABLE_REPOS,
     ]) {
       expect(isBlockedSource(r), r).toBe(true);
       expect(r).toMatch(/^[a-z0-9-]+\/[a-z0-9._-]+$/);
