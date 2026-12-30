@@ -11,7 +11,6 @@ import {
   LinkList,
   PageHeader,
   PageHeaderSkeleton,
-  Trail,
 } from "@/components/page";
 import { EmptyList, SkillList } from "@/components/skill-list";
 import { SkillRowsSkeleton, type SkillData } from "@/components/skill-row";
@@ -41,7 +40,6 @@ import {
 export function PublishersHeader() {
   return (
     <>
-      <Trail current="Publishers" />
       <PageHeader title="Official publishers">
         Skills from the companies that make the tools, as picked by{" "}
         <a
@@ -125,7 +123,6 @@ export function CategoriesHeader() {
           { name: "Categories", path: CATEGORIES_PATH },
         ])}
       />
-      <Trail current="Categories" />
       <PageHeader title="Skills by category">
         The most installed skills, sorted by what they do.
       </PageHeader>
@@ -197,7 +194,6 @@ export function CategoryView({
           { name: label, path: categoryHref(category) },
         ])}
       />
-      <Trail crumbs={[["Categories", CATEGORIES_PATH]]} current={label} />
       <PageHeader
         title={label}
         path={categoryHref(category)}
@@ -254,7 +250,6 @@ export function CategoryView({
 export function CategorySkeleton() {
   return (
     <>
-      <Trail crumbs={[["Categories", CATEGORIES_PATH]]} current={null} />
       <PageHeaderSkeleton lines={3} after=" skills" />
       <div className="mb-3 h-5.5" />
       <SkillRowsSkeleton rows={10} />

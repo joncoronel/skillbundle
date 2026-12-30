@@ -1,4 +1,4 @@
-import { PageFrame, Trail } from "@/components/page";
+import { PageFrame } from "@/components/page";
 import type { PageMeta } from "@/lib/page-head";
 import { CompareContent } from "./compare-content";
 
@@ -14,7 +14,6 @@ export const metadata: PageMeta = {
 export default function ComparePage() {
   return (
     <PageFrame>
-      <Trail current="Compare" />
       <CompareContent />
     </PageFrame>
   );

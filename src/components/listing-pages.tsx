@@ -12,7 +12,7 @@ import {
   LinkListSkeleton,
   PageHeader,
   PageHeaderSkeleton,
-  Trail,
+  UpLink,
 } from "@/components/page";
 import { SkillList } from "@/components/skill-list";
 import { SkillRowsSkeleton, type SkillData } from "@/components/skill-row";
@@ -79,7 +79,6 @@ export function OrgView({
           { name: org, path: ownerHref(org) },
         ])}
       />
-      <Trail current={org} />
       <PageHeader
         title={org}
         path={ownerHref(org)}
@@ -116,7 +115,6 @@ export function OrgView({
 export function OrgSkeleton() {
   return (
     <>
-      <Trail current={null} />
       <PageHeaderSkeleton />
       <LinkListSkeleton count={8} />
     </>
@@ -149,7 +147,6 @@ export function SourceView({
           { name: repo ?? source, path: sourceHref(source) },
         ])}
       />
-      <Trail crumbs={repo ? [[org, `/${org}`]] : []} current={repo ?? source} />
       <PageHeader
         title={repo ?? source}
         path={sourceHref(source)}
@@ -166,8 +163,13 @@ export function SourceView({
         }
       >
         {plural(skills.length, "skill")}
-        {repo ? ` by ${org}` : ""}, installed {formatInstalls(totalInstalls)}{" "}
-        times
+        {repo && (
+          <>
+            {" "}
+            by <UpLink href={ownerHref(org)}>{org}</UpLink>
+          </>
+        )}
+        , installed {formatInstalls(totalInstalls)} times
       </PageHeader>
       {command ? (
         <CopyCommand command={command} className={COMMAND_WIDTH} />
@@ -183,16 +185,9 @@ export function SourceView({
   );
 }
 
-export function SourceSkeleton({
-  isRepo,
-  rows,
-}: {
-  isRepo: boolean;
-  rows: number;
-}) {
+export function SourceSkeleton({ rows }: { rows: number }) {
   return (
     <>
-      <Trail crumbs={isRepo ? [null] : []} current={null} />
       <PageHeaderSkeleton />
       <CopyCommandSkeleton className={COMMAND_WIDTH} />
       <SkillRowsSkeleton rows={rows} />

@@ -235,6 +235,10 @@ Cubby UI's toggle group is changed: `--toggle-group-inner-radius` is as round as
 
 Two ink eyes on a yellow dome (`src/components/peep.tsx`). `look` points the eyes, `happy` closes them, `isReading` moves them along lines of text. On the search box they follow the text as it is typed, and look at the Search button when it is about to be used. Unasked, Peep only blinks, in three drawings and never by squashing the eyes, which left them blurry. It comes up from behind the install card when the command is copied, and reads while a repo is being matched. It stands on a short ink bar on the not-found and error pages.
 
+### Page titles
+
+No breadcrumbs. They'd repeat the title, the logo and the line under the title. That line links to what's above instead: "by vercel-labs / skills" on a skill, "54 skills by heygen-com" on a repo (`UpLink` in `src/components/page.tsx`).
+
 ### Search box
 
 - **Big:** 76px tall, 64px on a phone. Slab radius, lift shadow, 20px text, a 56px ink Search button inside whose corners follow the box's. No `/` hint: that is for the header's box.

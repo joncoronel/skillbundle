@@ -4,7 +4,7 @@ import { parseAsString, useQueryState } from "nuqs";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { GithubIcon } from "@hugeicons/core-free-icons";
 import Link from "@/components/link";
-import { PageFrame, PageHeader, Trail } from "@/components/page";
+import { PageFrame, PageHeader } from "@/components/page";
 import { Peep } from "@/components/peep";
 import { PLUS_TICK, PlusTick, SLAB } from "@/components/skill-row";
 import { Button } from "@/components/ui/cubby-ui/button";
@@ -78,7 +78,6 @@ export default function AddPage() {
   return (
     <PageFrame>
       <div className="mx-auto max-w-[44rem]">
-        <Trail current="Add a skill" />
         <PageHeader title="Add a skill">
           Published one on GitHub? Paste its link and pick what to list. Skills
           that are on skills.sh show up here by themselves.

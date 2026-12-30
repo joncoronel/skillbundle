@@ -28,7 +28,7 @@ import {
 import { DataErrorBoundary } from "@/components/data-error-boundary";
 import type { AskedChange } from "@/components/file-history";
 import { JsonLd } from "@/components/json-ld";
-import { TitleSkeleton, Trail } from "@/components/page";
+import { TitleSkeleton, UpLink } from "@/components/page";
 import { Peep } from "@/components/peep";
 import { MIN_POINTS } from "@/components/skill-chart-shared";
 import { SkillFile } from "@/components/skill-file";
@@ -139,31 +139,23 @@ export function SkillPage({
               externalUrl,
             })}
           />
-          <Trail
-            crumbs={
-              isGitHub
-                ? [
-                    [org, `/${org}`],
-                    [repo, `/${source}`],
-                  ]
-                : [[source, sourceHref(source)]]
-            }
-            current={skillId}
-          />
           <h1
             data-title={skillHref(source, skillId)}
             className="w-fit max-w-full text-display wrap-anywhere"
           >
             {skill.name}
           </h1>
-          <p className="mt-1.5 flex items-center gap-1.5 text-sm text-muted-foreground">
+          <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-base text-muted-foreground">
             by
-            <Link
-              href={isGitHub ? `/${source}` : sourceHref(source)}
-              className="font-medium text-foreground underline-offset-3 hover:underline"
-            >
-              {source}
-            </Link>
+            {isGitHub ? (
+              <>
+                <UpLink href={`/${org}`}>{org}</UpLink>
+                <span aria-hidden="true">/</span>
+                <UpLink href={`/${source}`}>{repo}</UpLink>
+              </>
+            ) : (
+              <UpLink href={sourceHref(source)}>{source}</UpLink>
+            )}
             {skill.curatedOwner && (
               <OfficialMark
                 owner={skill.curatedOwner}
@@ -847,9 +839,8 @@ export function SkillPageSkeleton() {
     <Layout
       header={
         <>
-          <Trail crumbs={[null, null]} current={null} />
           <TitleSkeleton />
-          <Skeleton className="mt-2 h-4.5 w-48" />
+          <Skeleton className="mt-3 h-4 w-48" />
           <div className="mt-5 max-w-[68ch] space-y-2">
             <Skeleton className="h-4 w-full" />
             <Skeleton className="h-4 w-full" />

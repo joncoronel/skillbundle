@@ -2,14 +2,6 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import { useLocation } from "@tanstack/react-router";
 import Link from "@/components/link";
 import { SLAB } from "@/components/skill-row";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/cubby-ui/breadcrumbs";
 import { Skeleton } from "@/components/ui/cubby-ui/skeleton/skeleton";
 import { arrivingTitle } from "@/lib/page-transition";
 import { cn } from "@/lib/utils";
@@ -21,50 +13,17 @@ export function PageFrame({ children }: { children: ReactNode }) {
   return <div className={cn(PAGE_WIDTH, "pt-5 pb-8 sm:pt-10")}>{children}</div>;
 }
 
-/** Where this page is: `[label, href]` pairs, then the page itself. `null` is a part
- *  that hasn't loaded. */
-export function Trail({
-  crumbs = [],
-  current,
-}: {
-  crumbs?: ([label: string, href: string] | null)[];
-  current: string | null;
-}) {
+/** The page above this one, in the line under a title. It stands in for a breadcrumb,
+ *  which would only repeat that line and the title. Its name travels like a title's. */
+export function UpLink({ href, children }: { href: string; children: string }) {
   return (
-    <Breadcrumb size="sm" className="mb-5">
-      <BreadcrumbList>
-        <BreadcrumbItem>
-          <BreadcrumbLink render={<Link href="/" />}>Home</BreadcrumbLink>
-        </BreadcrumbItem>
-        {crumbs.map((crumb, i) => (
-          <Crumb key={crumb?.[1] ?? i}>
-            {crumb ? (
-              <BreadcrumbLink render={<Link href={crumb[1]} />}>
-                {crumb[0]}
-              </BreadcrumbLink>
-            ) : (
-              <Skeleton className="h-4 w-20" />
-            )}
-          </Crumb>
-        ))}
-        <Crumb>
-          {current === null ? (
-            <Skeleton className="h-4 w-28" />
-          ) : (
-            <BreadcrumbPage>{current}</BreadcrumbPage>
-          )}
-        </Crumb>
-      </BreadcrumbList>
-    </Breadcrumb>
-  );
-}
-
-function Crumb({ children }: { children: ReactNode }) {
-  return (
-    <>
-      <BreadcrumbSeparator />
-      <BreadcrumbItem>{children}</BreadcrumbItem>
-    </>
+    <Link
+      href={href}
+      data-title={href}
+      className="inline-block max-w-full font-medium wrap-anywhere text-foreground underline-offset-3 hover:underline"
+    >
+      {children}
+    </Link>
   );
 }
 

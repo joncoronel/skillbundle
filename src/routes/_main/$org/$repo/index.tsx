@@ -37,7 +37,7 @@ export const Route = createFileRoute("/_main/$org/$repo/")({
   },
   pendingComponent: withPendingScrollReset(() => (
     <PageFrame>
-      <SourceSkeleton isRepo rows={6} />
+      <SourceSkeleton rows={6} />
     </PageFrame>
   )),
   component: RepoPage,

@@ -8,8 +8,8 @@ import { CATEGORIES_PATH } from "@/lib/skill-urls";
  * Its job is structural before it is editorial. The catalog had no tier
  * between the home page and ~16k skill pages, so link equity had nowhere to
  * flow and 13,556 URLs sat "Discovered - currently not indexed" (TODO.md,
- * "Search: the indexing gap"). This is that tier: linked from the footer and
- * from every category breadcrumb, linking down to 28 pages that each link to
+ * "Search: the indexing gap"). This is that tier: linked from the header and
+ * the footer of every page, linking down to 28 pages that each link to
  * 60 skills.
  */
 

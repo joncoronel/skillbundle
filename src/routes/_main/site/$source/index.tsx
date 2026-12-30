@@ -36,7 +36,7 @@ export const Route = createFileRoute("/_main/site/$source/")({
       : {},
   pendingComponent: withPendingScrollReset(() => (
     <PageFrame>
-      <SourceSkeleton isRepo={false} rows={4} />
+      <SourceSkeleton rows={4} />
     </PageFrame>
   )),
   component: SitePage,

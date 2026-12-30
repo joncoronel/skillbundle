@@ -42,9 +42,9 @@ type Tier = { name: string; path: string };
  * here means the rule holds even if either helper's shape changes, and callers
  * do not each have to know about the two source types.
  *
- * Google wants the trail to match the one on the page. It does: the visible
- * breadcrumbs on the skill layout and the two directory headers are built from
- * the same `src/lib/skill-urls.ts` helpers.
+ * Each tier is a page the visible one links up to (`UpLink` in
+ * src/components/page.tsx, or the header), by the same `src/lib/skill-urls.ts`
+ * helpers.
  */
 export function breadcrumbLd(tiers: Tier[]) {
   const resolved = tiers
@@ -66,13 +66,10 @@ export function breadcrumbLd(tiers: Tier[]) {
 /**
  * The trail down to one skill: home, owner, repo, skill.
  *
- * Every label here must match the VISIBLE crumb on the page, because Google
- * drops a BreadcrumbList that disagrees with the trail it can see. The skill
- * layouts render `Home / org / repo / skillId` (GitHub) and `Home / source /
- * skillId` (well-known), so: the root is "Home" and not "Skills", the repo
- * tier is the BARE repo name and not `owner/repo`, and the leaf is the
- * `skillId` slug rather than the skill's display name. Those three were all
- * wrong at first and the mismatch is invisible on the page.
+ * The pages show no breadcrumb of their own: the line under the title links to the
+ * owner and the repo, and these labels are the same words. So the repo tier is the
+ * BARE repo name and not `owner/repo`. This is for search engines, which show it in
+ * place of the address.
  */
 export function skillBreadcrumbLd(source: string, skillId: string) {
   const owner = sourceOwner(source);
@@ -85,7 +82,7 @@ export function skillBreadcrumbLd(source: string, skillId: string) {
 }
 
 /**
- * The repo segment on its own, for the crumb that renders it that way.
+ * The repo segment on its own, as the page links to it.
  * A well-known source has no repo segment, so it is its own label, and
  * `breadcrumbLd` then dedupes it against the owner tier.
  */
