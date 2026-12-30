@@ -2,7 +2,7 @@ export type Env = {
   DB: D1Database;
   /** Raw SKILL.md files under `versions/<hash>`. */
   FILES: R2Bucket;
-  /** One vector per embedded skill, under its id. */
+  /** One vector per embedded skill, under its id. Small skills' are in D1 (vectors.ts). */
   VECTORS: Vectorize;
   /** Our relay on Vercel, which signs us in to skills.sh. Both are read as
    *  `process.env` by shared/relayToken.ts. */

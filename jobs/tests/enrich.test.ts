@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { CATEGORIES_VERSION, CATEGORY_KEYS } from "../../shared/categories";
+import { MAX_INPUT_CHARS } from "../../shared/embeddings";
 import {
   type categorizeSkill,
   TaggingInputRejectedError,
@@ -226,7 +227,7 @@ describe("the floor for paid work", () => {
   const both = { needs_embedding: 1, needs_tagging: 1 };
 
   test("popular, official and GitHub-only skills are worth it", async () => {
-    const small = { ...both, installs: 499 };
+    const small = { ...both, installs: 99 };
     const ids = [
       await add("popular", { ...both, installs: 500 }),
       await add("official", { ...small, curated_owner: "acme" }),
@@ -236,6 +237,28 @@ describe("the floor for paid work", () => {
     await add("gone", { ...both, is_delisted: 1 });
     expect((await listWaiting(env, "needs_embedding")).sort()).toEqual(ids);
     expect((await listWaiting(env, "needs_tagging")).sort()).toEqual(ids);
+  });
+
+  test("a vector takes 100 installs, and categories 500", async () => {
+    const middle = await add("middle", {
+      ...both,
+      installs: 100,
+      has_embedding: 1,
+      embedding_mode: "full",
+    });
+    await add("almost", { ...both, installs: 99 });
+    const popular = await add("popular", { ...both, installs: 500 });
+    await add("under", { ...both, installs: 499 });
+    expect(await dropBelowFloor(env)).toBe(3);
+    // Still waiting for its new vector, and it keeps the old one until then.
+    expect(await skill(middle)).toMatchObject({
+      needs_embedding: 1,
+      needs_tagging: 0,
+      has_embedding: 1,
+      embedding_mode: "full",
+    });
+    expect(await listWaiting(env, "needs_embedding")).toHaveLength(3);
+    expect(await listWaiting(env, "needs_tagging")).toEqual([popular]);
   });
 
   test("a small skill leaves both queues, with its old vector but not its tags", async () => {
@@ -319,6 +342,52 @@ describe("vectors", () => {
     // Done, so a repeat of the step pays for nothing.
     expect(await embedSkills(env, [a, b])).toEqual({ embedded: 0, refused: 0 });
     expect(sent).toHaveLength(1);
+  });
+
+  test("a small skill's is kept away from repo matching, until it grows", async () => {
+    const small = await add("small", { ...waiting, installs: 499 });
+    const official = await add("official", {
+      ...waiting,
+      installs: 1,
+      curated_owner: "acme",
+    });
+    const inD1 = () =>
+      all<{ skill: number }>("SELECT skill FROM small_skill_vectors");
+    const inIndex = async () =>
+      (await env.VECTORS.getByIds([small, official].map(String))).map((v) =>
+        Number(v.id),
+      );
+    voyage();
+    await embedSkills(env, [small, official]);
+    expect(await inD1()).toEqual([{ skill: small }]);
+    expect(await inIndex()).toEqual([official]);
+    expect(await skill(small)).toMatchObject({ has_embedding: 1 });
+
+    await run("UPDATE skills SET installs = 500, needs_embedding = 1");
+    await embedSkills(env, [small]);
+    expect(await inD1()).toEqual([]);
+    expect(await inIndex()).toHaveLength(2);
+
+    // And back, when its file changes after it shrank.
+    await run("UPDATE skills SET installs = 499, needs_embedding = 1");
+    await embedSkills(env, [small]);
+    expect(await inD1()).toEqual([{ skill: small }]);
+    expect(await inIndex()).toEqual([official]);
+
+    await run("UPDATE skills SET installs = 99, needs_embedding = 1");
+    await dropBelowFloor(env);
+    expect(await inD1()).toEqual([]);
+  });
+
+  test("a file cut in the middle of an emoji isn't sent with half of it", async () => {
+    // After "a\n\nAbout a\n\n", so the cut goes through a pair.
+    const start = "a\n\nAbout a\n\n".length;
+    const body = "x".repeat(MAX_INPUT_CHARS - start - 1) + "\u{1F600} more";
+    const id = await add("a", waiting, body);
+    const sent = voyage();
+    await embedSkills(env, [id]);
+    expect(sent[0]![0]).toHaveLength(MAX_INPUT_CHARS - 1);
+    expect(sent[0]![0]!.endsWith("x")).toBe(true);
   });
 
   test("a text that is too long goes without its body, or not at all", async () => {

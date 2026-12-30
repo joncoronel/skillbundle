@@ -248,21 +248,38 @@ describe("what a row is queued for", () => {
     expect(await purges()).toEqual([skillPageTag(KNOWN, "mine")]);
   });
 
-  test("climbing past the floor queues a vector and categories", async () => {
+  test("climbing past a floor queues a vector, then categories", async () => {
     await established();
-    await sync([[KNOWN, "b", 499]]);
+    await sync([[KNOWN, "b", 99]]);
     const cleared = "needs_embedding = 0, needs_tagging = 0";
     await run(`UPDATE skills SET ${cleared}, discovery_fail_count = 3`);
+    await sync([[KNOWN, "b", 100]]);
+    expect(await skill("b")).toMatchObject({
+      needs_embedding: 1,
+      needs_tagging: 0,
+      discovery_fail_count: 0,
+    });
+    await run(`UPDATE skills SET ${cleared}`);
+    // Past 500 its vector moves to where repo matching looks.
     await sync([[KNOWN, "b", 500]]);
     expect(await skill("b")).toMatchObject({
       needs_embedding: 1,
       needs_tagging: 1,
-      discovery_fail_count: 0,
+    });
+    // Both floors at once.
+    await run(`UPDATE skills SET ${cleared}, installs = 50`);
+    await sync([[KNOWN, "b", 500]]);
+    expect(await skill("b")).toMatchObject({
+      needs_embedding: 1,
+      needs_tagging: 1,
     });
     // Already above it: moving again queues nothing.
     await run(`UPDATE skills SET ${cleared}`);
     await sync([[KNOWN, "b", 501]]);
-    expect(await skill("b")).toMatchObject({ needs_embedding: 0 });
+    expect(await skill("b")).toMatchObject({
+      needs_embedding: 0,
+      needs_tagging: 0,
+    });
   });
 });
 

@@ -208,7 +208,11 @@ function HealthNumbers({ health }: { health: Health }) {
       health.waitingForCategories,
       "Needs TypeSafe credits",
     ],
-    ["Waiting for a vector", health.waitingForVector, "For repo matching"],
+    [
+      "Waiting for a vector",
+      health.waitingForVector,
+      "For similar skills and repo matching",
+    ],
     [
       "Dropped by skills.sh",
       health.dropped,

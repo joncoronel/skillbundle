@@ -10,8 +10,7 @@
  * voyage-4 10/10/10, voyage-code-4 7/5/6 (and 2/0/3 with fingerprints in query
  * mode). The code models are tuned for code snippets; SKILL.md files are mostly
  * prose, and a fingerprint is a dependency list. voyage-4-lite is also the
- * cheapest and has its own 200M free tokens, which the floored catalog
- * (aiFloor.ts) stays far inside.
+ * cheapest: $0.02 per million tokens, after 200M free ones (156M used by Dec 30 2026).
  *
  * Changing the model invalidates every stored vector: models outside one
  * family (the voyage-4 models share a space; the code models don't share one
@@ -44,10 +43,14 @@ function getApiKey(): string {
   return key;
 }
 
-/** Truncate input to a safe length before sending to the embeddings API. */
+/**
+ * Truncate input to a safe length before sending to the embeddings API.
+ *
+ * Without half characters: a cut through an emoji leaves one, and Voyage refuses the
+ * whole request for it, with the other 49 skills in it.
+ */
 function truncateForEmbedding(text: string): string {
-  if (text.length <= MAX_INPUT_CHARS) return text;
-  return text.slice(0, MAX_INPUT_CHARS);
+  return text.slice(0, MAX_INPUT_CHARS).replace(/[\uD800-\uDFFF]/gu, "");
 }
 
 interface EmbeddingResponse {
