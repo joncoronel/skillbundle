@@ -33,11 +33,13 @@ import type { Database } from "./server/d1/database";
 //    it refuses only 206 and 520-526 regardless of headers, and Cloudflare's
 //    docs say to send `no-store` to keep a response out.
 //
-// 5. Only the site's own host is indexed. The production Worker is built
-//    for https://skillbundle.dev but also serves preview.skillbundle.dev
-//    (cloudflare.config.ts), with the same pages; `X-Robots-Tag: noindex` keeps
-//    that copy out of search. The cache key includes the host, so the
-//    header never reaches skillbundle.dev's cached pages.
+// 5. Nothing here depends on the host a request came in on. The Worker answers on
+//    more than one domain, and Workers Cache keeps one copy of a page for all of
+//    them ("The cache key does not include the host", Cloudflare's Workers Cache
+//    docs). Until Dec 30 2026 the other domains got `X-Robots-Tag: noindex`, and a
+//    page first opened on one of them told Google to drop it from the site itself.
+//    What names the real address is each page's canonical tag. Redirects are
+//    relative for the same reason.
 //
 // 6. The pages that went away with accounts (Dec 2026) redirect home. Without
 //    this, `/pricing` would match the `/$org` route and look for a GitHub org
@@ -53,9 +55,6 @@ type Env = {
   ACCESS_TEAM?: string;
   ACCESS_AUDIENCE?: string;
 };
-
-// The build's own origin (VITE_SITE_URL, from the mode's env file).
-const SITE_HOST = new URL(import.meta.env.VITE_SITE_URL!).host;
 
 /** `/pricing`-style pages: only the exact address, since `/add/<repo>` could be
  *  a real GitHub org's page. */
@@ -81,12 +80,12 @@ const entry = {
   async fetch(request: Request, env: Env, ctx: unknown) {
     const version = env.CF_VERSION_METADATA?.id;
 
-    const { pathname: path, host, origin } = new URL(request.url);
+    const { pathname: path } = new URL(request.url);
     if (isRemovedPage(path)) {
       return new Response(null, {
         status: 301,
         headers: {
-          Location: `${origin}/`,
+          Location: "/",
           "Cache-Control": "public, max-age=86400",
           ...(version ? { "X-Worker-Version": version } : {}),
         },
@@ -124,7 +123,6 @@ const entry = {
     // A Response's headers can be immutable; copy it to set them.
     const out = new Response(response.body, response);
     if (version) out.headers.set("X-Worker-Version", version);
-    if (host !== SITE_HOST) out.headers.set("X-Robots-Tag", "noindex");
     if (!out.headers.has("Cloudflare-CDN-Cache-Control")) {
       out.headers.set("Cloudflare-CDN-Cache-Control", "no-store");
       out.headers.set("X-Cache-Policy", "none");
