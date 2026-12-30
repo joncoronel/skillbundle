@@ -6,23 +6,15 @@ delete them when shipped. Newest thinking near the top.
 
 ## Move to the new name (Dec 2026)
 
-The site is Skillpeep since the Dec 2026 redesign, but only on its pages. `skillpeep.dev`
-was bought on Dec 30 2026. The code on the `skillpeep-redesign` branch names it. Turnstile,
-the Access application, support@skillpeep.dev, Search Console and OpenPanel have it too,
-beside the old one. It answers nothing until the release deploys `cloudflare.config.ts`.
+Live at `skillpeep.dev` since Dec 30 2026. `skillbundle.dev` and both `www` addresses
+redirect there, keeping the path and the query, and the jobs clear pages through the new
+address. Google was told the same day (Search Console's Change of Address, and the
+sitemap). Left to do:
 
-At the release, in this order:
-
-- Set `VITE_SITE_URL` to `https://skillpeep.dev` in `.env.production.local` and in the
-  production Worker's build variables. Deploy the site.
-- Set the production jobs' `SITE_REVALIDATE_URL` to `https://skillpeep.dev/api/revalidate`.
-  Before the redirect: the purge refuses to follow one, so pages would stop refreshing.
-- Redirect `skillbundle.dev` and both `www` addresses, keeping the path and the query. Not
-  `preview.` or `start.`.
-- Search Console: Change of Address, and submit the sitemap. Better Stack: the new address,
-  and the new headline as its keyword (it looks for "Find the right skills").
+- Better Stack: the new address, and the new headline as its keyword (it looks for "Find
+  the right skills").
 - Keep paying for skillbundle.dev, and keep its redirects and support address, for at least
-  a year (Google's advice). `preview.` and `start.` can go at the release. After that, take
+  a year (Google's advice). `preview.` and `start.` can go now. After the year, take
   it out of Turnstile, Access and OpenPanel.
 - Watch Search Console. Google stopped showing the site around Oct 22 2026, most likely for
   its many pages of other people's files. Since Dec 30 2026 only pages with a skill of
@@ -34,17 +26,10 @@ name. Nobody sees them, and renaming the last would empty people's lists.
 
 ## Release "Add a skill" (Dec 2026)
 
-Built on the `skillpeep-redesign` branch. In this order, and not while a daily sync is
-running. Both databases have the first tables (0007). Merging into `master` deploys the
-site by itself, so steps 1 and 2 come before the merge:
+Live since Dec 30 2026, but not tried there yet.
 
-1. Apply `jobs/migrations/0008_first_repo_id.sql`, to staging and production.
-2. Deploy the jobs Worker. The site's config names its new `AddRequested` Workflow, so the
-   site can't deploy before it.
-3. Deploy the site.
-
-Then add a skill from a repo that isn't in the catalog, approve it on `/dev`, and see it
-listed a minute or so later. Delete this entry when production is done.
+Add a skill from a repo that isn't in the catalog, approve it on `/dev`, and see it
+listed a minute or so later. Delete this entry then.
 
 ## Finish removing accounts (Dec 2026)
 
