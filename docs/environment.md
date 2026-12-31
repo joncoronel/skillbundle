@@ -126,8 +126,8 @@ docs/tanstack-start-migration.md.
   `shared/relayToken.ts`.
 - `SKILLS_SH_API_KEY`: used when the relay fails, so keep it set.
 - `GITHUB_TOKEN`: finding and checking SKILL.md files.
-- `VOYAGE_API_KEY`: the vectors repo matching searches.
-- `TYPESAFE_API_KEY`: category tagging with TypeSafe's Jev model. While it gets no
+- `VOYAGE_API_KEY`: the vectors for repo matching and similar skills.
+- `CELERIS_API_KEY`: category tagging with Celeris's decision model. While it gets no
   answers, skills wait and the daily sync reports "categories" as failed.
 - `TYPESENSE_HOST`, `TYPESENSE_ADMIN_API_KEY`: the search index. The admin key can delete
   everything, so it is never on the site's Worker.

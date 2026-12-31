@@ -39,7 +39,7 @@ export default defineConfig({
           SKILLS_SH_API_KEY: "test-key",
           GITHUB_TOKEN: "test-token",
           VOYAGE_API_KEY: "test-voyage",
-          TYPESAFE_API_KEY: "test-jev",
+          CELERIS_API_KEY: "test-celeris",
           LIVE_EFFECTS: "off",
           TYPESENSE_HOST: "search.test",
           TYPESENSE_ADMIN_API_KEY: "test-search",

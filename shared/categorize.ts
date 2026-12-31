@@ -1,9 +1,14 @@
 /**
- * Skill categorization via TypeSafe's Jev model (docs.typesafe.ai). One
- * request per skill: a yes/no per category plus a "pick one" main category.
- * `deriveTags` turns the answers into tags. About 8k input tokens (~$0.0003)
- * per skill. The SDK is fetch-based and
- * retries 429/529 itself.
+ * Skill categorization via Celeris's decision model (docs.celeris.ai/decisions.md).
+ * One request per skill: a yes/no per category plus a "pick one" main category.
+ * `deriveTags` turns the answers into tags. About 7k input tokens (~$0.00003) per
+ * skill.
+ *
+ * It was TypeSafe's Jev until Dec 2026, at ten times the price. On 483 skills the two
+ * picked the same main category for 82%, and the rest were about as often right either
+ * way. Celeris speaks TypeSafe's API, so this uses their SDK. To go back: the address, the
+ * key, `TAGS_MODEL`, `TAG_MIN_INSTALLS` (aiFloor.ts, for the price), and tag every skill
+ * again.
  */
 import {
   BadRequestError,
@@ -13,21 +18,22 @@ import {
   UnprocessableEntityError,
   type Question,
 } from "@typesafe-ai/sdk";
-import {
-  CATEGORY_KEYS,
-  CATEGORY_LABELS,
-  TAGS_MODEL,
-  type CategoryKey,
-} from "./categories";
+import { CATEGORY_KEYS, CATEGORY_LABELS, type CategoryKey } from "./categories";
 import { CATEGORY_DEFINITIONS } from "./categoryDefinitions";
 
-/** Jev's accuracy drops as state fills with irrelevant text; the opening of
+/** Pinned, so an upstream release can't move tags. This is what picks the version: the
+ *  "1" in the address serves 1 and 1.1. Changing it means tagging every skill again
+ *  (`needs_tagging = 1` in D1), so that all are judged alike. */
+const TAGS_MODEL = "celeris-1.1-decision";
+const BASE_URL = "https://inference.celeris.ai/celeris-1-decision";
+
+/** Accuracy drops as state fills with irrelevant text; the opening of
  *  a SKILL.md says what the skill is for. */
 export const SKILL_CONTENT_CHARS = 6000;
 
 const OTHER = "Other";
 
-// Option names are part of what Jev reads, so options are labels, not keys.
+// Option names are part of what the model reads, so options are labels, not keys.
 const LABEL_TO_KEY = new Map<string, CategoryKey>(
   CATEGORY_KEYS.map((key) => [CATEGORY_LABELS[key], key]),
 );
@@ -70,13 +76,13 @@ export type SkillCategorization = {
   model: string;
 };
 
-/** Jev refused the input (400/422); retrying won't help. */
+/** The model refused the input (400/422); retrying won't help. */
 export class TaggingInputRejectedError extends Error {}
 
 let client: TypeSafeClient | undefined;
 
-export function hasTypeSafeKey(): boolean {
-  return !!process.env.TYPESAFE_API_KEY;
+export function hasCategorizeKey(): boolean {
+  return !!process.env.CELERIS_API_KEY;
 }
 
 export async function categorizeSkill(skill: {
@@ -84,7 +90,16 @@ export async function categorizeSkill(skill: {
   description?: string;
   content?: string;
 }): Promise<SkillCategorization> {
-  client ??= new TypeSafeClient({ defaultModel: TAGS_MODEL, timeout: 30_000 });
+  client ??= new TypeSafeClient({
+    apiKey: process.env.CELERIS_API_KEY,
+    baseURL: BASE_URL,
+    defaultModel: TAGS_MODEL,
+    // It is briefly too busy now and then: 3% of 538 requests failed with the usual 2
+    // retries. All of a step's skills have to fit in its 10 minutes even when none is
+    // answered: 5 rounds of 6 tries of 10 seconds, with 5 waits of 8, is 8.
+    timeout: 10_000,
+    retry: { maxRetries: 5, maxRetryAfterMs: 8000 },
+  });
 
   let res;
   try {

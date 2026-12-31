@@ -40,7 +40,7 @@ export default defineConfig((ctx) => {
         SKILLS_SH_API_KEY: bindings.secret(),
         GITHUB_TOKEN: bindings.secret(),
         VOYAGE_API_KEY: bindings.secret(),
-        TYPESAFE_API_KEY: bindings.secret(),
+        CELERIS_API_KEY: bindings.secret(),
         // Whether it may change the search index and the site's cached pages.
         // Staging's secrets for them are placeholders.
         LIVE_EFFECTS: bindings.text(production ? "on" : "off"),

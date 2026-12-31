@@ -323,8 +323,9 @@ count was taken, which is where the chart ends. `last_seen_at` can't say that: t
 skills without counting them. The site fills in the days between (`everyDay` in `src/server/d1/live.ts`).
 
 **Days are Los Angeles days** (`shared/appDay.ts`). The run starts near the end of that day, so a day's
-count includes that day's installs. The day is taken once from the Workflow's start time, so a run that
-passes midnight still files everything under one day.
+count includes that day's installs. The day is taken once, from the time the run was due, so a run
+that passes midnight still files everything under one day. The event's own `timestamp` won't do: Cloudflare
+queues a scheduled run right after the one before it, so that time can be a day early.
 
 `pruneHistory` deletes rows older than 180 days. The charts show 90. It keeps each skill's last row from
 before the cutoff, because that is the count on the first day still shown.
@@ -479,30 +480,33 @@ and then weekly. Duplicates are skipped, since they have the verdict of the skil
 
 ## Category tagging
 
-Every skill with 500 or more installs gets tags from a fixed list of 28 (`shared/categories.ts`), chosen by
-TypeSafe's Jev model (`shared/jev.ts`, `jobs/src/tag-skills.ts`). One request asks a yes/no per category
+Every skill with 100 or more installs gets tags from a fixed list of 28 (`shared/categories.ts`), chosen by
+Celeris's decision model (`shared/categorize.ts`, `jobs/src/tag-skills.ts`). One request asks a yes/no per category
 and for one main category. `deriveTags` turns that into tags: the main one at a confidence of 0.5 or
 more, then every other category at 0.6 or more.
 
-- **When.** A new or returning skill, a changed description or body, and climbing past 500 installs. Never
-  on a timer: scores move by about 0.02 between identical requests, so borderline tags would flicker.
-- **What Jev reads.** The name, the description and the first 6,000 characters.
+- **When.** A new or returning skill, a changed description or body, and climbing past 100 installs. Never
+  on a timer: scores moved by about 0.02 (measured on Jev) between identical requests, so borderline tags would flicker.
+- **What the model reads.** The name, the description and the first 6,000 characters.
 - **What is stored.** `tags` is what the site and the search index use. The raw scores, the main category
   and its confidence are kept too, so a new cutoff doesn't need new calls. `tags_model` and
   `tags_version` say which model and definitions made them.
 - **Failures.** A refused text keeps the tags it had and leaves the queue. No answer keeps it queued.
-  Without `TYPESAFE_API_KEY` this part fails and the rest of the run carries on.
+  Without `CELERIS_API_KEY` this part fails and the rest of the run carries on.
 - The page is rebuilt only when the tags changed.
+- **It was TypeSafe's Jev until Dec 2026,** from 500 installs. Celeris costs a tenth and answers in the same
+  format. On 483 skills both picked the same main category for 82% (94% where Jev was sure), and neither was
+  clearly better on the rest. Every skill was queued again for the switch (migration 0010).
 
 **Changing what a category means.** Edit `shared/categoryDefinitions.ts`, bump `CATEGORIES_VERSION`, and
 deploy the jobs Worker. That alone re-tags nothing. No command does it: set `needs_tagging = 1` on the
-live skills in D1, and the next daily run tags those with 500 or more installs. Try a couple of hundred on staging
+live skills in D1, and the next daily run tags those with 100 or more installs. Try a couple of hundred on staging
 first.
 
 ## Embedding & tagging install floor
 
-The two paid steps have a floor each. A Voyage vector, for similar skills and repo matching
-(`jobs/src/embed-skills.ts`), takes **100 or more installs**, and categories take **500**. GitHub-only and
+The two paid steps take **100 or more installs**: a Voyage vector, for similar skills and repo matching
+(`jobs/src/embed-skills.ts`), and categories. GitHub-only and
 official skills are exempt (`shared/aiFloor.ts`, `jobs/src/ai-floor.ts`). Everything else is still listed
 and searchable. Without a vector it never comes up as a repo match, and its similar skills are its category's most
 installed, or none without a category.
@@ -516,7 +520,7 @@ skills with 100 to 499 installs put poor fits near the top.
 long tail. Rank 16,000 had about 650 installs, rank 50,000 about 100. Paying for each one bought almost
 no useful matches. 500 kept roughly the top 19,000.
 Vectors went down to 100 in Dec 2026, because so many skill pages had no similar skills and
-`voyage-4-lite` is cheap: about $2 for the 39,000 it added. Categories cost six times more a skill.
+`voyage-4-lite` is cheap: about $2 for the 39,000 it added. Categories followed with a cheaper model.
 
 - **The flags are set for everyone.** `dropBelowFloor` clears them for small skills, before the paid
   services are called, so one being down never leaves small skills in the queue.
@@ -650,7 +654,7 @@ The tags are in `src/lib/cache-tags.ts`. The cache itself is described in
 | ages in `markStale`    | 20 hours, 7 days, 30 days                  | `jobs/src/mark-stale.ts`      |
 | `EMBED_MIN_INSTALLS`   | 100, for a vector                          | `shared/aiFloor.ts`           |
 | `MATCH_MIN_INSTALLS`   | 500, for repo matching                     | `shared/aiFloor.ts`           |
-| `TAG_MIN_INSTALLS`     | 500, for categories                        | `shared/aiFloor.ts`           |
+| `TAG_MIN_INSTALLS`     | 100, for categories                        | `shared/aiFloor.ts`           |
 | `REFRESH_AFTER_MS`     | 7 days between audits                      | `jobs/src/audits.ts`          |
 | `CHECK_AGAIN_AFTER_MS` | 14 days between looks at a repo's identity | `jobs/src/repo-identities.ts` |
 | `KEEP_DAYS`            | 180 days of install history                | `jobs/src/prune-history.ts`   |

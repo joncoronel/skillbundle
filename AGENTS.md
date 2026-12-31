@@ -180,7 +180,7 @@ file, and apply it to a database before deploying code that needs it.
 ### Shared rules (`shared/`)
 
 What the site and the jobs Worker both use, or could: clients for skills.sh, GitHub,
-Voyage, Jev and Typesense, and the rules for matching files, sources and categories.
+Voyage, Celeris and Typesense, and the rules for matching files, sources and categories.
 A change here needs both deploys. Read these headers before changing what they cover:
 
 - `blockedSources.ts`: sources refused as malicious or fake, and the steps to block one.
@@ -190,7 +190,7 @@ A change here needs both deploys. Read these headers before changing what they c
 - `wellKnownProbe.ts`: read before touching any `npx skills add` string. The command for a
   well-known source is not derivable from the source, and the obvious form is one the CLI
   resolves to a GitHub repo.
-- `aiFloor.ts`: the install floors for vectors (100), repo matching (500) and categories (500).
+- `aiFloor.ts`: the install floors for vectors and categories (100) and repo matching (500).
 - `relayToken.ts`: how the jobs sign in to skills.sh.
 
 ### Charts
@@ -212,7 +212,7 @@ that moves.
 ### Category and technology tagging
 
 **Categories are implemented.** Every skill gets tags from a fixed list of 28
-categories (Frontend, UI & Design, Testing & QA, …), assigned by TypeSafe's Jev model
+categories (Frontend, UI & Design, Testing & QA, …), assigned by Celeris's decision model
 in `jobs/src/tag-skills.ts` and documented in docs/skill-lifecycle.md "Category
 tagging". They drive the Category filter and the category pages. A row shows the main one, and the
 skill's page shows them all.
@@ -225,7 +225,7 @@ jobs Worker. Old rows keep their tags until their file changes: to redo them, se
 stored on rows and in the search index; labels are display-only.
 
 **Technology tags (Next.js, Supabase, …) are not implemented.** The planned approach is in TODO.md: code finds technology
-names in the SKILL.md, and Jev judges which ones the skill is actually about.
+names in the SKILL.md, and the categories model judges which ones the skill is actually about.
 
 ## Conventions
 

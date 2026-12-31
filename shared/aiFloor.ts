@@ -1,6 +1,6 @@
 /**
  * Which skills get the paid enrichment steps: a Voyage embedding (similar skills and
- * repo matching) and Jev category tags.
+ * repo matching) and category tags from Celeris (categorize.ts).
  *
  * The skills.sh all-time leaderboard grew from ~16k to ~93k rows between
  * Sep and Oct 2026, almost all of it long tail (measured Oct 2026: rank 16,000
@@ -12,8 +12,8 @@
  * 20 repos (a JavaScript skill sixth for a Go project). Their vectors are in D1, where only
  * their own pages read them (jobs/src/vectors.ts).
  *
- * Vectors and categories have their own floor because their prices differ (Dec 2026):
- * a vector is about $0.00005 a skill and categories about $0.0003. At 100 installs, a
+ * A vector costs about $0.00005 a skill and categories about $0.00003 (Dec 2026).
+ * Categories were at 500 until a model ten times cheaper replaced Jev. At 100 installs, a
  * flood of skills nobody uses still costs nothing.
  *
  * Below its floor a skill is still synced, listed and keyword-searchable; it
@@ -31,4 +31,4 @@
  */
 export const EMBED_MIN_INSTALLS = 100;
 export const MATCH_MIN_INSTALLS = 500;
-export const TAG_MIN_INSTALLS = 500;
+export const TAG_MIN_INSTALLS = 100;

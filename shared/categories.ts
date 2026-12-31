@@ -1,6 +1,6 @@
 /**
  * The category list and the tag rule. Imported by the frontend too, so the
- * definitions Jev reads live server-only in `categoryDefinitions.ts`.
+ * definitions the model reads live server-only in `categoryDefinitions.ts`.
  *
  * Keys are stored on rows, in the search index and in `?cat=` links, so
  * renaming one needs a re-tag and breaks shared links. Labels are display-only.
@@ -73,18 +73,18 @@ export function categoryKeyFromSlug(slug: string): CategoryKey | undefined {
  *  judge again. */
 export const CATEGORIES_VERSION = 3;
 
-/** Pinned, not `jev-latest`, so an upstream release can't move tags. */
-export const TAGS_MODEL = "jev-1.13.0";
-
-// Tuned on a sample. The two questions are answered independently and can
-// disagree (`branding`: Marketing 0.98 from the pick-one, 0.21 from its
-// yes/no), so a confident main category is tagged regardless. Extras need 0.6
-// because the sample's false positives sat between 0.5 and 0.65.
+// Tuned on a sample of Jev's answers, the model before Celeris (categorize.ts), and kept:
+// with them the two models' tags overlapped by 80% on 483 skills (F1).
+//
+// The two questions are answered independently and can disagree (`branding`: Marketing
+// 0.98 from the pick-one, 0.21 from its yes/no), so a confident main category is tagged
+// regardless. Extras need 0.6 because the sample's false positives sat between 0.5 and
+// 0.65.
 export const PRIMARY_CONFIDENCE_MIN = 0.5;
 export const EXTRA_TAG_MIN = 0.6;
 
 /** Main category first, then extras by score. Pure, so a threshold change
- *  can be re-applied to stored scores without calling Jev. */
+ *  can be re-applied to stored scores without calling the model. */
 export function deriveTags(
   scores: Record<string, number>,
   primary: string | undefined,

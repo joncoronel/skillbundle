@@ -1,5 +1,5 @@
 /**
- * What each category means, in the words Jev reads (server-only). Jev reads
+ * What each category means, in the words the model reads (server-only). It reads
  * literally, so most accuracy fixes are a sharper `doesNotCount` naming the
  * near miss. Try a change on a sample before bumping CATEGORIES_VERSION.
  */
