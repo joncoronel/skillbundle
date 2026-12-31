@@ -323,8 +323,9 @@ count was taken, which is where the chart ends. `last_seen_at` can't say that: t
 skills without counting them. The site fills in the days between (`everyDay` in `src/server/d1/live.ts`).
 
 **Days are Los Angeles days** (`shared/appDay.ts`). The run starts near the end of that day, so a day's
-count includes that day's installs. The day is taken once from the Workflow's start time, so a run that
-passes midnight still files everything under one day.
+count includes that day's installs. The day is taken once, from the time the run was due, so a run
+that passes midnight still files everything under one day. The event's own `timestamp` won't do: Cloudflare
+queues a scheduled run right after the one before it, so that time can be a day early.
 
 `pruneHistory` deletes rows older than 180 days. The charts show 90. It keeps each skill's last row from
 before the cutoff, because that is the count on the first day still shown.

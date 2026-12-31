@@ -1,7 +1,8 @@
 import { introspectWorkflowInstance } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { afterEach, expect, test, vi } from "vitest";
-import { PAGE_SIZE, type SyncResult } from "../src/daily-sync";
+import { appDay } from "../../shared/appDay";
+import { PAGE_SIZE, runTime, type SyncResult } from "../src/daily-sync";
 
 const LAST_PAGE = 11;
 
@@ -83,6 +84,15 @@ test("walks every page, and ranks carry on from one to the next", async () => {
     "SELECT count(*) AS n, max(install_rank) AS rank FROM skills",
   ).first();
   expect(last).toEqual({ n: 12, rank: LAST_PAGE * PAGE_SIZE + 1 });
+});
+
+test("a scheduled run counts for the day it was due, not the day it was queued", () => {
+  const timestamp = new Date("2026-12-29T06:00:11Z");
+  const scheduledTime = Date.parse("2026-12-30T06:00:00Z");
+  const schedule = { cron: "0 6 * * *", scheduledTime };
+  expect(appDay(runTime({ timestamp, schedule }))).toBe("2026-12-29");
+  // Started by hand.
+  expect(runTime({ timestamp })).toBe(timestamp.getTime());
 });
 
 const savedRun = async () =>

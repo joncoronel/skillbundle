@@ -75,6 +75,14 @@ type PageResult =
     };
 
 /**
+ * When this run was due. A scheduled run's `timestamp` is when Cloudflare queued it,
+ * which is right after the run before it, so up to a day early.
+ */
+export const runTime = (
+  event: Pick<WorkflowEvent<unknown>, "timestamp" | "schedule">,
+) => event.schedule?.scheduledTime ?? event.timestamp.getTime();
+
+/**
  * Once a day: reads the skills.sh leaderboard, updates the SKILL.md files, then
  * looks after the skills that aren't on the list. One part failing doesn't stop the ones after it.
  */
@@ -85,7 +93,7 @@ export class DailySync extends WorkflowEntrypoint<Env> {
   ): Promise<SyncResult> {
     // From the event, not the clock: `run` starts over when the Workflow
     // resumes, and everything has to land on the same day.
-    const now = event.timestamp.getTime();
+    const now = runTime(event);
     const day = appDay(now);
     const failed: string[] = [];
     /** Runs one part, so that it giving up doesn't stop the ones after it. */
