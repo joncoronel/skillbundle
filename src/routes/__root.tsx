@@ -72,11 +72,26 @@ function RootComponent() {
   );
 }
 
+// Our own analytics (github.com/joncoronel/analytics), next to OpenPanel. Only
+// in the build for the live site: dev and staging visits don't belong in the
+// numbers. A plain tag and not `head.scripts`, because the script finds its
+// site through `document.currentScript`, which only a tag in the HTML has.
+const countsVisits =
+  import.meta.env.PROD &&
+  new URL(import.meta.env.VITE_SITE_URL).host === "skillpeep.dev";
+
 function RootDocument({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
+        {countsVisits && (
+          <script
+            defer
+            src="https://stats.joncoronel.com/s.js"
+            data-site="3533b1350c68"
+          />
+        )}
       </head>
       <body className="font-sans antialiased">
         <div className="root">{children}</div>

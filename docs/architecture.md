@@ -458,6 +458,10 @@ Notes:
   one `OpenPanel` instance (production builds with a client id only), screen
   views only, events through `/api/op`. `track()` in `src/lib/analytics.ts` sends
   named events through that instance.
+- **Our own analytics** (github.com/joncoronel/analytics) runs next to it: one
+  script tag in the root document (`src/routes/__root.tsx`), in the production
+  build for skillpeep.dev only. It sends to stats.joncoronel.com directly, with
+  no proxy. `track()` doesn't send to it yet.
 - **`ThemeProvider disableTransitionOnChange`**: next-themes briefly applies
   `* { transition: none !important }` while setting the theme class,
   including at hydration. Anything animating in the first frames after
