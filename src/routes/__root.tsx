@@ -76,6 +76,9 @@ function RootComponent() {
 // in the build for the live site: dev and staging visits don't belong in the
 // numbers. A plain tag and not `head.scripts`, because the script finds its
 // site through `document.currentScript`, which only a tag in the HTML has.
+//
+// Nothing in this repo answers /hi_/*: a Cloudflare route on skillpeep.dev sends it
+// to the analytics Worker, so blockers see no other domain.
 const countsVisits =
   import.meta.env.PROD &&
   new URL(import.meta.env.VITE_SITE_URL).host === "skillpeep.dev";
@@ -86,11 +89,7 @@ function RootDocument({ children }: { children: ReactNode }) {
       <head>
         <HeadContent />
         {countsVisits && (
-          <script
-            defer
-            src="https://stats.joncoronel.com/s.js"
-            data-site="3533b1350c68"
-          />
+          <script defer src="/hi_/a.js" data-site="3533b1350c68" />
         )}
       </head>
       <body className="font-sans antialiased">
