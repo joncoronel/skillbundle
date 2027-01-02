@@ -39,8 +39,6 @@ Each file takes:
   Optional outside production, where search reports itself unconfigured
   without them; required in production. Use the `skills`
   collection. `skills_dev` still exists, but nothing updates it.
-- `VITE_OPENPANEL_CLIENT_ID`: analytics. Leave it empty outside production
-  (analytics is off there); required in production.
 - `VITE_TURNSTILE_SITE_KEY`: the repo-match bot check. Cloudflare's
   always-pass test key (`1x00000000000000000000AA`) for dev; the real site
   key for staging and production. A production build refuses the test key.

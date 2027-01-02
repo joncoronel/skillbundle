@@ -52,11 +52,20 @@ export default function PrivacyPage() {
           for a short time, for anyone who selects the same skills.
         </p>
         <p>
-          <strong>Usage analytics.</strong> We record which pages are viewed,
-          using a privacy-focused analytics service that sets no cookies and
-          does not build cross-site profiles of you. These requests pass through
-          our own servers, which strip any cookies before forwarding them, so
-          the analytics provider receives the page and your IP address.
+          <strong>Usage analytics.</strong> We run our own analytics, on
+          Cloudflare. It records the pages you view, how long you look at them
+          and how far you scroll, how fast they load, clicks on downloads and on
+          links to other sites, the site or campaign that sent you here, and
+          when repository matching runs or something fails. With that it keeps
+          your country, region and city, and your browser, operating system and
+          kind of device. It sets no cookies and does not follow you to other
+          sites.
+        </p>
+        <p>
+          To tell visitors apart, it turns your IP address and browser details
+          into a one-way hash with a secret that changes every day. We store the
+          hash, never the address itself, and can&apos;t recognize you from one
+          day to the next.
         </p>
         <p>
           <strong>Repositories you point us at.</strong> If you use repository
@@ -117,11 +126,14 @@ export default function PrivacyPage() {
 
       <LegalSection id="retention" heading="5. How long we keep it">
         <p>
-          Analytics are aggregate. Repository summaries are kept for up to 24
-          hours. The hashed IP counters used for repository matching and for
-          adding skills hold no address and are deleted within a week.
-          Cloudflare keeps backups of our database, so a deleted summary or
-          counter can stay in one for up to 30 more days.
+          Analytics have no end date, but the daily secrets behind the visitor
+          hashes are deleted after two days. Until January 2027 we used{" "}
+          <a href="https://openpanel.dev/privacy">OpenPanel</a> for analytics,
+          which may still hold visits from before then. Repository summaries are
+          kept for up to 24 hours. The hashed IP counters used for repository
+          matching and for adding skills hold no address and are deleted within
+          a week. Cloudflare keeps backups of our database, so a deleted
+          summary, counter or secret can stay in one for up to 30 more days.
         </p>
         <p>
           Skillpeep had accounts until December 2026. Those accounts and the

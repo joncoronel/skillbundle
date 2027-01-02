@@ -8,9 +8,8 @@ import { SERVER_FN_PATH } from "@/lib/server-fn-path";
  */
 const DISALLOW = [
   // The route handlers under /api/: `revalidate` (secret-gated,
-  // see src/routes/api/revalidate.ts), `op` (the OpenPanel analytics
-  // proxy, see src/server/openpanel-proxy.ts) and `skill-file` (raw files
-  // strangers wrote, src/routes/api/skill-file.$hash.ts). None is a crawl target.
+  // see src/routes/api/revalidate.ts) and `skill-file` (raw files
+  // strangers wrote, src/routes/api/skill-file.$hash.ts). Neither is a crawl target.
   //
   // This rule is NOT purely a prefix, contrary to what this comment
   // used to claim. `/[org]` is a root-level catch-all and the catalog
@@ -18,7 +17,7 @@ const DISALLOW = [
   // so this also blocks 9 real catalog pages. They stay blocked for
   // now, and `src/lib/sitemap-entries.ts` drops them from the sitemap so we
   // are at least not submitting URLs we forbid. If those pages ever
-  // matter, the fix is to name the three handlers here rather than to
+  // matter, the fix is to name the two handlers here rather than to
   // weaken the sitemap filter.
   "/api/",
   // The admin pages. Anchored per the note on robots() below; the `/x/` half

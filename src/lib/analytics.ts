@@ -1,19 +1,16 @@
-import { op } from "@/lib/openpanel";
-
 /**
  * Product analytics events, and the only place they are named.
  *
- * OpenPanel creates an event the first time it sees a name, so a typo makes a
- * second event in the dashboard with no way to merge the two afterwards. The
- * union below turns that into a compile error.
+ * Our analytics (github.com/joncoronel/analytics) takes any name, so a typo
+ * makes a second event in the dashboard with no way to merge the two
+ * afterwards. The union below turns that into a compile error.
  *
  * `properties` must carry nothing that identifies a person or what they looked
  * for: no repo URL, no search query. Counts and enum-ish strings only.
  *
- * Analytics runs only in a production build on the site's own host
- * (src/lib/openpanel.ts), so everywhere else every call here is a silent
- * no-op. A miswired event will not surface locally; check the OpenPanel
- * dashboard after deploying.
+ * The script is only in the production build's pages (src/routes/__root.tsx),
+ * so everywhere else every call here is a silent no-op. A miswired event will
+ * not surface locally; check the dashboard after deploying.
  */
 export type AnalyticsEvent =
   /** A repo was submitted for technology matching. */
@@ -29,10 +26,25 @@ export type AnalyticsEvent =
 
 type AnalyticsProperties = Record<string, string | number | boolean>;
 
-/** Sends an event through the shared OpenPanel instance (src/lib/openpanel.ts). */
+declare global {
+  interface Window {
+    /** Set by the analytics script. */
+    stats?: {
+      track(event: string, properties?: AnalyticsProperties): void;
+    };
+  }
+}
+
+/** Counts an event, with the analytics script in the root document. */
 export function track(
   event: AnalyticsEvent,
   properties?: AnalyticsProperties,
 ): void {
-  op?.track(event, properties);
+  const send = () => window.stats?.track(event, properties);
+  if (window.stats) return send();
+  // The app can start before the script has loaded, and an error boundary can
+  // show right then. Where there is no script, or it's blocked, nothing is sent.
+  document
+    .querySelector("script[data-site]")
+    ?.addEventListener("load", send, { once: true });
 }

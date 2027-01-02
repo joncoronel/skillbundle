@@ -15,7 +15,7 @@ sitemap). Left to do:
   the right skills").
 - Keep paying for skillbundle.dev, and keep its redirects and support address, for at least
   a year (Google's advice). `preview.` and `start.` can go now. After the year, take
-  it out of Turnstile, Access and OpenPanel.
+  it out of Turnstile and Access.
 - Watch Search Console. Google stopped showing the site around Oct 22 2026, most likely for
   its many pages of other people's files. Since Dec 30 2026 only pages with a skill of
   5,000 installs may be listed (`src/lib/search-engines.ts`).
@@ -352,12 +352,6 @@ move is to put the verdict on the Overview, not to re-open the tab.
   (`cf observability tail`), a browser one is nowhere. That is workable at launch
   traffic and stops being workable quickly. Cost when picked up: a dependency, env
   vars, and source-map upload wiring.
-- **The analytics proxy costs a Worker request per event, on purpose.** `/api/op/*`
-  (`src/server/openpanel-proxy.ts`) sends events through our own address, so ad
-  blockers don't eat them, and forwards only the headers it names, so no cookie
-  reaches the vendor. If the request count ever matters, point the SDK straight at
-  `api.openpanel.dev` (`apiUrl` in `src/lib/openpanel.ts`). A cross-origin request
-  carries no cookies either. What it gives up is the ad-blocker resistance.
 - **A Content-Security-Policy for scripts.** The other security headers are in
   `src/server.ts` (Dec 30 2026). Doing this one properly means nonces, which a page cached
   for everyone can't have, and a report-only rollout.

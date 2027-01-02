@@ -7,8 +7,6 @@ import {
   AnchoredToastProvider,
 } from "@/components/ui/cubby-ui/toast/toast";
 import { TooltipProvider } from "@/components/ui/cubby-ui/tooltip";
-// Starts analytics (screen views) on every page; see the module.
-import "./lib/openpanel";
 import { TurnstileHost } from "./lib/turnstile";
 
 // The app's provider tree, without a React Query provider:
