@@ -460,8 +460,10 @@ Notes:
   named events through that instance.
 - **Our own analytics** (github.com/joncoronel/analytics) runs next to it: one
   script tag in the root document (`src/routes/__root.tsx`), in the production
-  build for skillpeep.dev only. It sends to stats.joncoronel.com directly, with
-  no proxy. `track()` doesn't send to it yet.
+  build for skillpeep.dev only. The script and its messages use `/hi_/*`, which a
+  Cloudflare route on skillpeep.dev sends straight to the analytics Worker (its
+  `cloudflare.config.ts`), so that path never reaches this app. `track()` doesn't
+  send to it yet.
 - **`ThemeProvider disableTransitionOnChange`**: next-themes briefly applies
   `* { transition: none !important }` while setting the theme class,
   including at hydration. Anything animating in the first frames after
