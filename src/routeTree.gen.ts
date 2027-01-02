@@ -38,7 +38,6 @@ import { Route as MainOrgIndexRouteImport } from './routes/_main/$org/index'
 import { Route as MainDevIndexRouteImport } from './routes/_main/dev/index'
 import { Route as MainSkillsIndexRouteImport } from './routes/_main/skills/index'
 import { Route as MainSkillsCategoryRouteImport } from './routes/_main/skills/$category'
-import { Route as ApiOpSplatRouteImport } from './routes/api/op/$'
 import { Route as ApiSkillFileHashRouteImport } from './routes/api/skill-file.$hash'
 import { Route as ogOrgRepoOpengraphImageRouteImport } from './routes/(og)/$org.$repo.opengraph-image'
 import { Route as ogSiteSourceOpengraphImageRouteImport } from './routes/(og)/site.$source.opengraph-image'
@@ -195,11 +194,6 @@ const MainSkillsCategoryRoute = MainSkillsCategoryRouteImport.update({
   path: '/skills/$category',
   getParentRoute: () => MainRoute,
 } as any)
-const ApiOpSplatRoute = ApiOpSplatRouteImport.update({
-  id: '/api/op/$',
-  path: '/api/op/$',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiSkillFileHashRoute = ApiSkillFileHashRouteImport.update({
   id: '/api/skill-file/$hash',
   path: '/api/skill-file/$hash',
@@ -276,7 +270,6 @@ export interface FileRoutesByFullPath {
   '/compare/opengraph-image': typeof ogCompareOpengraphImageRoute
   '/official/opengraph-image': typeof ogOfficialOpengraphImageRoute
   '/skills/$category': typeof MainSkillsCategoryRoute
-  '/api/op/$': typeof ApiOpSplatRoute
   '/api/skill-file/$hash': typeof ApiSkillFileHashRoute
   '/$org/': typeof MainOrgIndexRoute
   '/dev/': typeof MainDevIndexRoute
@@ -316,7 +309,6 @@ export interface FileRoutesByTo {
   '/compare/opengraph-image': typeof ogCompareOpengraphImageRoute
   '/official/opengraph-image': typeof ogOfficialOpengraphImageRoute
   '/skills/$category': typeof MainSkillsCategoryRoute
-  '/api/op/$': typeof ApiOpSplatRoute
   '/api/skill-file/$hash': typeof ApiSkillFileHashRoute
   '/$org': typeof MainOrgIndexRoute
   '/dev': typeof MainDevIndexRoute
@@ -358,7 +350,6 @@ export interface FileRoutesById {
   '/(og)/compare/opengraph-image': typeof ogCompareOpengraphImageRoute
   '/(og)/official/opengraph-image': typeof ogOfficialOpengraphImageRoute
   '/_main/skills/$category': typeof MainSkillsCategoryRoute
-  '/api/op/$': typeof ApiOpSplatRoute
   '/api/skill-file/$hash': typeof ApiSkillFileHashRoute
   '/_main/$org/': typeof MainOrgIndexRoute
   '/_main/dev/': typeof MainDevIndexRoute
@@ -400,7 +391,6 @@ export interface FileRouteTypes {
     | '/compare/opengraph-image'
     | '/official/opengraph-image'
     | '/skills/$category'
-    | '/api/op/$'
     | '/api/skill-file/$hash'
     | '/$org/'
     | '/dev/'
@@ -440,7 +430,6 @@ export interface FileRouteTypes {
     | '/compare/opengraph-image'
     | '/official/opengraph-image'
     | '/skills/$category'
-    | '/api/op/$'
     | '/api/skill-file/$hash'
     | '/$org'
     | '/dev'
@@ -481,7 +470,6 @@ export interface FileRouteTypes {
     | '/(og)/compare/opengraph-image'
     | '/(og)/official/opengraph-image'
     | '/_main/skills/$category'
-    | '/api/op/$'
     | '/api/skill-file/$hash'
     | '/_main/$org/'
     | '/_main/dev/'
@@ -516,7 +504,6 @@ export interface RootRouteChildren {
   ogOrgOpengraphImageRoute: typeof ogOrgOpengraphImageRoute
   ogCompareOpengraphImageRoute: typeof ogCompareOpengraphImageRoute
   ogOfficialOpengraphImageRoute: typeof ogOfficialOpengraphImageRoute
-  ApiOpSplatRoute: typeof ApiOpSplatRoute
   ApiSkillFileHashRoute: typeof ApiSkillFileHashRoute
   ogOrgRepoOpengraphImageRoute: typeof ogOrgRepoOpengraphImageRoute
   ogSiteSourceOpengraphImageRoute: typeof ogSiteSourceOpengraphImageRoute
@@ -729,13 +716,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MainSkillsCategoryRouteImport
       parentRoute: typeof MainRoute
     }
-    '/api/op/$': {
-      id: '/api/op/$'
-      path: '/api/op/$'
-      fullPath: '/api/op/$'
-      preLoaderRoute: typeof ApiOpSplatRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/skill-file/$hash': {
       id: '/api/skill-file/$hash'
       path: '/api/skill-file/$hash'
@@ -858,7 +838,6 @@ const rootRouteChildren: RootRouteChildren = {
   ogOrgOpengraphImageRoute: ogOrgOpengraphImageRoute,
   ogCompareOpengraphImageRoute: ogCompareOpengraphImageRoute,
   ogOfficialOpengraphImageRoute: ogOfficialOpengraphImageRoute,
-  ApiOpSplatRoute: ApiOpSplatRoute,
   ApiSkillFileHashRoute: ApiSkillFileHashRoute,
   ogOrgRepoOpengraphImageRoute: ogOrgRepoOpengraphImageRoute,
   ogSiteSourceOpengraphImageRoute: ogSiteSourceOpengraphImageRoute,

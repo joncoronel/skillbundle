@@ -24,7 +24,7 @@ Access guards the one admin page, `/dev`.
 | Data layer | TanStack Query                                     | One cache for route loaders and what the browser loads later        |
 | URL state  | nuqs (our own TanStack adapter)                    | Search box, filters, compare list and repo URL in the address bar   |
 | Bot check  | Cloudflare Turnstile (`@marsidev/react-turnstile`) | Repo matching only                                                  |
-| Analytics  | OpenPanel (`@openpanel/web`)                       | Screen views and a few events, through our own proxy                |
+| Analytics  | Our own (github.com/joncoronel/analytics)          | Page views and a few events, through skillpeep.dev itself           |
 
 ### Key dependencies
 
@@ -35,7 +35,6 @@ jose                                   # checks the admin's Access token (§3)
 @tanstack/react-query
 nuqs
 @marsidev/react-turnstile
-@openpanel/web
 satori@0.67.1   @resvg/resvg-wasm      # OG images (§1, "OG images")
 fontaine                               # metric-matched fallback font
 ```
@@ -125,7 +124,6 @@ edge treats an entry as fresh; each also serves stale while it refreshes.
 | OG images (`.../opengraph-image`)                             | year, day or week         | none                       | `src/lib/og/` (see "OG images")                                                                                      |
 | `/api/revalidate`                                             | POST, not cached          |                            | the purge endpoint (§1, "Purging")                                                                                   |
 | `/api/skill-file/$hash`                                       | year                      | none                       | a raw SKILL.md from R2, for history diffs                                                                            |
-| `/api/op/$`                                                   | not cached                |                            | OpenPanel beacon proxy                                                                                               |
 
 "Static" pages carry no tag because they only change on a deploy, and every
 deploy starts the cache empty (see "Deploys").
@@ -454,16 +452,12 @@ src/routes/_main.tsx  └─ src/pages/main-layout.tsx
 
 Notes:
 
-- **Analytics** starts from `src/lib/openpanel.ts`, imported by the providers:
-  one `OpenPanel` instance (production builds with a client id only), screen
-  views only, events through `/api/op`. `track()` in `src/lib/analytics.ts` sends
-  named events through that instance.
-- **Our own analytics** (github.com/joncoronel/analytics) runs next to it: one
-  script tag in the root document (`src/routes/__root.tsx`), in the production
-  build for skillpeep.dev only. The script and its messages use `/hi_/*`, which a
+- **Analytics** is our own (github.com/joncoronel/analytics): one script tag in
+  the root document (`src/routes/__root.tsx`), in the production build for
+  skillpeep.dev only. The script and its messages use `/hi_/*`, which a
   Cloudflare route on skillpeep.dev sends straight to the analytics Worker (its
-  `cloudflare.config.ts`), so that path never reaches this app. `track()` doesn't
-  send to it yet.
+  `cloudflare.config.ts`), so that path never reaches this app. It counts page
+  views by itself. `track()` in `src/lib/analytics.ts` sends named events.
 - **`ThemeProvider disableTransitionOnChange`**: next-themes briefly applies
   `* { transition: none !important }` while setting the theme class,
   including at hydration. Anything animating in the first frames after
@@ -862,7 +856,7 @@ What replaced the Next APIs the shared code was written against:
 | Share images          | `src/lib/og/image-response.ts`: `ImageResponse` on Satori + resvg wasm (§1, "OG images")                       |
 | Server actions        | a server function the component imports directly: `src/server/repo-match.ts`                                   |
 | "Is this a deploy?"   | `IS_PRODUCTION_DEPLOYMENT` in `src/lib/deployment-env.ts`, which is `import.meta.env.PROD`: any build, not dev |
-| Analytics events      | `track()` in `src/lib/analytics.ts`, through the OpenPanel instance in `src/lib/openpanel.ts`                  |
+| Analytics events      | `track()` in `src/lib/analytics.ts`                                                                            |
 | Server-only files     | `import "@tanstack/react-start/server-only"`: a production build fails if browser code imports one (§17)       |
 
 One small shim remains in `src/shims/`: **`nuqs-adapter.tsx`**, our nuqs adapter for
@@ -920,7 +914,7 @@ full notes are at the top of `vite.config.mts`.
   Turnstile test key. The names are
   collected from the source, so there is no list to keep current. Outside
   production a few may be empty (`OPTIONAL_OUTSIDE_PRODUCTION` in
-  `vite.config.mts`): the OpenPanel id, which turns analytics off, and the
+  `vite.config.mts`): the
   three Typesense values, without which search reports itself unconfigured
   (CI's e2e job relies on that when its Typesense secrets are absent).
 - **Vite is 8.4.2 (rolldown 1.4.0) and must stay at least that.** Fourteen
@@ -982,13 +976,12 @@ src/
     (meta)/                 # robots, sitemaps, manifest, icons
     api/revalidate.ts       # Workers Cache purge by tag (the jobs Worker calls it)
     api/skill-file.$hash.ts # a raw SKILL.md from R2, for history diffs
-    api/op/$.ts             # OpenPanel beacon proxy
   server/
     cache-headers.ts        # the four cache policies; read before changing any lifetime
     skill-page.ts listings.ts catalog.ts   # GET server functions (page data)
     d1/                                      # the queries behind all page data
     repo-match.ts turnstile.ts               # POST server function and its bot check
-    og-response.ts highlight-html.ts openpanel-proxy.ts sitemap-file.ts sitemap-index.ts
+    og-response.ts highlight-html.ts sitemap-file.ts sitemap-index.ts
     static-file.ts robots-txt.ts robots.ts manifest.ts
   lib/
     selection.ts            # the skill selection (§7)
@@ -998,7 +991,7 @@ src/
     page-transition.ts      # how one page turns into the next (§6)
     skill-page-query.ts listing-queries.ts catalog-queries.ts   # queryOptions per server function
     page-head.ts og-meta.ts                 # head() builders
-    plain-search.ts openpanel.ts turnstile.tsx
+    plain-search.ts analytics.ts turnstile.tsx
   pages/                    # page bodies, layouts, error bodies, not-found (§16)
   shims/                    # nuqs-adapter (§16)
   assets/                   # favicon, icon, apple-icon (served from (meta)/ routes)

@@ -125,12 +125,10 @@ function checkBuildEnv(mode: string) {
  *  don't set. Vite would quietly make it `undefined`, and the page would
  *  break only in the browser (this nearly shipped once, Dec 9 2026). Collects the names from our own source before Vite replaces them,
  *  so there is no list to keep up to date. */
-/** Values only production must set. Analytics is off without a client id
- *  (src/lib/openpanel.ts), and search reports itself unconfigured without
+/** Values only production must set: search reports itself unconfigured without
  *  Typesense (src/lib/search/typesense.ts, src/lib/typesense-required.ts), which CI's
  *  e2e job relies on when its Typesense secrets are absent. */
 const OPTIONAL_OUTSIDE_PRODUCTION = [
-  "VITE_OPENPANEL_CLIENT_ID",
   "VITE_TYPESENSE_HOST",
   "VITE_TYPESENSE_SEARCH_KEY",
   "VITE_TYPESENSE_COLLECTION",

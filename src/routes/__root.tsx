@@ -72,7 +72,7 @@ function RootComponent() {
   );
 }
 
-// Our own analytics (github.com/joncoronel/analytics), next to OpenPanel. Only
+// Our own analytics (github.com/joncoronel/analytics). Only
 // in the build for the live site: dev and staging visits don't belong in the
 // numbers. A plain tag and not `head.scripts`, because the script finds its
 // site through `document.currentScript`, which only a tag in the HTML has.
